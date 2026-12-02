@@ -1,0 +1,45 @@
+"""Record sharp stills of the HomeSaldo panel for the README and the forum.
+
+Run from the repository root after record.py:
+    python tools/preview/stills.py
+It writes images/stills/*.png at twice the screen resolution.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+import sys
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[2]
+PAGE = ROOT / "tools" / "preview" / "index.html"
+OUT = ROOT / "images" / "stills"
+
+# (file name, scene, view, what to photograph)
+STILLS = [
+    ("flows.png", 3, "flows", "homesaldo-panel .sankey"),
+    ("circles.png", 3, "circles", "homesaldo-panel .flowsvg"),
+    ("ev-charger.png", 3, "flows", "homesaldo-panel [data-card='car']"),
+    ("appliance.png", 5, "flows", "homesaldo-panel .card.comp >> nth=1"),
+    ("discover.png", 6, "flows", "homesaldo-panel .discover"),
+]
+
+
+def main(executable: str | None = None) -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=executable, args=["--allow-file-access-from-files"])
+        page = browser.new_page(viewport={"width": 1100, "height": 900}, device_scale_factor=2)
+        page.goto(PAGE.as_uri())
+        page.wait_for_timeout(800)
+        for name, scene, view, selector in STILLS:
+            page.evaluate(f"window.showScene({scene})")
+            page.evaluate(f"(() => {{ const p = document.querySelector('homesaldo-panel'); p._view = '{view}'; p._render(); }})()")
+            page.wait_for_timeout(400)
+            page.locator(selector).first.screenshot(path=str(OUT / name))
+        browser.close()
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else None)

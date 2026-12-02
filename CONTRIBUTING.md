@@ -24,5 +24,5 @@ pytest
 ## Releasing
 
 1. Bump `version` in `custom_components/homesaldo/manifest.json` and add the changes to `CHANGELOG.md`.
-2. Record a new preview of the panel: `python tools/preview/record.py` (updates `images/preview.gif` and `images/preview.png`).
+2. Record a new preview of the panel: `python tools/preview/record.py` and `tools/preview/stills.py` (updates `images/preview.gif` and `images/preview.png`).
 3. Push to `main`. When the Validate workflow passes, the Release workflow creates the GitHub release `vX.Y.Z` for the new version, with the notes from `CHANGELOG.md`.
