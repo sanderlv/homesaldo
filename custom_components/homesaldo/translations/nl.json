@@ -179,19 +179,19 @@
     },
     "number": {
       "on_above": {
-        "name": "Aan vanaf"
+        "name": "Aan als zon boven"
       },
       "off_below": {
-        "name": "Uit onder"
+        "name": "Uit als zon onder"
       },
       "off_delay": {
-        "name": "Wachttijd uit"
+        "name": "Wachttijd voor uit"
       },
       "outside_limit": {
-        "name": "Buitengrens"
+        "name": "Grens buitentemperatuur"
       },
       "setpoint": {
-        "name": "Temperatuur"
+        "name": "Doeltemperatuur"
       }
     }
   }

@@ -179,19 +179,19 @@
     },
     "number": {
       "on_above": {
-        "name": "On above"
+        "name": "On when sun above"
       },
       "off_below": {
-        "name": "Off below"
+        "name": "Off when sun below"
       },
       "off_delay": {
-        "name": "Off delay"
+        "name": "Wait before off"
       },
       "outside_limit": {
-        "name": "Outside limit"
+        "name": "Outside temperature limit"
       },
       "setpoint": {
-        "name": "Setpoint"
+        "name": "Target temperature"
       }
     }
   }
