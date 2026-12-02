@@ -39,6 +39,7 @@ from .const import (
     CONF_GRID_IMPORT_POSITIVE,
     CONF_GRID_SENSOR,
     CONF_HVAC_MODE,
+    CONF_LANGUAGE,
     CONF_MIN_OFF_MINUTES,
     CONF_MIN_ON_MINUTES,
     CONF_NOMINAL_POWER_KW,
@@ -58,6 +59,8 @@ from .const import (
     DOMAIN,
     HVAC_COOL,
     HVAC_OPTIONS,
+    LANGUAGE_AUTO,
+    LANGUAGES,
     NAME,
     REVERT_MIDNIGHT,
     REVERT_OPTIONS,
@@ -101,6 +104,9 @@ def _sources_schema(defaults: dict[str, Any]) -> vol.Schema:
             vol.Required(
                 CONF_BATTERY_CHARGE_POSITIVE, default=defaults.get(CONF_BATTERY_CHARGE_POSITIVE, True)
             ): BooleanSelector(),
+            vol.Required(CONF_LANGUAGE, default=defaults.get(CONF_LANGUAGE, LANGUAGE_AUTO)): SelectSelector(
+                SelectSelectorConfig(options=LANGUAGES, translation_key=CONF_LANGUAGE)
+            ),
         }
     )
 

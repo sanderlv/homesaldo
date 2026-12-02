@@ -11,7 +11,8 @@
           "control_signal": "Waar de spelregels naar kijken",
           "battery_soc_sensor": "Batterijlading (%)",
           "battery_power_sensor": "Batterijvermogen",
-          "battery_charge_positive": "Laden van de batterij is positief"
+          "battery_charge_positive": "Laden van de batterij is positief",
+          "language": "Taal van de HomeSaldo-teksten"
         },
         "data_description": {
           "solar_sensors": "Een of meer sensoren in W of kW; HomeSaldo telt ze op.",
@@ -19,7 +20,8 @@
           "grid_import_positive": "Zet uit als je meter afnemen als negatief getal toont.",
           "control_signal": "Met een thuisbatterij die de meter op nul houdt, kies je zonvermogen.",
           "battery_soc_sensor": "Optioneel, voor het dashboard.",
-          "battery_power_sensor": "Optioneel, in W of kW. Voor het dashboard en om het verbruik van het huis te berekenen."
+          "battery_power_sensor": "Optioneel, in W of kW. Voor het dashboard en om het verbruik van het huis te berekenen.",
+          "language": "Het paneel en de uitleg. Namen van entiteiten volgen de taal van Home Assistant."
         }
       }
     },
@@ -39,7 +41,8 @@
           "control_signal": "Waar de spelregels naar kijken",
           "battery_soc_sensor": "Batterijlading (%)",
           "battery_power_sensor": "Batterijvermogen",
-          "battery_charge_positive": "Laden van de batterij is positief"
+          "battery_charge_positive": "Laden van de batterij is positief",
+          "language": "Taal van de HomeSaldo-teksten"
         },
         "data_description": {
           "solar_sensors": "Een of meer sensoren in W of kW; HomeSaldo telt ze op.",
@@ -47,7 +50,8 @@
           "grid_import_positive": "Zet uit als je meter afnemen als negatief getal toont.",
           "control_signal": "Met een thuisbatterij die de meter op nul houdt, kies je zonvermogen.",
           "battery_soc_sensor": "Optioneel, voor het dashboard.",
-          "battery_power_sensor": "Optioneel, in W of kW. Voor het dashboard en om het verbruik van het huis te berekenen."
+          "battery_power_sensor": "Optioneel, in W of kW. Voor het dashboard en om het verbruik van het huis te berekenen.",
+          "language": "Het paneel en de uitleg. Namen van entiteiten volgen de taal van Home Assistant."
         }
       }
     }
@@ -145,6 +149,13 @@
       "options": {
         "cool": "Koelen",
         "heat": "Verwarmen"
+      }
+    },
+    "language": {
+      "options": {
+        "auto": "Volg Home Assistant",
+        "en": "English",
+        "nl": "Nederlands"
       }
     }
   },

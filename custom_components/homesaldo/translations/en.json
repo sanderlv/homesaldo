@@ -11,7 +11,8 @@
           "control_signal": "What the rules look at",
           "battery_soc_sensor": "Battery charge (%)",
           "battery_power_sensor": "Battery power",
-          "battery_charge_positive": "Charging the battery is positive"
+          "battery_charge_positive": "Charging the battery is positive",
+          "language": "Language of HomeSaldo's texts"
         },
         "data_description": {
           "solar_sensors": "One or more sensors in W or kW; HomeSaldo adds them up.",
@@ -19,7 +20,8 @@
           "grid_import_positive": "Turn off if your meter shows import as a negative number.",
           "control_signal": "With a home battery that keeps the grid at zero, choose solar power.",
           "battery_soc_sensor": "Optional, for the dashboard.",
-          "battery_power_sensor": "Optional, in W or kW. Used for the dashboard and to calculate the house use."
+          "battery_power_sensor": "Optional, in W or kW. Used for the dashboard and to calculate the house use.",
+          "language": "The panel and the reasons. Entity names follow the language of Home Assistant."
         }
       }
     },
@@ -39,7 +41,8 @@
           "control_signal": "What the rules look at",
           "battery_soc_sensor": "Battery charge (%)",
           "battery_power_sensor": "Battery power",
-          "battery_charge_positive": "Charging the battery is positive"
+          "battery_charge_positive": "Charging the battery is positive",
+          "language": "Language of HomeSaldo's texts"
         },
         "data_description": {
           "solar_sensors": "One or more sensors in W or kW; HomeSaldo adds them up.",
@@ -47,7 +50,8 @@
           "grid_import_positive": "Turn off if your meter shows import as a negative number.",
           "control_signal": "With a home battery that keeps the grid at zero, choose solar power.",
           "battery_soc_sensor": "Optional, for the dashboard.",
-          "battery_power_sensor": "Optional, in W or kW. Used for the dashboard and to calculate the house use."
+          "battery_power_sensor": "Optional, in W or kW. Used for the dashboard and to calculate the house use.",
+          "language": "The panel and the reasons. Entity names follow the language of Home Assistant."
         }
       }
     }
@@ -145,6 +149,13 @@
       "options": {
         "cool": "Cool",
         "heat": "Heat"
+      }
+    },
+    "language": {
+      "options": {
+        "auto": "Follow Home Assistant",
+        "en": "English",
+        "nl": "Nederlands"
       }
     }
   },

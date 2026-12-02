@@ -24,6 +24,7 @@ from .const import (
     CONF_GRID_IMPORT_POSITIVE,
     CONF_GRID_SENSOR,
     CONF_HVAC_MODE,
+    CONF_LANGUAGE,
     CONF_MIN_OFF_MINUTES,
     CONF_MIN_ON_MINUTES,
     CONF_NOMINAL_POWER_KW,
@@ -44,6 +45,7 @@ from .const import (
     EVALUATE_INTERVAL,
     HISTORY_LENGTH,
     HVAC_COOL,
+    LANGUAGE_AUTO,
     MODE_AUTO,
     MODES_BY_TYPE,
     NAME,
@@ -139,7 +141,8 @@ class HomeSaldoRuntime:
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass = hass
         self.entry = entry
-        self.lang = language(hass.config.language)
+        chosen = {**entry.data, **entry.options}.get(CONF_LANGUAGE, LANGUAGE_AUTO)
+        self.lang = language(chosen if chosen != LANGUAGE_AUTO else hass.config.language)
         self.started = dt_util.utcnow()
         self.solar_kw: float | None = None
         self.grid_kw: float | None = None

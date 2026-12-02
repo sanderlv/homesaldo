@@ -29,7 +29,7 @@ const TEXTS = {
       control_signal: "What the rules look at", solar_power: "Solar power (with a home battery)",
       grid_export: "Export to the grid (without a home battery)", battery_soc_sensor: "Battery charge (%) (optional)",
       battery_power_sensor: "Battery power (optional)", battery_charge_positive: "Charging the battery is positive",
-      addEntity: "Add",
+      addEntity: "Add", language: "Language of HomeSaldo's texts", langAuto: "Follow Home Assistant",
     },
     sourcesTitle: "Energy sources",
     above: { solar_power: (x) => `the solar panels deliver more than ${x} kW`, grid_export: (x) => `more than ${x} kW goes to the grid` },
@@ -75,7 +75,7 @@ const TEXTS = {
       control_signal: "Waar de spelregels naar kijken", solar_power: "Zonvermogen (met thuisbatterij)",
       grid_export: "Teruglevering (zonder thuisbatterij)", battery_soc_sensor: "Batterijlading (%) (optioneel)",
       battery_power_sensor: "Batterijvermogen (optioneel)", battery_charge_positive: "Laden van de batterij is positief",
-      addEntity: "Toevoegen",
+      addEntity: "Toevoegen", language: "Taal van de HomeSaldo-teksten", langAuto: "Volg Home Assistant",
     },
     sourcesTitle: "Energiebronnen",
     above: { solar_power: (x) => `de zonnepanelen meer dan ${x} kW leveren`, grid_export: (x) => `er meer dan ${x} kW naar het net gaat` },
@@ -144,7 +144,9 @@ class HomeSaldoPanel extends HTMLElement {
   }
 
   get _t() {
-    return (this._hass?.language || "en").toLowerCase().startsWith("nl") ? TEXTS.nl : TEXTS.en;
+    // HomeSaldo's own language setting wins; otherwise follow Home Assistant.
+    const lang = this._data?.hub?.lang || this._hass?.language || "en";
+    return lang.toLowerCase().startsWith("nl") ? TEXTS.nl : TEXTS.en;
   }
 
   get _isAdmin() {
@@ -333,6 +335,7 @@ class HomeSaldoPanel extends HTMLElement {
         solar_sensors: [...s.solar], grid_sensor: s.grid, grid_import_positive: s.import_positive,
         control_signal: s.control_signal || "solar_power", battery_soc_sensor: s.battery_soc || "",
         battery_power_sensor: s.battery_power || "", battery_charge_positive: s.battery_charge_positive,
+        language: s.language || "auto",
       };
       return this._sourcesForm(this._sourcesDraft);
     }
@@ -435,6 +438,7 @@ class HomeSaldoPanel extends HTMLElement {
       ${this._entityField("battery_soc_sensor", f.battery_soc_sensor, d.battery_soc_sensor, pct, false)}
       ${this._entityField("battery_power_sensor", f.battery_power_sensor, d.battery_power_sensor, power, false)}
       ${this._checkField("battery_charge_positive", f.battery_charge_positive, d.battery_charge_positive)}
+      ${this._selectField("language", f.language, d.language, [["auto", f.langAuto], ["en", "English"], ["nl", "Nederlands"]])}
       <div class="actions"><button class="primary" data-save-sources>${t.save}</button></div>
     </div>`;
   }

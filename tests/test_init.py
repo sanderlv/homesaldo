@@ -232,3 +232,21 @@ async def test_websocket_manage_appliances(hass: HomeAssistant, hass_ws_client) 
     assert msg["success"], msg
     await hass.async_block_till_done()
     assert entry.options["control_signal"] == "solar_power"
+
+
+async def test_language_setting(hass: HomeAssistant) -> None:
+    hass.config.language = "en"
+    hass.states.async_set("sensor.solar", "0", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.grid", "0", {"unit_of_measurement": "W"})
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="HomeSaldo",
+        unique_id=DOMAIN,
+        data={CONF_SOLAR_SENSORS: ["sensor.solar"], CONF_GRID_SENSOR: "sensor.grid", CONF_GRID_IMPORT_POSITIVE: True, CONF_CONTROL_SIGNAL: "solar_power"},
+        options={CONF_SOLAR_SENSORS: ["sensor.solar"], CONF_GRID_SENSOR: "sensor.grid", CONF_GRID_IMPORT_POSITIVE: True,
+                 CONF_CONTROL_SIGNAL: "solar_power", "language": "nl"},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.runtime_data.lang == "nl"

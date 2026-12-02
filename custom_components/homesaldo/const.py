@@ -16,6 +16,9 @@ CONF_CONTROL_SIGNAL: Final = "control_signal"
 CONF_BATTERY_SOC: Final = "battery_soc_sensor"
 CONF_BATTERY_POWER: Final = "battery_power_sensor"
 CONF_BATTERY_CHARGE_POSITIVE: Final = "battery_charge_positive"
+CONF_LANGUAGE: Final = "language"
+LANGUAGE_AUTO: Final = "auto"
+LANGUAGES: Final = [LANGUAGE_AUTO, "en", "nl"]
 
 SIGNAL_SOLAR_POWER: Final = "solar_power"
 SIGNAL_GRID_EXPORT: Final = "grid_export"
