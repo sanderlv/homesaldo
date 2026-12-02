@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
-from homeassistant.const import UnitOfPower
+from homeassistant.const import PERCENTAGE, UnitOfEnergy, UnitOfPower
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -30,6 +30,12 @@ async def async_setup_entry(
             HubPowerSensor(runtime, "grid_power", lambda r: r.grid_kw),
             HubPowerSensor(runtime, "control_signal", lambda r: r.signal_kw),
             HubPowerSensor(runtime, "house_power", lambda r: r.house_kw),
+            HubEnergySensor(runtime, "solar_used_today", lambda d: d["used"]),
+            HubEnergySensor(runtime, "exported_today", lambda d: d["exported"]),
+            HubEnergySensor(
+                runtime, "simulation_extra_today", lambda d: round(sum(v["sun"] for v in d["simulated"].values()), 2)
+            ),
+            SelfConsumptionSensor(runtime, "self_consumption_today"),
         ]
     )
     for component in runtime.components.values():
@@ -54,6 +60,34 @@ class HubPowerSensor(HomeSaldoHubEntity, SensorEntity):
     @property
     def native_value(self) -> float | None:
         return self._value(self.runtime)
+
+
+class HubEnergySensor(HomeSaldoHubEntity, SensorEntity):
+    """kWh of today; starts at zero every night."""
+
+    _attr_device_class = SensorDeviceClass.ENERGY
+    _attr_state_class = SensorStateClass.TOTAL_INCREASING
+    _attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
+    _attr_suggested_display_precision = 1
+
+    def __init__(self, runtime: HomeSaldoRuntime, key: str, value) -> None:
+        super().__init__(runtime, key)
+        self._value = value
+
+    @property
+    def native_value(self) -> float:
+        return self._value(self.runtime.today.summary())
+
+
+class SelfConsumptionSensor(HomeSaldoHubEntity, SensorEntity):
+    """Share of today's sun that the house used itself."""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = PERCENTAGE
+
+    @property
+    def native_value(self) -> int | None:
+        return self.runtime.today.summary()["self_consumption"]
 
 
 class StatusSensor(HomeSaldoComponentEntity, SensorEntity):

@@ -410,3 +410,20 @@ async def test_priority_and_battery_first(hass: HomeAssistant) -> None:
     heater = next(c for c in runtime.components.values() if c.name == "Heater")
     assert heater.last_decision.reason == "battery_first"
     assert [c.name for c in runtime.ordered()] == ["Heater", "Boiler"]  # the order survives a reload
+
+
+async def test_energy_today(hass: HomeAssistant) -> None:
+    """Every round adds kWh to today; the sensors and the panel state show them."""
+    entry = await _setup(hass, solar_w="3000")
+    hass.states.async_set("sensor.grid", "-1000", {"unit_of_measurement": "W"})
+    runtime = entry.runtime_data
+    runtime._last_account = dt_util.now() - timedelta(minutes=5)
+    await runtime.async_evaluate()
+    today = runtime.today.summary()
+    assert today["solar"] == 0.25  # 3 kW for 5 minutes
+    assert today["exported"] == round(1.0 / 12, 2)
+    assert today["self_consumption"] == 67
+    await hass.async_block_till_done()
+    state = hass.states.get("sensor.homesaldo_self_consumption_today")
+    assert state is not None and state.state == "67"
+    assert runtime.energy_dict()["today"]["used"] == round(2.0 / 12, 2)

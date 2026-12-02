@@ -432,3 +432,110 @@ def suggest_thresholds(
     if off_below > on_above - 0.2:
         off_below = round(max(0.0, on_above - 0.2), 1)
     return max(0.1, on_above), off_below
+
+
+# ---------- energy per day ----------
+
+
+def split_flows(solar_kw: float, grid_kw: float, battery_kw: float) -> dict[str, float]:
+    """Who feeds whom right now, in kW.
+
+    The sun feeds the house first, then the battery, then the grid. grid_kw is
+    positive for import, battery_kw positive for charging.
+    """
+    solar = max(0.0, solar_kw)
+    imported, exported = max(0.0, grid_kw), max(0.0, -grid_kw)
+    charging, discharging = max(0.0, battery_kw), max(0.0, -battery_kw)
+    house = max(0.0, solar + grid_kw - battery_kw)
+    sun_house = min(solar, house)
+    sun_battery = min(solar - sun_house, charging)
+    battery_house = min(discharging, max(0.0, house - sun_house))
+    grid_house = max(0.0, house - sun_house - battery_house)
+    return {
+        "solar": solar,
+        "imported": imported,
+        "exported": exported,
+        "battery_in": charging,
+        "battery_out": discharging,
+        "house": house,
+        "sun_house": sun_house,
+        "sun_battery": sun_battery,
+        "battery_house": battery_house,
+        "grid_house": grid_house,
+    }
+
+
+@dataclass
+class DayLedger:
+    """kWh of one day: the house as a whole, each appliance, and what simulation would have added."""
+
+    day: str
+    totals: dict[str, float] = field(default_factory=dict)
+    appliances: dict[str, dict[str, float]] = field(default_factory=dict)
+    simulated: dict[str, dict[str, float]] = field(default_factory=dict)
+
+    def add(
+        self,
+        hours: float,
+        flows: dict[str, float],
+        appliances: list[tuple[str, float]],
+        simulated: list[tuple[str, float]],
+    ) -> None:
+        """Add 'hours' of the current power to the day.
+
+        appliances: (id, kW really used). simulated: (id, kW it would use), in
+        priority order; they would first take what now goes to the grid.
+        """
+        for key, kw in flows.items():
+            self.totals[key] = self.totals.get(key, 0.0) + kw * hours
+        house = flows["house"]
+        sun_share = flows["sun_house"] / house if house > 0 else 0.0
+        battery_share = flows["battery_house"] / house if house > 0 else 0.0
+        for appliance_id, kw in appliances:
+            entry = self.appliances.setdefault(appliance_id, {"kwh": 0.0, "sun": 0.0, "battery": 0.0})
+            entry["kwh"] += kw * hours
+            entry["sun"] += kw * sun_share * hours
+            entry["battery"] += kw * battery_share * hours
+        export_left = flows["exported"]
+        for appliance_id, kw in simulated:
+            from_export = min(kw, export_left)
+            export_left -= from_export
+            entry = self.simulated.setdefault(appliance_id, {"sun": 0.0, "other": 0.0})
+            entry["sun"] += from_export * hours
+            entry["other"] += (kw - from_export) * hours
+
+    def summary(self) -> dict[str, Any]:
+        """Rounded totals and the shares that matter."""
+        t = self.totals
+        solar, exported, imported, house = (t.get(k, 0.0) for k in ("solar", "exported", "imported", "house"))
+        used = max(0.0, solar - exported)
+        return {
+            "day": self.day,
+            "solar": round(solar, 2),
+            "used": round(used, 2),
+            "exported": round(exported, 2),
+            "imported": round(imported, 2),
+            "house": round(house, 2),
+            "battery_in": round(t.get("battery_in", 0.0), 2),
+            "battery_out": round(t.get("battery_out", 0.0), 2),
+            "self_consumption": round(100 * used / solar) if solar > 0.05 else None,
+            "self_sufficiency": round(100 * (1 - imported / house)) if house > 0.05 else None,
+            "appliances": {
+                key: {name: round(value, 2) for name, value in entry.items()} for key, entry in self.appliances.items()
+            },
+            "simulated": {
+                key: {name: round(value, 2) for name, value in entry.items()} for key, entry in self.simulated.items()
+            },
+        }
+
+    def to_store(self) -> dict[str, Any]:
+        return {"day": self.day, "totals": self.totals, "appliances": self.appliances, "simulated": self.simulated}
+
+    @classmethod
+    def from_store(cls, data: dict[str, Any]) -> DayLedger:
+        return cls(
+            day=str(data.get("day", "")),
+            totals=dict(data.get("totals", {})),
+            appliances={k: dict(v) for k, v in data.get("appliances", {}).items()},
+            simulated={k: dict(v) for k, v in data.get("simulated", {}).items()},
+        )

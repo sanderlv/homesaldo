@@ -125,6 +125,7 @@ def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
             "configured": True,
             "entry_id": entry.entry_id,
             "hub": runtime.as_dict(),
+            "energy": runtime.energy_dict(),
             "sources": {
                 "solar": sources.get(CONF_SOLAR_SENSORS, []),
                 "grid": sources.get(CONF_GRID_SENSOR),

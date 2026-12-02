@@ -76,5 +76,6 @@ async def _async_reload(hass: HomeAssistant, entry: HomeSaldoConfigEntry) -> Non
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: HomeSaldoConfigEntry) -> bool:
-    """Unload a config entry."""
+    """Unload a config entry; keep today's kWh."""
+    await entry.runtime_data.async_save_energy()
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

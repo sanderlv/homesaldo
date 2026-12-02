@@ -233,6 +233,18 @@
       },
       "house_power": {
         "name": "Verbruik huis"
+      },
+      "solar_used_today": {
+        "name": "Eigen zon gebruikt vandaag"
+      },
+      "exported_today": {
+        "name": "Teruggeleverd vandaag"
+      },
+      "simulation_extra_today": {
+        "name": "Simulatie: extra eigen zon vandaag"
+      },
+      "self_consumption_today": {
+        "name": "Zelfverbruik vandaag"
       }
     },
     "select": {

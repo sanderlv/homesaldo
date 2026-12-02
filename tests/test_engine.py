@@ -194,3 +194,28 @@ def test_plugged_in_from_states() -> None:
     assert engine.plugged_in("charging") is True
     assert engine.plugged_in("no_ev_connected") is False
     assert engine.plugged_in("unavailable") is None
+
+
+# ---------- energy per day ----------
+
+
+def test_split_flows_feeds_house_then_battery_then_grid() -> None:
+    flows = engine.split_flows(solar_kw=4.0, grid_kw=-0.5, battery_kw=1.5)
+    assert flows["house"] == 2.0
+    assert flows["sun_house"] == 2.0
+    assert flows["sun_battery"] == 1.5
+    assert flows["exported"] == 0.5
+
+
+def test_day_ledger_counts_sun_and_what_simulation_would_add() -> None:
+    day = engine.DayLedger("2027-06-01")
+    flows = engine.split_flows(solar_kw=4.0, grid_kw=-1.0, battery_kw=0.0)  # house 3.0, export 1.0
+    day.add(2.0, flows, appliances=[("boiler", 0.4)], simulated=[("heater", 1.5)])
+    summary = day.summary()
+    assert summary["solar"] == 8.0
+    assert summary["used"] == 6.0
+    assert summary["self_consumption"] == 75
+    assert summary["appliances"]["boiler"] == {"kwh": 0.8, "sun": 0.8, "battery": 0.0}
+    # The heater would have taken the 1.0 kW export and 0.5 kW from elsewhere, for 2 hours.
+    assert summary["simulated"]["heater"] == {"sun": 2.0, "other": 1.0}
+    assert engine.DayLedger.from_store(day.to_store()).summary() == summary

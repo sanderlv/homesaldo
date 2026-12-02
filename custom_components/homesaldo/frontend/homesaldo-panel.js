@@ -3,7 +3,17 @@
 
 const TEXTS = {
   en: {
-    tabs: { dashboard: "Dashboard", appliances: "Appliances", settings: "Settings", logbook: "Logbook" },
+    tabs: { dashboard: "Dashboard", appliances: "Appliances", overview: "Overview", settings: "Settings", logbook: "Logbook" },
+    today: "Today", generated: "Generated", usedOwn: "Used yourself", exportedT: "Exported", importedT: "From the grid",
+    selfSufficient: "self-sufficient", simExtra: "Simulation: extra own sun", lastDays: "Last 7 days",
+    weekLine: (solar, pct) => `${solar} kWh of sun, ${pct}% used yourself`,
+    appliancesToday: "Appliances today", ownShare: "own sun or battery",
+    simReport: "Simulation report",
+    simLine: (sun, other) =>
+      `Live, HomeSaldo would have used ${sun} kWh more of your own sun in the last 7 days; ${other} kWh would have come from the grid or the battery.`,
+    simNone: "Nothing to report yet: no appliance in simulation would have switched on.",
+    goLive: "Switch to live", goLiveConfirm: (n) => `Switch ${n} to live? From then on HomeSaldo really switches it.`,
+    noData: "No measurements yet today.", legendUsed: "used yourself", legendExported: "exported",
     sun: "Sun", grid: "Grid", home: "Meter cupboard", homeSub: "house use", battery: "Battery",
     noBattery: "Not set up", importing: "importing", exporting: "exporting", balanced: "no import or export",
     charging: "charging", discharging: "discharging", idle: "idle",
@@ -88,7 +98,17 @@ const TEXTS = {
     },
   },
   nl: {
-    tabs: { dashboard: "Dashboard", appliances: "Verbruikers", settings: "Instellingen", logbook: "Logboek" },
+    tabs: { dashboard: "Dashboard", appliances: "Verbruikers", overview: "Overzicht", settings: "Instellingen", logbook: "Logboek" },
+    today: "Vandaag", generated: "Opgewekt", usedOwn: "Zelf gebruikt", exportedT: "Teruggeleverd", importedT: "Uit het net",
+    selfSufficient: "zelfvoorzienend", simExtra: "Simulatie: extra eigen zon", lastDays: "Afgelopen 7 dagen",
+    weekLine: (solar, pct) => `${solar} kWh zon, ${pct}% zelf gebruikt`,
+    appliancesToday: "Verbruikers vandaag", ownShare: "eigen zon of batterij",
+    simReport: "Simulatierapport",
+    simLine: (sun, other) =>
+      `Live had HomeSaldo de afgelopen 7 dagen ${sun} kWh meer van je eigen zon gebruikt; ${other} kWh was uit het net of de batterij gekomen.`,
+    simNone: "Nog niets te melden: geen verbruiker in simulatie zou zijn aangegaan.",
+    goLive: "Live zetten", goLiveConfirm: (n) => `${n} live zetten? Vanaf dan schakelt HomeSaldo hem echt.`,
+    noData: "Vandaag nog geen metingen.", legendUsed: "zelf gebruikt", legendExported: "teruggeleverd",
     sun: "Zon", grid: "Net", home: "Meterkast", homeSub: "verbruik huis", battery: "Batterij",
     noBattery: "Niet ingesteld", importing: "afnemen", exporting: "terugleveren", balanced: "geen afname of teruglevering",
     charging: "laadt", discharging: "levert", idle: "staat stil",
@@ -420,7 +440,7 @@ class HomeSaldoPanel extends HTMLElement {
     const diagram = this._view === "circles"
       ? `<div class="flowsvg">${this._flowSvg(hub, comps)}</div>`
       : `<div class="sankey">${this._sankey(hub, comps)}</div>`;
-    const flow = `<div class="viewbar">${views}</div>${diagram}`;
+    const flow = `<div class="viewbar">${this._todayStrip()}<span class="grow"></span>${views}</div>${diagram}`;
 
     const status = `<div class="statusline">
       <span class="chip sim">${t.simulationCount(simCount, comps.length)}</span>
@@ -767,6 +787,89 @@ class HomeSaldoPanel extends HTMLElement {
       p.start_kw && p.start_kw > p.high_kw + 0.1 ? this._fmt(p.start_kw) : null, this._fmt(p.on_share * 100, 0), this._fmt(p.kwh_per_day));
   }
 
+  _todayStrip() {
+    const t = this._t;
+    const d = this._data.energy?.today;
+    if (!d || !d.solar) return "";
+    const sim = Object.values(d.simulated || {}).reduce((a, v) => a + v.sun, 0);
+    return `<div class="today"><span><b>${t.today}</b></span>
+      <span class="sun-c">☀ ${this._fmt(d.solar)} kWh</span>
+      <span>${t.usedOwn.toLowerCase()} <b>${this._fmt(d.used)}</b> kWh${d.self_consumption !== null ? ` (${d.self_consumption}%)` : ""}</span>
+      <span>${t.exportedT.toLowerCase()} <b>${this._fmt(d.exported)}</b> kWh</span>
+      ${sim > 0.05 ? `<span class="sim-c">SIM +${this._fmt(sim)} kWh</span>` : ""}</div>`;
+  }
+
+  _render_overview() {
+    const t = this._t;
+    const energy = this._data.energy || { today: null, days: [] };
+    const d = energy.today;
+    const comps = this._data.components;
+    const tile = (label, value, sub, cls = "") =>
+      `<div class="tile ${cls}"><div class="label">${esc(label)}</div><div class="value">${value}</div><div class="sub">${sub || ""}</div></div>`;
+    const todayCard = d && d.solar + d.imported > 0
+      ? `<div class="card"><h3>${t.today}</h3><div class="tiles">
+          ${tile(t.generated, `${this._fmt(d.solar)} kWh`, "", "sun")}
+          ${tile(t.usedOwn, `${this._fmt(d.used)} kWh`, d.self_consumption !== null ? `${d.self_consumption}%` : "")}
+          ${tile(t.exportedT, `${this._fmt(d.exported)} kWh`, "", "grid")}
+          ${tile(t.importedT, `${this._fmt(d.imported)} kWh`, d.self_sufficiency !== null ? `${d.self_sufficiency}% ${t.selfSufficient}` : "")}
+        </div></div>`
+      : `<div class="card">${t.noData}</div>`;
+
+    // The last 7 days, oldest first.
+    const days = [d, ...(energy.days || [])].filter(Boolean).slice(0, 7).reverse();
+    const lang = this._t === TEXTS.nl ? "nl-NL" : "en-GB";
+    const max = Math.max(1, ...days.map((x) => x.solar + 0.001));
+    // Drawn at the real width, so the numbers stay readable on a phone.
+    const W = Math.round(Math.max(300, Math.min(1000, (this.clientWidth || 800) - 66)));
+    const H = 190, top = 22, gap = W < 500 ? 8 : 18;
+    const bw = (W - gap * (days.length + 1)) / Math.max(1, days.length);
+    const bars = days.map((x, i) => {
+      const left = gap + i * (bw + gap);
+      const hUsed = (x.used / max) * (H - 26 - top), hExp = (x.exported / max) * (H - 26 - top);
+      const label = new Date(`${x.day}T12:00:00`).toLocaleDateString(lang, { weekday: "short" });
+      return `<g><title>${esc(x.day)}: ${this._fmt(x.solar)} kWh, ${this._fmt(x.used)} ${t.legendUsed}, ${this._fmt(x.exported)} ${t.legendExported}</title>
+        <rect x="${left}" y="${H - 20 - hUsed}" width="${bw}" height="${hUsed}" rx="3" class="b-used"/>
+        <rect x="${left}" y="${H - 20 - hUsed - hExp}" width="${bw}" height="${hExp}" rx="3" class="b-exp"/>
+        <text x="${left + bw / 2}" y="${H - 5}" class="b-lbl">${esc(label)}</text>
+        <text x="${left + bw / 2}" y="${H - 25 - hUsed - hExp}" class="b-val">${this._fmt(x.solar, 0)}</text></g>`;
+    }).join("");
+    const weekSolar = days.reduce((a, x) => a + x.solar, 0);
+    const weekUsed = days.reduce((a, x) => a + x.used, 0);
+    const weekCard = days.length
+      ? `<div class="card"><h3>${t.lastDays}</h3>
+          <p class="help">${t.weekLine(this._fmt(weekSolar, 0), weekSolar > 0 ? Math.round((100 * weekUsed) / weekSolar) : 0)}</p>
+          <svg class="week" viewBox="0 0 ${W} ${H}" style="max-width:${W}px">${bars}</svg>
+          <div class="legend2"><span class="dot used"></span>${t.legendUsed}<span class="dot exp"></span>${t.legendExported}</div></div>`
+      : "";
+
+    const rows = comps
+      .map((c) => {
+        const a = d?.appliances?.[c.id];
+        if (!a || a.kwh < 0.01) return "";
+        const own = Math.round((100 * (a.sun + a.battery)) / a.kwh);
+        return `<tr><td><b>${esc(c.name)}</b></td><td class="num">${this._fmt(a.kwh)} kWh</td>
+          <td class="barcell"><div class="mini"><div style="width:${own}%"></div></div></td><td class="num">${own}% ${t.ownShare}</td></tr>`;
+      })
+      .join("");
+    const appliancesCard = rows ? `<div class="card"><h3>${t.appliancesToday}</h3><table>${rows}</table></div>` : "";
+
+    const simRows = comps
+      .filter((c) => c.simulation && c.type !== "ev_load" && c.type !== "notify_load")
+      .map((c) => {
+        let sun = 0, other = 0;
+        for (const x of days) {
+          sun += x.simulated?.[c.id]?.sun || 0;
+          other += x.simulated?.[c.id]?.other || 0;
+        }
+        const live = this._isAdmin && c.entities.simulation
+          ? `<button class="link" data-go-live="${esc(c.id)}">${t.goLive}</button>` : "";
+        return `<div class="simrow"><b>${esc(c.name)}</b><span class="help">${sun + other > 0.01 ? t.simLine(this._fmt(sun), this._fmt(other)) : t.simNone}</span>${live}</div>`;
+      })
+      .join("");
+    const simCard = simRows ? `<div class="card"><h3>${t.simReport}</h3>${simRows}</div>` : "";
+    return `${todayCard}${weekCard}${appliancesCard}${simCard}`;
+  }
+
   _render_settings() {
     if (this._form?.kind !== "sources") {
       const s = this._data.sources;
@@ -929,6 +1032,10 @@ class HomeSaldoPanel extends HTMLElement {
     on("input[data-rule]", "change", (el) => {
       const value = parseFloat(String(el.value).replace(",", "."));
       if (!Number.isNaN(value)) this._call("number", "set_value", { entity_id: el.dataset.entity, value });
+    });
+    on("[data-go-live]", "click", (el) => {
+      const c = this._data.components.find((x) => x.id === el.dataset.goLive);
+      if (c && window.confirm(this._t.goLiveConfirm(c.name))) this._call("switch", "turn_off", { entity_id: c.entities.simulation });
     });
     on("[data-move]", "click", (el) => {
       const ids = this._data.components.map((x) => x.id);
@@ -1183,7 +1290,33 @@ const STYLE = `
   .flowsvg .lbl { fill: var(--secondary-text-color); font-size: 11px; }
   .flowsvg .simtag { fill: var(--secondary-text-color); font-size: 8.5px; letter-spacing: 0.5px; text-anchor: start; }
   .flowsvg .app { cursor: pointer; }
-  .viewbar { display: flex; justify-content: flex-end; gap: 0; margin-bottom: -8px; }
+  .viewbar { display: flex; align-items: center; gap: 0; margin-bottom: -8px; flex-wrap: wrap; row-gap: 8px; }
+  .viewbar .grow { flex: 1; }
+  .today { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--secondary-text-color); align-items: center; }
+  .today b { color: var(--primary-text-color); font-weight: 600; }
+  .today .sun-c { color: var(--hs-sun); }
+  .today .sim-c { border: 1px dashed var(--secondary-text-color); border-radius: 6px; padding: 0 6px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 8px; }
+  .tile { border: 1px solid var(--divider-color); border-radius: 10px; padding: 10px 12px; }
+  .tile.sun .value { color: var(--hs-sun); }
+  .tile.grid .value { color: var(--hs-grid); }
+  .card h3 { margin: 0 0 4px; font-size: 16px; }
+  svg.week { width: 100%; height: auto; display: block; margin-top: 8px; }
+  .b-used { fill: var(--hs-sun); }
+  .b-exp { fill: var(--hs-grid); opacity: 0.7; }
+  .b-lbl, .b-val { text-anchor: middle; font-size: 12px; fill: var(--secondary-text-color); }
+  .b-val { fill: var(--primary-text-color); font-size: 11px; }
+  .legend2 { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--secondary-text-color); }
+  .legend2 .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-left: 8px; }
+  .legend2 .dot:first-child { margin-left: 0; }
+  .legend2 .dot.used { background: var(--hs-sun); }
+  .legend2 .dot.exp { background: var(--hs-grid); opacity: 0.7; }
+  td.num { white-space: nowrap; text-align: right; }
+  td.barcell { width: 40%; }
+  .mini { height: 8px; border-radius: 4px; background: var(--divider-color); overflow: hidden; }
+  .mini > div { height: 100%; background: var(--hs-sun); }
+  .simrow { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--divider-color); }
+  .simrow .help { flex: 1; min-width: 240px; }
   .seg { display: inline-flex; align-items: center; gap: 6px; background: none; border: 1px solid var(--divider-color);
     color: var(--secondary-text-color); padding: 5px 12px; font-size: 13px; cursor: pointer; }
   .seg:first-child { border-radius: 999px 0 0 999px; }

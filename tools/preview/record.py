@@ -21,7 +21,7 @@ PAGE = ROOT / "tools" / "preview" / "index.html"
 OUT = ROOT / "images"
 # How long each scene stays on screen, in milliseconds. Dashboard scenes are
 # recorded as several frames so the moving dots show in the GIF.
-DURATIONS = [2200, 2200, 2400, 2600, 2600, 3200, 3400, 2400, 2400]
+DURATIONS = [2200, 2200, 2400, 2600, 2600, 3200, 3400, 3400, 2400, 2400]
 ANIMATED_SCENES = {0, 1, 2, 3, 4}
 FRAME_MS = 120
 

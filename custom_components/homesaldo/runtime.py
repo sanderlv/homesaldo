@@ -95,7 +95,9 @@ from .const import (
     WARMUP,
 )
 from .engine import (
+    DayLedger,
     Decision,
+    split_flows,
     EvDecision,
     EvRules,
     decide_ev,
@@ -254,6 +256,11 @@ class HomeSaldoRuntime:
         self.components: dict[str, ComponentRuntime] = {}
         self.order: list[str] = []
         self._order_store: Store = Store(hass, 1, f"{DOMAIN}.order")
+        # kWh per day, kept for two weeks.
+        self.today = DayLedger(dt_util.now().date().isoformat())
+        self.days: list[DayLedger] = []
+        self._energy_store: Store = Store(hass, 1, f"{DOMAIN}.energy")
+        self._last_account: datetime | None = None
         for subentry in entry.subentries.values():
             self._add_component(subentry)
 
@@ -292,6 +299,14 @@ class HomeSaldoRuntime:
         """Start the evaluation loop and the midnight reset."""
         stored = await self._order_store.async_load() or {}
         self.order = list(stored.get("order", []))
+        energy = await self._energy_store.async_load() or {}
+        self.days = [DayLedger.from_store(day) for day in energy.get("days", [])][:14]
+        if energy.get("today"):
+            stored_today = DayLedger.from_store(energy["today"])
+            if stored_today.day == self.today.day:
+                self.today = stored_today
+            else:
+                self.days.insert(0, stored_today)
         self.entry.async_on_unload(
             async_track_time_interval(self.hass, self._async_tick, EVALUATE_INTERVAL)
         )
@@ -509,7 +524,40 @@ class HomeSaldoRuntime:
                 claimed += take
                 claimed_by.append(component.name)
 
+        self._account(now)
         self.notify()
+
+    def _account(self, now: datetime) -> None:
+        """Add the time since the last round to today's kWh."""
+        last, self._last_account = self._last_account, now
+        if last is None or (self.solar_kw is None and self.grid_kw is None):
+            return
+        hours = min((now - last).total_seconds(), 300) / 3600
+        if hours <= 0:
+            return
+        day = now.date().isoformat()
+        if day != self.today.day:
+            self.days = [self.today, *self.days][:14]
+            self.today = DayLedger(day)
+        flows = split_flows(self.solar_kw or 0.0, self.grid_kw or 0.0, self.battery_kw or 0.0)
+        appliances = [(c.subentry_id, c.power_kw) for c in self.components.values() if (c.power_kw or 0.0) > 0.01]
+        simulated = [
+            (c.subentry_id, c.expected_kw)
+            for c in self.ordered()
+            if c.simulation and c.mode == MODE_AUTO and c.simulated_on
+        ]
+        self.today.add(hours, flows, appliances, simulated)
+        self._energy_store.async_delay_save(self._energy_data, 120)
+
+    def _energy_data(self) -> dict[str, Any]:
+        return {"today": self.today.to_store(), "days": [day.to_store() for day in self.days]}
+
+    async def async_save_energy(self) -> None:
+        await self._energy_store.async_save(self._energy_data())
+
+    def energy_dict(self) -> dict[str, Any]:
+        """Today and the days before, for the panel."""
+        return {"today": self.today.summary(), "days": [day.summary() for day in self.days[:13]]}
 
     async def _async_evaluate_one(self, component: ComponentRuntime, now: datetime, warming_up: bool) -> None:
         """Decide for one appliance, with what the ones before it left over."""
