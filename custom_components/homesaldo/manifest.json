@@ -1,0 +1,19 @@
+{
+  "domain": "homesaldo",
+  "name": "HomeSaldo",
+  "after_dependencies": [
+    "logbook"
+  ],
+  "codeowners": [
+    "@sanderlv"
+  ],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/sanderlv/homesaldo",
+  "integration_type": "hub",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/sanderlv/homesaldo/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

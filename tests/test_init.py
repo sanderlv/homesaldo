@@ -1,0 +1,99 @@
+"""Tests for setup, sub-entries and the simulation safety net."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+
+from homeassistant.config_entries import ConfigSubentryData
+from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.homesaldo.const import (
+    CONF_CONTROL_SIGNAL,
+    CONF_GRID_IMPORT_POSITIVE,
+    CONF_GRID_SENSOR,
+    CONF_SOLAR_SENSORS,
+    CONF_TARGET_ENTITY,
+    DOMAIN,
+    SUBENTRY_COMPONENT,
+)
+
+
+def _entry() -> MockConfigEntry:
+    return MockConfigEntry(
+        domain=DOMAIN,
+        title="HomeSaldo",
+        unique_id=DOMAIN,
+        data={
+            CONF_SOLAR_SENSORS: ["sensor.solar"],
+            CONF_GRID_SENSOR: "sensor.grid",
+            CONF_GRID_IMPORT_POSITIVE: True,
+            CONF_CONTROL_SIGNAL: "solar_power",
+        },
+        subentries_data=[
+            ConfigSubentryData(
+                data={CONF_TARGET_ENTITY: "input_boolean.boiler", "window_start": "00:00:00", "window_end": "00:00:00"},
+                subentry_type=SUBENTRY_COMPONENT,
+                title="Boiler",
+                unique_id=None,
+            )
+        ],
+    )
+
+
+async def _setup(hass: HomeAssistant, solar_w: str = "2500") -> MockConfigEntry:
+    hass.states.async_set("sensor.solar", solar_w, {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.grid", "0", {"unit_of_measurement": "W"})
+    hass.states.async_set("input_boolean.boiler", "off")
+    entry = _entry()
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+async def test_setup_creates_entities(hass: HomeAssistant) -> None:
+    entry = await _setup(hass)
+    runtime = entry.runtime_data
+    assert runtime.solar_kw == 2.5
+    assert len(runtime.components) == 1
+    states = [s.entity_id for s in hass.states.async_all() if s.entity_id.split(".", 1)[1].startswith("homesaldo")]
+    assert any(e.startswith("select.") for e in states)
+    assert any(e.startswith("switch.") for e in states)
+    assert any(e.startswith("number.") for e in states)
+
+
+async def test_simulation_does_not_switch(hass: HomeAssistant) -> None:
+    calls: list = []
+    hass.services.async_register("input_boolean", "turn_on", lambda call: calls.append(call))
+    entry = await _setup(hass)
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=5)
+    await runtime.async_evaluate()
+    component = next(iter(runtime.components.values()))
+    assert component.simulation is True
+    assert component.simulated_on is True
+    assert calls == []
+    assert component.reason.startswith("Simulation, would turn on.")
+
+
+async def test_live_switches(hass: HomeAssistant) -> None:
+    calls: list = []
+    hass.services.async_register("input_boolean", "turn_on", lambda call: calls.append(call))
+    entry = await _setup(hass)
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=5)
+    component = next(iter(runtime.components.values()))
+    component.simulation = False
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert len(calls) == 1
+
+
+async def test_warmup_only_watches(hass: HomeAssistant) -> None:
+    entry = await _setup(hass)
+    component = next(iter(entry.runtime_data.components.values()))
+    assert component.last_decision is not None
+    assert component.last_decision.reason == "warmup"
+    assert component.simulated_on is None

@@ -1,0 +1,108 @@
+# HomeSaldo
+
+**Net metering, settled at home.** *Salderen doen we voortaan zelf.*
+
+HomeSaldo is a Home Assistant integration that directs your solar power. It decides which loads may run on your own sun, leaves the fast control loops to the devices themselves (your battery integration, your EV charger, your thermostat), and explains every decision in plain language.
+
+[Nederlands](#nederlands) below.
+
+> **Status: early alpha (0.1).** One component type (Switch) is available. Everything starts in simulation, so nothing is switched until you say so.
+
+## Principles
+
+1. **Director, not controller.** HomeSaldo only makes slow decisions: on, off, charge or not. It never drives battery power itself. If HomeSaldo or Home Assistant stops, the devices keep doing their own job.
+2. **Self-consumption, not prices.** HomeSaldo aims to use as much of your own solar power as possible. Prices and dynamic tariffs are deliberately out of scope.
+3. **Safe from the first install.** Every component starts in simulation. HomeSaldo decides and explains, but switches nothing until you turn simulation off.
+4. **Every decision has a reason**, in one sentence, in English or Dutch.
+5. **Manual always wins**, and goes back to automatic by itself.
+6. **No YAML.** Set up with a wizard; components are added from the integration page.
+7. **Extensible.** Each component type lives in its own file, so new types can be added without touching the core.
+
+## Installation
+
+1. In HACS, add `https://github.com/sanderlv/homesaldo` as a custom repository of type *Integration*, then install HomeSaldo.
+2. Restart Home Assistant.
+3. Go to **Settings > Devices & services > Add Integration > HomeSaldo** and choose your energy sources.
+4. On the HomeSaldo integration page, use **Add component** for each load you want HomeSaldo to direct.
+
+## Energy sources
+
+| Setting | Meaning |
+|---|---|
+| Solar power sensors | One or more power sensors (W or kW). HomeSaldo adds them up. |
+| Grid power sensor | Usually your P1 meter. |
+| Import is positive | Turn off if your meter shows import as a negative number. |
+| Control signal | *Solar power* when a home battery keeps the grid at zero; *Grid export* without a home battery. |
+
+## Component types
+
+### Switch (0.1)
+
+A load that is switched on and off on solar power, such as a boiler on a smart plug.
+
+*"Between 08:00 and 20:00 the boiler turns on when the panels deliver more than **1.5 kW**. When they deliver less than **0.8 kW** for **15 minutes**, it turns off again."*
+
+Each switch component gets its own device with:
+
+| Entity | What it does |
+|---|---|
+| Mode | Automatic, On or Off. Manual modes always act for real and revert at midnight (configurable). |
+| Simulation | On: decide and explain, but do not switch. Off: switch for real. |
+| On above, Off below, Off delay | The numbers in the rule above. |
+| Status | On or off; in simulation, the state HomeSaldo pretends. |
+| Reason | One sentence: what HomeSaldo does now and why. The last decisions are in its attributes. |
+
+Every action, real or simulated, is also written to the logbook.
+
+## Roadmap
+
+- Climate (air conditioners): cool or heat on solar power, then restore the previous state.
+- EV charger: night decision based on the solar forecast, "charge full, whatever it costs", revert when unplugged.
+- Notification: advice for the washing machine and dryer.
+- Battery remainder: let what is left in the battery before sunrise go to selected loads.
+- A HomeSaldo panel in the sidebar with a dashboard, components, settings and logbook.
+
+## Contributing
+
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Ideas that fall outside the principles above (for example price optimisation) may be declined.
+
+## License
+
+GPL-3.0. See [LICENSE](LICENSE).
+
+---
+
+## Nederlands
+
+**Salderen doen we voortaan zelf.**
+
+HomeSaldo is een integratie voor Home Assistant die je zonnestroom regisseert. Het beslist welke apparaten op je eigen zon mogen draaien, laat de snelle regelaars hun eigen werk doen (je batterij-integratie, je laadpaal, je thermostaat) en legt elke beslissing uit in gewone taal.
+
+> **Status: vroege alfa (0.1).** Er is één onderdeeltype (Schakelaar). Alles begint in simulatie, dus er schakelt niets tot jij dat wilt.
+
+### Uitgangspunten
+
+1. **Regisseur, geen regelaar.** HomeSaldo neemt alleen trage beslissingen: aan, uit, wel of niet laden. Het stuurt nooit zelf het vermogen van een batterij.
+2. **Salderen, geen prijzen.** HomeSaldo stuurt op zoveel mogelijk eigen zonnestroom zelf gebruiken. Prijzen en dynamische tarieven vallen er bewust buiten.
+3. **Veilig vanaf de installatie.** Elk onderdeel begint in simulatie.
+4. **Bij elke beslissing een uitleg**, in één zin.
+5. **Handmatig gaat altijd voor**, en springt vanzelf terug naar Automatisch.
+6. **Geen YAML.** Instellen gaat met een wizard.
+7. **Uitbreidbaar.** Elk onderdeeltype staat in een eigen bestand.
+
+### Installeren
+
+1. Voeg in HACS `https://github.com/sanderlv/homesaldo` toe als custom repository (type *Integration*) en installeer HomeSaldo.
+2. Herstart Home Assistant.
+3. Ga naar **Settings > Devices & services > Add Integration > HomeSaldo** en kies je energiebronnen.
+4. Gebruik op de pagina van de integratie **Onderdeel toevoegen** voor elk apparaat dat HomeSaldo mag regisseren.
+
+### Schakelaar (0.1)
+
+*"Tussen 08:00 en 20:00 gaat de boiler aan als de zonnepanelen meer dan **1,5 kW** leveren. Leveren ze **15 minuten** lang minder dan **0,8 kW**, dan gaat hij weer uit."*
+
+Per onderdeel krijg je een apparaat met Stand, Simulatie, Aan vanaf, Uit onder, Wachttijd uit, Status en Uitleg. Elke actie, echt of gesimuleerd, komt ook in het logboek.
+
+### Licentie
+
+GPL-3.0. Zie [LICENSE](LICENSE).

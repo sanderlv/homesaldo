@@ -1,0 +1,167 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Energy sources",
+        "description": "Tell HomeSaldo where it can see your solar power and the grid. Components, such as a boiler, are added afterwards with 'Add component'.",
+        "data": {
+          "solar_sensors": "Solar power sensors",
+          "grid_sensor": "Grid power sensor",
+          "grid_import_positive": "Import from the grid is positive",
+          "control_signal": "Control signal"
+        },
+        "data_description": {
+          "solar_sensors": "One or more sensors in W or kW; HomeSaldo adds them up.",
+          "grid_sensor": "Usually your P1 meter, in W or kW.",
+          "grid_import_positive": "Turn off if your meter shows import as a negative number.",
+          "control_signal": "What the rules compare against. With a home battery that keeps the grid at zero, choose solar power."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "HomeSaldo is already set up.",
+      "single_instance_allowed": "HomeSaldo is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Energy sources",
+        "data": {
+          "solar_sensors": "Solar power sensors",
+          "grid_sensor": "Grid power sensor",
+          "grid_import_positive": "Import from the grid is positive",
+          "control_signal": "Control signal"
+        },
+        "data_description": {
+          "solar_sensors": "One or more sensors in W or kW; HomeSaldo adds them up.",
+          "grid_sensor": "Usually your P1 meter, in W or kW.",
+          "grid_import_positive": "Turn off if your meter shows import as a negative number.",
+          "control_signal": "What the rules compare against. With a home battery that keeps the grid at zero, choose solar power."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "component": {
+      "initiate_flow": {
+        "user": "Add component"
+      },
+      "entry_type": "Component",
+      "step": {
+        "user": {
+          "title": "Add component",
+          "description": "A component starts in simulation: HomeSaldo decides and explains, but switches nothing until you turn simulation off.",
+          "data": {
+            "name": "Name",
+            "component_type": "Type",
+            "target_entity": "Device to switch",
+            "window_start": "Allowed from",
+            "window_end": "Allowed until",
+            "min_on_minutes": "Minimum on time",
+            "min_off_minutes": "Minimum off time",
+            "nominal_power_kw": "Power of the device",
+            "revert": "Manual mode reverts"
+          },
+          "data_description": {
+            "name": "For example: Kitchen boiler.",
+            "target_entity": "A switch, input boolean or light.",
+            "window_start": "Outside this window HomeSaldo keeps it off.",
+            "nominal_power_kw": "Only used with the control signal 'grid export'.",
+            "revert": "When a manual mode goes back to automatic."
+          }
+        },
+        "reconfigure": {
+          "title": "Change component",
+          "data": {
+            "target_entity": "Device to switch",
+            "window_start": "Allowed from",
+            "window_end": "Allowed until",
+            "min_on_minutes": "Minimum on time",
+            "min_off_minutes": "Minimum off time",
+            "nominal_power_kw": "Power of the device",
+            "revert": "Manual mode reverts"
+          },
+          "data_description": {
+            "target_entity": "A switch, input boolean or light.",
+            "window_start": "Outside this window HomeSaldo keeps it off.",
+            "nominal_power_kw": "Only used with the control signal 'grid export'.",
+            "revert": "When a manual mode goes back to automatic."
+          }
+        }
+      },
+      "abort": {
+        "reconfigure_successful": "The component has been changed."
+      }
+    }
+  },
+  "selector": {
+    "control_signal": {
+      "options": {
+        "solar_power": "Solar power (with a home battery)",
+        "grid_export": "Grid export (without a home battery)"
+      }
+    },
+    "component_type": {
+      "options": {
+        "switch_load": "Switch: on and off on solar power"
+      }
+    },
+    "revert": {
+      "options": {
+        "midnight": "At midnight",
+        "never": "Never"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "solar_power": {
+        "name": "Solar power"
+      },
+      "grid_power": {
+        "name": "Grid power"
+      },
+      "control_signal": {
+        "name": "Control signal"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "on": "On",
+          "off": "Off",
+          "unavailable": "Unavailable"
+        }
+      },
+      "reason": {
+        "name": "Reason"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Mode",
+        "state": {
+          "auto": "Automatic",
+          "on": "On",
+          "off": "Off"
+        }
+      }
+    },
+    "switch": {
+      "simulation": {
+        "name": "Simulation"
+      }
+    },
+    "number": {
+      "on_above": {
+        "name": "On above"
+      },
+      "off_below": {
+        "name": "Off below"
+      },
+      "off_delay": {
+        "name": "Off delay"
+      }
+    }
+  }
+}

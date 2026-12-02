@@ -1,0 +1,167 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Energiebronnen",
+        "description": "Vertel HomeSaldo waar het je zonnestroom en het net kan zien. Onderdelen, zoals een boiler, voeg je daarna toe met 'Onderdeel toevoegen'.",
+        "data": {
+          "solar_sensors": "Sensoren zonnevermogen",
+          "grid_sensor": "Sensor netvermogen",
+          "grid_import_positive": "Afnemen van het net is positief",
+          "control_signal": "Stuursignaal"
+        },
+        "data_description": {
+          "solar_sensors": "Een of meer sensoren in W of kW; HomeSaldo telt ze op.",
+          "grid_sensor": "Meestal je P1-meter, in W of kW.",
+          "grid_import_positive": "Zet uit als je meter afnemen als negatief getal toont.",
+          "control_signal": "Waar de spelregels mee vergelijken. Met een thuisbatterij die de meter op nul houdt, kies je zonvermogen."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "HomeSaldo is al ingesteld.",
+      "single_instance_allowed": "HomeSaldo is al ingesteld."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Energiebronnen",
+        "data": {
+          "solar_sensors": "Sensoren zonnevermogen",
+          "grid_sensor": "Sensor netvermogen",
+          "grid_import_positive": "Afnemen van het net is positief",
+          "control_signal": "Stuursignaal"
+        },
+        "data_description": {
+          "solar_sensors": "Een of meer sensoren in W of kW; HomeSaldo telt ze op.",
+          "grid_sensor": "Meestal je P1-meter, in W of kW.",
+          "grid_import_positive": "Zet uit als je meter afnemen als negatief getal toont.",
+          "control_signal": "Waar de spelregels mee vergelijken. Met een thuisbatterij die de meter op nul houdt, kies je zonvermogen."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "component": {
+      "initiate_flow": {
+        "user": "Onderdeel toevoegen"
+      },
+      "entry_type": "Onderdeel",
+      "step": {
+        "user": {
+          "title": "Onderdeel toevoegen",
+          "description": "Een onderdeel begint in simulatie: HomeSaldo beslist en legt uit, maar schakelt niets tot jij de simulatie uitzet.",
+          "data": {
+            "name": "Naam",
+            "component_type": "Type",
+            "target_entity": "Apparaat om te schakelen",
+            "window_start": "Toegestaan vanaf",
+            "window_end": "Toegestaan tot",
+            "min_on_minutes": "Minimale aan-tijd",
+            "min_off_minutes": "Minimale uit-tijd",
+            "nominal_power_kw": "Vermogen van het apparaat",
+            "revert": "Handmatige stand springt terug"
+          },
+          "data_description": {
+            "name": "Bijvoorbeeld: Keukenboiler.",
+            "target_entity": "Een switch, input_boolean of lamp.",
+            "window_start": "Buiten dit tijdvenster houdt HomeSaldo hem uit.",
+            "nominal_power_kw": "Alleen gebruikt bij het stuursignaal 'teruglevering'.",
+            "revert": "Wanneer een handmatige stand teruggaat naar Automatisch."
+          }
+        },
+        "reconfigure": {
+          "title": "Onderdeel wijzigen",
+          "data": {
+            "target_entity": "Apparaat om te schakelen",
+            "window_start": "Toegestaan vanaf",
+            "window_end": "Toegestaan tot",
+            "min_on_minutes": "Minimale aan-tijd",
+            "min_off_minutes": "Minimale uit-tijd",
+            "nominal_power_kw": "Vermogen van het apparaat",
+            "revert": "Handmatige stand springt terug"
+          },
+          "data_description": {
+            "target_entity": "Een switch, input_boolean of lamp.",
+            "window_start": "Buiten dit tijdvenster houdt HomeSaldo hem uit.",
+            "nominal_power_kw": "Alleen gebruikt bij het stuursignaal 'teruglevering'.",
+            "revert": "Wanneer een handmatige stand teruggaat naar Automatisch."
+          }
+        }
+      },
+      "abort": {
+        "reconfigure_successful": "Het onderdeel is gewijzigd."
+      }
+    }
+  },
+  "selector": {
+    "control_signal": {
+      "options": {
+        "solar_power": "Zonvermogen (met thuisbatterij)",
+        "grid_export": "Teruglevering (zonder thuisbatterij)"
+      }
+    },
+    "component_type": {
+      "options": {
+        "switch_load": "Schakelaar: aan en uit op zon"
+      }
+    },
+    "revert": {
+      "options": {
+        "midnight": "Om 00:00",
+        "never": "Nooit"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "solar_power": {
+        "name": "Zonvermogen"
+      },
+      "grid_power": {
+        "name": "Netvermogen"
+      },
+      "control_signal": {
+        "name": "Stuursignaal"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "on": "Aan",
+          "off": "Uit",
+          "unavailable": "Niet bereikbaar"
+        }
+      },
+      "reason": {
+        "name": "Uitleg"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Stand",
+        "state": {
+          "auto": "Automatisch",
+          "on": "Aan",
+          "off": "Uit"
+        }
+      }
+    },
+    "switch": {
+      "simulation": {
+        "name": "Simulatie"
+      }
+    },
+    "number": {
+      "on_above": {
+        "name": "Aan vanaf"
+      },
+      "off_below": {
+        "name": "Uit onder"
+      },
+      "off_delay": {
+        "name": "Wachttijd uit"
+      }
+    }
+  }
+}
