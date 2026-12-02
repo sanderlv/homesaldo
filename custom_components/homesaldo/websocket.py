@@ -2,16 +2,22 @@
 
 from __future__ import annotations
 
+from types import MappingProxyType
 from typing import Any
 
 import voluptuous as vol
 
 from homeassistant.components import websocket_api
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigSubentry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 
+from .config_flow import SCHEMAS, _sources_schema
 from .const import (
+    CONF_BATTERY_CHARGE_POSITIVE,
+    CONF_BATTERY_POWER,
+    CONF_BATTERY_SOC,
+    CONF_COMPONENT_TYPE,
     CONF_CONTROL_SIGNAL,
     CONF_GRID_IMPORT_POSITIVE,
     CONF_GRID_SENSOR,
@@ -21,6 +27,8 @@ from .const import (
     CONF_WINDOW_END,
     CONF_WINDOW_START,
     DOMAIN,
+    SUBENTRY_COMPONENT,
+    TYPE_SWITCH_LOAD,
 )
 
 
@@ -28,6 +36,14 @@ from .const import (
 def async_setup_websocket(hass: HomeAssistant) -> None:
     """Register the websocket commands."""
     websocket_api.async_register_command(hass, ws_state)
+    websocket_api.async_register_command(hass, ws_save_appliance)
+    websocket_api.async_register_command(hass, ws_remove_appliance)
+    websocket_api.async_register_command(hass, ws_save_sources)
+
+
+def _loaded_entry(hass: HomeAssistant) -> ConfigEntry | None:
+    entries = [e for e in hass.config_entries.async_entries(DOMAIN) if e.state is ConfigEntryState.LOADED]
+    return entries[0] if entries else None
 
 
 @websocket_api.websocket_command({vol.Required("type"): "homesaldo/state"})
@@ -61,6 +77,7 @@ def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
                 "reason": component.reason,
                 "rules": component.rules,
                 "history": list(component.history),
+                "data": dict(component.config),
                 "config": {
                     "window_start": component.config.get(CONF_WINDOW_START),
                     "window_end": component.config.get(CONF_WINDOW_END),
@@ -88,7 +105,96 @@ def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
                 "grid": sources.get(CONF_GRID_SENSOR),
                 "import_positive": sources.get(CONF_GRID_IMPORT_POSITIVE, True),
                 "control_signal": sources.get(CONF_CONTROL_SIGNAL),
+                "battery_soc": sources.get(CONF_BATTERY_SOC),
+                "battery_power": sources.get(CONF_BATTERY_POWER),
+                "battery_charge_positive": sources.get(CONF_BATTERY_CHARGE_POSITIVE, True),
             },
             "components": components,
         },
     )
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "homesaldo/appliance/save",
+        vol.Optional("subentry_id"): str,
+        vol.Required("title"): str,
+        vol.Required("data"): dict,
+    }
+)
+@websocket_api.async_response
+async def ws_save_appliance(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Add an appliance, or change an existing one."""
+    entry = _loaded_entry(hass)
+    if entry is None:
+        connection.send_error(msg["id"], "not_loaded", "HomeSaldo is not loaded")
+        return
+    data = dict(msg["data"])
+    ctype = data.pop(CONF_COMPONENT_TYPE, TYPE_SWITCH_LOAD)
+    if ctype not in SCHEMAS:
+        connection.send_error(msg["id"], "invalid_type", f"Unknown appliance type {ctype}")
+        return
+    try:
+        cleaned = SCHEMAS[ctype]({})(data)
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], "invalid_data", str(err))
+        return
+    cleaned = {CONF_COMPONENT_TYPE: ctype, **cleaned}
+    title = msg["title"].strip() or ctype
+
+    subentry_id = msg.get("subentry_id")
+    if subentry_id:
+        subentry = entry.subentries.get(subentry_id)
+        if subentry is None:
+            connection.send_error(msg["id"], "not_found", "Appliance not found")
+            return
+        hass.config_entries.async_update_subentry(entry, subentry, data=cleaned, title=title)
+    else:
+        hass.config_entries.async_add_subentry(
+            entry,
+            ConfigSubentry(
+                data=MappingProxyType(cleaned), subentry_type=SUBENTRY_COMPONENT, title=title, unique_id=None
+            ),
+        )
+    connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {vol.Required("type"): "homesaldo/appliance/remove", vol.Required("subentry_id"): str}
+)
+@callback
+def ws_remove_appliance(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Remove an appliance."""
+    entry = _loaded_entry(hass)
+    if entry is None or msg["subentry_id"] not in entry.subentries:
+        connection.send_error(msg["id"], "not_found", "Appliance not found")
+        return
+    hass.config_entries.async_remove_subentry(entry, msg["subentry_id"])
+    connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "homesaldo/sources/save", vol.Required("data"): dict})
+@callback
+def ws_save_sources(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Change the energy sources."""
+    entry = _loaded_entry(hass)
+    if entry is None:
+        connection.send_error(msg["id"], "not_loaded", "HomeSaldo is not loaded")
+        return
+    data = {key: value for key, value in msg["data"].items() if value not in (None, "")}
+    try:
+        cleaned = _sources_schema({})(data)
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], "invalid_data", str(err))
+        return
+    hass.config_entries.async_update_entry(entry, options=cleaned)
+    connection.send_result(msg["id"], {"ok": True})

@@ -9,7 +9,7 @@ HomeSaldo is a Home Assistant integration that directs your solar power. It deci
 
 [Nederlands](#nederlands) below.
 
-> **Status: early alpha (0.2).** Two appliance types (Switch and Climate) and a sidebar panel. Everything starts in simulation, so nothing is switched until you say so.
+> **Status: early alpha (0.3).** Two appliance types (Switch and Climate) and a sidebar panel. Everything starts in simulation, so nothing is switched until you say so.
 
 ## Principles
 
@@ -57,7 +57,8 @@ HomeSaldo is a Home Assistant integration that directs your solar power. It deci
 | Solar power sensors | One or more power sensors (W or kW). HomeSaldo adds them up. |
 | Grid power sensor | Usually your P1 meter. |
 | Import is positive | Turn off if your meter shows import as a negative number. |
-| Control signal | *Solar power* when a home battery keeps the grid at zero; *Grid export* without a home battery. |
+| What the rules look at | *Solar power* when a home battery keeps the grid at zero; *Export to the grid* without a home battery. |
+| Battery charge and power | Optional. Shown on the dashboard and used to calculate the house use. |
 
 ## Appliance types
 
@@ -118,7 +119,7 @@ GPL-3.0. See [LICENSE](LICENSE).
 
 HomeSaldo is een integratie voor Home Assistant die je zonnestroom regisseert. Het beslist welke apparaten op je eigen zon mogen draaien, laat de snelle regelaars hun eigen werk doen (je batterij-integratie, je laadpaal, je thermostaat) en legt elke beslissing uit in gewone taal.
 
-> **Status: vroege alfa (0.2).** Twee soorten verbruikers (Schakelaar en Klimaat) en een eigen paneel in de zijbalk. Alles begint in simulatie, dus er schakelt niets tot jij dat wilt.
+> **Status: vroege alfa (0.3).** Twee soorten verbruikers (Schakelaar en Klimaat) en een eigen paneel in de zijbalk. Alles begint in simulatie, dus er schakelt niets tot jij dat wilt.
 
 ### Uitgangspunten
 
@@ -167,7 +168,7 @@ Per verbruiker krijg je een apparaat met Stand, Simulatie, Aan vanaf, Uit onder,
 
 ### Het paneel
 
-HomeSaldo heeft een eigen pagina in de zijbalk met Dashboard, Verbruikers, Instellingen en Logboek. Bij Verbruikers staan de spelregels als zinnen, met de getallen erin die je direct kunt aanpassen.
+HomeSaldo heeft een eigen pagina in de zijbalk met Dashboard, Verbruikers, Instellingen en Logboek. Het dashboard toont een schema met zon, net, meterkast en batterij. Bij Verbruikers staan de spelregels als zinnen, met de getallen erin die je direct kunt aanpassen, en voeg je verbruikers toe, wijzig je ze of verwijder je ze. Bij Instellingen kies je de energiebronnen, ook een thuisbatterij.
 
 ### Licentie
 

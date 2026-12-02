@@ -194,3 +194,41 @@ async def test_websocket_state(hass: HomeAssistant, hass_ws_client) -> None:
     assert component["name"] == "Boiler"
     assert component["entities"]["mode"].startswith("select.")
     assert set(component["entities"]["rules"]) == {"on_above", "off_below", "off_delay"}
+
+
+async def test_websocket_manage_appliances(hass: HomeAssistant, hass_ws_client) -> None:
+    entry = await _setup(hass)
+    hass.states.async_set("switch.dryer", "off")
+    client = await hass_ws_client(hass)
+    await client.send_json(
+        {
+            "id": 1,
+            "type": "homesaldo/appliance/save",
+            "title": "Droger",
+            "data": {"component_type": "switch_load", "target_entity": "switch.dryer", "window_start": "10:00:00", "window_end": "16:00:00"},
+        }
+    )
+    msg = await client.receive_json()
+    assert msg["success"], msg
+    await hass.async_block_till_done()
+    assert len(entry.subentries) == 2
+    new_id = next(sid for sid, sub in entry.subentries.items() if sub.title == "Droger")
+
+    await client.send_json({"id": 2, "type": "homesaldo/appliance/remove", "subentry_id": new_id})
+    msg = await client.receive_json()
+    assert msg["success"]
+    await hass.async_block_till_done()
+    assert len(entry.subentries) == 1
+
+    await client.send_json(
+        {
+            "id": 3,
+            "type": "homesaldo/sources/save",
+            "data": {"solar_sensors": ["sensor.solar"], "grid_sensor": "sensor.grid", "grid_import_positive": True,
+                     "control_signal": "solar_power", "battery_charge_positive": True},
+        }
+    )
+    msg = await client.receive_json()
+    assert msg["success"], msg
+    await hass.async_block_till_done()
+    assert entry.options["control_signal"] == "solar_power"

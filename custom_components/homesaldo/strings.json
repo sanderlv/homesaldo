@@ -8,13 +8,18 @@
           "solar_sensors": "Solar power sensors",
           "grid_sensor": "Grid power sensor",
           "grid_import_positive": "Import from the grid is positive",
-          "control_signal": "Control signal"
+          "control_signal": "What the rules look at",
+          "battery_soc_sensor": "Battery charge (%)",
+          "battery_power_sensor": "Battery power",
+          "battery_charge_positive": "Charging the battery is positive"
         },
         "data_description": {
           "solar_sensors": "One or more sensors in W or kW; HomeSaldo adds them up.",
           "grid_sensor": "Usually your P1 meter, in W or kW.",
           "grid_import_positive": "Turn off if your meter shows import as a negative number.",
-          "control_signal": "What the rules compare against. With a home battery that keeps the grid at zero, choose solar power."
+          "control_signal": "With a home battery that keeps the grid at zero, choose solar power.",
+          "battery_soc_sensor": "Optional, for the dashboard.",
+          "battery_power_sensor": "Optional, in W or kW. Used for the dashboard and to calculate the house use."
         }
       }
     },
@@ -31,13 +36,18 @@
           "solar_sensors": "Solar power sensors",
           "grid_sensor": "Grid power sensor",
           "grid_import_positive": "Import from the grid is positive",
-          "control_signal": "Control signal"
+          "control_signal": "What the rules look at",
+          "battery_soc_sensor": "Battery charge (%)",
+          "battery_power_sensor": "Battery power",
+          "battery_charge_positive": "Charging the battery is positive"
         },
         "data_description": {
           "solar_sensors": "One or more sensors in W or kW; HomeSaldo adds them up.",
           "grid_sensor": "Usually your P1 meter, in W or kW.",
           "grid_import_positive": "Turn off if your meter shows import as a negative number.",
-          "control_signal": "What the rules compare against. With a home battery that keeps the grid at zero, choose solar power."
+          "control_signal": "With a home battery that keeps the grid at zero, choose solar power.",
+          "battery_soc_sensor": "Optional, for the dashboard.",
+          "battery_power_sensor": "Optional, in W or kW. Used for the dashboard and to calculate the house use."
         }
       }
     }
@@ -116,7 +126,7 @@
     "control_signal": {
       "options": {
         "solar_power": "Solar power (with a home battery)",
-        "grid_export": "Grid export (without a home battery)"
+        "grid_export": "Export to the grid (without a home battery)"
       }
     },
     "component_type": {
@@ -147,7 +157,7 @@
         "name": "Grid power"
       },
       "control_signal": {
-        "name": "Control signal"
+        "name": "Available power"
       },
       "status": {
         "name": "Status",
@@ -159,6 +169,9 @@
       },
       "reason": {
         "name": "Reason"
+      },
+      "house_power": {
+        "name": "House power"
       }
     },
     "select": {

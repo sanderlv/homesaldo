@@ -29,6 +29,7 @@ async def async_setup_entry(
             HubPowerSensor(runtime, "solar_power", lambda r: r.solar_kw),
             HubPowerSensor(runtime, "grid_power", lambda r: r.grid_kw),
             HubPowerSensor(runtime, "control_signal", lambda r: r.signal_kw),
+            HubPowerSensor(runtime, "house_power", lambda r: r.house_kw),
         ]
     )
     for component in runtime.components.values():

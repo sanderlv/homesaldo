@@ -16,6 +16,9 @@ from homeassistant.helpers.event import async_track_time_change, async_track_tim
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_BATTERY_CHARGE_POSITIVE,
+    CONF_BATTERY_POWER,
+    CONF_BATTERY_SOC,
     CONF_COMPONENT_TYPE,
     CONF_CONTROL_SIGNAL,
     CONF_GRID_IMPORT_POSITIVE,
@@ -141,6 +144,9 @@ class HomeSaldoRuntime:
         self.solar_kw: float | None = None
         self.grid_kw: float | None = None
         self.signal_kw: float | None = None
+        self.battery_kw: float | None = None
+        self.battery_soc: float | None = None
+        self.house_kw: float | None = None
         self.components: dict[str, ComponentRuntime] = {}
         for subentry in entry.subentries.values():
             self._add_component(subentry)
@@ -219,6 +225,17 @@ class HomeSaldoRuntime:
         if grid is not None and not sources.get(CONF_GRID_IMPORT_POSITIVE, True):
             grid = -grid
         self.grid_kw = grid
+
+        battery = self._read_kw(sources[CONF_BATTERY_POWER]) if sources.get(CONF_BATTERY_POWER) else None
+        if battery is not None and not sources.get(CONF_BATTERY_CHARGE_POSITIVE, True):
+            battery = -battery
+        self.battery_kw = battery
+        self.battery_soc = self._read_float(sources.get(CONF_BATTERY_SOC))
+        # House use = what comes in (sun, grid) minus what goes into the battery.
+        if self.solar_kw is not None or grid is not None:
+            self.house_kw = round((self.solar_kw or 0.0) + (grid or 0.0) - (battery or 0.0), 3)
+        else:
+            self.house_kw = None
 
         # Loads HomeSaldo switched on itself count as surplus, otherwise a load
         # would see its own consumption and switch itself off again.
@@ -387,6 +404,10 @@ class HomeSaldoRuntime:
             "solar_kw": self.solar_kw,
             "grid_kw": self.grid_kw,
             "signal_kw": self.signal_kw,
+            "battery_kw": self.battery_kw,
+            "battery_soc": self.battery_soc,
+            "house_kw": self.house_kw,
+            "has_battery": bool(self.sources.get(CONF_BATTERY_POWER) or self.sources.get(CONF_BATTERY_SOC)),
             "control_signal": self.sources.get(CONF_CONTROL_SIGNAL, SIGNAL_SOLAR_POWER),
             "warming_up": dt_util.utcnow() - self.started < WARMUP,
         }

@@ -31,6 +31,9 @@ from homeassistant.helpers.selector import (
 
 from .const import (
     COMPONENT_TYPES,
+    CONF_BATTERY_CHARGE_POSITIVE,
+    CONF_BATTERY_POWER,
+    CONF_BATTERY_SOC,
     CONF_COMPONENT_TYPE,
     CONF_CONTROL_SIGNAL,
     CONF_GRID_IMPORT_POSITIVE,
@@ -67,6 +70,11 @@ from .const import (
 CONF_NAME = "name"
 
 
+def _optional_entity(key: str, defaults: dict[str, Any]) -> vol.Optional:
+    value = defaults.get(key)
+    return vol.Optional(key, description={"suggested_value": value} if value else None)
+
+
 def _sources_schema(defaults: dict[str, Any]) -> vol.Schema:
     return vol.Schema(
         {
@@ -88,6 +96,11 @@ def _sources_schema(defaults: dict[str, Any]) -> vol.Schema:
                     mode=SelectSelectorMode.LIST,
                 )
             ),
+            _optional_entity(CONF_BATTERY_SOC, defaults): EntitySelector(EntitySelectorConfig(domain="sensor")),
+            _optional_entity(CONF_BATTERY_POWER, defaults): EntitySelector(EntitySelectorConfig(domain="sensor")),
+            vol.Required(
+                CONF_BATTERY_CHARGE_POSITIVE, default=defaults.get(CONF_BATTERY_CHARGE_POSITIVE, True)
+            ): BooleanSelector(),
         }
     )
 
