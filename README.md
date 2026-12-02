@@ -1,5 +1,8 @@
 # HomeSaldo
 
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
+[![Validate](https://github.com/sanderlv/homesaldo/actions/workflows/validate.yml/badge.svg)](https://github.com/sanderlv/homesaldo/actions/workflows/validate.yml)
+
 **Net metering, settled at home.** *Salderen doen we voortaan zelf.*
 
 HomeSaldo is a Home Assistant integration that directs your solar power. It decides which loads may run on your own sun, leaves the fast control loops to the devices themselves (your battery integration, your EV charger, your thermostat), and explains every decision in plain language.
