@@ -48,14 +48,17 @@ const ordered = (data) => {
 };
 const base = (scene) => ordered({
   configured: true, entry_id: "demo", energy: ENERGY,
-  hub: { lang: "en", control_signal: "solar_power", warming_up: false, has_battery: true, base_kw: 0.35, ...scene.hub },
+  hub: { lang: "en", control_signal: "solar_power", warming_up: false, has_battery: true, base_kw: 0.35,
+    night: { enabled: true, active: false, text: "Night remainder from 03:42 until sunrise (05:42)." }, ...scene.hub },
   sources: { solar: ["sensor.inverter_power", "sensor.envoy_power"], grid: "sensor.p1_meter_power", import_positive: true,
-    control_signal: "solar_power", battery_soc: "sensor.battery_soc", battery_power: "sensor.battery_net_power", battery_charge_positive: true },
+    control_signal: "solar_power", battery_soc: "sensor.battery_soc", battery_power: "sensor.battery_net_power", battery_charge_positive: true,
+    battery_first_soc: 80, night_remainder: true, night_keep_soc: 30, night_forecast_sensor: "sensor.energy_production_today",
+    night_refill_kwh: 10, night_minutes: 120 },
   components: [
     { id: "boiler", name: "Kitchen boiler", type: "switch_load", modes: ["auto", "on", "off"], rules, history: scene.history || [],
       power_kw: 0, power_measured: true, suggestion: { on_above: 0.8, off_below: 0.6 },
       profile: { typical_kw: 0.4, low_kw: 0.39, high_kw: 0.41, peak_kw: 0.42, start_kw: 0.41, on_share: 0.12, kwh_per_day: 1.2, runs: 30, days: 14 },
-      data: { component_type: "switch_load", target_entity: "switch.boiler_plug", power_sensors: ["sensor.boiler_plug_power"] },
+      data: { component_type: "switch_load", target_entity: "switch.boiler_plug", power_sensors: ["sensor.boiler_plug_power"], use_night_remainder: true },
       config: { window_start: "08:00:00", window_end: "20:00:00", targets: ["switch.boiler_plug"] },
       entities: { mode: "select.boiler_mode", simulation: "switch.boiler_sim", rules: { on_above: "n1", off_below: "n2", off_delay: "n3" } },
       ...scene.boiler },

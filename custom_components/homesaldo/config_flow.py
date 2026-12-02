@@ -33,6 +33,12 @@ from .const import (
     COMPONENT_TYPES,
     CONF_BATTERY_FIRST_SOC,
     CONF_CHARGE_SWITCH,
+    CONF_NIGHT_ENABLED,
+    CONF_NIGHT_FORECAST,
+    CONF_NIGHT_KEEP_SOC,
+    CONF_NIGHT_MINUTES,
+    CONF_NIGHT_REFILL_KWH,
+    CONF_USE_NIGHT,
     CONF_FORECAST_TODAY,
     CONF_FORECAST_TOMORROW,
     CONF_FULL_OPTION,
@@ -125,6 +131,17 @@ def _sources_schema(defaults: dict[str, Any]) -> vol.Schema:
             vol.Optional(CONF_BATTERY_FIRST_SOC, default=defaults.get(CONF_BATTERY_FIRST_SOC, 0)): NumberSelector(
                 NumberSelectorConfig(min=0, max=100, step=5, unit_of_measurement="%", mode=NumberSelectorMode.SLIDER)
             ),
+            vol.Optional(CONF_NIGHT_ENABLED, default=defaults.get(CONF_NIGHT_ENABLED, False)): BooleanSelector(),
+            vol.Optional(CONF_NIGHT_KEEP_SOC, default=defaults.get(CONF_NIGHT_KEEP_SOC, 30)): NumberSelector(
+                NumberSelectorConfig(min=0, max=100, step=5, unit_of_measurement="%", mode=NumberSelectorMode.BOX)
+            ),
+            _optional_entity(CONF_NIGHT_FORECAST, defaults): EntitySelector(EntitySelectorConfig(domain="sensor")),
+            vol.Optional(CONF_NIGHT_REFILL_KWH, default=defaults.get(CONF_NIGHT_REFILL_KWH, 10)): NumberSelector(
+                NumberSelectorConfig(min=0, max=100, step=0.5, unit_of_measurement="kWh", mode=NumberSelectorMode.BOX)
+            ),
+            vol.Optional(CONF_NIGHT_MINUTES, default=defaults.get(CONF_NIGHT_MINUTES, 120)): NumberSelector(
+                NumberSelectorConfig(min=15, max=480, step=15, unit_of_measurement="min", mode=NumberSelectorMode.BOX)
+            ),
             vol.Required(CONF_LANGUAGE, default=defaults.get(CONF_LANGUAGE, LANGUAGE_AUTO)): SelectSelector(
                 SelectSelectorConfig(options=LANGUAGES, translation_key=CONF_LANGUAGE)
             ),
@@ -200,6 +217,7 @@ def _switch_schema(defaults: dict[str, Any]) -> vol.Schema:
             vol.Required(CONF_TARGET_ENTITY, default=defaults.get(CONF_TARGET_ENTITY, vol.UNDEFINED)): EntitySelector(
                 EntitySelectorConfig(domain=["switch", "input_boolean", "light"])
             ),
+            vol.Optional(CONF_USE_NIGHT, default=defaults.get(CONF_USE_NIGHT, False)): BooleanSelector(),
             **_common_fields(defaults),
         }
     )
@@ -218,6 +236,7 @@ def _climate_schema(defaults: dict[str, Any]) -> vol.Schema:
             vol.Optional(
                 CONF_OUTSIDE_SENSOR, description={"suggested_value": outside} if outside else None
             ): EntitySelector(EntitySelectorConfig(domain="sensor")),
+            vol.Optional(CONF_USE_NIGHT, default=defaults.get(CONF_USE_NIGHT, False)): BooleanSelector(),
             **_common_fields({CONF_NOMINAL_POWER_KW: 1.0, **defaults}),
         }
     )

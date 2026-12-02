@@ -202,6 +202,39 @@ def control_signal_kw(
     return max(0.0, -grid_kw) + own_load_kw
 
 
+# ---------- night remainder ----------
+
+
+def night_remainder(
+    now: datetime,
+    sunrise: datetime | None,
+    minutes: float,
+    soc: float | None,
+    keep_soc: float,
+    forecast_kwh: float | None,
+    refill_kwh: float,
+) -> tuple[bool, str, dict[str, Any]]:
+    """May appliances use what is left in the battery before sunrise?
+
+    Only in the last minutes before sunrise, only above the level to keep, and
+    only when the forecast says the sun fills the battery again today.
+    """
+    if sunrise is None:
+        return False, "night_no_sun", {}
+    start = sunrise - timedelta(minutes=minutes)
+    window = {"start": start.time(), "sunrise": sunrise.time()}
+    if not start <= now < sunrise:
+        return False, "night_outside", window
+    if soc is None:
+        return False, "night_no_soc", window
+    args = {**window, "soc": round(soc), "keep": round(keep_soc)}
+    if soc <= keep_soc:
+        return False, "night_battery_low", args
+    if forecast_kwh is not None and forecast_kwh < refill_kwh:
+        return False, "night_cloudy", {**args, "forecast": float(forecast_kwh), "refill": float(refill_kwh)}
+    return True, "night_active", args
+
+
 # ---------- EV charger ----------
 
 

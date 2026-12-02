@@ -13,7 +13,12 @@
           "battery_power_sensor": "Battery power",
           "battery_charge_positive": "Charging the battery is positive",
           "language": "Language of HomeSaldo's texts",
-          "battery_first_soc": "Battery first up to"
+          "battery_first_soc": "Battery first up to",
+          "night_remainder": "Night remainder",
+          "night_keep_soc": "Night remainder: battery to keep",
+          "night_forecast_sensor": "Night remainder: solar forecast today (kWh)",
+          "night_refill_kwh": "Night remainder: only when the forecast is at least",
+          "night_minutes": "Night remainder: minutes before sunrise"
         },
         "data_description": {
           "solar_sensors": "One or more sensors in W or kW; HomeSaldo adds them up.",
@@ -23,7 +28,8 @@
           "battery_soc_sensor": "Optional, for the dashboard.",
           "battery_power_sensor": "Optional, in W or kW. Used for the dashboard and to calculate the house use.",
           "language": "The panel and the reasons. Entity names follow the language of Home Assistant.",
-          "battery_first_soc": "Appliances only start once the home battery is this full. 0 turns this off."
+          "battery_first_soc": "Appliances only start once the home battery is this full. 0 turns this off.",
+          "night_remainder": "Before sunrise, what is left in the home battery may run appliances that allow it, when the sun fills the battery again today."
         }
       }
     },
@@ -45,7 +51,12 @@
           "battery_power_sensor": "Battery power",
           "battery_charge_positive": "Charging the battery is positive",
           "language": "Language of HomeSaldo's texts",
-          "battery_first_soc": "Battery first up to"
+          "battery_first_soc": "Battery first up to",
+          "night_remainder": "Night remainder",
+          "night_keep_soc": "Night remainder: battery to keep",
+          "night_forecast_sensor": "Night remainder: solar forecast today (kWh)",
+          "night_refill_kwh": "Night remainder: only when the forecast is at least",
+          "night_minutes": "Night remainder: minutes before sunrise"
         },
         "data_description": {
           "solar_sensors": "One or more sensors in W or kW; HomeSaldo adds them up.",
@@ -55,7 +66,8 @@
           "battery_soc_sensor": "Optional, for the dashboard.",
           "battery_power_sensor": "Optional, in W or kW. Used for the dashboard and to calculate the house use.",
           "language": "The panel and the reasons. Entity names follow the language of Home Assistant.",
-          "battery_first_soc": "Appliances only start once the home battery is this full. 0 turns this off."
+          "battery_first_soc": "Appliances only start once the home battery is this full. 0 turns this off.",
+          "night_remainder": "Before sunrise, what is left in the home battery may run appliances that allow it, when the sun fills the battery again today."
         }
       }
     }
@@ -101,7 +113,8 @@
             "charge_switch": "Charge switch",
             "plug_sensor": "Car connected",
             "forecast_today": "Solar forecast today (kWh)",
-            "forecast_tomorrow": "Solar forecast tomorrow (kWh)"
+            "forecast_tomorrow": "Solar forecast tomorrow (kWh)",
+            "use_night_remainder": "May use the night remainder"
           },
           "data_description": {
             "target_entity": "A switch, input boolean or light.",
@@ -120,7 +133,8 @@
             "charge_switch": "Optional. Lets HomeSaldo stop charging at the solar limit.",
             "plug_sensor": "Optional. A binary sensor, or the state sensor of your charger.",
             "forecast_today": "Optional. Used in the morning hours of the night.",
-            "forecast_tomorrow": "Optional. Used in the evening."
+            "forecast_tomorrow": "Optional. Used in the evening.",
+            "use_night_remainder": "Before sunrise this appliance may run on what is left in the home battery (set up under the energy sources)."
           }
         },
         "details": {
@@ -146,7 +160,8 @@
             "charge_switch": "Charge switch",
             "plug_sensor": "Car connected",
             "forecast_today": "Solar forecast today (kWh)",
-            "forecast_tomorrow": "Solar forecast tomorrow (kWh)"
+            "forecast_tomorrow": "Solar forecast tomorrow (kWh)",
+            "use_night_remainder": "May use the night remainder"
           },
           "data_description": {
             "target_entity": "A switch, input boolean or light.",
@@ -165,7 +180,8 @@
             "charge_switch": "Optional. Lets HomeSaldo stop charging at the solar limit.",
             "plug_sensor": "Optional. A binary sensor, or the state sensor of your charger.",
             "forecast_today": "Optional. Used in the morning hours of the night.",
-            "forecast_tomorrow": "Optional. Used in the evening."
+            "forecast_tomorrow": "Optional. Used in the evening.",
+            "use_night_remainder": "Before sunrise this appliance may run on what is left in the home battery (set up under the energy sources)."
           }
         }
       },

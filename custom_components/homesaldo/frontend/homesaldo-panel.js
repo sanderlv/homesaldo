@@ -61,13 +61,18 @@ const TEXTS = {
       battery_power_sensor: "Battery power (optional)", battery_charge_positive: "Charging the battery is positive",
       addEntity: "Add", language: "Language of HomeSaldo's texts", langAuto: "Follow Home Assistant",
       battery_first_soc: "Battery first: appliances start from this charge (%, 0 = off)",
+      night_remainder: "Night remainder: before sunrise, what is left in the battery may run appliances that allow it",
+      night_keep_soc: "Battery to keep (%)", night_forecast_sensor: "Solar forecast today, kWh (optional)",
+      night_refill_kwh: "Only when the forecast is at least (kWh)", night_minutes: "Minutes before sunrise",
+      use_night_remainder: "May use the night remainder before sunrise",
       level_sensor: "Charge level of the car (% or km)", level_max: "Full car (100 for %, or the range in km)",
       mode_select: "Charger mode (select)", solar_option: "Option for solar charging", full_option: "Option for full power",
       charge_switch: "Charge switch (optional; to stop at the solar limit)", plug_sensor: "Car connected (optional)",
       forecast_today: "Solar forecast today, kWh (optional)", forecast_tomorrow: "Solar forecast tomorrow, kWh (optional)",
       night_start: "Night charging from", night_end: "Night charging until", unplug: "When the car is unplugged",
     },
-    sourcesTitle: "Energy sources",
+    sourcesTitle: "Energy sources", nightTitle: "Night remainder",
+    nightSentence: "Before sunrise it may also use what is left in the home battery.",
     orderHelp: "The sun goes from top to bottom: the appliance at the top gets it first, after the home battery.",
     up: "Higher", down: "Lower",
     discover: "Discover", discoverTitle: "Suggestions", discovering: "HomeSaldo is looking around your house…",
@@ -156,13 +161,18 @@ const TEXTS = {
       battery_power_sensor: "Batterijvermogen (optioneel)", battery_charge_positive: "Laden van de batterij is positief",
       addEntity: "Toevoegen", language: "Taal van de HomeSaldo-teksten", langAuto: "Volg Home Assistant",
       battery_first_soc: "Batterij eerst: verbruikers starten vanaf deze lading (%, 0 = uit)",
+      night_remainder: "Nachtrest: voor zonsopkomst mag wat er nog in de batterij zit verbruikers laten draaien die dat mogen",
+      night_keep_soc: "Batterij die overblijft (%)", night_forecast_sensor: "Zonverwachting vandaag, kWh (optioneel)",
+      night_refill_kwh: "Alleen als de verwachting minstens is (kWh)", night_minutes: "Minuten voor zonsopkomst",
+      use_night_remainder: "Mag voor zonsopkomst de nachtrest gebruiken",
       level_sensor: "Lading van de auto (% of km)", level_max: "Volle auto (100 bij %, of de actieradius in km)",
       mode_select: "Stand van de laadpaal (select)", solar_option: "Optie voor zonneladen", full_option: "Optie voor vol vermogen",
       charge_switch: "Laadschakelaar (optioneel; om te stoppen bij de zongrens)", plug_sensor: "Auto aangesloten (optioneel)",
       forecast_today: "Zonverwachting vandaag, kWh (optioneel)", forecast_tomorrow: "Zonverwachting morgen, kWh (optioneel)",
       night_start: "Nachtladen vanaf", night_end: "Nachtladen tot", unplug: "Als de kabel eruit gaat",
     },
-    sourcesTitle: "Energiebronnen",
+    sourcesTitle: "Energiebronnen", nightTitle: "Nachtrest",
+    nightSentence: "Voor zonsopkomst mag hij ook gebruiken wat er nog in de thuisbatterij zit.",
     orderHelp: "De zon gaat van boven naar beneden: de verbruiker bovenaan krijgt hem als eerste, na de thuisbatterij.",
     up: "Hoger", down: "Lager",
     discover: "Ontdekken", discoverTitle: "Voorstellen", discovering: "HomeSaldo kijkt rond in je huis…",
@@ -442,8 +452,10 @@ class HomeSaldoPanel extends HTMLElement {
       : `<div class="sankey">${this._sankey(hub, comps)}</div>`;
     const flow = `<div class="viewbar">${this._todayStrip()}<span class="grow"></span>${views}</div>${diagram}`;
 
+    const night = hub.night?.enabled && hub.night.text
+      ? `<span class="chip night ${hub.night.active ? "active" : ""}"><svg viewBox="0 0 24 24"><path d="${UI_ICONS.night}"/></svg>${esc(hub.night.text)}</span>` : "";
     const status = `<div class="statusline">
-      <span class="chip sim">${t.simulationCount(simCount, comps.length)}</span>
+      <span class="chip sim">${t.simulationCount(simCount, comps.length)}</span>${night}
       ${manual.length ? `<span class="chip manual">${t.overrideActive}: ${manual.map((c) => `${esc(c.name)} ${esc(c.type === "ev_load" ? t.evModesLong[c.mode] || t.evModes[c.mode] : t.modes[c.mode] || c.mode)}`).join(", ")}</span>
         <button class="link" data-all-auto>${t.allAuto}</button>` : ""}</div>`;
 
@@ -731,7 +743,7 @@ class HomeSaldoPanel extends HTMLElement {
         return `<div class="card comp">
           <div class="comp-head">${move}<span class="prio" title="${esc(t.orderHelp)}">${c.priority || ""}</span>
             <span class="name">${esc(c.name)}</span><span class="type">${esc(t.types[c.type] || c.type)}</span>${manage}</div>
-          <p class="sentence">${sentence}</p>
+          <p class="sentence">${sentence}${c.data.use_night_remainder ? ` ${t.nightSentence}` : ""}</p>
           ${c.ev ? this._evBar(c) : ""}
           <div class="power">${esc(this._powerLine(c))}
             ${c.suggestion && c.entities.rules.on_above && c.type !== "ev_load" ? `<button class="link" data-suggest="${esc(c.id)}">${t.suggest}</button>` : ""}</div>
@@ -877,7 +889,8 @@ class HomeSaldoPanel extends HTMLElement {
         solar_sensors: [...s.solar], grid_sensor: s.grid, grid_import_positive: s.import_positive,
         control_signal: s.control_signal || "solar_power", battery_soc_sensor: s.battery_soc || "",
         battery_power_sensor: s.battery_power || "", battery_charge_positive: s.battery_charge_positive,
-        battery_first_soc: s.battery_first_soc ?? 0,
+        battery_first_soc: s.battery_first_soc ?? 0, night_remainder: !!s.night_remainder, night_keep_soc: s.night_keep_soc ?? 30,
+        night_forecast_sensor: s.night_forecast_sensor || "", night_refill_kwh: s.night_refill_kwh ?? 10, night_minutes: s.night_minutes ?? 120,
         language: s.language || "auto",
       };
       return this._sourcesForm(this._sourcesDraft);
@@ -975,6 +988,7 @@ class HomeSaldoPanel extends HTMLElement {
       ${typeFields}
       <div class="two">${this._textField("window_start", isEv ? f.night_start : f.window_start, (d.window_start || "").slice(0, 5), "time")}
         ${this._textField("window_end", isEv ? f.night_end : f.window_end, (d.window_end || "").slice(0, 5), "time")}</div>
+      ${["switch_load", "climate_load"].includes(d.component_type) ? this._checkField("use_night_remainder", f.use_night_remainder, d.use_night_remainder) : ""}
       ${isEv ? "" : `<div class="two">${this._textField("min_on_minutes", f.min_on_minutes, d.min_on_minutes, "number", "1")}
         ${this._textField("min_off_minutes", f.min_off_minutes, d.min_off_minutes, "number", "1")}</div>`}
       ${this._entityField("power_sensors", d.component_type === "climate_load" ? f.power_sensors_climate : f.power_sensors, d.power_sensors || [],
@@ -1001,6 +1015,14 @@ class HomeSaldoPanel extends HTMLElement {
       ${this._entityField("battery_power_sensor", f.battery_power_sensor, d.battery_power_sensor, power, false)}
       ${this._checkField("battery_charge_positive", f.battery_charge_positive, d.battery_charge_positive)}
       ${this._textField("battery_first_soc", f.battery_first_soc, d.battery_first_soc ?? 0, "number", "5")}
+      <h3>${t.nightTitle}</h3>
+      ${this._checkField("night_remainder", f.night_remainder, d.night_remainder)}
+      ${d.night_remainder ? `<div class="two">${this._textField("night_keep_soc", f.night_keep_soc, d.night_keep_soc ?? 30, "number", "5")}
+        ${this._textField("night_minutes", f.night_minutes, d.night_minutes ?? 120, "number", "15")}</div>
+        <div class="two">${this._entityField("night_forecast_sensor", f.night_forecast_sensor, d.night_forecast_sensor,
+          (id, st) => id.startsWith("sensor.") && ["kWh", "Wh"].includes(st.attributes.unit_of_measurement), false)}
+        ${this._textField("night_refill_kwh", f.night_refill_kwh, d.night_refill_kwh ?? 10, "number", "0.5")}</div>` : ""}
+      <hr>
       ${this._selectField("language", f.language, d.language, [["auto", f.langAuto], ["en", "English"], ["nl", "Nederlands"]])}
       <div class="actions"><button class="primary" data-save-sources>${t.save}</button></div>
     </div>`;
@@ -1136,6 +1158,7 @@ class HomeSaldoPanel extends HTMLElement {
       if (el.type === "number") value = parseFloat(String(value).replace(",", "."));
       if (el.type === "time" && value) value = `${value}:00`;
       data[field] = value;
+      if (field === "night_remainder") this._render();
       if (field === "component_type") {
         const base = value === "ev_load" ? EV_DEFAULTS
           : { window_start: "08:00:00", window_end: "20:00:00", revert: "midnight", nominal_power_kw: value === "climate_load" ? 1 : 0.4 };
@@ -1196,7 +1219,7 @@ class HomeSaldoPanel extends HTMLElement {
     });
     on("[data-save-sources]", "click", () => {
       const data = { ...this._formData() };
-      for (const key of ["battery_soc_sensor", "battery_power_sensor"]) if (!data[key]) delete data[key];
+      for (const key of ["battery_soc_sensor", "battery_power_sensor", "night_forecast_sensor"]) if (!data[key]) delete data[key];
       this._ws({ type: "homesaldo/sources/save", data });
     });
   }
@@ -1243,6 +1266,7 @@ class HomeSaldoPanel extends HTMLElement {
   _cleanAppliance(d) {
     const keep = ["component_type", "window_start", "window_end", "min_on_minutes", "min_off_minutes", "nominal_power_kw", "revert",
       "power_sensors", "initial_rules"];
+    if (["switch_load", "climate_load"].includes(d.component_type)) keep.push("use_night_remainder");
     const typeKeys = {
       climate_load: ["target_entities", "hvac_mode", "outside_sensor"],
       ev_load: ["level_sensor", "level_unit", "level_max", "mode_select", "solar_option", "full_option",
@@ -1373,6 +1397,9 @@ const STYLE = `
   .statusline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .chip { border: 1px dashed var(--secondary-text-color); border-radius: 999px; padding: 4px 12px; font-size: 14px; }
   .chip.manual { border: 1px solid var(--hs-manual); color: var(--hs-manual); }
+  .chip.night { display: inline-flex; align-items: center; gap: 6px; border-style: solid; border-color: var(--divider-color); color: var(--secondary-text-color); }
+  .chip.night svg { width: 16px; height: 16px; fill: currentColor; }
+  .chip.night.active { border-color: var(--hs-grid); color: var(--hs-grid); }
   .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
   .comp { display: flex; flex-direction: column; gap: 8px; }
   .comp.simulated { border-style: dashed; }
@@ -1430,7 +1457,8 @@ const STYLE = `
   .link { background: none; border: none; color: var(--primary-color); cursor: pointer; font-size: 14px; padding: 4px 6px; }
   .link.danger { color: var(--error-color, #db4437); }
   .form { display: flex; flex-direction: column; gap: 14px; max-width: 720px; }
-  .form h3 { margin: 0; }
+  .form h3 { margin: 6px 0 0; }
+  .form hr { border: none; border-top: 1px solid var(--divider-color); width: 100%; margin: 4px 0; }
   .field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
   .field > span { color: var(--secondary-text-color); font-size: 13px; }
   .field input, .field select, .addrow input { font-size: 15px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--divider-color);

@@ -427,3 +427,28 @@ async def test_energy_today(hass: HomeAssistant) -> None:
     state = hass.states.get("sensor.homesaldo_self_consumption_today")
     assert state is not None and state.state == "67"
     assert runtime.energy_dict()["today"]["used"] == round(2.0 / 12, 2)
+
+
+async def test_night_remainder_runs_the_boiler(hass: HomeAssistant) -> None:
+    """Before sunrise, a boiler that may use the remainder goes on; after sunrise it goes back."""
+    entry = await _setup(hass, solar_w="0")
+    sub = next(iter(entry.subentries.values()))
+    hass.config_entries.async_update_subentry(entry, sub, data={**sub.data, "use_night_remainder": True})
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.data, "night_remainder": True, "night_keep_soc": 30, "battery_soc_sensor": "sensor.soc"}
+    )
+    await hass.async_block_till_done()
+    hass.states.async_set("sensor.soc", "60", {"unit_of_measurement": "%"})
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=5)
+    runtime._next_sunrise = lambda now: now + timedelta(minutes=30)
+    await runtime.async_evaluate()
+    boiler = next(iter(runtime.components.values()))
+    assert boiler.simulated_on is True
+    assert boiler.last_decision.reason == "night_on"
+    assert runtime.as_dict()["night"]["active"] is True
+
+    runtime._next_sunrise = lambda now: now + timedelta(hours=23)
+    await runtime.async_evaluate()
+    assert boiler.last_decision.reason == "night_done"
+    assert boiler.simulated_on is False

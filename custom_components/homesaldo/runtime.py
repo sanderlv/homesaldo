@@ -16,11 +16,18 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later, async_track_time_change, async_track_time_interval
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers.sun import get_astral_event_date
 from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_BATTERY_CHARGE_POSITIVE,
     CONF_BATTERY_FIRST_SOC,
+    CONF_NIGHT_ENABLED,
+    CONF_NIGHT_FORECAST,
+    CONF_NIGHT_KEEP_SOC,
+    CONF_NIGHT_MINUTES,
+    CONF_NIGHT_REFILL_KWH,
+    CONF_USE_NIGHT,
     TYPE_RANK,
     CONF_CHARGE_SWITCH,
     CONF_FORECAST_TODAY,
@@ -96,6 +103,7 @@ from .const import (
 )
 from .engine import (
     DayLedger,
+    night_remainder,
     Decision,
     split_flows,
     EvDecision,
@@ -161,6 +169,7 @@ class ComponentRuntime:
     ev_applied_at: datetime | None = None
     # Priority: what appliances higher in the order already use this round.
     priority: int = 0
+    night_on: bool = False
     claimed_before_kw: float = 0.0
     claimed_by: list[str] = field(default_factory=list)
 
@@ -261,6 +270,7 @@ class HomeSaldoRuntime:
         self.days: list[DayLedger] = []
         self._energy_store: Store = Store(hass, 1, f"{DOMAIN}.energy")
         self._last_account: datetime | None = None
+        self.night: tuple[bool, str, dict[str, Any]] = (False, "night_off", {})
         for subentry in entry.subentries.values():
             self._add_component(subentry)
 
@@ -463,9 +473,57 @@ class HomeSaldoRuntime:
         """Public access for the status sensor and the panel."""
         return self._effective_on(component)
 
+    def _next_sunrise(self, now: datetime) -> datetime | None:
+        """The coming sunrise, in local time."""
+        for days in (0, 1):
+            day = (now + timedelta(days=days)).date()
+            try:
+                sunrise = get_astral_event_date(self.hass, "sunrise", day)
+            except (ValueError, AttributeError):
+                return None
+            if sunrise is not None and dt_util.as_local(sunrise) > now:
+                return dt_util.as_local(sunrise)
+        return None
+
+    def _read_night(self, now: datetime) -> None:
+        sources = self.sources
+        if not sources.get(CONF_NIGHT_ENABLED):
+            self.night = (False, "night_off", {})
+            return
+        self.night = night_remainder(
+            now,
+            self._next_sunrise(now),
+            float(sources.get(CONF_NIGHT_MINUTES) or 120),
+            self.battery_soc,
+            float(sources.get(CONF_NIGHT_KEEP_SOC) or 30),
+            self._read_float(sources.get(CONF_NIGHT_FORECAST)),
+            float(sources.get(CONF_NIGHT_REFILL_KWH) or 10),
+        )
+
+    def _decide_night(self, component: ComponentRuntime, is_on: bool | None) -> Decision | None:
+        """Before sunrise, the battery remainder may run appliances that allow it."""
+        if (
+            component.mode != MODE_AUTO
+            or not component.config.get(CONF_USE_NIGHT)
+            or component.ctype not in (TYPE_SWITCH_LOAD, TYPE_CLIMATE_LOAD)
+        ):
+            return None
+        active, _key, args = self.night
+        if active:
+            component.night_on = True
+            return Decision(None if is_on else True, "night_running" if is_on else "night_on", args)
+        if component.night_on:
+            component.night_on = False
+            if is_on:
+                return Decision(False, "night_done", args)
+        return None
+
     def _decide(
         self, component: ComponentRuntime, now: datetime, is_on: bool | None, signal_kw: float | None
     ) -> Decision:
+        night = self._decide_night(component, is_on)
+        if night is not None:
+            return night
         decision = self._decide_rules(component, now, is_on, signal_kw)
         # Battery first: appliances only start once the home battery is full enough.
         limit = float(self.sources.get(CONF_BATTERY_FIRST_SOC) or 0)
@@ -511,6 +569,7 @@ class HomeSaldoRuntime:
         """One round: read the sources and decide for every component."""
         self._read_sources()
         now = dt_util.now()
+        self._read_night(now)
         warming_up = dt_util.utcnow() - self.started < WARMUP
 
         claimed = 0.0
@@ -851,6 +910,11 @@ class HomeSaldoRuntime:
             "learned": self.learned_at.isoformat() if self.learned_at else None,
             "has_battery": bool(self.sources.get(CONF_BATTERY_POWER) or self.sources.get(CONF_BATTERY_SOC)),
             "battery_first_soc": float(self.sources.get(CONF_BATTERY_FIRST_SOC) or 0),
+            "night": {
+                "enabled": bool(self.sources.get(CONF_NIGHT_ENABLED)),
+                "active": self.night[0],
+                "text": reason_text(self.lang, self.night[1], self.night[2]) if self.night[1] != "night_off" else "",
+            },
             "control_signal": self.sources.get(CONF_CONTROL_SIGNAL, SIGNAL_SOLAR_POWER),
             "warming_up": dt_util.utcnow() - self.started < WARMUP,
         }

@@ -18,6 +18,13 @@ CONF_BATTERY_POWER: Final = "battery_power_sensor"
 CONF_BATTERY_CHARGE_POSITIVE: Final = "battery_charge_positive"
 CONF_LANGUAGE: Final = "language"
 CONF_BATTERY_FIRST_SOC: Final = "battery_first_soc"
+# Night remainder: what is left in the battery before sunrise may go to chosen appliances.
+CONF_NIGHT_ENABLED: Final = "night_remainder"
+CONF_NIGHT_KEEP_SOC: Final = "night_keep_soc"
+CONF_NIGHT_FORECAST: Final = "night_forecast_sensor"
+CONF_NIGHT_REFILL_KWH: Final = "night_refill_kwh"
+CONF_NIGHT_MINUTES: Final = "night_minutes"
+CONF_USE_NIGHT: Final = "use_night_remainder"
 LANGUAGE_AUTO: Final = "auto"
 LANGUAGES: Final = [LANGUAGE_AUTO, "en", "nl"]
 

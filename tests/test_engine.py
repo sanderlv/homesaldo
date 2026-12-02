@@ -219,3 +219,13 @@ def test_day_ledger_counts_sun_and_what_simulation_would_add() -> None:
     # The heater would have taken the 1.0 kW export and 0.5 kW from elsewhere, for 2 hours.
     assert summary["simulated"]["heater"] == {"sun": 2.0, "other": 1.0}
     assert engine.DayLedger.from_store(day.to_store()).summary() == summary
+
+
+def test_night_remainder() -> None:
+    sunrise = datetime(2027, 6, 1, 5, 30)
+    early = datetime(2027, 6, 1, 4, 0)
+    assert engine.night_remainder(early, sunrise, 120, 60, 30, 18, 10)[0] is True
+    assert engine.night_remainder(early, sunrise, 60, 60, 30, 18, 10)[1] == "night_outside"
+    assert engine.night_remainder(early, sunrise, 120, 25, 30, 18, 10)[1] == "night_battery_low"
+    assert engine.night_remainder(early, sunrise, 120, 60, 30, 4, 10)[1] == "night_cloudy"
+    assert engine.night_remainder(early, sunrise, 120, 60, 30, None, 10)[0] is True

@@ -13,7 +13,12 @@
           "battery_power_sensor": "Batterijvermogen",
           "battery_charge_positive": "Laden van de batterij is positief",
           "language": "Taal van de HomeSaldo-teksten",
-          "battery_first_soc": "Batterij eerst tot"
+          "battery_first_soc": "Batterij eerst tot",
+          "night_remainder": "Nachtrest",
+          "night_keep_soc": "Nachtrest: batterij die overblijft",
+          "night_forecast_sensor": "Nachtrest: zonverwachting vandaag (kWh)",
+          "night_refill_kwh": "Nachtrest: alleen als de verwachting minstens is",
+          "night_minutes": "Nachtrest: minuten voor zonsopkomst"
         },
         "data_description": {
           "solar_sensors": "Een of meer sensoren in W of kW; HomeSaldo telt ze op.",
@@ -23,7 +28,8 @@
           "battery_soc_sensor": "Optioneel, voor het dashboard.",
           "battery_power_sensor": "Optioneel, in W of kW. Voor het dashboard en om het verbruik van het huis te berekenen.",
           "language": "Het paneel en de uitleg. Namen van entiteiten volgen de taal van Home Assistant.",
-          "battery_first_soc": "Verbruikers starten pas als de thuisbatterij zo vol is. 0 zet dit uit."
+          "battery_first_soc": "Verbruikers starten pas als de thuisbatterij zo vol is. 0 zet dit uit.",
+          "night_remainder": "Voor zonsopkomst mag wat er nog in de thuisbatterij zit verbruikers laten draaien die dat mogen, als de zon de batterij die dag weer vult."
         }
       }
     },
@@ -45,7 +51,12 @@
           "battery_power_sensor": "Batterijvermogen",
           "battery_charge_positive": "Laden van de batterij is positief",
           "language": "Taal van de HomeSaldo-teksten",
-          "battery_first_soc": "Batterij eerst tot"
+          "battery_first_soc": "Batterij eerst tot",
+          "night_remainder": "Nachtrest",
+          "night_keep_soc": "Nachtrest: batterij die overblijft",
+          "night_forecast_sensor": "Nachtrest: zonverwachting vandaag (kWh)",
+          "night_refill_kwh": "Nachtrest: alleen als de verwachting minstens is",
+          "night_minutes": "Nachtrest: minuten voor zonsopkomst"
         },
         "data_description": {
           "solar_sensors": "Een of meer sensoren in W of kW; HomeSaldo telt ze op.",
@@ -55,7 +66,8 @@
           "battery_soc_sensor": "Optioneel, voor het dashboard.",
           "battery_power_sensor": "Optioneel, in W of kW. Voor het dashboard en om het verbruik van het huis te berekenen.",
           "language": "Het paneel en de uitleg. Namen van entiteiten volgen de taal van Home Assistant.",
-          "battery_first_soc": "Verbruikers starten pas als de thuisbatterij zo vol is. 0 zet dit uit."
+          "battery_first_soc": "Verbruikers starten pas als de thuisbatterij zo vol is. 0 zet dit uit.",
+          "night_remainder": "Voor zonsopkomst mag wat er nog in de thuisbatterij zit verbruikers laten draaien die dat mogen, als de zon de batterij die dag weer vult."
         }
       }
     }
@@ -101,7 +113,8 @@
             "charge_switch": "Laadschakelaar",
             "plug_sensor": "Auto aangesloten",
             "forecast_today": "Zonverwachting vandaag (kWh)",
-            "forecast_tomorrow": "Zonverwachting morgen (kWh)"
+            "forecast_tomorrow": "Zonverwachting morgen (kWh)",
+            "use_night_remainder": "Mag de nachtrest gebruiken"
           },
           "data_description": {
             "target_entity": "Een switch, input_boolean of lamp.",
@@ -120,7 +133,8 @@
             "charge_switch": "Optioneel. Hiermee stopt HomeSaldo het laden bij de zongrens.",
             "plug_sensor": "Optioneel. Een binary sensor, of de statussensor van je laadpaal.",
             "forecast_today": "Optioneel. Gebruikt in de vroege ochtend.",
-            "forecast_tomorrow": "Optioneel. Gebruikt in de avond."
+            "forecast_tomorrow": "Optioneel. Gebruikt in de avond.",
+            "use_night_remainder": "Voor zonsopkomst mag dit apparaat draaien op wat er nog in de thuisbatterij zit (in te stellen bij de energiebronnen)."
           }
         },
         "details": {
@@ -146,7 +160,8 @@
             "charge_switch": "Laadschakelaar",
             "plug_sensor": "Auto aangesloten",
             "forecast_today": "Zonverwachting vandaag (kWh)",
-            "forecast_tomorrow": "Zonverwachting morgen (kWh)"
+            "forecast_tomorrow": "Zonverwachting morgen (kWh)",
+            "use_night_remainder": "Mag de nachtrest gebruiken"
           },
           "data_description": {
             "target_entity": "Een switch, input_boolean of lamp.",
@@ -165,7 +180,8 @@
             "charge_switch": "Optioneel. Hiermee stopt HomeSaldo het laden bij de zongrens.",
             "plug_sensor": "Optioneel. Een binary sensor, of de statussensor van je laadpaal.",
             "forecast_today": "Optioneel. Gebruikt in de vroege ochtend.",
-            "forecast_tomorrow": "Optioneel. Gebruikt in de avond."
+            "forecast_tomorrow": "Optioneel. Gebruikt in de avond.",
+            "use_night_remainder": "Voor zonsopkomst mag dit apparaat draaien op wat er nog in de thuisbatterij zit (in te stellen bij de energiebronnen)."
           }
         }
       },
