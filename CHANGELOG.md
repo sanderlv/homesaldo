@@ -3,7 +3,7 @@
 ## 0.3.1
 
 - Language setting for HomeSaldo's texts (panel and reasons): follow Home Assistant, English or Nederlands. Entity names keep following the language of Home Assistant.
-- Releases are now created automatically when a version tag is pushed.
+- Releases are now created automatically when a new version passes validation.
 
 ## 0.3.0
 

@@ -1,31 +1,39 @@
 name: Release
 
-# Pushing a tag like v0.3.0 creates the GitHub release, with the notes for
-# that version taken from CHANGELOG.md.
+# After Validate passes on main, create a GitHub release for the version in
+# manifest.json if it does not exist yet. The notes come from CHANGELOG.md.
 on:
-  push:
-    tags:
-      - "v*"
+  workflow_run:
+    workflows: [Validate]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: write
 
 jobs:
   release:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - name: Release notes from the changelog
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - name: Create the release when the version is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="$(jq -r .version custom_components/homesaldo/manifest.json)"
+          tag="v${version}"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "Release $tag already exists"
+            exit 0
+          fi
           awk -v v="## ${version}" '
             $0 == v { found = 1; next }
             found && /^## / { exit }
             found { print }
           ' CHANGELOG.md > notes.md
           if [ ! -s notes.md ]; then echo "Release ${version}" > notes.md; fi
-          cat notes.md
-      - name: Create the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --title "${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
+          gh release create "$tag" --target "$SHA" --title "$version" --notes-file notes.md

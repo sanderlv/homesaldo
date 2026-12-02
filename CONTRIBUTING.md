@@ -25,5 +25,4 @@ pytest
 
 1. Bump `version` in `custom_components/homesaldo/manifest.json` and add the changes to `CHANGELOG.md`.
 2. Record a new preview of the panel: `python tools/preview/record.py` (updates `images/preview.gif` and `images/preview.png`).
-3. Push and wait for the Validate workflow to pass.
-4. Push a tag `vX.Y.Z` (`git tag vX.Y.Z && git push origin vX.Y.Z`). The Release workflow then creates the GitHub release with the notes from `CHANGELOG.md`.
+3. Push to `main`. When the Validate workflow passes, the Release workflow creates the GitHub release `vX.Y.Z` for the new version, with the notes from `CHANGELOG.md`.
