@@ -22,7 +22,14 @@ const TEXTS = {
     overrideActive: "Override active", allAuto: "Everything back to Automatic",
     sim: "SIM", on: "On", off: "Off", unavailable: "Unavailable",
     modes: { auto: "Automatic", on: "On", off: "Off", leave: "Leave alone" },
-    types: { switch_load: "Switch", climate_load: "Climate" },
+    evModes: { auto: "Automatic", full: "Full", solar: "Sun only", off: "Don't charge", leave: "Leave alone" },
+    evModesLong: { full: "Full, whatever it costs" },
+    types: { switch_load: "Switch", climate_load: "Climate", ev_load: "EV charger" },
+    ev: {
+      charging: (kw) => `Charging ${kw}`, notCharging: "Not charging", unplugged: "No car connected",
+      always: "Always, at night", sunnyNight: "Before a sunny day", sunUpTo: "On sun up to", now: "Now",
+      zoneNight: "night: grid or battery", zoneSun: "on sun", zoneStop: "stops",
+    },
     simulation: "Simulation", simulationHelp: "On: decide and explain, but switch nothing. Off: switch for real.",
     add: "Add appliance", edit: "Change", remove: "Remove", save: "Save", cancel: "Cancel",
     confirmRemove: (n) => `Remove ${n}? Its settings are deleted; the device itself is not touched.`,
@@ -42,6 +49,11 @@ const TEXTS = {
       grid_export: "Export to the grid (without a home battery)", battery_soc_sensor: "Battery charge (%) (optional)",
       battery_power_sensor: "Battery power (optional)", battery_charge_positive: "Charging the battery is positive",
       addEntity: "Add", language: "Language of HomeSaldo's texts", langAuto: "Follow Home Assistant",
+      level_sensor: "Charge level of the car (% or km)", level_max: "Full car (100 for %, or the range in km)",
+      mode_select: "Charger mode (select)", solar_option: "Option for solar charging", full_option: "Option for full power",
+      charge_switch: "Charge switch (optional; to stop at the solar limit)", plug_sensor: "Car connected (optional)",
+      forecast_today: "Solar forecast today, kWh (optional)", forecast_tomorrow: "Solar forecast tomorrow, kWh (optional)",
+      night_start: "Night charging from", night_end: "Night charging until", unplug: "When the car is unplugged",
     },
     sourcesTitle: "Energy sources",
     above: { solar_power: (x) => `the solar panels deliver more than ${x} kW`, grid_export: (x) => `more than ${x} kW goes to the grid` },
@@ -58,6 +70,10 @@ const TEXTS = {
         (c.outside ? ` and it is ${c.heat ? "colder" : "warmer"} than ${i("outside_limit")} °C outside` : "") +
         `, the units ${c.heat ? "heat" : "cool"} at ${i("setpoint")} °C. ` +
         `${s.below(i("off_below"), i("off_delay"))}, they go back to how they were.`,
+      ev_load: (c, i) =>
+        `At night (${c.start}–${c.end}) ${c.name} always charges to ${i("min_level")} ${c.unit}, from the grid or the battery. ` +
+        (c.forecast ? `If the coming day looks sunny (more than ${i("sunny_kwh")} kWh), ${i("sunny_night_level")} ${c.unit} is enough at night. ` : "") +
+        `After that the charger follows the sun, up to ${i("solar_max")} ${c.unit}.`,
     },
   },
   nl: {
@@ -80,7 +96,14 @@ const TEXTS = {
     overrideActive: "Override actief", allAuto: "Alles terug naar Automatisch",
     sim: "SIM", on: "Aan", off: "Uit", unavailable: "Niet bereikbaar",
     modes: { auto: "Automatisch", on: "Aan", off: "Uit", leave: "Met rust laten" },
-    types: { switch_load: "Schakelaar", climate_load: "Klimaat" },
+    evModes: { auto: "Automatisch", full: "Vol", solar: "Alleen zon", off: "Niet laden", leave: "Met rust laten" },
+    evModesLong: { full: "Vol, koste wat kost" },
+    types: { switch_load: "Schakelaar", climate_load: "Klimaat", ev_load: "Laadpunt" },
+    ev: {
+      charging: (kw) => `Laadt ${kw}`, notCharging: "Laadt niet", unplugged: "Geen auto aangesloten",
+      always: "Altijd, 's nachts", sunnyNight: "Voor een zonnige dag", sunUpTo: "Op zon tot", now: "Nu",
+      zoneNight: "nacht: net of batterij", zoneSun: "op zon", zoneStop: "stopt",
+    },
     simulation: "Simulatie", simulationHelp: "Aan: beslissen en uitleggen, maar niets schakelen. Uit: echt schakelen.",
     add: "Verbruiker toevoegen", edit: "Wijzigen", remove: "Verwijderen", save: "Opslaan", cancel: "Annuleren",
     confirmRemove: (n) => `${n} verwijderen? De instellingen gaan weg; het apparaat zelf blijft ongemoeid.`,
@@ -100,6 +123,11 @@ const TEXTS = {
       grid_export: "Teruglevering (zonder thuisbatterij)", battery_soc_sensor: "Batterijlading (%) (optioneel)",
       battery_power_sensor: "Batterijvermogen (optioneel)", battery_charge_positive: "Laden van de batterij is positief",
       addEntity: "Toevoegen", language: "Taal van de HomeSaldo-teksten", langAuto: "Volg Home Assistant",
+      level_sensor: "Lading van de auto (% of km)", level_max: "Volle auto (100 bij %, of de actieradius in km)",
+      mode_select: "Stand van de laadpaal (select)", solar_option: "Optie voor zonneladen", full_option: "Optie voor vol vermogen",
+      charge_switch: "Laadschakelaar (optioneel; om te stoppen bij de zongrens)", plug_sensor: "Auto aangesloten (optioneel)",
+      forecast_today: "Zonverwachting vandaag, kWh (optioneel)", forecast_tomorrow: "Zonverwachting morgen, kWh (optioneel)",
+      night_start: "Nachtladen vanaf", night_end: "Nachtladen tot", unplug: "Als de kabel eruit gaat",
     },
     sourcesTitle: "Energiebronnen",
     above: { solar_power: (x) => `de zonnepanelen meer dan ${x} kW leveren`, grid_export: (x) => `er meer dan ${x} kW naar het net gaat` },
@@ -116,6 +144,10 @@ const TEXTS = {
         (c.outside ? ` en het buiten ${c.heat ? "kouder" : "warmer"} is dan ${i("outside_limit")} °C` : "") +
         `, dan ${c.heat ? "verwarmen" : "koelen"} de units op ${i("setpoint")} °C. ` +
         `${s.below(i("off_below"), i("off_delay"))}, dan gaan ze terug naar hoe ze stonden.`,
+      ev_load: (c, i) =>
+        `'s Nachts (${c.start}–${c.end}) laadt ${c.name} altijd tot ${i("min_level")} ${c.unit}, uit net of batterij. ` +
+        (c.forecast ? `Wordt de komende dag zonnig (meer dan ${i("sunny_kwh")} kWh), dan is 's nachts ${i("sunny_night_level")} ${c.unit} genoeg. ` : "") +
+        `Daarna volgt de laadpaal de zon, tot ${i("solar_max")} ${c.unit}.`,
     },
   },
 };
@@ -125,7 +157,16 @@ const FLOW_ICONS = {"sun": "M3.33 16H11V13H4L3.33 16M13 16H20.67L20 13H13V16M21.
 
 const COLORS = { sun: "#f2b134", grid: "#7aa2d6", battery: "#2bb091", on: "#2bb091", manual: "#a371f7" };
 
-const MODE_ICONS = { auto: "mdi:alpha-a-circle-outline", on: "mdi:power", off: "mdi:power-off", leave: "mdi:pause-circle-outline" };
+const MODE_ICONS = {
+  auto: "mdi:alpha-a-circle-outline", on: "mdi:power", off: "mdi:power-off", leave: "mdi:pause-circle-outline",
+  full: "mdi:lightning-bolt", solar: "mdi:white-balance-sunny",
+};
+
+const LEVEL_RULES = ["min_level", "sunny_night_level", "solar_max"];
+
+const EV_DEFAULTS = {
+  window_start: "23:00:00", window_end: "07:00:00", revert: "unplug", nominal_power_kw: 11, level_unit: "%", level_max: 100,
+};
 
 const APPLIANCE_DEFAULTS = {
   window_start: "08:00:00", window_end: "20:00:00", min_on_minutes: 5, min_off_minutes: 5,
@@ -273,12 +314,14 @@ class HomeSaldoPanel extends HTMLElement {
 
   _modeRow(c) {
     const t = this._t;
+    const names = c.type === "ev_load" ? t.evModes : t.modes;
     return `<div class="modes">${c.modes
       .map((mode) => {
         const active = c.mode === mode;
         const cls = active ? (mode === "auto" ? "mode active" : "mode active manual") : "mode";
-        return `<button class="${cls}" title="${esc(t.modes[mode] || mode)}" data-mode="${mode}" data-entity="${esc(c.entities.mode)}">
-          <ha-icon icon="${MODE_ICONS[mode] || "mdi:circle-outline"}"></ha-icon><span>${esc(t.modes[mode] || mode)}</span></button>`;
+        const long = (c.type === "ev_load" && t.evModesLong[mode]) || names[mode] || mode;
+        return `<button class="${cls}" title="${esc(long)}" data-mode="${mode}" data-entity="${esc(c.entities.mode)}">
+          <ha-icon icon="${MODE_ICONS[mode] || "mdi:circle-outline"}"></ha-icon><span>${esc(names[mode] || mode)}</span></button>`;
       })
       .join("")}</div>`;
   }
@@ -286,13 +329,47 @@ class HomeSaldoPanel extends HTMLElement {
   _applianceCard(c) {
     const t = this._t;
     const hub = this._data.hub;
-    const state = c.on === null ? t.unavailable : c.on ? t.on : t.off;
+    let state = c.on === null ? t.unavailable : c.on ? t.on : t.off;
+    if (c.ev) {
+      state = c.ev.plugged === false ? t.ev.unplugged
+        : c.on ? t.ev.charging(c.power_kw ? `${this._fmt(c.power_kw)} kW` : "") : t.ev.notCharging;
+    }
     return `<div class="card comp ${c.simulation ? "simulated" : ""} ${c.mode !== "auto" ? "override" : ""}" data-card="${esc(c.id)}">
       <div class="comp-head"><span class="name">${esc(c.name)}</span><span class="type">${esc(t.types[c.type] || c.type)}</span>
         ${c.simulation ? `<span class="badge">${t.sim}</span>` : ""}</div>
       <div class="state ${c.on ? "on" : ""}">${state}</div>
       <div class="reason">${esc(c.reason || (hub.warming_up ? t.warmup : ""))}</div>
+      ${c.ev ? this._evBar(c) : ""}
       ${this._modeRow(c)}
+    </div>`;
+  }
+
+  // One bar from empty to full: night charging up to "always", the sun up to its limit.
+  _evBar(c) {
+    const t = this._t;
+    const ev = c.ev;
+    const max = Number(ev.max) || 100;
+    const unit = ev.unit || "%";
+    const step = max > 150 ? 5 : 1;
+    const pct = (v) => Math.max(0, Math.min(100, (Number(v) / max) * 100));
+    const r = c.rules;
+    const hasForecast = !!(c.data.forecast_today || c.data.forecast_tomorrow);
+    const level = ev.level;
+    const range = (key, cls) => c.entities.rules[key]
+      ? `<input type="range" class="r ${cls}" min="0" max="${max}" step="${step}" value="${Number(r[key])}"
+          data-level-rule="${key}" data-entity="${esc(c.entities.rules[key])}" data-card-ev="${esc(c.id)}" aria-label="${esc(key)}">` : "";
+    const tag = (key, cls, label) =>
+      `<span class="tag" data-tag="${key}"><i class="knob-i ${cls}"></i>${esc(label)} <b>${Math.round(r[key])}</b> ${esc(unit)}</span>`;
+    return `<div class="evbar" data-ev="${esc(c.id)}" data-max="${max}">
+      <div class="track">
+        <div class="zone night" style="width:${pct(r.min_level)}%"></div>
+        <div class="zone sun" style="left:${pct(r.min_level)}%;width:${Math.max(0, pct(r.solar_max) - pct(r.min_level))}%"></div>
+        <div class="zone stop" style="left:${pct(r.solar_max)}%;right:0"></div>
+        ${level !== null && level !== undefined ? `<div class="car ${ev.plugged === false ? "away" : ""}" style="left:${pct(level)}%">
+          <svg viewBox="0 0 24 24"><path d="${FLOW_ICONS.ev_load}"/></svg><span>${Math.round(level)} ${esc(unit)}</span></div>` : ""}
+        ${range("min_level", "min")}${hasForecast ? range("sunny_night_level", "sunny") : ""}${range("solar_max", "max")}
+      </div>
+      <div class="tags">${tag("min_level", "min", t.ev.always)}${hasForecast ? tag("sunny_night_level", "sunny", t.ev.sunnyNight) : ""}${tag("solar_max", "max", t.ev.sunUpTo)}</div>
     </div>`;
   }
 
@@ -307,7 +384,7 @@ class HomeSaldoPanel extends HTMLElement {
 
     const status = `<div class="statusline">
       <span class="chip sim">${t.simulationCount(simCount, comps.length)}</span>
-      ${manual.length ? `<span class="chip manual">${t.overrideActive}: ${manual.map((c) => `${esc(c.name)} ${esc(t.modes[c.mode] || c.mode)}`).join(", ")}</span>
+      ${manual.length ? `<span class="chip manual">${t.overrideActive}: ${manual.map((c) => `${esc(c.name)} ${esc(c.type === "ev_load" ? t.evModesLong[c.mode] || t.evModes[c.mode] : t.modes[c.mode] || c.mode)}`).join(", ")}</span>
         <button class="link" data-all-auto>${t.allAuto}</button>` : ""}</div>`;
 
     const cards = comps.length ? comps.map((c) => this._applianceCard(c)).join("") : `<div class="card">${t.noAppliances}</div>`;
@@ -475,14 +552,17 @@ class HomeSaldoPanel extends HTMLElement {
     const signal = this._signalTexts();
     const cards = this._data.components
       .map((c) => {
+        const digits = (key) => (key === "off_delay" || LEVEL_RULES.includes(key) ? 0 : 1);
         const input = (key) =>
-          `<input data-rule="${key}" data-entity="${esc(c.entities.rules[key])}" value="${this._fmt(c.rules[key], key === "off_delay" ? 0 : 1)}" inputmode="decimal">`;
+          `<input data-rule="${key}" data-entity="${esc(c.entities.rules[key])}" value="${this._fmt(c.rules[key], digits(key))}" inputmode="decimal">`;
         const ctx = {
           name: esc(c.name),
           start: esc((c.config.window_start || "08:00").slice(0, 5)),
           end: esc((c.config.window_end || "20:00").slice(0, 5)),
           outside: !!c.config.outside_sensor,
           heat: c.config.hvac_mode === "heat",
+          unit: esc(c.ev?.unit || "%"),
+          forecast: !!(c.data.forecast_today || c.data.forecast_tomorrow),
         };
         const sentence = (t.rules[c.type] || t.rules.switch_load)(ctx, input, signal);
         const manage = this._isAdmin
@@ -492,8 +572,9 @@ class HomeSaldoPanel extends HTMLElement {
         return `<div class="card comp">
           <div class="comp-head"><span class="name">${esc(c.name)}</span><span class="type">${esc(t.types[c.type] || c.type)}</span>${manage}</div>
           <p class="sentence">${sentence}</p>
+          ${c.ev ? this._evBar(c) : ""}
           <div class="power">${esc(this._powerLine(c))}
-            ${c.suggestion && c.entities.rules.on_above ? `<button class="link" data-suggest="${esc(c.id)}">${t.suggest}</button>` : ""}</div>
+            ${c.suggestion && c.entities.rules.on_above && c.type !== "ev_load" ? `<button class="link" data-suggest="${esc(c.id)}">${t.suggest}</button>` : ""}</div>
           <div class="row">
             <button class="toggle ${c.simulation ? "on" : ""}" data-sim="${c.simulation ? "on" : "off"}" data-entity="${esc(c.entities.simulation)}">
               <span class="knob"></span>${t.simulation}</button>
@@ -592,8 +673,24 @@ class HomeSaldoPanel extends HTMLElement {
     const f = t.f;
     const d = this._form.data;
     const temp = (id, s) => id.startsWith("sensor.") && ["°C", "°F"].includes(s.attributes.unit_of_measurement);
-    const typeFields =
-      d.component_type === "climate_load"
+    const isEv = d.component_type === "ev_load";
+    const levelOk = (id, st) => id.startsWith("sensor.") && ["%", "km", "mi"].includes(st.attributes.unit_of_measurement);
+    const kwh = (id, st) => id.startsWith("sensor.") && ["kWh", "Wh"].includes(st.attributes.unit_of_measurement);
+    const options = this._hass.states[d.mode_select]?.attributes?.options || [];
+    const optionField = (field, label) =>
+      options.length ? this._selectField(field, label, d[field], options.map((o) => [o, o])) : this._textField(field, label, d[field]);
+    const evFields = () =>
+      this._entityField("level_sensor", f.level_sensor, d.level_sensor, levelOk, false) +
+      this._textField("level_max", f.level_max, d.level_max, "number", "1") +
+      this._entityField("mode_select", f.mode_select, d.mode_select, (id) => id.startsWith("select."), false) +
+      `<div class="two">${optionField("solar_option", f.solar_option)}${optionField("full_option", f.full_option)}</div>` +
+      this._entityField("charge_switch", f.charge_switch, d.charge_switch, (id) => id.startsWith("switch."), false) +
+      this._entityField("plug_sensor", f.plug_sensor, d.plug_sensor, (id) => id.startsWith("binary_sensor.") || id.startsWith("sensor."), false) +
+      `<div class="two">${this._entityField("forecast_today", f.forecast_today, d.forecast_today, kwh, false)}
+        ${this._entityField("forecast_tomorrow", f.forecast_tomorrow, d.forecast_tomorrow, kwh, false)}</div>`;
+    const typeFields = isEv
+      ? evFields()
+      : d.component_type === "climate_load"
         ? this._entityField("target_entities", f.target_entities, d.target_entities, (id) => id.startsWith("climate."), true) +
           this._selectField("hvac_mode", f.hvac_mode, d.hvac_mode, [["cool", f.cool], ["heat", f.heat]]) +
           this._entityField("outside_sensor", f.outside_sensor, d.outside_sensor, temp, false)
@@ -602,16 +699,17 @@ class HomeSaldoPanel extends HTMLElement {
     return `<div class="card form">
       ${this._textField("title", f.name, this._form.title)}
       ${this._form.subentry_id ? "" : this._selectField("component_type", f.type, d.component_type,
-        [["switch_load", t.types.switch_load], ["climate_load", t.types.climate_load]])}
+        [["switch_load", t.types.switch_load], ["climate_load", t.types.climate_load], ["ev_load", t.types.ev_load]])}
       ${typeFields}
-      <div class="two">${this._textField("window_start", f.window_start, (d.window_start || "").slice(0, 5), "time")}
-        ${this._textField("window_end", f.window_end, (d.window_end || "").slice(0, 5), "time")}</div>
-      <div class="two">${this._textField("min_on_minutes", f.min_on_minutes, d.min_on_minutes, "number", "1")}
-        ${this._textField("min_off_minutes", f.min_off_minutes, d.min_off_minutes, "number", "1")}</div>
+      <div class="two">${this._textField("window_start", isEv ? f.night_start : f.window_start, (d.window_start || "").slice(0, 5), "time")}
+        ${this._textField("window_end", isEv ? f.night_end : f.window_end, (d.window_end || "").slice(0, 5), "time")}</div>
+      ${isEv ? "" : `<div class="two">${this._textField("min_on_minutes", f.min_on_minutes, d.min_on_minutes, "number", "1")}
+        ${this._textField("min_off_minutes", f.min_off_minutes, d.min_off_minutes, "number", "1")}</div>`}
       ${this._entityField("power_sensors", d.component_type === "climate_load" ? f.power_sensors_climate : f.power_sensors, d.power_sensors || [],
         (id, st) => id.startsWith("sensor.") && ["W", "kW"].includes(st.attributes.unit_of_measurement), true)}
       <div class="two">${this._textField("nominal_power_kw", f.nominal_power_kw, d.nominal_power_kw, "number", "0.1")}
-        ${this._selectField("revert", f.revert, d.revert, [["midnight", f.midnight], ["never", f.never]])}</div>
+        ${this._selectField("revert", f.revert, d.revert,
+          [...(isEv ? [["unplug", f.unplug]] : []), ["midnight", f.midnight], ["never", f.never]])}</div>
       <div class="actions"><button class="primary" data-save-appliance>${t.save}</button><button class="link" data-cancel>${t.cancel}</button></div>
     </div>`;
   }
@@ -690,7 +788,8 @@ class HomeSaldoPanel extends HTMLElement {
     });
     on("[data-edit]", "click", (el) => {
       const c = this._data.components.find((x) => x.id === el.dataset.edit);
-      this._form = { kind: "appliance", subentry_id: c.id, title: c.name, data: { ...APPLIANCE_DEFAULTS, ...c.data } };
+      const typeDefaults = c.type === "ev_load" ? EV_DEFAULTS : {};
+      this._form = { kind: "appliance", subentry_id: c.id, title: c.name, data: { ...APPLIANCE_DEFAULTS, ...typeDefaults, ...c.data } };
       this._render();
     });
     on("[data-remove]", "click", (el) => {
@@ -713,7 +812,39 @@ class HomeSaldoPanel extends HTMLElement {
       if (el.type === "number") value = parseFloat(String(value).replace(",", "."));
       if (el.type === "time" && value) value = `${value}:00`;
       data[field] = value;
-      if (field === "component_type") this._render();
+      if (field === "component_type") {
+        const base = value === "ev_load" ? EV_DEFAULTS
+          : { window_start: "08:00:00", window_end: "20:00:00", revert: "midnight", nominal_power_kw: value === "climate_load" ? 1 : 0.4 };
+        Object.assign(data, base);
+        if (value === "ev_load" && data.mode_select) Object.assign(data, this._guessOptions(data.mode_select));
+        this._render();
+      }
+      if (field === "level_sensor") {
+        const unit = this._hass.states[value]?.attributes?.unit_of_measurement || "%";
+        data.level_unit = unit;
+        if (unit === "%") data.level_max = 100;
+        else if (!data.level_max || data.level_max === 100) data.level_max = 450;
+        this._render();
+      }
+      if (field === "mode_select") {
+        Object.assign(data, this._guessOptions(value));
+        this._render();
+      }
+    });
+    on("input[data-level-rule]", "input", (el) => this._evDrag(el));
+    on("input[data-level-rule]", "change", (el) => {
+      const bar = el.closest(".evbar");
+      const value = (key) => Number(bar.querySelector(`[data-level-rule="${key}"]`)?.value ?? NaN);
+      const key = el.dataset.levelRule;
+      let v = Number(el.value);
+      // Keep the order: sunny night <= always <= sun limit.
+      if (key === "min_level" && v > value("solar_max")) v = value("solar_max");
+      if (key === "solar_max" && v < value("min_level")) v = value("min_level");
+      if (key === "sunny_night_level" && v > value("min_level")) v = value("min_level");
+      el.value = v;
+      this._evDrag(el);
+      el.blur();
+      this._call("number", "set_value", { entity_id: el.dataset.entity, value: v });
     });
     on("[data-chip-add]", "click", (el) => {
       const field = el.dataset.chipAdd;
@@ -743,11 +874,44 @@ class HomeSaldoPanel extends HTMLElement {
     });
   }
 
+  _guessOptions(entity) {
+    const opts = this._hass.states[entity]?.attributes?.options || [];
+    const solar = ["custom_solar", "smart_solar", "solar", "pv"].find((o) => opts.includes(o))
+      || opts.find((o) => /solar|pv|sun|eco/i.test(o)) || "solar";
+    const full = ["default", "fast", "normal", "now"].find((o) => opts.includes(o)) || opts.find((o) => o !== solar) || "default";
+    return { solar_option: solar, full_option: full };
+  }
+
+  _evDrag(el) {
+    const bar = el.closest(".evbar");
+    if (!bar) return;
+    const max = Number(bar.dataset.max) || 100;
+    const pct = (v) => `${Math.max(0, Math.min(100, (v / max) * 100))}%`;
+    const values = {};
+    bar.querySelectorAll("input[data-level-rule]").forEach((i) => (values[i.dataset.levelRule] = Number(i.value)));
+    const min = values.min_level ?? 0;
+    const top = values.solar_max ?? max;
+    bar.querySelector(".zone.night").style.width = pct(min);
+    const sun = bar.querySelector(".zone.sun");
+    sun.style.left = pct(min);
+    sun.style.width = `${Math.max(0, ((top - min) / max) * 100)}%`;
+    bar.querySelector(".zone.stop").style.left = pct(top);
+    bar.querySelectorAll("[data-tag]").forEach((tag) => {
+      const v = values[tag.dataset.tag];
+      if (v !== undefined) tag.querySelector("b").textContent = Math.round(v);
+    });
+  }
+
   _cleanAppliance(d) {
     const keep = ["component_type", "window_start", "window_end", "min_on_minutes", "min_off_minutes", "nominal_power_kw", "revert", "power_sensors"];
-    const typeKeys = d.component_type === "climate_load" ? ["target_entities", "hvac_mode", "outside_sensor"] : ["target_entity"];
+    const typeKeys = {
+      climate_load: ["target_entities", "hvac_mode", "outside_sensor"],
+      ev_load: ["level_sensor", "level_unit", "level_max", "mode_select", "solar_option", "full_option",
+        "charge_switch", "plug_sensor", "forecast_today", "forecast_tomorrow"],
+    }[d.component_type] || ["target_entity"];
     const out = {};
     for (const key of [...keep, ...typeKeys]) if (d[key] !== undefined && d[key] !== "" && d[key] !== null) out[key] = d[key];
+    if (out.level_max !== undefined) out.level_max = Number(out.level_max);
     return out;
   }
 }
@@ -783,6 +947,39 @@ const STYLE = `
   .sankey .simtag { fill: var(--secondary-text-color); font-size: 9.5px; letter-spacing: 0.5px; }
   .sankey rect.sim { fill-opacity: 0.45; }
   .sankey .app { cursor: pointer; }
+  .evbar { padding: 30px 0 0; }
+  .evbar .track { position: relative; height: 12px; margin: 0 10px; border-radius: 6px; background: var(--divider-color); }
+  .evbar .zone { position: absolute; top: 0; bottom: 0; }
+  .evbar .zone.night { left: 0; background: var(--hs-grid); border-radius: 6px 0 0 6px; }
+  .evbar .zone.sun { background: var(--hs-sun); }
+  .evbar .zone.stop { border-radius: 0 6px 6px 0; }
+  .evbar .car { position: absolute; top: -28px; transform: translateX(-50%); display: flex; align-items: center; gap: 3px;
+    font-size: 12px; white-space: nowrap; pointer-events: none; }
+  .evbar .car::after { content: ""; position: absolute; left: 50%; top: 22px; width: 2px; height: 18px; margin-left: -1px;
+    background: var(--primary-text-color); border-radius: 1px; }
+  .evbar .car svg { width: 18px; height: 18px; fill: var(--hs-on); }
+  .evbar .car.away svg { fill: var(--secondary-text-color); }
+  .evbar input.r { position: absolute; left: -10px; width: calc(100% + 20px); top: -6px; height: 24px; margin: 0;
+    background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+  .evbar input.r::-webkit-slider-runnable-track { background: none; height: 24px; }
+  .evbar input.r::-moz-range-track { background: none; }
+  .evbar input.r::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 20px; height: 20px; margin-top: 2px;
+    border-radius: 50%; border: 3px solid var(--card-background-color); cursor: grab; }
+  .evbar input.r::-moz-range-thumb { pointer-events: auto; width: 14px; height: 14px; border-radius: 50%;
+    border: 3px solid var(--card-background-color); cursor: grab; }
+  .evbar input.r.min::-webkit-slider-thumb { background: var(--hs-grid); }
+  .evbar input.r.min::-moz-range-thumb { background: var(--hs-grid); }
+  .evbar input.r.max::-webkit-slider-thumb { background: var(--hs-sun); }
+  .evbar input.r.max::-moz-range-thumb { background: var(--hs-sun); }
+  .evbar input.r.sunny::-webkit-slider-thumb { background: var(--card-background-color); border: 2px dashed var(--hs-grid); width: 16px; height: 16px; margin-top: 4px; }
+  .evbar input.r.sunny::-moz-range-thumb { background: var(--card-background-color); border: 2px dashed var(--hs-grid); }
+  .evbar .tags { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; }
+  .evbar .tag { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--secondary-text-color); white-space: nowrap; }
+  .evbar .tag b { color: var(--primary-text-color); font-weight: 600; }
+  .evbar .knob-i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .evbar .knob-i.min { background: var(--hs-grid); }
+  .evbar .knob-i.max { background: var(--hs-sun); }
+  .evbar .knob-i.sunny { border: 2px dashed var(--hs-grid); width: 9px; height: 9px; }
   .power { color: var(--secondary-text-color); font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
   .power .link { font-size: 13px; padding: 0; }
   .statusline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

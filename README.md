@@ -11,7 +11,7 @@ HomeSaldo is a Home Assistant integration that directs your solar power. It deci
 
 [Nederlands](#nederlands) below.
 
-> **Status: early alpha.** Two appliance types (Switch and Climate) and a sidebar panel with an animated live view. Everything starts in simulation, so nothing is switched until you say so. What changed per version is in the [changelog](CHANGELOG.md).
+> **Status: early alpha.** Three appliance types (Switch, Climate and EV charger) and a sidebar panel with an animated live view. Everything starts in simulation, so nothing is switched until you say so. What changed per version is in the [changelog](CHANGELOG.md).
 
 ## Principles
 
@@ -90,6 +90,16 @@ Air conditioners that cool (or heat) on solar power and then go back to how they
 
 Modes: Automatic, or Leave alone (HomeSaldo does not touch them; if it had them running, it puts them back first).
 
+### EV charger (0.6)
+
+Your charger already follows the sun by itself (for example the solar modes of a Peblar). HomeSaldo only chooses the charger's mode and whether it may charge, with one bar and three sliders:
+
+- **Always, at night**: below this level the car charges at night from the grid or the battery.
+- **Before a sunny day**: when the solar forecast says the coming day is sunny, this lower level is enough at night; the sun adds the rest.
+- **On sun up to**: the charger follows the sun up to this level, then stops.
+
+The level can be in % or in km (the range of your car). Modes: Automatic, Full (whatever it costs), Sun only, Don't charge and Leave alone. A manual mode goes back to Automatic when the car is unplugged.
+
 ### Measured power (0.5)
 
 An inverter air conditioner is not a light bulb: it can use 0.3 kW for hours, 1.4 kW on a cold start and 3 kW when cooling hard. So instead of one fixed number, pick the power sensors of an appliance (for air conditioners: one per outdoor unit). HomeSaldo then
@@ -110,7 +120,6 @@ HomeSaldo adds its own page to the sidebar, with four tabs:
 
 ## Roadmap
 
-- EV charger: night decision based on the solar forecast, "charge full, whatever it costs", revert when unplugged.
 - Notification: advice for the washing machine and dryer.
 - Battery remainder: let what is left in the battery before sunrise go to selected loads.
 
@@ -130,7 +139,7 @@ GPL-3.0. See [LICENSE](LICENSE).
 
 HomeSaldo is een integratie voor Home Assistant die je zonnestroom regisseert. Het beslist welke apparaten op je eigen zon mogen draaien, laat de snelle regelaars hun eigen werk doen (je batterij-integratie, je laadpaal, je thermostaat) en legt elke beslissing uit in gewone taal.
 
-> **Status: vroege alfa.** Twee soorten verbruikers (Schakelaar en Klimaat) en een eigen paneel in de zijbalk met een geanimeerd live-overzicht. Alles begint in simulatie, dus er schakelt niets tot jij dat wilt. Wat er per versie veranderde staat in de [changelog](CHANGELOG.md).
+> **Status: vroege alfa.** Drie soorten verbruikers (Schakelaar, Klimaat en Laadpunt) en een eigen paneel in de zijbalk met een geanimeerd live-overzicht. Alles begint in simulatie, dus er schakelt niets tot jij dat wilt. Wat er per versie veranderde staat in de [changelog](CHANGELOG.md).
 
 ### Uitgangspunten
 
@@ -176,6 +185,10 @@ Per verbruiker krijg je een apparaat met Stand, Simulatie, Aan vanaf, Uit onder,
 ### Klimaat (0.2)
 
 *"Komt het stuursignaal boven **3,0 kW** en is het buiten warmer dan **20 °C**, dan koelen de units op **21 °C**. Ligt het **15 minuten** onder **1,5 kW**, dan gaan ze terug naar hoe ze stonden."*
+
+### Laadpunt (0.6)
+
+Je laadpaal volgt de zon al zelf (bijvoorbeeld de zonnestanden van een Peblar). HomeSaldo kiest alleen de stand van de laadpaal en of hij mag laden, met één balk en drie schuifjes: **Altijd, 's nachts** (daaronder laadt de auto 's nachts uit net of batterij), **Voor een zonnige dag** (een lager nachtniveau als de zonverwachting zegt dat de zon de rest doet) en **Op zon tot** (daar stopt hij). In % of in km. Standen: Automatisch, Vol (koste wat kost), Alleen zon, Niet laden en Met rust laten; een handmatige stand gaat terug naar Automatisch als de kabel eruit gaat.
 
 ### Gemeten vermogen (0.5)
 

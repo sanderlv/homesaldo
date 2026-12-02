@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0
+
+- New appliance type **EV charger**. Your charger keeps following the sun on its own; HomeSaldo chooses its mode and whether it may charge.
+  - One bar with sliders: *always charge to* (at night, from the grid or the battery), *before a sunny day* (a lower night level when the solar forecast says the sun will add the rest) and *on sun up to* (the charger stops there).
+  - Works in % or km, for example with the range of your car.
+  - Modes: Automatic, Full (whatever it costs), Sun only, Don't charge and Leave alone. A manual mode goes back to Automatic when the car is unplugged.
+  - Tested with a Peblar: the solar option (for example custom_solar) and the full power option (default) are picked from the charger's own list.
+  - Starts in simulation, like every appliance.
+
 ## 0.5.0
 
 - Where does my sun go? The dashboard now shows a live flow diagram (Sankey): sun, battery and grid on the left, the house in the middle, every appliance and the rest of the house on the right. The width of a band is its power; dots run through the bands. Each appliance band shows how much of it comes from the sun, the battery and the grid.

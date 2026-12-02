@@ -5,17 +5,22 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from homeassistant.components.number import NumberEntityDescription, NumberMode, RestoreNumber
-from homeassistant.const import UnitOfPower, UnitOfTemperature, UnitOfTime
+from homeassistant.const import UnitOfEnergy, UnitOfPower, UnitOfTemperature, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import HomeSaldoConfigEntry
 from .const import (
+    LEVEL_RULES,
+    RULE_MIN_LEVEL,
     RULE_OFF_BELOW,
     RULE_OFF_DELAY,
     RULE_ON_ABOVE,
     RULE_OUTSIDE_LIMIT,
     RULE_SETPOINT,
+    RULE_SOLAR_MAX,
+    RULE_SUNNY_KWH,
+    RULE_SUNNY_LEVEL,
 )
 from .entity import HomeSaldoComponentEntity
 from .runtime import ComponentRuntime, HomeSaldoRuntime
@@ -67,6 +72,18 @@ RULES: tuple[RuleDescription, ...] = (
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         mode=NumberMode.BOX,
     ),
+    # EV charger levels: unit (% or km) and maximum come from the appliance.
+    RuleDescription(key=RULE_MIN_LEVEL, native_min_value=0, native_max_value=100, native_step=1, mode=NumberMode.SLIDER),
+    RuleDescription(key=RULE_SUNNY_LEVEL, native_min_value=0, native_max_value=100, native_step=1, mode=NumberMode.SLIDER),
+    RuleDescription(key=RULE_SOLAR_MAX, native_min_value=0, native_max_value=100, native_step=1, mode=NumberMode.SLIDER),
+    RuleDescription(
+        key=RULE_SUNNY_KWH,
+        native_min_value=0,
+        native_max_value=100,
+        native_step=0.5,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        mode=NumberMode.BOX,
+    ),
 )
 
 
@@ -91,6 +108,9 @@ class RuleNumber(HomeSaldoComponentEntity, RestoreNumber):
     ) -> None:
         super().__init__(runtime, component, description.key)
         self.entity_description = description
+        if description.key in LEVEL_RULES:
+            self._attr_native_max_value = component.level_max
+            self._attr_native_unit_of_measurement = component.level_unit
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()

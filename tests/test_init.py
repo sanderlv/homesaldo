@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from types import MappingProxyType
 
-from homeassistant.config_entries import ConfigSubentryData
+from homeassistant.config_entries import ConfigSubentry, ConfigSubentryData
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -284,3 +285,43 @@ async def test_power_is_measured_and_learned(hass: HomeAssistant) -> None:
     assert component.profile.typical_kw == 0.4
     assert runtime.base_kw == 0.35
     assert runtime.suggestion(component) == {"on_above": 0.8, "off_below": 0.6}
+
+
+async def test_ev_charger(hass: HomeAssistant) -> None:
+    """In simulation nothing is set; live, the charger goes to full at night below the minimum."""
+    calls: list = []
+    hass.states.async_set("sensor.car_range", "180", {"unit_of_measurement": "km"})
+    hass.states.async_set("select.charger_mode", "default", {"options": ["default", "custom_solar"]})
+    hass.states.async_set("switch.charger_charge", "off")
+    hass.states.async_set("sensor.charger_state", "suspended")
+    entry = await _setup(hass)
+    hass.config_entries.async_add_subentry(
+        entry,
+        ConfigSubentry(
+            data=MappingProxyType({
+                "component_type": "ev_load", "level_sensor": "sensor.car_range", "level_unit": "km", "level_max": 450,
+                "mode_select": "select.charger_mode", "solar_option": "custom_solar", "full_option": "default",
+                "charge_switch": "switch.charger_charge", "plug_sensor": "sensor.charger_state",
+                "window_start": "00:00:00", "window_end": "00:00:00",
+            }),
+            subentry_type=SUBENTRY_COMPONENT, title="Tesla", unique_id=None,
+        ),
+    )
+    await hass.async_block_till_done()
+    # Registered after setup, because setting up the platforms registers the real services.
+    hass.services.async_register("select", "select_option", lambda call: calls.append(("select", call.data["option"])))
+    hass.services.async_register("switch", "turn_on", lambda call: calls.append(("switch", "on")))
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=5)
+    car = next(c for c in runtime.components.values() if c.name == "Tesla")
+    assert car.rules["min_level"] == 225  # half of a full car
+    await runtime.async_evaluate()
+    assert car.ev_action == "full"
+    assert calls == []
+    assert car.reason.startswith("Simulation, would choose full power.")
+
+    car.simulation = False
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert ("switch", "on") in calls
+    assert car.ev_applied == "full"

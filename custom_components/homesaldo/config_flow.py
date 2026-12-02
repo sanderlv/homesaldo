@@ -31,6 +31,22 @@ from homeassistant.helpers.selector import (
 
 from .const import (
     COMPONENT_TYPES,
+    CONF_CHARGE_SWITCH,
+    CONF_FORECAST_TODAY,
+    CONF_FORECAST_TOMORROW,
+    CONF_FULL_OPTION,
+    CONF_LEVEL_MAX,
+    CONF_LEVEL_SENSOR,
+    CONF_LEVEL_UNIT,
+    CONF_MODE_SELECT,
+    CONF_PLUG_SENSOR,
+    CONF_SOLAR_OPTION,
+    DEFAULT_FULL_OPTION,
+    DEFAULT_NIGHT_END,
+    DEFAULT_NIGHT_START,
+    DEFAULT_SOLAR_OPTION,
+    REVERT_UNPLUG,
+    TYPE_EV_LOAD,
     CONF_BATTERY_CHARGE_POSITIVE,
     CONF_BATTERY_POWER,
     CONF_BATTERY_SOC,
@@ -145,13 +161,14 @@ class HomeSaldoOptionsFlow(OptionsFlow):
         return self.async_show_form(step_id="init", data_schema=_sources_schema(current))
 
 
-def _common_fields(defaults: dict[str, Any]) -> dict[Any, Any]:
+def _common_fields(defaults: dict[str, Any], window: tuple[str, str] | None = None) -> dict[Any, Any]:
+    start, end = window or (DEFAULT_WINDOW_START, DEFAULT_WINDOW_END)
     return {
         vol.Optional(CONF_POWER_SENSORS, default=defaults.get(CONF_POWER_SENSORS, [])): EntitySelector(
             EntitySelectorConfig(domain="sensor", multiple=True)
         ),
-        vol.Required(CONF_WINDOW_START, default=defaults.get(CONF_WINDOW_START, DEFAULT_WINDOW_START)): TimeSelector(),
-        vol.Required(CONF_WINDOW_END, default=defaults.get(CONF_WINDOW_END, DEFAULT_WINDOW_END)): TimeSelector(),
+        vol.Required(CONF_WINDOW_START, default=defaults.get(CONF_WINDOW_START, start)): TimeSelector(),
+        vol.Required(CONF_WINDOW_END, default=defaults.get(CONF_WINDOW_END, end)): TimeSelector(),
         vol.Required(
             CONF_MIN_ON_MINUTES, default=defaults.get(CONF_MIN_ON_MINUTES, DEFAULT_MIN_ON_MINUTES)
         ): NumberSelector(
@@ -202,7 +219,37 @@ def _climate_schema(defaults: dict[str, Any]) -> vol.Schema:
     )
 
 
-SCHEMAS = {TYPE_SWITCH_LOAD: _switch_schema, TYPE_CLIMATE_LOAD: _climate_schema}
+def _ev_schema(defaults: dict[str, Any]) -> vol.Schema:
+    """EV charger: the car's level, the charger's mode select and charge switch."""
+    return vol.Schema(
+        {
+            vol.Required(CONF_LEVEL_SENSOR, default=defaults.get(CONF_LEVEL_SENSOR, vol.UNDEFINED)): EntitySelector(
+                EntitySelectorConfig(domain="sensor")
+            ),
+            vol.Required(CONF_LEVEL_UNIT, default=defaults.get(CONF_LEVEL_UNIT, "%")): TextSelector(),
+            vol.Required(CONF_LEVEL_MAX, default=defaults.get(CONF_LEVEL_MAX, 100)): NumberSelector(
+                NumberSelectorConfig(min=1, max=2000, step=1, mode=NumberSelectorMode.BOX)
+            ),
+            vol.Required(CONF_MODE_SELECT, default=defaults.get(CONF_MODE_SELECT, vol.UNDEFINED)): EntitySelector(
+                EntitySelectorConfig(domain="select")
+            ),
+            vol.Required(CONF_SOLAR_OPTION, default=defaults.get(CONF_SOLAR_OPTION, DEFAULT_SOLAR_OPTION)): TextSelector(),
+            vol.Required(CONF_FULL_OPTION, default=defaults.get(CONF_FULL_OPTION, DEFAULT_FULL_OPTION)): TextSelector(),
+            _optional_entity(CONF_CHARGE_SWITCH, defaults): EntitySelector(EntitySelectorConfig(domain="switch")),
+            _optional_entity(CONF_PLUG_SENSOR, defaults): EntitySelector(
+                EntitySelectorConfig(domain=["binary_sensor", "sensor"])
+            ),
+            _optional_entity(CONF_FORECAST_TODAY, defaults): EntitySelector(EntitySelectorConfig(domain="sensor")),
+            _optional_entity(CONF_FORECAST_TOMORROW, defaults): EntitySelector(EntitySelectorConfig(domain="sensor")),
+            **_common_fields(
+                {CONF_NOMINAL_POWER_KW: 11.0, CONF_REVERT: REVERT_UNPLUG, **defaults},
+                (DEFAULT_NIGHT_START, DEFAULT_NIGHT_END),
+            ),
+        }
+    )
+
+
+SCHEMAS = {TYPE_SWITCH_LOAD: _switch_schema, TYPE_CLIMATE_LOAD: _climate_schema, TYPE_EV_LOAD: _ev_schema}
 
 
 class ComponentSubentryFlow(ConfigSubentryFlow):

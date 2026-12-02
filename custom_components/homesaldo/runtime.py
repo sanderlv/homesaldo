@@ -19,6 +19,29 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_BATTERY_CHARGE_POSITIVE,
+    CONF_CHARGE_SWITCH,
+    CONF_FORECAST_TODAY,
+    CONF_FORECAST_TOMORROW,
+    CONF_FULL_OPTION,
+    CONF_LEVEL_MAX,
+    CONF_LEVEL_SENSOR,
+    CONF_LEVEL_UNIT,
+    CONF_MODE_SELECT,
+    CONF_PLUG_SENSOR,
+    CONF_SOLAR_OPTION,
+    DEFAULT_FULL_OPTION,
+    DEFAULT_NIGHT_END,
+    DEFAULT_NIGHT_START,
+    DEFAULT_SOLAR_OPTION,
+    EV_FULL,
+    EV_STOP,
+    LEVEL_RULES,
+    REVERT_UNPLUG,
+    RULE_MIN_LEVEL,
+    RULE_SOLAR_MAX,
+    RULE_SUNNY_KWH,
+    RULE_SUNNY_LEVEL,
+    TYPE_EV_LOAD,
     CONF_BATTERY_POWER,
     CONF_BATTERY_SOC,
     CONF_COMPONENT_TYPE,
@@ -69,6 +92,10 @@ from .const import (
 )
 from .engine import (
     Decision,
+    EvDecision,
+    EvRules,
+    decide_ev,
+    plugged_in,
     PowerProfile,
     Series,
     SwitchLoadMemory,
@@ -81,7 +108,7 @@ from .engine import (
     learn_profile,
     suggest_thresholds,
 )
-from .texts import language, reason_text, simulation_prefix
+from .texts import ev_simulation_prefix, language, reason_text, simulation_prefix
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -119,10 +146,38 @@ class ComponentRuntime:
     power_kw: float | None = None
     power_measured: bool = False
     profile: PowerProfile | None = None
+    # EV charger only.
+    ev_level: float | None = None
+    ev_plugged: bool | None = None
+    ev_forecast: float | None = None
+    ev_action: str | None = None
+    ev_applied: str | None = None
+    ev_applied_at: datetime | None = None
 
     def __post_init__(self) -> None:
-        defaults = DEFAULT_RULES.get(self.ctype, DEFAULT_RULES[TYPE_SWITCH_LOAD])
+        defaults = dict(DEFAULT_RULES.get(self.ctype, DEFAULT_RULES[TYPE_SWITCH_LOAD]))
+        if self.ctype == TYPE_EV_LOAD:
+            for key in LEVEL_RULES:
+                defaults[key] = round(defaults[key] * self.level_max)
         self.rules = {**defaults, **self.rules}
+
+    @property
+    def level_max(self) -> float:
+        return float(self.config.get(CONF_LEVEL_MAX) or 100)
+
+    @property
+    def level_unit(self) -> str:
+        return self.config.get(CONF_LEVEL_UNIT) or "%"
+
+    def ev_rules(self) -> EvRules:
+        return EvRules(
+            min_level=float(self.rules[RULE_MIN_LEVEL]),
+            sunny_night_level=float(self.rules[RULE_SUNNY_LEVEL]),
+            solar_max=float(self.rules[RULE_SOLAR_MAX]),
+            sunny_kwh=float(self.rules[RULE_SUNNY_KWH]),
+            night_start=_parse_time(self.config.get(CONF_WINDOW_START), DEFAULT_NIGHT_START),
+            night_end=_parse_time(self.config.get(CONF_WINDOW_END), DEFAULT_NIGHT_END),
+        )
 
     @property
     def ctype(self) -> str:
@@ -306,10 +361,42 @@ class HomeSaldoRuntime:
     def _target_is_on(self, component: ComponentRuntime) -> bool | None:
         if component.ctype == TYPE_CLIMATE_LOAD:
             return component.active
+        if component.ctype == TYPE_EV_LOAD:
+            return self._ev_charging(component)
         state = self.hass.states.get(component.target_entity)
         if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
             return None
         return state.state == STATE_ON
+
+    def _ev_charging(self, component: ComponentRuntime) -> bool | None:
+        """An EV charger is 'on' while it really charges."""
+        if component.power_sensors:
+            values = [self._read_kw(entity_id) for entity_id in component.power_sensors]
+            known = [value for value in values if value is not None]
+            return sum(known) > 0.1 if known else None
+        switch = component.config.get(CONF_CHARGE_SWITCH)
+        state = self.hass.states.get(switch) if switch else None
+        if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            return None
+        return state.state == STATE_ON
+
+    def _read_ev(self, component: ComponentRuntime, now: datetime) -> None:
+        """Level, plug and forecast; a manual mode reverts when the car leaves."""
+        component.ev_level = self._read_float(component.config.get(CONF_LEVEL_SENSOR))
+        plug = component.config.get(CONF_PLUG_SENSOR)
+        state = self.hass.states.get(plug) if plug else None
+        plugged = plugged_in(state.state) if state else None
+        if (
+            component.ev_plugged is True
+            and plugged is False
+            and component.mode != MODE_AUTO
+            and component.config.get(CONF_REVERT, REVERT_UNPLUG) == REVERT_UNPLUG
+        ):
+            component.mode = MODE_AUTO
+        component.ev_plugged = plugged
+        # Before noon "the coming day" is today; in the evening it is tomorrow.
+        key = CONF_FORECAST_TODAY if now.hour < 12 else CONF_FORECAST_TOMORROW
+        component.ev_forecast = self._read_float(component.config.get(key))
 
     def _effective_on(self, component: ComponentRuntime) -> bool | None:
         """The real state, or in simulation the state HomeSaldo pretends."""
@@ -347,6 +434,18 @@ class HomeSaldoRuntime:
         warming_up = dt_util.utcnow() - self.started < WARMUP
 
         for component in self.components.values():
+            if component.ctype == TYPE_EV_LOAD:
+                self._read_ev(component, now)
+                ev_decision = decide_ev(
+                    now, component.mode, component.ev_plugged, component.ev_level,
+                    component.ev_forecast, component.ev_rules(),
+                )
+                if warming_up and not ev_decision.manual:
+                    component.reason = reason_text(self.lang, "warmup")
+                    component.last_decision = Decision(None, "warmup")
+                    continue
+                await self._async_apply_ev(component, ev_decision, now)
+                continue
             # In simulation the load does not really switch, so HomeSaldo
             # remembers what it would be and decides from there.
             is_on = self._effective_on(component)
@@ -390,6 +489,75 @@ class HomeSaldoRuntime:
             {"time": now.isoformat(timespec="seconds"), "on": decision.target_on, "simulated": simulated, "reason": text}
         )
         await self._async_logbook(component, text)
+
+    async def _async_apply_ev(self, component: ComponentRuntime, decision: EvDecision, now: datetime) -> None:
+        """Simulate or really set the charger; only when the wanted action changes."""
+        text = reason_text(self.lang, decision.reason, {**decision.args, "unit": component.level_unit})
+        component.last_decision = Decision(None, decision.reason, decision.args, decision.manual)
+        action = decision.action
+        simulated = component.simulation and not decision.manual
+        if action is None or action == (component.ev_action if simulated else component.ev_applied):
+            if action is not None:
+                component.ev_action = action
+            component.reason = text
+            return
+
+        # Real and simulated changes each keep their own pace.
+        gap = timedelta(minutes=float(component.config.get(CONF_MIN_ON_MINUTES, DEFAULT_MIN_ON_MINUTES)))
+        last = component.memory.last_change if simulated else component.ev_applied_at
+        since = now - last if last else None
+        if not decision.manual and since is not None and since < gap:
+            minutes = max(1, int((gap - since).total_seconds() // 60))
+            component.reason = reason_text(self.lang, "ev_wait", {"minutes": minutes})
+            return
+
+        if simulated:
+            text = ev_simulation_prefix(self.lang, action) + text
+        else:
+            try:
+                await self._async_ev_set(component, action)
+            except Exception:  # noqa: BLE001 - one failing device must not stop the loop
+                _LOGGER.exception("Could not set charger %s", component.name)
+                return
+            component.ev_applied = action
+            component.ev_applied_at = now
+        component.ev_action = action
+        component.memory.last_change = now
+        component.reason = text
+        component.history.appendleft(
+            {"time": now.isoformat(timespec="seconds"), "on": action != EV_STOP, "simulated": simulated, "reason": text}
+        )
+        await self._async_logbook(component, text)
+
+    async def _async_ev_set(self, component: ComponentRuntime, action: str) -> None:
+        """Choose the charger's mode and allow or stop charging."""
+        select = component.config.get(CONF_MODE_SELECT)
+        switch = component.config.get(CONF_CHARGE_SWITCH)
+
+        async def choose(option: str) -> None:
+            state = self.hass.states.get(select) if select else None
+            if select and (state is None or state.state != option):
+                await self.hass.services.async_call(
+                    "select", "select_option", {"entity_id": select, "option": option}, blocking=True
+                )
+
+        async def charge(turn_on: bool) -> None:
+            state = self.hass.states.get(switch) if switch else None
+            if switch and (state is None or (state.state == STATE_ON) != turn_on):
+                await self.hass.services.async_call(
+                    "switch", "turn_on" if turn_on else "turn_off", {"entity_id": switch}, blocking=True
+                )
+
+        solar = component.config.get(CONF_SOLAR_OPTION) or DEFAULT_SOLAR_OPTION
+        if action == EV_STOP:
+            if switch:
+                await charge(False)
+            else:
+                await choose(solar)
+            return
+        full = component.config.get(CONF_FULL_OPTION) or DEFAULT_FULL_OPTION
+        await choose(full if action == EV_FULL else solar)
+        await charge(True)
 
     async def _async_switch(self, component: ComponentRuntime, turn_on: bool) -> None:
         """Really switch the component."""

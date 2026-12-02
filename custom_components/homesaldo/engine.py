@@ -13,7 +13,18 @@ from datetime import datetime, time, timedelta
 from statistics import median
 from typing import Any
 
-from .const import HVAC_COOL, MODE_AUTO, MODE_LEAVE, MODE_OFF, MODE_ON
+from .const import (
+    EV_FULL,
+    EV_SOLAR,
+    EV_STOP,
+    HVAC_COOL,
+    MODE_AUTO,
+    MODE_FULL,
+    MODE_LEAVE,
+    MODE_OFF,
+    MODE_ON,
+    MODE_SOLAR,
+)
 
 
 @dataclass
@@ -189,6 +200,90 @@ def control_signal_kw(
     if grid_kw is None:
         return None
     return max(0.0, -grid_kw) + own_load_kw
+
+
+# ---------- EV charger ----------
+
+
+@dataclass
+class EvRules:
+    """The sliders of an EV charger, in the unit of the car's level (% or km)."""
+
+    min_level: float
+    sunny_night_level: float
+    solar_max: float
+    sunny_kwh: float
+    night_start: time
+    night_end: time
+
+
+@dataclass
+class EvDecision:
+    """What the charger should do: full, solar, stop, or None to leave it."""
+
+    action: str | None
+    reason: str
+    args: dict[str, Any] = field(default_factory=dict)
+    manual: bool = False
+
+
+_UNPLUGGED = {"off", "false", "no_ev_connected", "disconnected", "unplugged", "not_connected", "available"}
+_UNKNOWN = {"", "unknown", "unavailable", "none"}
+
+
+def plugged_in(state: str | None) -> bool | None:
+    """Read 'is a car connected' from a binary sensor or a charger state sensor."""
+    if state is None or state.lower() in _UNKNOWN:
+        return None
+    return state.lower() not in _UNPLUGGED
+
+
+def decide_ev(
+    now: datetime,
+    mode: str,
+    plugged: bool | None,
+    level: float | None,
+    forecast_kwh: float | None,
+    rules: EvRules,
+) -> EvDecision:
+    """Decide what the charger should do.
+
+    Below the minimum, the car charges at night from the grid or the battery.
+    When the forecast says the coming day is sunny, a lower night level is
+    enough because the sun will add the rest. Above that, the charger follows
+    the sun on its own, up to the solar maximum.
+    """
+    if mode == MODE_LEAVE:
+        return EvDecision(None, "ev_leave", manual=True)
+    if mode == MODE_OFF:
+        return EvDecision(EV_STOP, "ev_manual_off", manual=True)
+    if mode == MODE_FULL:
+        return EvDecision(EV_FULL, "ev_manual_full", manual=True)
+    if mode == MODE_SOLAR:
+        return EvDecision(EV_SOLAR, "ev_manual_solar", manual=True)
+
+    if plugged is False:
+        return EvDecision(None, "ev_unplugged")
+    if level is None:
+        return EvDecision(None, "ev_level_unavailable")
+
+    night = in_window(now.time(), rules.night_start, rules.night_end)
+    sunny = forecast_kwh is not None and forecast_kwh >= rules.sunny_kwh
+    target_value = min(rules.sunny_night_level, rules.min_level) if sunny else rules.min_level
+    window = {"start": rules.night_start, "end": rules.night_end}
+    whole = {"level": round(level), "target": round(target_value), "min": round(rules.min_level), "limit": round(rules.solar_max)}
+
+    if night and level < target_value:
+        if sunny:
+            return EvDecision(EV_FULL, "ev_night_sunny", {**whole, "forecast": float(forecast_kwh)})
+        return EvDecision(EV_FULL, "ev_night_min", whole)
+    if level >= rules.solar_max:
+        return EvDecision(EV_STOP, "ev_solar_max", whole)
+    if night:
+        return EvDecision(EV_SOLAR, "ev_night_enough", whole)
+    if level < rules.min_level:
+        return EvDecision(EV_SOLAR, "ev_below_min_day", {**whole, **window})
+    return EvDecision(EV_SOLAR, "ev_solar", whole)
 
 
 # ---------- power profiles ----------

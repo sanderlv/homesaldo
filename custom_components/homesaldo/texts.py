@@ -30,6 +30,19 @@ REASONS: dict[str, dict[str, str]] = {
         "outside_unavailable": "No outside temperature available.",
         "outside_too_cold": "Outside {outside} °C; cooling only above {limit} °C.",
         "outside_too_warm": "Outside {outside} °C; heating only below {limit} °C.",
+        "ev_leave": "Left alone: HomeSaldo does not touch the charger.",
+        "ev_manual_off": "Manually set to Don't charge.",
+        "ev_manual_full": "Manually set to Full: charging at full power, whatever it costs.",
+        "ev_manual_solar": "Manually set to Sun only.",
+        "ev_unplugged": "No car connected.",
+        "ev_level_unavailable": "The charge level of the car is not known.",
+        "ev_night_min": "At {level} {unit}, below {target} {unit}: charging tonight from the grid or the battery.",
+        "ev_night_sunny": "At {level} {unit}. The day ahead looks sunny ({forecast} kWh), so tonight only up to {target} {unit}.",
+        "ev_solar_max": "At {level} {unit}: the solar limit of {limit} {unit} is reached, so it stops.",
+        "ev_night_enough": "At {level} {unit}: enough for tonight (at least {target} {unit}); the sun adds the rest.",
+        "ev_below_min_day": "At {level} {unit}, below {min} {unit}: on sun now, and from {start} from the grid or battery if needed.",
+        "ev_solar": "At {level} {unit}: the charger follows the sun, up to {limit} {unit}.",
+        "ev_wait": "Waiting {minutes} more min before changing the charger again.",
     },
     "nl": {
         "warmup": "Net opgestart: eerst twee minuten alleen kijken.",
@@ -51,6 +64,19 @@ REASONS: dict[str, dict[str, str]] = {
         "outside_unavailable": "Geen buitentemperatuur beschikbaar.",
         "outside_too_cold": "Buiten {outside} °C; koelen pas boven {limit} °C.",
         "outside_too_warm": "Buiten {outside} °C; verwarmen pas onder {limit} °C.",
+        "ev_leave": "Met rust laten: HomeSaldo raakt de laadpaal niet aan.",
+        "ev_manual_off": "Handmatig op Niet laden.",
+        "ev_manual_full": "Handmatig op Vol: laden op vol vermogen, koste wat kost.",
+        "ev_manual_solar": "Handmatig op Alleen zon.",
+        "ev_unplugged": "Geen auto aangesloten.",
+        "ev_level_unavailable": "De lading van de auto is niet bekend.",
+        "ev_night_min": "Op {level} {unit}, onder {target} {unit}: vannacht laden uit net of batterij.",
+        "ev_night_sunny": "Op {level} {unit}. De komende dag wordt zonnig ({forecast} kWh), dus vannacht maar tot {target} {unit}.",
+        "ev_solar_max": "Op {level} {unit}: de zongrens van {limit} {unit} is bereikt, dus hij stopt.",
+        "ev_night_enough": "Op {level} {unit}: genoeg voor vannacht (minimaal {target} {unit}); de zon doet de rest.",
+        "ev_below_min_day": "Op {level} {unit}, onder {min} {unit}: nu op zon, en vanaf {start} uit net of batterij als het nodig is.",
+        "ev_solar": "Op {level} {unit}: de laadpaal volgt de zon, tot {limit} {unit}.",
+        "ev_wait": "Nog {minutes} min wachten voor de laadpaal weer verandert.",
     },
 }
 
@@ -58,6 +84,23 @@ SIMULATION_PREFIX: dict[str, dict[bool, str]] = {
     "en": {True: "Simulation, would turn on. ", False: "Simulation, would turn off. "},
     "nl": {True: "Simulatie, zou aanzetten. ", False: "Simulatie, zou uitzetten. "},
 }
+
+
+EV_ACTIONS: dict[str, dict[str, str]] = {
+    "en": {"full": "full power", "solar": "solar charging", "stop": "stop charging"},
+    "nl": {"full": "vol vermogen", "solar": "zonneladen", "stop": "stoppen met laden"},
+}
+
+EV_SIMULATION: dict[str, str] = {
+    "en": "Simulation, would choose {action}. ",
+    "nl": "Simulatie, zou kiezen voor {action}. ",
+}
+
+
+def ev_simulation_prefix(lang: str, action: str) -> str:
+    """Prefix for a charger decision that was only simulated."""
+    names = EV_ACTIONS.get(lang, EV_ACTIONS["en"])
+    return EV_SIMULATION.get(lang, EV_SIMULATION["en"]).format(action=names.get(action, action))
 
 
 def language(hass_language: str | None) -> str:

@@ -149,3 +149,48 @@ def test_suggested_thresholds() -> None:
     assert engine.suggest_thresholds("solar_power", 0.4, 0.32, 0.63) == (1.0, 0.6)
     assert engine.suggest_thresholds("grid_export", 0.4, 0.4, 0.4) == (0.4, 0.2)
     assert engine.suggest_thresholds("solar_power", None, 0.4, 0.4) == (0.7, 0.5)
+
+
+# ---------- EV charger ----------
+
+EV_RULES = engine.EvRules(
+    min_level=250, sunny_night_level=200, solar_max=400, sunny_kwh=10,
+    night_start=time(23, 0), night_end=time(7, 0),
+)
+NIGHT = datetime(2027, 6, 1, 2, 0)
+
+
+def ev(now, level, forecast=None, mode="auto", plugged=True):
+    return engine.decide_ev(now, mode, plugged, level, forecast, EV_RULES)
+
+
+def test_ev_charges_to_minimum_at_night() -> None:
+    decision = ev(NIGHT, 180, forecast=3)
+    assert (decision.action, decision.reason) == ("full", "ev_night_min")
+    assert decision.args["target"] == 250
+
+
+def test_ev_sunny_day_means_less_at_night() -> None:
+    assert ev(NIGHT, 220, forecast=25).action == "solar"
+    decision = ev(NIGHT, 180, forecast=25)
+    assert (decision.action, decision.reason, decision.args["target"]) == ("full", "ev_night_sunny", 200)
+
+
+def test_ev_follows_the_sun_by_day_and_stops_at_the_limit() -> None:
+    assert ev(NOON, 300).reason == "ev_solar"
+    assert ev(NOON, 200).reason == "ev_below_min_day"
+    assert ev(NOON, 405).action == "stop"
+
+
+def test_ev_manual_modes_and_unplugged() -> None:
+    assert ev(NOON, 100, mode="full").action == "full"
+    assert ev(NOON, 100, mode="off").action == "stop"
+    assert ev(NOON, 100, mode="leave").action is None
+    assert ev(NOON, 100, plugged=False).reason == "ev_unplugged"
+
+
+def test_plugged_in_from_states() -> None:
+    assert engine.plugged_in("on") is True
+    assert engine.plugged_in("charging") is True
+    assert engine.plugged_in("no_ev_connected") is False
+    assert engine.plugged_in("unavailable") is None

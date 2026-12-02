@@ -87,7 +87,17 @@
             "target_entities": "Air conditioners",
             "hvac_mode": "What they do on solar power",
             "outside_sensor": "Outside temperature sensor",
-            "power_sensors": "Power measured by"
+            "power_sensors": "Power measured by",
+            "level_sensor": "Charge level of the car",
+            "level_unit": "Unit of the level",
+            "level_max": "Full car",
+            "mode_select": "Charger mode",
+            "solar_option": "Option for solar charging",
+            "full_option": "Option for full power",
+            "charge_switch": "Charge switch",
+            "plug_sensor": "Car connected",
+            "forecast_today": "Solar forecast today (kWh)",
+            "forecast_tomorrow": "Solar forecast tomorrow (kWh)"
           },
           "data_description": {
             "target_entity": "A switch, input boolean or light.",
@@ -96,7 +106,17 @@
             "revert": "When a manual mode goes back to automatic.",
             "target_entities": "One or more climate entities. HomeSaldo remembers how each was set and puts it back afterwards.",
             "outside_sensor": "Optional. Cooling only starts above, and heating only below, the outside limit.",
-            "power_sensors": "Optional. One or more power sensors (W or kW); HomeSaldo adds them up and learns what the appliance really uses. Air conditioners sharing an outdoor unit: pick one sensor per outdoor unit."
+            "power_sensors": "Optional. One or more power sensors (W or kW); HomeSaldo adds them up and learns what the appliance really uses. Air conditioners sharing an outdoor unit: pick one sensor per outdoor unit.",
+            "level_sensor": "A sensor in % or km, for example the battery level or range of your car.",
+            "level_unit": "% or km, as the sensor shows it.",
+            "level_max": "The level of a full car: 100 for %, or the range in km.",
+            "mode_select": "The select of your charger that chooses between solar and normal charging.",
+            "solar_option": "For example custom_solar on a Peblar.",
+            "full_option": "For example default on a Peblar.",
+            "charge_switch": "Optional. Lets HomeSaldo stop charging at the solar limit.",
+            "plug_sensor": "Optional. A binary sensor, or the state sensor of your charger.",
+            "forecast_today": "Optional. Used in the morning hours of the night.",
+            "forecast_tomorrow": "Optional. Used in the evening."
           }
         },
         "details": {
@@ -112,7 +132,17 @@
             "target_entities": "Air conditioners",
             "hvac_mode": "What they do on solar power",
             "outside_sensor": "Outside temperature sensor",
-            "power_sensors": "Power measured by"
+            "power_sensors": "Power measured by",
+            "level_sensor": "Charge level of the car",
+            "level_unit": "Unit of the level",
+            "level_max": "Full car",
+            "mode_select": "Charger mode",
+            "solar_option": "Option for solar charging",
+            "full_option": "Option for full power",
+            "charge_switch": "Charge switch",
+            "plug_sensor": "Car connected",
+            "forecast_today": "Solar forecast today (kWh)",
+            "forecast_tomorrow": "Solar forecast tomorrow (kWh)"
           },
           "data_description": {
             "target_entity": "A switch, input boolean or light.",
@@ -121,7 +151,17 @@
             "revert": "When a manual mode goes back to automatic.",
             "target_entities": "One or more climate entities. HomeSaldo remembers how each was set and puts it back afterwards.",
             "outside_sensor": "Optional. Cooling only starts above, and heating only below, the outside limit.",
-            "power_sensors": "Optional. One or more power sensors (W or kW); HomeSaldo adds them up and learns what the appliance really uses. Air conditioners sharing an outdoor unit: pick one sensor per outdoor unit."
+            "power_sensors": "Optional. One or more power sensors (W or kW); HomeSaldo adds them up and learns what the appliance really uses. Air conditioners sharing an outdoor unit: pick one sensor per outdoor unit.",
+            "level_sensor": "A sensor in % or km, for example the battery level or range of your car.",
+            "level_unit": "% or km, as the sensor shows it.",
+            "level_max": "The level of a full car: 100 for %, or the range in km.",
+            "mode_select": "The select of your charger that chooses between solar and normal charging.",
+            "solar_option": "For example custom_solar on a Peblar.",
+            "full_option": "For example default on a Peblar.",
+            "charge_switch": "Optional. Lets HomeSaldo stop charging at the solar limit.",
+            "plug_sensor": "Optional. A binary sensor, or the state sensor of your charger.",
+            "forecast_today": "Optional. Used in the morning hours of the night.",
+            "forecast_tomorrow": "Optional. Used in the evening."
           }
         }
       },
@@ -140,13 +180,15 @@
     "component_type": {
       "options": {
         "switch_load": "Switch: on and off on solar power",
-        "climate_load": "Climate: cool or heat on solar power"
+        "climate_load": "Climate: cool or heat on solar power",
+        "ev_load": "EV charger: charge on sun, with a minimum at night"
       }
     },
     "revert": {
       "options": {
         "midnight": "At midnight",
-        "never": "Never"
+        "never": "Never",
+        "unplug": "When the car is unplugged"
       }
     },
     "hvac_mode": {
@@ -198,6 +240,16 @@
           "off": "Off",
           "leave": "Leave alone"
         }
+      },
+      "ev_mode": {
+        "name": "Mode",
+        "state": {
+          "auto": "Automatic",
+          "full": "Full, whatever it costs",
+          "solar": "Sun only",
+          "off": "Don't charge",
+          "leave": "Leave alone"
+        }
       }
     },
     "switch": {
@@ -220,6 +272,18 @@
       },
       "setpoint": {
         "name": "Target temperature"
+      },
+      "min_level": {
+        "name": "Always charge to"
+      },
+      "sunny_night_level": {
+        "name": "At night before a sunny day"
+      },
+      "solar_max": {
+        "name": "Keep charging on sun up to"
+      },
+      "sunny_kwh": {
+        "name": "Sunny day from"
       }
     }
   }

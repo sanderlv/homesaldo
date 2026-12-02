@@ -87,7 +87,17 @@
             "target_entities": "Airco's",
             "hvac_mode": "Wat ze doen op zon",
             "outside_sensor": "Sensor buitentemperatuur",
-            "power_sensors": "Vermogen gemeten door"
+            "power_sensors": "Vermogen gemeten door",
+            "level_sensor": "Lading van de auto",
+            "level_unit": "Eenheid van de lading",
+            "level_max": "Volle auto",
+            "mode_select": "Stand van de laadpaal",
+            "solar_option": "Optie voor zonneladen",
+            "full_option": "Optie voor vol vermogen",
+            "charge_switch": "Laadschakelaar",
+            "plug_sensor": "Auto aangesloten",
+            "forecast_today": "Zonverwachting vandaag (kWh)",
+            "forecast_tomorrow": "Zonverwachting morgen (kWh)"
           },
           "data_description": {
             "target_entity": "Een switch, input_boolean of lamp.",
@@ -96,7 +106,17 @@
             "revert": "Wanneer een handmatige stand teruggaat naar Automatisch.",
             "target_entities": "Een of meer climate-entiteiten. HomeSaldo onthoudt hoe elke unit stond en zet hem daarna terug.",
             "outside_sensor": "Optioneel. Koelen begint pas boven, en verwarmen pas onder, de buitengrens.",
-            "power_sensors": "Optioneel. Een of meer vermogenssensoren (W of kW); HomeSaldo telt ze op en leert wat het apparaat echt gebruikt. Airco’s met een gedeelde buitenunit: kies één sensor per buitenunit."
+            "power_sensors": "Optioneel. Een of meer vermogenssensoren (W of kW); HomeSaldo telt ze op en leert wat het apparaat echt gebruikt. Airco’s met een gedeelde buitenunit: kies één sensor per buitenunit.",
+            "level_sensor": "Een sensor in % of km, bijvoorbeeld het batterijniveau of de actieradius van je auto.",
+            "level_unit": "% of km, zoals de sensor het laat zien.",
+            "level_max": "De waarde bij een volle auto: 100 bij %, of de actieradius in km.",
+            "mode_select": "De select van je laadpaal die kiest tussen zonneladen en gewoon laden.",
+            "solar_option": "Bijvoorbeeld custom_solar bij een Peblar.",
+            "full_option": "Bijvoorbeeld default bij een Peblar.",
+            "charge_switch": "Optioneel. Hiermee stopt HomeSaldo het laden bij de zongrens.",
+            "plug_sensor": "Optioneel. Een binary sensor, of de statussensor van je laadpaal.",
+            "forecast_today": "Optioneel. Gebruikt in de vroege ochtend.",
+            "forecast_tomorrow": "Optioneel. Gebruikt in de avond."
           }
         },
         "details": {
@@ -112,7 +132,17 @@
             "target_entities": "Airco's",
             "hvac_mode": "Wat ze doen op zon",
             "outside_sensor": "Sensor buitentemperatuur",
-            "power_sensors": "Vermogen gemeten door"
+            "power_sensors": "Vermogen gemeten door",
+            "level_sensor": "Lading van de auto",
+            "level_unit": "Eenheid van de lading",
+            "level_max": "Volle auto",
+            "mode_select": "Stand van de laadpaal",
+            "solar_option": "Optie voor zonneladen",
+            "full_option": "Optie voor vol vermogen",
+            "charge_switch": "Laadschakelaar",
+            "plug_sensor": "Auto aangesloten",
+            "forecast_today": "Zonverwachting vandaag (kWh)",
+            "forecast_tomorrow": "Zonverwachting morgen (kWh)"
           },
           "data_description": {
             "target_entity": "Een switch, input_boolean of lamp.",
@@ -121,7 +151,17 @@
             "revert": "Wanneer een handmatige stand teruggaat naar Automatisch.",
             "target_entities": "Een of meer climate-entiteiten. HomeSaldo onthoudt hoe elke unit stond en zet hem daarna terug.",
             "outside_sensor": "Optioneel. Koelen begint pas boven, en verwarmen pas onder, de buitengrens.",
-            "power_sensors": "Optioneel. Een of meer vermogenssensoren (W of kW); HomeSaldo telt ze op en leert wat het apparaat echt gebruikt. Airco’s met een gedeelde buitenunit: kies één sensor per buitenunit."
+            "power_sensors": "Optioneel. Een of meer vermogenssensoren (W of kW); HomeSaldo telt ze op en leert wat het apparaat echt gebruikt. Airco’s met een gedeelde buitenunit: kies één sensor per buitenunit.",
+            "level_sensor": "Een sensor in % of km, bijvoorbeeld het batterijniveau of de actieradius van je auto.",
+            "level_unit": "% of km, zoals de sensor het laat zien.",
+            "level_max": "De waarde bij een volle auto: 100 bij %, of de actieradius in km.",
+            "mode_select": "De select van je laadpaal die kiest tussen zonneladen en gewoon laden.",
+            "solar_option": "Bijvoorbeeld custom_solar bij een Peblar.",
+            "full_option": "Bijvoorbeeld default bij een Peblar.",
+            "charge_switch": "Optioneel. Hiermee stopt HomeSaldo het laden bij de zongrens.",
+            "plug_sensor": "Optioneel. Een binary sensor, of de statussensor van je laadpaal.",
+            "forecast_today": "Optioneel. Gebruikt in de vroege ochtend.",
+            "forecast_tomorrow": "Optioneel. Gebruikt in de avond."
           }
         }
       },
@@ -140,13 +180,15 @@
     "component_type": {
       "options": {
         "switch_load": "Schakelaar: aan en uit op zon",
-        "climate_load": "Klimaat: koelen of verwarmen op zon"
+        "climate_load": "Klimaat: koelen of verwarmen op zon",
+        "ev_load": "Laadpunt: laden op zon, met een minimum in de nacht"
       }
     },
     "revert": {
       "options": {
         "midnight": "Om 00:00",
-        "never": "Nooit"
+        "never": "Nooit",
+        "unplug": "Als de kabel eruit gaat"
       }
     },
     "hvac_mode": {
@@ -198,6 +240,16 @@
           "off": "Uit",
           "leave": "Met rust laten"
         }
+      },
+      "ev_mode": {
+        "name": "Stand",
+        "state": {
+          "auto": "Automatisch",
+          "full": "Vol, koste wat kost",
+          "solar": "Alleen zon",
+          "off": "Niet laden",
+          "leave": "Met rust laten"
+        }
       }
     },
     "switch": {
@@ -220,6 +272,18 @@
       },
       "setpoint": {
         "name": "Doeltemperatuur"
+      },
+      "min_level": {
+        "name": "Altijd laden tot"
+      },
+      "sunny_night_level": {
+        "name": "'s Nachts voor een zonnige dag"
+      },
+      "solar_max": {
+        "name": "Op zon door tot"
+      },
+      "sunny_kwh": {
+        "name": "Zonnige dag vanaf"
       }
     }
   }

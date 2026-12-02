@@ -30,6 +30,7 @@ from .const import (
     DOMAIN,
     LANGUAGE_AUTO,
     SUBENTRY_COMPONENT,
+    TYPE_EV_LOAD,
     TYPE_SWITCH_LOAD,
 )
 
@@ -91,8 +92,18 @@ def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
                     "outside_sensor": component.config.get(CONF_OUTSIDE_SENSOR),
                     "targets": component.target_entities or [component.target_entity],
                 },
+                "ev": {
+                    "level": component.ev_level,
+                    "unit": component.level_unit,
+                    "max": component.level_max,
+                    "plugged": component.ev_plugged,
+                    "forecast_kwh": component.ev_forecast,
+                    "action": component.ev_action,
+                }
+                if component.ctype == TYPE_EV_LOAD
+                else None,
                 "entities": {
-                    "mode": entity_id("select", f"{sid}_mode"),
+                    "mode": entity_id("select", f"{sid}_mode") or entity_id("select", f"{sid}_ev_mode"),
                     "simulation": entity_id("switch", f"{sid}_simulation"),
                     "rules": {key: entity_id("number", f"{sid}_{key}") for key in component.rules},
                 },
