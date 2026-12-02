@@ -229,3 +229,36 @@ def test_night_remainder() -> None:
     assert engine.night_remainder(early, sunrise, 120, 25, 30, 18, 10)[1] == "night_battery_low"
     assert engine.night_remainder(early, sunrise, 120, 60, 30, 4, 10)[1] == "night_cloudy"
     assert engine.night_remainder(early, sunrise, 120, 60, 30, None, 10)[0] is True
+
+
+# ---------- notifications ----------
+
+
+def test_solar_window_from_the_forecast() -> None:
+    sunrise, sunset = datetime(2027, 6, 1, 5, 30), datetime(2027, 6, 1, 21, 30)
+    window = engine.solar_window(sunrise, sunset, 30, need_kw=2.0, base_kw=0.4)
+    assert window is not None
+    start, end = window
+    # 30 kWh over 16 hours peaks near 2.9 kW; 2.4 kW is covered from 10:30 to 16:30.
+    assert (start.time(), end.time()) == (time(10, 30), time(16, 30))
+    assert engine.solar_window(sunrise, sunset, 5, need_kw=2.0, base_kw=0.4) is None
+
+
+def test_notify_once_a_day_after_steady_sun() -> None:
+    memory = engine.NotifyMemory()
+    args = dict(on_above_kw=2.0, steady=timedelta(minutes=10), window_start=time(9), window_end=time(17), memory=memory)
+    assert engine.decide_notify(NOON, "auto", False, 2.5, **args)[1] == "notify_waiting"
+    sent = engine.decide_notify(NOON + timedelta(minutes=11), "auto", False, 2.5, **args)
+    assert sent[0] is True and sent[1] == "notify_good_moment"
+    assert engine.decide_notify(NOON + timedelta(minutes=20), "auto", False, 2.5, **args)[1] == "notify_sent"
+    assert engine.decide_notify(NOON + timedelta(minutes=30), "auto", True, 2.5, **args)[1] == "notify_busy"
+    tomorrow = NOON + timedelta(days=1)
+    assert engine.decide_notify(tomorrow, "auto", False, 1.0, **args)[1] == "notify_not_yet"
+
+
+def test_busy_from_states() -> None:
+    assert engine.busy_from("on", None) is True
+    assert engine.busy_from("off", None) is False
+    assert engine.busy_from("850", "W") is True
+    assert engine.busy_from("3", "W") is False
+    assert engine.busy_from("unavailable", "W") is None

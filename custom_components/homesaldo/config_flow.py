@@ -26,12 +26,20 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
     SelectSelectorMode,
     TextSelector,
+    TextSelectorConfig,
     TimeSelector,
 )
 
 from .const import (
     COMPONENT_TYPES,
     CONF_BATTERY_FIRST_SOC,
+    CONF_BUSY_SENSOR,
+    CONF_MORNING,
+    CONF_MORNING_TIME,
+    CONF_NOTIFY_SERVICES,
+    CONF_RUN_HOURS,
+    DEFAULT_MORNING_TIME,
+    TYPE_NOTIFY_LOAD,
     CONF_CHARGE_SWITCH,
     CONF_NIGHT_ENABLED,
     CONF_NIGHT_FORECAST,
@@ -272,7 +280,33 @@ def _ev_schema(defaults: dict[str, Any]) -> vol.Schema:
     )
 
 
-SCHEMAS = {TYPE_SWITCH_LOAD: _switch_schema, TYPE_CLIMATE_LOAD: _climate_schema, TYPE_EV_LOAD: _ev_schema}
+def _notify_schema(defaults: dict[str, Any]) -> vol.Schema:
+    """Notification: for appliances you start yourself, such as a washing machine or dryer."""
+    return vol.Schema(
+        {
+            vol.Required(CONF_NOTIFY_SERVICES, default=defaults.get(CONF_NOTIFY_SERVICES, [])): TextSelector(
+                TextSelectorConfig(multiple=True)
+            ),
+            _optional_entity(CONF_BUSY_SENSOR, defaults): EntitySelector(
+                EntitySelectorConfig(domain=["binary_sensor", "sensor"])
+            ),
+            _optional_entity(CONF_FORECAST_TODAY, defaults): EntitySelector(EntitySelectorConfig(domain="sensor")),
+            vol.Required(CONF_RUN_HOURS, default=defaults.get(CONF_RUN_HOURS, 2)): NumberSelector(
+                NumberSelectorConfig(min=0.5, max=8, step=0.5, unit_of_measurement="h", mode=NumberSelectorMode.BOX)
+            ),
+            vol.Required(CONF_MORNING, default=defaults.get(CONF_MORNING, True)): BooleanSelector(),
+            vol.Required(CONF_MORNING_TIME, default=defaults.get(CONF_MORNING_TIME, DEFAULT_MORNING_TIME)): TimeSelector(),
+            **_common_fields({CONF_NOMINAL_POWER_KW: 2.0, **defaults}, ("09:00:00", "17:00:00")),
+        }
+    )
+
+
+SCHEMAS = {
+    TYPE_SWITCH_LOAD: _switch_schema,
+    TYPE_CLIMATE_LOAD: _climate_schema,
+    TYPE_EV_LOAD: _ev_schema,
+    TYPE_NOTIFY_LOAD: _notify_schema,
+}
 
 
 class ComponentSubentryFlow(ConfigSubentryFlow):

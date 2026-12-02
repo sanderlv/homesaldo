@@ -31,6 +31,14 @@ REASONS: dict[str, dict[str, str]] = {
         "outside_too_cold": "Outside {outside} °C; cooling only above {limit} °C.",
         "outside_too_warm": "Outside {outside} °C; heating only below {limit} °C.",
         "battery_first": "Enough sun, but the battery goes first: {soc}%, appliances from {limit}%.",
+        "notify_off": "Notifications off.",
+        "notify_busy": "Running now.",
+        "notify_done_today": "Already ran today.",
+        "notify_sent": "Today's notification has been sent.",
+        "notify_outside": "Notifications between {start} and {end}.",
+        "notify_not_yet": "Sun at {signal} kW; a notification from {limit} kW.",
+        "notify_waiting": "Sun at {signal} kW; a notification in {minutes} min if it stays like this.",
+        "notify_good_moment": "Good moment: sun at {signal} kW.",
         "night_on": "Night remainder: the battery is at {soc}% (keeps {keep}%) and the sun fills it again today: on.",
         "night_running": "Running on the night remainder: battery {soc}%, keeps {keep}%.",
         "night_done": "Night remainder used: back to the normal rules.",
@@ -76,6 +84,14 @@ REASONS: dict[str, dict[str, str]] = {
         "outside_too_cold": "Buiten {outside} °C; koelen pas boven {limit} °C.",
         "outside_too_warm": "Buiten {outside} °C; verwarmen pas onder {limit} °C.",
         "battery_first": "Genoeg zon, maar de batterij gaat voor: {soc}%, verbruikers vanaf {limit}%.",
+        "notify_off": "Meldingen uit.",
+        "notify_busy": "Draait nu.",
+        "notify_done_today": "Heeft vandaag al gedraaid.",
+        "notify_sent": "De melding van vandaag is verstuurd.",
+        "notify_outside": "Meldingen tussen {start} en {end}.",
+        "notify_not_yet": "Zon {signal} kW; een melding vanaf {limit} kW.",
+        "notify_waiting": "Zon {signal} kW; een melding over {minutes} min als dat zo blijft.",
+        "notify_good_moment": "Goed moment: zon {signal} kW.",
         "night_on": "Nachtrest: de batterij staat op {soc}% (houdt {keep}% over) en de zon vult hem vandaag weer: aan.",
         "night_running": "Draait op de nachtrest: batterij {soc}%, houdt {keep}% over.",
         "night_done": "Nachtrest op: terug naar de gewone spelregels.",
@@ -106,6 +122,30 @@ SIMULATION_PREFIX: dict[str, dict[bool, str]] = {
     "en": {True: "Simulation, would turn on. ", False: "Simulation, would turn off. "},
     "nl": {True: "Simulatie, zou aanzetten. ", False: "Simulatie, zou uitzetten. "},
 }
+
+
+NOTIFY: dict[str, dict[str, str]] = {
+    "en": {
+        "live": "{name}: now is a good moment, the sun delivers {signal} kW.",
+        "morning": "{name}: today there is probably enough sun between {start} and {end} (forecast {forecast} kWh).",
+        "no_window": "{name}: probably too little sun today (forecast {forecast} kWh), so no advice.",
+        "simulated": "Simulation, would send: ",
+        "sent": "Sent: ",
+    },
+    "nl": {
+        "live": "{name}: nu is een goed moment, de zon levert {signal} kW.",
+        "morning": "{name}: vandaag waarschijnlijk genoeg zon tussen {start} en {end} (verwachting {forecast} kWh).",
+        "no_window": "{name}: vandaag waarschijnlijk te weinig zon (verwachting {forecast} kWh), dus geen advies.",
+        "simulated": "Simulatie, zou sturen: ",
+        "sent": "Verstuurd: ",
+    },
+}
+
+
+def notify_text(lang: str, key: str, **values: Any) -> str:
+    """A notification for the phone, in the user's language."""
+    template = NOTIFY.get(lang, NOTIFY["en"])[key]
+    return template.format(**{name: _format_value(value, lang) for name, value in values.items()})
 
 
 EV_ACTIONS: dict[str, dict[str, str]] = {

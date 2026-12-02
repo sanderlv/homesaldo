@@ -114,7 +114,12 @@
             "plug_sensor": "Auto aangesloten",
             "forecast_today": "Zonverwachting vandaag (kWh)",
             "forecast_tomorrow": "Zonverwachting morgen (kWh)",
-            "use_night_remainder": "Mag de nachtrest gebruiken"
+            "use_night_remainder": "Mag de nachtrest gebruiken",
+            "notify_services": "Sturen naar",
+            "busy_sensor": "Sensor 'draait'",
+            "run_hours": "Hoe lang een keer draaien duurt",
+            "morning": "Ochtendadvies",
+            "morning_time": "Ochtendadvies om"
           },
           "data_description": {
             "target_entity": "Een switch, input_boolean of lamp.",
@@ -134,7 +139,11 @@
             "plug_sensor": "Optioneel. Een binary sensor, of de statussensor van je laadpaal.",
             "forecast_today": "Optioneel. Gebruikt in de vroege ochtend.",
             "forecast_tomorrow": "Optioneel. Gebruikt in de avond.",
-            "use_night_remainder": "Voor zonsopkomst mag dit apparaat draaien op wat er nog in de thuisbatterij zit (in te stellen bij de energiebronnen)."
+            "use_night_remainder": "Voor zonsopkomst mag dit apparaat draaien op wat er nog in de thuisbatterij zit (in te stellen bij de energiebronnen).",
+            "notify_services": "Notify-services, bijvoorbeeld notify.mobile_app_jouw_telefoon. Eén per regel.",
+            "busy_sensor": "Optioneel. Een binary sensor die aan is zolang hij draait, of een vermogenssensor.",
+            "run_hours": "Voor het ochtendadvies: het zonvenster moet minstens zo lang zijn.",
+            "morning": "Elke ochtend het zonvenster van de dag."
           }
         },
         "details": {
@@ -161,7 +170,12 @@
             "plug_sensor": "Auto aangesloten",
             "forecast_today": "Zonverwachting vandaag (kWh)",
             "forecast_tomorrow": "Zonverwachting morgen (kWh)",
-            "use_night_remainder": "Mag de nachtrest gebruiken"
+            "use_night_remainder": "Mag de nachtrest gebruiken",
+            "notify_services": "Sturen naar",
+            "busy_sensor": "Sensor 'draait'",
+            "run_hours": "Hoe lang een keer draaien duurt",
+            "morning": "Ochtendadvies",
+            "morning_time": "Ochtendadvies om"
           },
           "data_description": {
             "target_entity": "Een switch, input_boolean of lamp.",
@@ -181,7 +195,11 @@
             "plug_sensor": "Optioneel. Een binary sensor, of de statussensor van je laadpaal.",
             "forecast_today": "Optioneel. Gebruikt in de vroege ochtend.",
             "forecast_tomorrow": "Optioneel. Gebruikt in de avond.",
-            "use_night_remainder": "Voor zonsopkomst mag dit apparaat draaien op wat er nog in de thuisbatterij zit (in te stellen bij de energiebronnen)."
+            "use_night_remainder": "Voor zonsopkomst mag dit apparaat draaien op wat er nog in de thuisbatterij zit (in te stellen bij de energiebronnen).",
+            "notify_services": "Notify-services, bijvoorbeeld notify.mobile_app_jouw_telefoon. Eén per regel.",
+            "busy_sensor": "Optioneel. Een binary sensor die aan is zolang hij draait, of een vermogenssensor.",
+            "run_hours": "Voor het ochtendadvies: het zonvenster moet minstens zo lang zijn.",
+            "morning": "Elke ochtend het zonvenster van de dag."
           }
         }
       },
@@ -201,7 +219,8 @@
       "options": {
         "switch_load": "Schakelaar: aan en uit op zon",
         "climate_load": "Klimaat: koelen of verwarmen op zon",
-        "ev_load": "Laadpunt: laden op zon, met een minimum in de nacht"
+        "ev_load": "Laadpunt: laden op zon, met een minimum in de nacht",
+        "notify_load": "Melding: laat weten als de zon er is (wasmachine, droger)"
       }
     },
     "revert": {
@@ -282,6 +301,13 @@
           "off": "Niet laden",
           "leave": "Met rust laten"
         }
+      },
+      "notify_mode": {
+        "name": "Stand",
+        "state": {
+          "auto": "Automatisch",
+          "off": "Geen meldingen"
+        }
       }
     },
     "switch": {
@@ -316,6 +342,9 @@
       },
       "sunny_kwh": {
         "name": "Zonnige dag vanaf"
+      },
+      "steady_minutes": {
+        "name": "Zon moet aanhouden"
       }
     }
   }

@@ -452,3 +452,43 @@ async def test_night_remainder_runs_the_boiler(hass: HomeAssistant) -> None:
     await runtime.async_evaluate()
     assert boiler.last_decision.reason == "night_done"
     assert boiler.simulated_on is False
+
+
+async def test_notification_for_the_dryer(hass: HomeAssistant) -> None:
+    """Live it sends once when the sun is there; in simulation it only writes it down."""
+    sent: list = []
+    hass.services.async_register("notify", "phone", lambda call: sent.append(call.data["message"]))
+    hass.states.async_set("binary_sensor.dryer", "off")
+    entry = await _setup(hass, solar_w="3000")
+    hass.config_entries.async_add_subentry(
+        entry,
+        ConfigSubentry(
+            data=MappingProxyType({
+                "component_type": "notify_load", "notify_services": ["notify.phone"], "busy_sensor": "binary_sensor.dryer",
+                "window_start": "00:00:00", "window_end": "00:00:00", "morning": False, "run_hours": 2,
+            }),
+            subentry_type=SUBENTRY_COMPONENT, title="Dryer", unique_id=None,
+        ),
+    )
+    await hass.async_block_till_done()
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=5)
+    dryer = next(c for c in runtime.components.values() if c.name == "Dryer")
+    dryer.rules["steady_minutes"] = 0
+    await runtime.async_evaluate()
+    assert sent == []
+    assert dryer.history[0]["reason"].startswith("Simulation, would send: Dryer: now is a good moment")
+
+    dryer.simulation = False
+    dryer.notify_memory.sent_live = False
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert len(sent) == 1 and sent[0].startswith("Dryer: now is a good moment")
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert len(sent) == 1  # once a day
+
+    hass.states.async_set("binary_sensor.dryer", "on")
+    await runtime.async_evaluate()
+    assert dryer.last_decision.reason == "notify_busy"
+    assert runtime.effective_on(dryer) is True

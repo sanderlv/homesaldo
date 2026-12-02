@@ -21,6 +21,14 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_BATTERY_CHARGE_POSITIVE,
+    CONF_BUSY_SENSOR,
+    CONF_MORNING,
+    CONF_MORNING_TIME,
+    CONF_NOTIFY_SERVICES,
+    CONF_RUN_HOURS,
+    DEFAULT_MORNING_TIME,
+    RULE_STEADY,
+    TYPE_NOTIFY_LOAD,
     CONF_BATTERY_FIRST_SOC,
     CONF_NIGHT_ENABLED,
     CONF_NIGHT_FORECAST,
@@ -102,6 +110,10 @@ from .const import (
     WARMUP,
 )
 from .engine import (
+    NotifyMemory,
+    busy_from,
+    decide_notify,
+    solar_window,
     DayLedger,
     night_remainder,
     Decision,
@@ -122,7 +134,7 @@ from .engine import (
     learn_profile,
     suggest_thresholds,
 )
-from .texts import ev_simulation_prefix, language, reason_text, simulation_prefix
+from .texts import ev_simulation_prefix, language, notify_text, reason_text, simulation_prefix
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -170,6 +182,10 @@ class ComponentRuntime:
     # Priority: what appliances higher in the order already use this round.
     priority: int = 0
     night_on: bool = False
+    # Notification only.
+    notify_memory: NotifyMemory = field(default_factory=NotifyMemory)
+    notify_busy: bool | None = None
+    notify_window: str | None = None
     claimed_before_kw: float = 0.0
     claimed_by: list[str] = field(default_factory=list)
 
@@ -428,10 +444,24 @@ class HomeSaldoRuntime:
             return component.active
         if component.ctype == TYPE_EV_LOAD:
             return self._ev_charging(component)
+        if component.ctype == TYPE_NOTIFY_LOAD:
+            return self._notify_busy(component)
         state = self.hass.states.get(component.target_entity)
         if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
             return None
         return state.state == STATE_ON
+
+    def _notify_busy(self, component: ComponentRuntime) -> bool | None:
+        """Is a notification appliance (washer, dryer) running right now?"""
+        sensor = component.config.get(CONF_BUSY_SENSOR)
+        state = self.hass.states.get(sensor) if sensor else None
+        if state is not None:
+            return busy_from(state.state, state.attributes.get("unit_of_measurement"))
+        if component.power_sensors:
+            values = [self._read_kw(entity_id) for entity_id in component.power_sensors]
+            known = [value for value in values if value is not None]
+            return sum(known) > 0.05 if known else None
+        return None
 
     def _ev_charging(self, component: ComponentRuntime) -> bool | None:
         """An EV charger is 'on' while it really charges."""
@@ -621,6 +651,9 @@ class HomeSaldoRuntime:
     async def _async_evaluate_one(self, component: ComponentRuntime, now: datetime, warming_up: bool) -> None:
         """Decide for one appliance, with what the ones before it left over."""
         signal = round(self.signal_kw - component.claimed_before_kw, 3) if self.signal_kw is not None else None
+        if component.ctype == TYPE_NOTIFY_LOAD:
+            await self._async_notify_one(component, now, signal, warming_up)
+            return
         if component.ctype == TYPE_EV_LOAD:
             self._read_ev(component, now)
             ev_decision = decide_ev(
@@ -642,6 +675,101 @@ class HomeSaldoRuntime:
             component.last_decision = Decision(None, "warmup")
             return
         await self._async_apply(component, decision, is_on, now)
+
+    async def _async_notify_one(
+        self, component: ComponentRuntime, now: datetime, signal: float | None, warming_up: bool
+    ) -> None:
+        """Washer, dryer: tell people when the sun is there; never switch anything."""
+        component.notify_busy = self._notify_busy(component)
+        memory = component.notify_memory
+        memory.new_day(now.date().isoformat())
+        window_start = _parse_time(component.config.get(CONF_WINDOW_START), DEFAULT_WINDOW_START)
+        window_end = _parse_time(component.config.get(CONF_WINDOW_END), DEFAULT_WINDOW_END)
+        if not warming_up:
+            await self._async_notify_morning(component, now, window_end)
+        send, key, args = decide_notify(
+            now,
+            component.mode,
+            component.notify_busy,
+            signal,
+            float(component.rules[RULE_ON_ABOVE]),
+            timedelta(minutes=float(component.rules[RULE_STEADY])),
+            window_start,
+            window_end,
+            memory,
+        )
+        component.last_decision = Decision(None, key, args)
+        if send and warming_up:
+            memory.sent_live = False
+            component.reason = reason_text(self.lang, "warmup")
+            return
+        component.reason = reason_text(self.lang, key, args) + self._priority_note(component, component.last_decision)
+        if send:
+            await self._async_send(component, notify_text(self.lang, "live", name=component.name, signal=signal or 0.0), now)
+
+    async def _async_notify_morning(self, component: ComponentRuntime, now: datetime, until: time) -> None:
+        """Once a day: when the sun will probably be enough today."""
+        memory = component.notify_memory
+        morning = _parse_time(component.config.get(CONF_MORNING_TIME), DEFAULT_MORNING_TIME)
+        if (
+            memory.sent_morning
+            or component.mode != MODE_AUTO
+            or not component.config.get(CONF_MORNING, True)
+            or not (morning <= now.time() < until or until == time(0, 0) and now.time() >= morning)
+        ):
+            return
+        memory.sent_morning = True
+        forecast = self._read_float(component.config.get(CONF_FORECAST_TODAY))
+        try:
+            sunrise = get_astral_event_date(self.hass, "sunrise", now.date())
+            sunset = get_astral_event_date(self.hass, "sunset", now.date())
+        except (ValueError, AttributeError):
+            sunrise = sunset = None
+        if forecast is None or sunrise is None or sunset is None:
+            component.notify_window = None
+            return
+        need = component.profile.high_kw if component.profile is not None else component.nominal_kw
+        window = solar_window(
+            dt_util.as_local(sunrise), dt_util.as_local(sunset), forecast, need, self.base_kw or 0.3
+        )
+        run = timedelta(hours=float(component.config.get(CONF_RUN_HOURS) or 2))
+        if window is None or window[1] - window[0] < run * 0.75:
+            component.notify_window = None
+            text = notify_text(self.lang, "no_window", name=component.name, forecast=forecast)
+            component.history.appendleft(
+                {"time": now.isoformat(timespec="seconds"), "on": False, "simulated": component.simulation, "reason": text}
+            )
+            return
+        start, end = window
+        component.notify_window = f"{start:%H:%M}–{end:%H:%M}"
+        await self._async_send(
+            component,
+            notify_text(self.lang, "morning", name=component.name, start=start.time(), end=end.time(), forecast=forecast),
+            now,
+        )
+
+    async def _async_send(self, component: ComponentRuntime, message: str, now: datetime) -> None:
+        """Send to the chosen phones; in simulation only write down what would be sent."""
+        simulated = component.simulation
+        if simulated:
+            text = notify_text(self.lang, "simulated") + message
+        else:
+            text = notify_text(self.lang, "sent") + message
+            for service in component.config.get(CONF_NOTIFY_SERVICES) or []:
+                domain, _, name = str(service).partition(".")
+                if domain != "notify" or not name or not self.hass.services.has_service("notify", name):
+                    _LOGGER.warning("Notify service %s not found for %s", service, component.name)
+                    continue
+                try:
+                    await self.hass.services.async_call(
+                        "notify", name, {"title": NAME, "message": message}, blocking=False
+                    )
+                except Exception:  # noqa: BLE001 - a phone that is away must not stop the loop
+                    _LOGGER.exception("Could not send to %s", service)
+        component.history.appendleft(
+            {"time": now.isoformat(timespec="seconds"), "on": True, "simulated": simulated, "reason": text}
+        )
+        await self._async_logbook(component, text)
 
     def _priority_note(self, component: ComponentRuntime, decision: Decision) -> str:
         if decision.manual or component.claimed_before_kw < 0.05 or "signal" not in decision.args:

@@ -39,6 +39,7 @@ from .const import (
     LANGUAGE_AUTO,
     SUBENTRY_COMPONENT,
     TYPE_EV_LOAD,
+    TYPE_NOTIFY_LOAD,
     TYPE_SWITCH_LOAD,
 )
 
@@ -115,8 +116,19 @@ def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
                 }
                 if component.ctype == TYPE_EV_LOAD
                 else None,
+                "notify": {
+                    "busy": component.notify_busy,
+                    "window": component.notify_window,
+                    "sent_live": component.notify_memory.sent_live,
+                    "sent_morning": component.notify_memory.sent_morning,
+                    "ran_today": component.notify_memory.ran_today,
+                }
+                if component.ctype == TYPE_NOTIFY_LOAD
+                else None,
                 "entities": {
-                    "mode": entity_id("select", f"{sid}_mode") or entity_id("select", f"{sid}_ev_mode"),
+                    "mode": entity_id("select", f"{sid}_mode")
+                    or entity_id("select", f"{sid}_ev_mode")
+                    or entity_id("select", f"{sid}_notify_mode"),
                     "simulation": entity_id("switch", f"{sid}_simulation"),
                     "rules": {key: entity_id("number", f"{sid}_{key}") for key in component.rules},
                 },

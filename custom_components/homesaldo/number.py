@@ -19,6 +19,7 @@ from .const import (
     RULE_OUTSIDE_LIMIT,
     RULE_SETPOINT,
     RULE_SOLAR_MAX,
+    RULE_STEADY,
     RULE_SUNNY_KWH,
     RULE_SUNNY_LEVEL,
 )
@@ -70,6 +71,14 @@ RULES: tuple[RuleDescription, ...] = (
         native_max_value=30,
         native_step=0.5,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        mode=NumberMode.BOX,
+    ),
+    RuleDescription(
+        key=RULE_STEADY,
+        native_min_value=0,
+        native_max_value=60,
+        native_step=1,
+        native_unit_of_measurement=UnitOfTime.MINUTES,
         mode=NumberMode.BOX,
     ),
     # EV charger levels: unit (% or km) and maximum come from the appliance.

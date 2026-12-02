@@ -8,6 +8,7 @@ that key into a sentence in the user's language.
 from __future__ import annotations
 
 from collections.abc import Callable
+import math
 from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta
 from statistics import median
@@ -200,6 +201,111 @@ def control_signal_kw(
     if grid_kw is None:
         return None
     return max(0.0, -grid_kw) + own_load_kw
+
+
+# ---------- notifications ----------
+
+
+def busy_from(state: str | None, unit: str | None) -> bool | None:
+    """Is the appliance running? From a binary sensor, or a power sensor above 50 W."""
+    if state is None or state.lower() in _UNKNOWN:
+        return None
+    if state.lower() in ("on", "true", "running", "run"):
+        return True
+    if state.lower() in ("off", "false", "idle", "standby", "finished", "done"):
+        return False
+    try:
+        value = float(state)
+    except ValueError:
+        return None
+    return value / (1000 if unit == "W" else 1) > 0.05
+
+
+def solar_window(
+    sunrise: datetime, sunset: datetime, forecast_kwh: float, need_kw: float, base_kw: float
+) -> tuple[datetime, datetime] | None:
+    """When the sun probably covers the house plus this appliance today.
+
+    The day is drawn as half a sine from sunrise to sunset, scaled to the
+    forecast in kWh. Good enough for advice, and it needs nothing but the
+    forecast total and the sun.
+    """
+    hours = (sunset - sunrise).total_seconds() / 3600
+    if hours <= 0 or forecast_kwh <= 0:
+        return None
+    peak_kw = forecast_kwh * math.pi / (2 * hours)
+    share = (need_kw + base_kw) / peak_kw
+    if share >= 1:
+        return None
+    offset = timedelta(hours=hours * math.asin(share) / math.pi)
+    quarter = 15 * 60
+
+    def up(moment: datetime) -> datetime:
+        ts = moment.timestamp()
+        return datetime.fromtimestamp(math.ceil(ts / quarter) * quarter, moment.tzinfo)
+
+    def down(moment: datetime) -> datetime:
+        ts = moment.timestamp()
+        return datetime.fromtimestamp(math.floor(ts / quarter) * quarter, moment.tzinfo)
+
+    start, end = up(sunrise + offset), down(sunset - offset)
+    if end - start < timedelta(minutes=30):
+        return None
+    return start, end
+
+
+@dataclass
+class NotifyMemory:
+    """What a notification appliance remembers during the day."""
+
+    day: str = ""
+    ran_today: bool = False
+    sent_live: bool = False
+    sent_morning: bool = False
+    above_since: datetime | None = None
+
+    def new_day(self, day: str) -> None:
+        if day != self.day:
+            self.day, self.ran_today, self.sent_live, self.sent_morning, self.above_since = day, False, False, False, None
+
+
+def decide_notify(
+    now: datetime,
+    mode: str,
+    busy: bool | None,
+    signal_kw: float | None,
+    on_above_kw: float,
+    steady: timedelta,
+    window_start: time,
+    window_end: time,
+    memory: NotifyMemory,
+) -> tuple[bool, str, dict[str, Any]]:
+    """Send 'now is a good moment'? At most once a day, and not when it already ran."""
+    memory.new_day(now.date().isoformat())
+    if mode == MODE_OFF:
+        return False, "notify_off", {}
+    if busy:
+        memory.ran_today = True
+        memory.above_since = None
+        return False, "notify_busy", {}
+    if memory.ran_today:
+        return False, "notify_done_today", {}
+    if memory.sent_live:
+        return False, "notify_sent", {}
+    if not in_window(now.time(), window_start, window_end):
+        return False, "notify_outside", {"start": window_start, "end": window_end}
+    if signal_kw is None:
+        return False, "signal_unavailable", {}
+    if signal_kw < on_above_kw:
+        memory.above_since = None
+        return False, "notify_not_yet", {"signal": signal_kw, "limit": on_above_kw}
+    if memory.above_since is None:
+        memory.above_since = now
+    lasted = now - memory.above_since
+    if lasted < steady:
+        return False, "notify_waiting", {"signal": signal_kw, "minutes": max(1, _minutes(steady - lasted))}
+    memory.sent_live = True
+    return True, "notify_good_moment", {"signal": signal_kw}
 
 
 # ---------- night remainder ----------

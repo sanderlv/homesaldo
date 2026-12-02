@@ -114,7 +114,12 @@
             "plug_sensor": "Car connected",
             "forecast_today": "Solar forecast today (kWh)",
             "forecast_tomorrow": "Solar forecast tomorrow (kWh)",
-            "use_night_remainder": "May use the night remainder"
+            "use_night_remainder": "May use the night remainder",
+            "notify_services": "Send to",
+            "busy_sensor": "Running sensor",
+            "run_hours": "How long a run takes",
+            "morning": "Morning advice",
+            "morning_time": "Morning advice at"
           },
           "data_description": {
             "target_entity": "A switch, input boolean or light.",
@@ -134,7 +139,11 @@
             "plug_sensor": "Optional. A binary sensor, or the state sensor of your charger.",
             "forecast_today": "Optional. Used in the morning hours of the night.",
             "forecast_tomorrow": "Optional. Used in the evening.",
-            "use_night_remainder": "Before sunrise this appliance may run on what is left in the home battery (set up under the energy sources)."
+            "use_night_remainder": "Before sunrise this appliance may run on what is left in the home battery (set up under the energy sources).",
+            "notify_services": "Notify services, for example notify.mobile_app_your_phone. One per line.",
+            "busy_sensor": "Optional. A binary sensor that is on while it runs, or a power sensor.",
+            "run_hours": "Used for the morning advice: the window must be at least this long.",
+            "morning": "Every morning the solar window of the day."
           }
         },
         "details": {
@@ -161,7 +170,12 @@
             "plug_sensor": "Car connected",
             "forecast_today": "Solar forecast today (kWh)",
             "forecast_tomorrow": "Solar forecast tomorrow (kWh)",
-            "use_night_remainder": "May use the night remainder"
+            "use_night_remainder": "May use the night remainder",
+            "notify_services": "Send to",
+            "busy_sensor": "Running sensor",
+            "run_hours": "How long a run takes",
+            "morning": "Morning advice",
+            "morning_time": "Morning advice at"
           },
           "data_description": {
             "target_entity": "A switch, input boolean or light.",
@@ -181,7 +195,11 @@
             "plug_sensor": "Optional. A binary sensor, or the state sensor of your charger.",
             "forecast_today": "Optional. Used in the morning hours of the night.",
             "forecast_tomorrow": "Optional. Used in the evening.",
-            "use_night_remainder": "Before sunrise this appliance may run on what is left in the home battery (set up under the energy sources)."
+            "use_night_remainder": "Before sunrise this appliance may run on what is left in the home battery (set up under the energy sources).",
+            "notify_services": "Notify services, for example notify.mobile_app_your_phone. One per line.",
+            "busy_sensor": "Optional. A binary sensor that is on while it runs, or a power sensor.",
+            "run_hours": "Used for the morning advice: the window must be at least this long.",
+            "morning": "Every morning the solar window of the day."
           }
         }
       },
@@ -201,7 +219,8 @@
       "options": {
         "switch_load": "Switch: on and off on solar power",
         "climate_load": "Climate: cool or heat on solar power",
-        "ev_load": "EV charger: charge on sun, with a minimum at night"
+        "ev_load": "EV charger: charge on sun, with a minimum at night",
+        "notify_load": "Notification: tell me when the sun is there (washer, dryer)"
       }
     },
     "revert": {
@@ -282,6 +301,13 @@
           "off": "Don't charge",
           "leave": "Leave alone"
         }
+      },
+      "notify_mode": {
+        "name": "Mode",
+        "state": {
+          "auto": "Automatic",
+          "off": "No notifications"
+        }
       }
     },
     "switch": {
@@ -316,6 +342,9 @@
       },
       "sunny_kwh": {
         "name": "Sunny day from"
+      },
+      "steady_minutes": {
+        "name": "Sun must last"
       }
     }
   }

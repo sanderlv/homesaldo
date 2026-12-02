@@ -8,7 +8,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import HomeSaldoConfigEntry
-from .const import MODE_AUTO, TYPE_EV_LOAD
+from .const import MODE_AUTO, TYPE_EV_LOAD, TYPE_NOTIFY_LOAD
 from .entity import HomeSaldoComponentEntity
 
 
@@ -19,7 +19,7 @@ async def async_setup_entry(
 ) -> None:
     runtime = entry.runtime_data
     for component in runtime.components.values():
-        key = "ev_mode" if component.ctype == TYPE_EV_LOAD else "mode"
+        key = {TYPE_EV_LOAD: "ev_mode", TYPE_NOTIFY_LOAD: "notify_mode"}.get(component.ctype, "mode")
         async_add_entities([ModeSelect(runtime, component, key)], config_subentry_id=component.subentry_id)
 
 

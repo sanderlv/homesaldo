@@ -35,7 +35,10 @@ const TEXTS = {
     modes: { auto: "Automatic", on: "On", off: "Off", leave: "Leave alone" },
     evModes: { auto: "Automatic", full: "Full", solar: "Sun only", off: "Don't charge", leave: "Leave alone" },
     evModesLong: { full: "Full, whatever it costs" },
-    types: { switch_load: "Switch", climate_load: "Climate", ev_load: "EV charger" },
+    notifyModes: { auto: "Automatic", off: "No notifications" },
+    types: { switch_load: "Switch", climate_load: "Climate", ev_load: "EV charger", notify_load: "Notification" },
+    notifyState: { running: "Running", ranToday: "Ran today", sent: "Notification sent", waiting: "Waiting for sun" },
+    windowToday: (w) => `Solar window today: ${w}`,
     ev: {
       charging: (kw) => `Charging ${kw}`, notCharging: "Not charging", unplugged: "No car connected",
       always: "Always, at night", sunnyNight: "Before a sunny day", sunUpTo: "On sun up to", now: "Now",
@@ -61,6 +64,10 @@ const TEXTS = {
       battery_power_sensor: "Battery power (optional)", battery_charge_positive: "Charging the battery is positive",
       addEntity: "Add", language: "Language of HomeSaldo's texts", langAuto: "Follow Home Assistant",
       battery_first_soc: "Battery first: appliances start from this charge (%, 0 = off)",
+      notify_services: "Send to (notify services)", busy_sensor: "Running sensor (optional; binary or power sensor)",
+      run_hours: "How long a run takes (hours)", morning: "Morning advice with the solar window of the day",
+      morning_time: "Morning advice at", notify_start: "Notifications from", notify_end: "Notifications until",
+      expected_kw: "Power while running (kW)",
       night_remainder: "Night remainder: before sunrise, what is left in the battery may run appliances that allow it",
       night_keep_soc: "Battery to keep (%)", night_forecast_sensor: "Solar forecast today, kWh (optional)",
       night_refill_kwh: "Only when the forecast is at least (kWh)", night_minutes: "Minutes before sunrise",
@@ -96,6 +103,10 @@ const TEXTS = {
         (c.outside ? ` and it is ${c.heat ? "colder" : "warmer"} than ${i("outside_limit")} °C outside` : "") +
         `, the units ${c.heat ? "heat" : "cool"} at ${i("setpoint")} °C. ` +
         `${s.below(i("off_below"), i("off_delay"))}, they go back to how they were.`,
+      notify_load: (c, i, s) =>
+        `Between ${c.start} and ${c.end}, when ${s.above(i("on_above"))} for ${i("steady_minutes")} minutes, ` +
+        `${c.who} gets "${c.name}: now is a good moment". Once a day, and not when it already ran.` +
+        (c.morning ? ` Every morning at ${c.morning} the solar window of the day.` : ""),
       ev_load: (c, i) =>
         `At night (${c.start}–${c.end}) ${c.name} always charges to ${i("min_level")} ${c.unit}, from the grid or the battery. ` +
         (c.forecast ? `If the coming day looks sunny (more than ${i("sunny_kwh")} kWh), ${i("sunny_night_level")} ${c.unit} is enough at night. ` : "") +
@@ -135,7 +146,10 @@ const TEXTS = {
     modes: { auto: "Automatisch", on: "Aan", off: "Uit", leave: "Met rust laten" },
     evModes: { auto: "Automatisch", full: "Vol", solar: "Alleen zon", off: "Niet laden", leave: "Met rust laten" },
     evModesLong: { full: "Vol, koste wat kost" },
-    types: { switch_load: "Schakelaar", climate_load: "Klimaat", ev_load: "Laadpunt" },
+    notifyModes: { auto: "Automatisch", off: "Geen meldingen" },
+    types: { switch_load: "Schakelaar", climate_load: "Klimaat", ev_load: "Laadpunt", notify_load: "Melding" },
+    notifyState: { running: "Draait", ranToday: "Heeft vandaag gedraaid", sent: "Melding verstuurd", waiting: "Wacht op zon" },
+    windowToday: (w) => `Zonvenster vandaag: ${w}`,
     ev: {
       charging: (kw) => `Laadt ${kw}`, notCharging: "Laadt niet", unplugged: "Geen auto aangesloten",
       always: "Altijd, 's nachts", sunnyNight: "Voor een zonnige dag", sunUpTo: "Op zon tot", now: "Nu",
@@ -161,6 +175,10 @@ const TEXTS = {
       battery_power_sensor: "Batterijvermogen (optioneel)", battery_charge_positive: "Laden van de batterij is positief",
       addEntity: "Toevoegen", language: "Taal van de HomeSaldo-teksten", langAuto: "Volg Home Assistant",
       battery_first_soc: "Batterij eerst: verbruikers starten vanaf deze lading (%, 0 = uit)",
+      notify_services: "Sturen naar (notify-services)", busy_sensor: "Sensor 'draait' (optioneel; binary of vermogenssensor)",
+      run_hours: "Hoe lang een keer draaien duurt (uur)", morning: "Ochtendadvies met het zonvenster van de dag",
+      morning_time: "Ochtendadvies om", notify_start: "Meldingen vanaf", notify_end: "Meldingen tot",
+      expected_kw: "Vermogen tijdens draaien (kW)",
       night_remainder: "Nachtrest: voor zonsopkomst mag wat er nog in de batterij zit verbruikers laten draaien die dat mogen",
       night_keep_soc: "Batterij die overblijft (%)", night_forecast_sensor: "Zonverwachting vandaag, kWh (optioneel)",
       night_refill_kwh: "Alleen als de verwachting minstens is (kWh)", night_minutes: "Minuten voor zonsopkomst",
@@ -196,6 +214,10 @@ const TEXTS = {
         (c.outside ? ` en het buiten ${c.heat ? "kouder" : "warmer"} is dan ${i("outside_limit")} °C` : "") +
         `, dan ${c.heat ? "verwarmen" : "koelen"} de units op ${i("setpoint")} °C. ` +
         `${s.below(i("off_below"), i("off_delay"))}, dan gaan ze terug naar hoe ze stonden.`,
+      notify_load: (c, i, s) =>
+        `Tussen ${c.start} en ${c.end}: als ${s.above(i("on_above"))}, ${i("steady_minutes")} minuten lang, ` +
+        `dan krijgt ${c.who} "${c.name}: nu is een goed moment". Eén keer per dag, en niet als hij al gedraaid heeft.` +
+        (c.morning ? ` Elke ochtend om ${c.morning} het zonvenster van de dag.` : ""),
       ev_load: (c, i) =>
         `'s Nachts (${c.start}–${c.end}) laadt ${c.name} altijd tot ${i("min_level")} ${c.unit}, uit net of batterij. ` +
         (c.forecast ? `Wordt de komende dag zonnig (meer dan ${i("sunny_kwh")} kWh), dan is 's nachts ${i("sunny_night_level")} ${c.unit} genoeg. ` : "") +
@@ -220,6 +242,11 @@ const MODE_ICONS = {
 };
 
 const LEVEL_RULES = ["min_level", "sunny_night_level", "solar_max"];
+
+const NOTIFY_DEFAULTS = {
+  window_start: "09:00:00", window_end: "17:00:00", nominal_power_kw: 2, morning: true, morning_time: "08:30:00", run_hours: 2,
+  notify_services: [],
+};
 
 const EV_DEFAULTS = {
   window_start: "23:00:00", window_end: "07:00:00", revert: "unplug", nominal_power_kw: 11, level_unit: "%", level_max: 100,
@@ -377,7 +404,7 @@ class HomeSaldoPanel extends HTMLElement {
 
   _modeRow(c) {
     const t = this._t;
-    const names = c.type === "ev_load" ? t.evModes : t.modes;
+    const names = this._modeNames(c);
     return `<div class="modes">${c.modes
       .map((mode) => {
         const active = c.mode === mode;
@@ -389,10 +416,19 @@ class HomeSaldoPanel extends HTMLElement {
       .join("")}</div>`;
   }
 
+  _modeNames(c) {
+    const t = this._t;
+    return c.type === "ev_load" ? t.evModes : c.type === "notify_load" ? t.notifyModes : t.modes;
+  }
+
   _applianceCard(c) {
     const t = this._t;
     const hub = this._data.hub;
     let state = c.on === null ? t.unavailable : c.on ? t.on : t.off;
+    if (c.notify) {
+      const n = c.notify;
+      state = n.busy ? t.notifyState.running : n.ran_today ? t.notifyState.ranToday : n.sent_live ? t.notifyState.sent : t.notifyState.waiting;
+    }
     if (c.ev) {
       state = c.ev.plugged === false ? t.ev.unplugged
         : c.on ? t.ev.charging(c.power_kw ? `${this._fmt(c.power_kw)} kW` : "") : t.ev.notCharging;
@@ -402,6 +438,7 @@ class HomeSaldoPanel extends HTMLElement {
         ${c.simulation ? `<span class="badge">${t.sim}</span>` : ""}</div>
       <div class="state ${c.on ? "on" : ""}">${state}</div>
       <div class="reason">${esc(c.reason || (hub.warming_up ? t.warmup : ""))}</div>
+      ${c.notify?.window ? `<div class="help">${esc(t.windowToday(c.notify.window))}</div>` : ""}
       ${c.ev ? this._evBar(c) : ""}
       ${this._modeRow(c)}
     </div>`;
@@ -456,7 +493,7 @@ class HomeSaldoPanel extends HTMLElement {
       ? `<span class="chip night ${hub.night.active ? "active" : ""}"><svg viewBox="0 0 24 24"><path d="${UI_ICONS.night}"/></svg>${esc(hub.night.text)}</span>` : "";
     const status = `<div class="statusline">
       <span class="chip sim">${t.simulationCount(simCount, comps.length)}</span>${night}
-      ${manual.length ? `<span class="chip manual">${t.overrideActive}: ${manual.map((c) => `${esc(c.name)} ${esc(c.type === "ev_load" ? t.evModesLong[c.mode] || t.evModes[c.mode] : t.modes[c.mode] || c.mode)}`).join(", ")}</span>
+      ${manual.length ? `<span class="chip manual">${t.overrideActive}: ${manual.map((c) => `${esc(c.name)} ${esc((c.type === "ev_load" && t.evModesLong[c.mode]) || this._modeNames(c)[c.mode] || c.mode)}`).join(", ")}</span>
         <button class="link" data-all-auto>${t.allAuto}</button>` : ""}</div>`;
 
     const cards = comps.length ? comps.map((c) => this._applianceCard(c)).join("") : `<div class="card">${t.noAppliances}</div>`;
@@ -610,9 +647,10 @@ class HomeSaldoPanel extends HTMLElement {
     comps.forEach((c, i) => {
       const value = used[i];
       const color = c.mode !== "auto" ? COLORS.manual : value > EPS || c.on ? COLORS.on : "var(--secondary-text-color)";
-      const sub = value > EPS
-        ? `${kw(value)} · ${this._fmt(sunShare * 100, 0)}% ${t.sunWord}`
+      const n = c.notify;
+      const idle = n ? (n.ran_today ? t.notifyState.ranToday : n.sent_live ? t.notifyState.sent : t.notifyState.waiting)
         : c.on && c.simulation ? t.simWouldRun : c.on ? t.on : t.off;
+      const sub = value > EPS ? `${kw(value)} · ${this._fmt(sunShare * 100, 0)}% ${t.sunWord}` : idle;
       nodes.push({ id: `c${i}`, col: 2, value, color, icon: c.type, label: c.name, sub, jump: c.id, sim: c.simulation });
     });
     nodes.push({ id: "rest", col: 2, value: restH, color: "var(--secondary-text-color)", icon: null, label: t.restOfHouse, sub: kw(restH) });
@@ -716,7 +754,7 @@ class HomeSaldoPanel extends HTMLElement {
     const signal = this._signalTexts();
     const cards = this._data.components
       .map((c) => {
-        const digits = (key) => (key === "off_delay" || LEVEL_RULES.includes(key) ? 0 : 1);
+        const digits = (key) => (["off_delay", "steady_minutes"].includes(key) || LEVEL_RULES.includes(key) ? 0 : 1);
         const input = (key) =>
           `<input data-rule="${key}" data-entity="${esc(c.entities.rules[key])}" value="${this._fmt(c.rules[key], digits(key))}" inputmode="decimal">`;
         const ctx = {
@@ -726,6 +764,8 @@ class HomeSaldoPanel extends HTMLElement {
           outside: !!c.config.outside_sensor,
           heat: c.config.hvac_mode === "heat",
           unit: esc(c.ev?.unit || "%"),
+          who: esc((c.data.notify_services || []).map((x) => String(x).replace(/^notify\.(mobile_app_)?/, "")).join(", ") || "–"),
+          morning: c.data.morning === false ? "" : esc((c.data.morning_time || "08:30").slice(0, 5)),
           forecast: !!(c.data.forecast_today || c.data.forecast_tomorrow),
         };
         const sentence = (t.rules[c.type] || t.rules.switch_load)(ctx, input, signal);
@@ -939,6 +979,17 @@ class HomeSaldoPanel extends HTMLElement {
       <button class="link" data-chip-add="${field}">${this._t.f.addEntity}</button></div></div>`;
   }
 
+  _listField(field, label, value, options) {
+    const list = `dl-${field}`;
+    const chips = (value || [])
+      .map((v, i) => `<span class="chip-e"><code>${esc(v)}</code><button class="x" data-chip-remove="${field}" data-index="${i}">×</button></span>`)
+      .join("");
+    return `<div class="field"><span>${label}</span><div class="chips">${chips}</div>
+      <div class="addrow"><input list="${list}" data-chip-input="${field}" placeholder="notify.…">
+      <datalist id="${list}">${options.map((o) => `<option value="${esc(o)}"></option>`).join("")}</datalist>
+      <button class="link" data-chip-add="${field}">${this._t.f.addEntity}</button></div></div>`;
+  }
+
   _textField(field, label, value, type = "text", step) {
     return `<label class="field"><span>${label}</span><input type="${type}" ${step ? `step="${step}"` : ""} data-field="${field}" value="${esc(value ?? "")}"></label>`;
   }
@@ -973,7 +1024,19 @@ class HomeSaldoPanel extends HTMLElement {
       this._entityField("plug_sensor", f.plug_sensor, d.plug_sensor, (id) => id.startsWith("binary_sensor.") || id.startsWith("sensor."), false) +
       `<div class="two">${this._entityField("forecast_today", f.forecast_today, d.forecast_today, kwh, false)}
         ${this._entityField("forecast_tomorrow", f.forecast_tomorrow, d.forecast_tomorrow, kwh, false)}</div>`;
-    const typeFields = isEv
+    const isNotify = d.component_type === "notify_load";
+    const services = Object.keys(this._hass.services?.notify || {}).sort().map((n) => `notify.${n}`);
+    const notifyFields = () =>
+      this._listField("notify_services", f.notify_services, d.notify_services || [], services) +
+      this._entityField("busy_sensor", f.busy_sensor, d.busy_sensor,
+        (id, st) => id.startsWith("binary_sensor.") || (id.startsWith("sensor.") && ["W", "kW"].includes(st.attributes.unit_of_measurement)), false) +
+      this._entityField("forecast_today", f.forecast_today, d.forecast_today, kwh, false) +
+      `<div class="two">${this._textField("run_hours", f.run_hours, d.run_hours, "number", "0.5")}
+        ${this._textField("morning_time", f.morning_time, (d.morning_time || "").slice(0, 5), "time")}</div>` +
+      this._checkField("morning", f.morning, d.morning !== false);
+    const typeFields = isNotify
+      ? notifyFields()
+      : isEv
       ? evFields()
       : d.component_type === "climate_load"
         ? this._entityField("target_entities", f.target_entities, d.target_entities, (id) => id.startsWith("climate."), true) +
@@ -984,7 +1047,8 @@ class HomeSaldoPanel extends HTMLElement {
     return `<div class="card form">
       ${this._textField("title", f.name, this._form.title)}
       ${this._form.subentry_id ? "" : this._selectField("component_type", f.type, d.component_type,
-        [["switch_load", t.types.switch_load], ["climate_load", t.types.climate_load], ["ev_load", t.types.ev_load]])}
+        [["switch_load", t.types.switch_load], ["climate_load", t.types.climate_load], ["ev_load", t.types.ev_load],
+         ["notify_load", t.types.notify_load]])}
       ${typeFields}
       <div class="two">${this._textField("window_start", isEv ? f.night_start : f.window_start, (d.window_start || "").slice(0, 5), "time")}
         ${this._textField("window_end", isEv ? f.night_end : f.window_end, (d.window_end || "").slice(0, 5), "time")}</div>
@@ -993,7 +1057,7 @@ class HomeSaldoPanel extends HTMLElement {
         ${this._textField("min_off_minutes", f.min_off_minutes, d.min_off_minutes, "number", "1")}</div>`}
       ${this._entityField("power_sensors", d.component_type === "climate_load" ? f.power_sensors_climate : f.power_sensors, d.power_sensors || [],
         (id, st) => id.startsWith("sensor.") && ["W", "kW"].includes(st.attributes.unit_of_measurement), true)}
-      <div class="two">${this._textField("nominal_power_kw", f.nominal_power_kw, d.nominal_power_kw, "number", "0.1")}
+      <div class="two">${this._textField("nominal_power_kw", isNotify ? f.expected_kw : f.nominal_power_kw, d.nominal_power_kw, "number", "0.1")}
         ${this._selectField("revert", f.revert, d.revert,
           [...(isEv ? [["unplug", f.unplug]] : []), ["midnight", f.midnight], ["never", f.never]])}</div>
       <div class="actions"><button class="primary" data-save-appliance>${t.save}</button><button class="link" data-cancel>${t.cancel}</button></div>
@@ -1116,8 +1180,9 @@ class HomeSaldoPanel extends HTMLElement {
       const text = this._t.suggestConfirm(this._fmt(sug.on_above), this._fmt(sug.off_below),
         base === null || base === undefined ? null : this._fmt(base), this._fmt(typ), this._fmt(hi));
       if (!window.confirm(text)) return;
-      this._call("number", "set_value", { entity_id: c.entities.rules.on_above, value: sug.on_above });
-      this._call("number", "set_value", { entity_id: c.entities.rules.off_below, value: sug.off_below });
+      for (const key of ["on_above", "off_below"]) {
+        if (c.entities.rules[key] && sug[key] !== undefined) this._call("number", "set_value", { entity_id: c.entities.rules[key], value: sug[key] });
+      }
     });
     on("[data-jump]", "click", (el) => {
       const card = root.querySelector(`[data-card="${el.dataset.jump}"]`);
@@ -1134,7 +1199,7 @@ class HomeSaldoPanel extends HTMLElement {
     });
     on("[data-edit]", "click", (el) => {
       const c = this._data.components.find((x) => x.id === el.dataset.edit);
-      const typeDefaults = c.type === "ev_load" ? EV_DEFAULTS : {};
+      const typeDefaults = c.type === "ev_load" ? EV_DEFAULTS : c.type === "notify_load" ? NOTIFY_DEFAULTS : {};
       this._form = { kind: "appliance", subentry_id: c.id, title: c.name, data: { ...APPLIANCE_DEFAULTS, ...typeDefaults, ...c.data } };
       this._render();
     });
@@ -1160,7 +1225,7 @@ class HomeSaldoPanel extends HTMLElement {
       data[field] = value;
       if (field === "night_remainder") this._render();
       if (field === "component_type") {
-        const base = value === "ev_load" ? EV_DEFAULTS
+        const base = value === "ev_load" ? EV_DEFAULTS : value === "notify_load" ? NOTIFY_DEFAULTS
           : { window_start: "08:00:00", window_end: "20:00:00", revert: "midnight", nominal_power_kw: value === "climate_load" ? 1 : 0.4 };
         Object.assign(data, base);
         if (value === "ev_load" && data.mode_select) Object.assign(data, this._guessOptions(data.mode_select));
@@ -1271,6 +1336,7 @@ class HomeSaldoPanel extends HTMLElement {
       climate_load: ["target_entities", "hvac_mode", "outside_sensor"],
       ev_load: ["level_sensor", "level_unit", "level_max", "mode_select", "solar_option", "full_option",
         "charge_switch", "plug_sensor", "forecast_today", "forecast_tomorrow"],
+      notify_load: ["notify_services", "busy_sensor", "forecast_today", "run_hours", "morning", "morning_time"],
     }[d.component_type] || ["target_entity"];
     const out = {};
     for (const key of [...keep, ...typeKeys]) if (d[key] !== undefined && d[key] !== "" && d[key] !== null) out[key] = d[key];

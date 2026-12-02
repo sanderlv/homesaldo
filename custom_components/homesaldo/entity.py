@@ -56,7 +56,9 @@ class HomeSaldoComponentEntity(HomeSaldoEntity):
             identifiers={(DOMAIN, component.subentry_id)},
             name=f"{NAME} {component.name}",
             manufacturer=NAME,
-            model={"climate_load": "Climate", "ev_load": "EV charger"}.get(component.ctype, "Switch"),
+            model={"climate_load": "Climate", "ev_load": "EV charger", "notify_load": "Notification"}.get(
+                component.ctype, "Switch"
+            ),
             entry_type=DeviceEntryType.SERVICE,
             via_device=(DOMAIN, runtime.entry.entry_id),
         )

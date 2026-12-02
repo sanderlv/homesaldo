@@ -39,7 +39,8 @@ CONF_COMPONENT_TYPE: Final = "component_type"
 TYPE_SWITCH_LOAD: Final = "switch_load"
 TYPE_CLIMATE_LOAD: Final = "climate_load"
 TYPE_EV_LOAD: Final = "ev_load"
-COMPONENT_TYPES: Final = [TYPE_SWITCH_LOAD, TYPE_CLIMATE_LOAD, TYPE_EV_LOAD]
+TYPE_NOTIFY_LOAD: Final = "notify_load"
+COMPONENT_TYPES: Final = [TYPE_SWITCH_LOAD, TYPE_CLIMATE_LOAD, TYPE_EV_LOAD, TYPE_NOTIFY_LOAD]
 
 CONF_TARGET_ENTITY: Final = "target_entity"
 CONF_TARGET_ENTITIES: Final = "target_entities"
@@ -74,6 +75,14 @@ DEFAULT_FULL_OPTION: Final = "default"
 DEFAULT_NIGHT_START: Final = "23:00:00"
 DEFAULT_NIGHT_END: Final = "07:00:00"
 
+# Notification: for appliances you start yourself, such as a washing machine or dryer.
+CONF_NOTIFY_SERVICES: Final = "notify_services"
+CONF_BUSY_SENSOR: Final = "busy_sensor"
+CONF_RUN_HOURS: Final = "run_hours"
+CONF_MORNING: Final = "morning"
+CONF_MORNING_TIME: Final = "morning_time"
+DEFAULT_MORNING_TIME: Final = "08:30:00"
+
 REVERT_MIDNIGHT: Final = "midnight"
 REVERT_NEVER: Final = "never"
 REVERT_UNPLUG: Final = "unplug"
@@ -95,6 +104,7 @@ RULE_MIN_LEVEL: Final = "min_level"
 RULE_SUNNY_LEVEL: Final = "sunny_night_level"
 RULE_SOLAR_MAX: Final = "solar_max"
 RULE_SUNNY_KWH: Final = "sunny_kwh"
+RULE_STEADY: Final = "steady_minutes"
 LEVEL_RULES: Final = (RULE_MIN_LEVEL, RULE_SUNNY_LEVEL, RULE_SOLAR_MAX)
 
 DEFAULT_RULES: Final = {
@@ -111,6 +121,10 @@ DEFAULT_RULES: Final = {
         RULE_SETPOINT: 21.0,
     },
     # Levels as a share of the slider maximum; runtime turns them into % or km.
+    TYPE_NOTIFY_LOAD: {
+        RULE_ON_ABOVE: 2.5,
+        RULE_STEADY: 10.0,
+    },
     TYPE_EV_LOAD: {
         RULE_MIN_LEVEL: 0.5,
         RULE_SUNNY_LEVEL: 0.4,
@@ -131,6 +145,7 @@ MODES_BY_TYPE: Final = {
     TYPE_SWITCH_LOAD: [MODE_AUTO, MODE_ON, MODE_OFF],
     TYPE_CLIMATE_LOAD: [MODE_AUTO, MODE_LEAVE],
     TYPE_EV_LOAD: [MODE_AUTO, MODE_FULL, MODE_SOLAR, MODE_OFF, MODE_LEAVE],
+    TYPE_NOTIFY_LOAD: [MODE_AUTO, MODE_OFF],
 }
 
 # What HomeSaldo asks of a charger
