@@ -7,6 +7,7 @@ const TEXTS = {
     sun: "Sun", grid: "Grid", home: "Meter cupboard", homeSub: "house use", battery: "Battery",
     noBattery: "Not set up", importing: "importing", exporting: "exporting", balanced: "no import or export",
     charging: "charging", discharging: "discharging", idle: "idle",
+    views: { flows: "Flows", circles: "Circles" },
     house: "House", export: "Export", restOfHouse: "Rest of the house", sunWord: "sun", simWouldRun: "would run",
     flowAria: "Where the power comes from and where it goes",
     powerFixed: (x) => `Not measured: HomeSaldo counts ${x} kW when it runs.`,
@@ -88,6 +89,7 @@ const TEXTS = {
     sun: "Zon", grid: "Net", home: "Meterkast", homeSub: "verbruik huis", battery: "Batterij",
     noBattery: "Niet ingesteld", importing: "afnemen", exporting: "terugleveren", balanced: "geen afname of teruglevering",
     charging: "laadt", discharging: "levert", idle: "staat stil",
+    views: { flows: "Stromen", circles: "Bolletjes" },
     house: "Huis", export: "Teruglevering", restOfHouse: "Rest van het huis", sunWord: "zon", simWouldRun: "zou aan staan",
     flowAria: "Waar de stroom vandaan komt en waar hij heen gaat",
     powerFixed: (x) => `Niet gemeten: HomeSaldo rekent met ${x} kW als hij draait.`,
@@ -169,6 +171,8 @@ const TEXTS = {
 // Icon paths from Material Design Icons (Apache License 2.0), embedded so the diagram needs nothing else.
 const FLOW_ICONS = {"sun": "M3.33 16H11V13H4L3.33 16M13 16H20.67L20 13H13V16M21.11 18H13V22H22L21.11 18M2 22H11V18H2.89L2 22M11 8H13V11H11V8M15.76 7.21L17.18 5.79L19.3 7.91L17.89 9.33L15.76 7.21M4.71 7.91L6.83 5.79L8.24 7.21L6.12 9.33L4.71 7.91M3 2H6V4H3V2M18 2H21V4H18V2M12 7C14.76 7 17 4.76 17 2H7C7 4.76 9.24 7 12 7Z", "grid": "M8.28,5.45L6.5,4.55L7.76,2H16.23L17.5,4.55L15.72,5.44L15,4H9L8.28,5.45M18.62,8H14.09L13.3,5H10.7L9.91,8H5.38L4.1,10.55L5.89,11.44L6.62,10H17.38L18.1,11.45L19.89,10.56L18.62,8M17.77,22H15.7L15.46,21.1L12,15.9L8.53,21.1L8.3,22H6.23L9.12,11H11.19L10.83,12.35L12,14.1L13.16,12.35L12.81,11H14.88L17.77,22M11.4,15L10.5,13.65L9.32,18.13L11.4,15M14.68,18.12L13.5,13.64L12.6,15L14.68,18.12Z", "home": "M5 20V12H2L12 3L22 12H19V20H5M12 5.69L7 10.19V18H17V10.19L12 5.69M11.5 18V14H9L12.5 7V11H15L11.5 18Z", "battery": "M16 20H8V6H16M16.67 4H15V2H9V4H7.33C6.6 4 6 4.6 6 5.33V20.67C6 21.4 6.6 22 7.33 22H16.67C17.41 22 18 21.41 18 20.67V5.33C18 4.6 17.4 4 16.67 4M15 16H9V19H15V16M15 7H9V10H15V7M15 11.5H9V14.5H15V11.5Z", "switch_load": "M7.5,10.5A1.5,1.5 0 0,1 9,12A1.5,1.5 0 0,1 7.5,13.5C6.66,13.5 6,12.83 6,12A1.5,1.5 0 0,1 7.5,10.5M16.5,10.5A1.5,1.5 0 0,1 18,12A1.5,1.5 0 0,1 16.5,13.5A1.5,1.5 0 0,1 15,12A1.5,1.5 0 0,1 16.5,10.5M4.22,2H19.78C21,2 22,3 22,4.22V19.78A2.22,2.22 0 0,1 19.78,22H4.22C3,22 2,21 2,19.78V4.22A2.22,2.22 0 0,1 4.22,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4Z", "climate_load": "M6.59,0.66C8.93,-1.15 11.47,1.06 12.04,4.5C12.47,4.5 12.89,4.62 13.27,4.84C13.79,4.24 14.25,3.42 14.07,2.5C13.65,0.35 16.06,-1.39 18.35,1.58C20.16,3.92 17.95,6.46 14.5,7.03C14.5,7.46 14.39,7.89 14.16,8.27C14.76,8.78 15.58,9.24 16.5,9.06C18.63,8.64 20.38,11.04 17.41,13.34C15.07,15.15 12.53,12.94 11.96,9.5C11.53,9.5 11.11,9.37 10.74,9.15C10.22,9.75 9.75,10.58 9.93,11.5C10.35,13.64 7.94,15.39 5.65,12.42C3.83,10.07 6.05,7.53 9.5,6.97C9.5,6.54 9.63,6.12 9.85,5.74C9.25,5.23 8.43,4.76 7.5,4.94C5.37,5.36 3.62,2.96 6.59,0.66M5,16H7A2,2 0 0,1 9,18V24H7V22H5V24H3V18A2,2 0 0,1 5,16M5,18V20H7V18H5M12.93,16H15L12.07,24H10L12.93,16M18,16H21V18H18V22H21V24H18A2,2 0 0,1 16,22V18A2,2 0 0,1 18,16Z", "ev_load": "M18.92 2C18.72 1.42 18.16 1 17.5 1H6.5C5.84 1 5.29 1.42 5.08 2L3 8V16C3 16.55 3.45 17 4 17H5C5.55 17 6 16.55 6 16V15H18V16C18 16.55 18.45 17 19 17H20C20.55 17 21 16.55 21 16V8L18.92 2M6.5 12C5.67 12 5 11.33 5 10.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12M17.5 12C16.67 12 16 11.33 16 10.5S16.67 9 17.5 9 19 9.67 19 10.5 18.33 12 17.5 12M5 7L6.5 2.5H17.5L19 7H5M7 20H11V18L17 21H13V23L7 20Z", "boiler": "M8 2C6.89 2 6 2.89 6 4V16C6 17.11 6.89 18 8 18H9V20H6V22H9C10.11 22 11 21.11 11 20V18H13V20C13 21.11 13.89 22 15 22H18V20H15V18H16C17.11 18 18 17.11 18 16V4C18 2.89 17.11 2 16 2H8M12 4.97A2 2 0 0 1 14 6.97A2 2 0 0 1 12 8.97A2 2 0 0 1 10 6.97A2 2 0 0 1 12 4.97M10 14.5H14V16H10V14.5Z"};
 
+const VIEW_ICONS = { flows: "M22 5H4V2H2V22H22V20H4V9C8.09 9 10.13 11 12.29 13.21S17.09 18 22 18V16C17.91 16 15.87 14 13.71 11.79S8.91 7 4 7H22Z", circles: "M15,4A8,8 0 0,1 23,12A8,8 0 0,1 15,20A8,8 0 0,1 7,12A8,8 0 0,1 15,4M15,18A6,6 0 0,0 21,12A6,6 0 0,0 15,6A6,6 0 0,0 9,12A6,6 0 0,0 15,18M3,12C3,14.61 4.67,16.83 7,17.65V19.74C3.55,18.85 1,15.73 1,12C1,8.27 3.55,5.15 7,4.26V6.35C4.67,7.17 3,9.39 3,12Z" };
+
 const COLORS = { sun: "#f2b134", grid: "#7aa2d6", battery: "#2bb091", on: "#2bb091", manual: "#a371f7" };
 
 const MODE_ICONS = {
@@ -199,6 +203,12 @@ class HomeSaldoPanel extends HTMLElement {
     this._error = null;
     this._form = null;
     this._notice = null;
+    this._view = "flows";
+    try {
+      this._view = window.localStorage.getItem("homesaldo.view") || "flows";
+    } catch (err) {
+      // No storage available: just use the default.
+    }
   }
 
   set hass(hass) {
@@ -394,7 +404,14 @@ class HomeSaldoPanel extends HTMLElement {
     const simCount = comps.filter((c) => c.simulation).length;
     const manual = comps.filter((c) => c.mode !== "auto");
 
-    const flow = `<div class="sankey">${this._sankey(hub, comps)}</div>`;
+    const views = ["flows", "circles"]
+      .map((view) => `<button class="seg ${this._view === view ? "active" : ""}" data-view="${view}">
+        <svg viewBox="0 0 24 24"><path d="${VIEW_ICONS[view]}"/></svg>${t.views[view]}</button>`)
+      .join("");
+    const diagram = this._view === "circles"
+      ? `<div class="flowsvg">${this._flowSvg(hub, comps)}</div>`
+      : `<div class="sankey">${this._sankey(hub, comps)}</div>`;
+    const flow = `<div class="viewbar">${views}</div>${diagram}`;
 
     const status = `<div class="statusline">
       <span class="chip sim">${t.simulationCount(simCount, comps.length)}</span>
@@ -403,6 +420,98 @@ class HomeSaldoPanel extends HTMLElement {
 
     const cards = comps.length ? comps.map((c) => this._applianceCard(c)).join("") : `<div class="card">${t.noAppliances}</div>`;
     return `${flow}${status}<div class="cards">${cards}</div>`;
+  }
+
+  // The round view: sun, grid, house and battery as circles, appliances below.
+  _flowSvg(hub, comps) {
+    const t = this._t;
+    const now = performance.now() / 1000;
+    const R = 40;
+    const nodes = { sun: [220, 70], grid: [64, 204], home: [220, 204], batt: [376, 204] };
+    const speed = (kw) => Math.min(6, Math.max(0.9, 5 / (Math.abs(kw) + 0.35)));
+    const dots = (id, d, kw, color, reverse) => {
+      if (kw === null || Math.abs(kw) < 0.03) return "";
+      const dur = speed(kw);
+      return [0, 0.5]
+        .map((shift) => {
+          const begin = -((now + shift * dur) % dur);
+          const order = reverse ? `keyPoints="1;0" keyTimes="0;1" calcMode="linear"` : "";
+          return `<circle r="4.2" fill="${color}"><animateMotion dur="${dur.toFixed(2)}s" begin="${begin.toFixed(2)}s" repeatCount="indefinite" path="${d}" ${order}/></circle>`;
+        })
+        .join("");
+    };
+    const line = (d, kw, color, reverse) => {
+      const active = kw !== null && Math.abs(kw) >= 0.03;
+      return `<path d="${d}" class="${active ? "ln" : "ln idle"}" style="stroke:${active ? color : ""}"/>${dots("", d, kw, color, reverse)}`;
+    };
+    const icon = (name, color, size, y) => {
+      const sc = size / 24;
+      return `<path d="${FLOW_ICONS[name]}" fill="${color}" transform="translate(${-12 * sc},${y}) scale(${sc})"/>`;
+    };
+    // labelAt: "below", "above" or "" (no outside label).
+    const node = (key, label, color, value, sub, extra = "", labelAt = "below") => {
+      const [x, y] = nodes[key];
+      const labelY = labelAt === "above" ? -R - 10 : R + 16;
+      return `<g transform="translate(${x},${y})">
+        <circle r="${R}" class="nd" style="stroke:${color}"/>${extra}
+        ${icon(key === "batt" ? "battery" : key, color, 22, -30)}
+        <text y="6" class="val">${esc(value)}</text>
+        ${sub ? `<text y="21" class="sub2">${esc(sub)}</text>` : ""}
+        ${labelAt ? `<text y="${labelY}" class="lbl">${esc(label)}</text>` : ""}</g>`;
+    };
+
+    const solar = hub.solar_kw;
+    const grid = hub.grid_kw;
+    const batt = hub.battery_kw;
+    let svg = "";
+    svg += line("M220,110 L220,164", solar, COLORS.sun, false);
+    svg += line("M104,204 L180,204", grid, COLORS.grid, grid !== null && grid < 0);
+    if (hub.has_battery) svg += line("M260,204 L336,204", batt, COLORS.battery, batt !== null && batt < 0);
+
+    // Appliances in a row under the house.
+    const n = comps.length;
+    const r = n > 5 ? 22 : 28;
+    const span = Math.min(340, (n - 1) * 120);
+    const xs = comps.map((_, i) => (n === 1 ? 220 : 220 - span / 2 + (i * span) / (n - 1)));
+    comps.forEach((c, i) => {
+      const x = xs[i];
+      const d = `M220,244 C220,295 ${x},290 ${x},${350 - r}`;
+      const color = c.mode !== "auto" ? COLORS.manual : COLORS.on;
+      const kw = c.power_kw > 0.01 ? c.power_kw : 0;
+      svg += line(d, kw, color, false);
+    });
+
+    const soc = hub.battery_soc;
+    const circ = 2 * Math.PI * (R + 5);
+    const socRing = hub.has_battery && soc !== null
+      ? `<circle r="${R + 5}" class="ring-bg"/><circle r="${R + 5}" class="ring" style="stroke:${COLORS.battery}"
+          stroke-dasharray="${(circ * Math.max(0, Math.min(100, soc))) / 100} ${circ}" transform="rotate(-90)"/>`
+      : "";
+    svg += node("sun", t.sun, COLORS.sun, `${this._fmt(solar)} kW`, "", "", "above");
+    svg += node("grid", t.grid, COLORS.grid, grid === null ? "–" : `${this._fmt(Math.abs(grid))} kW`,
+      grid !== null && grid > 0.03 ? t.importing : grid !== null && grid < -0.03 ? t.exporting : "");
+    svg += node("home", t.house, "var(--primary-text-color)", `${this._fmt(hub.house_kw)} kW`, t.house, "", "");
+    if (hub.has_battery) {
+      svg += node("batt", t.battery, COLORS.battery, soc !== null ? `${this._fmt(soc, 0)}%` : "–",
+        batt !== null && batt > 0.03 ? `${t.charging} ${this._fmt(batt)}` : batt !== null && batt < -0.03 ? `${t.discharging} ${this._fmt(-batt)}` : t.idle,
+        socRing);
+    }
+
+    comps.forEach((c, i) => {
+      const x = xs[i];
+      const y = 350;
+      const color = c.mode !== "auto" ? COLORS.manual : c.on ? COLORS.on : "var(--secondary-text-color)";
+      const name = c.name.length > 14 ? `${c.name.slice(0, 13)}…` : c.name;
+      svg += `<g transform="translate(${x},${y})" class="app" data-jump="${esc(c.id)}">
+        <circle r="${r}" class="nd ${c.simulation ? "sim" : ""}" style="stroke:${color}"/>
+        ${icon(c.type, color, r > 24 ? 20 : 16, r > 24 ? -16 : -13)}
+        <text y="${r > 24 ? 13 : 11}" class="val small">${c.power_kw > 0.01 ? `${this._fmt(c.power_kw)} kW` : c.on === null ? "–" : c.on ? t.on : t.off}</text>
+        <text y="${r + 14}" class="lbl">${esc(name)}</text>
+        ${c.simulation ? `<text x="${r * 0.72}" y="${-r * 0.72}" class="simtag">${t.sim}</text>` : ""}</g>`;
+    });
+
+    const height = n ? 410 : 280;
+    return `<svg viewBox="0 0 440 ${height}" role="img" aria-label="${esc(t.sun)}, ${esc(t.grid)}, ${esc(t.home)}">${svg}</svg>`;
   }
 
   // Where the power comes from (left), the house (middle) and where it goes (right).
@@ -801,6 +910,15 @@ class HomeSaldoPanel extends HTMLElement {
       const value = parseFloat(String(el.value).replace(",", "."));
       if (!Number.isNaN(value)) this._call("number", "set_value", { entity_id: el.dataset.entity, value });
     });
+    on("[data-view]", "click", (el) => {
+      this._view = el.dataset.view;
+      try {
+        window.localStorage.setItem("homesaldo.view", this._view);
+      } catch (err) {
+        // Not remembered, but the view still changes.
+      }
+      this._render();
+    });
     on("[data-discover]", "click", () => this._runDiscover());
     on("[data-discover-close]", "click", () => {
       this._discover = null;
@@ -1018,6 +1136,29 @@ const STYLE = `
   .value.small { font-size: 18px; }
   .sub { color: var(--secondary-text-color); font-size: 13px; margin-top: 2px; }
 
+  .flowsvg { width: 100%; max-width: 580px; margin: 0 auto; }
+  .flowsvg svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .flowsvg .ln { fill: none; stroke-width: 2.5; stroke-linecap: round; opacity: 0.85; }
+  .flowsvg .ln.idle { stroke: var(--divider-color); stroke-dasharray: 3 5; }
+  .flowsvg .nd { fill: var(--card-background-color); stroke-width: 2.5; }
+  .flowsvg .nd.sim { stroke-dasharray: 5 4; }
+  .flowsvg .ring-bg { fill: none; stroke: var(--divider-color); stroke-width: 3; }
+  .flowsvg .ring { fill: none; stroke-width: 3; stroke-linecap: round; }
+  .flowsvg text { text-anchor: middle; font-family: inherit; }
+  .flowsvg .val { fill: var(--primary-text-color); font-size: 13px; font-weight: 600; }
+  .flowsvg .val.small { font-size: 10.5px; font-weight: 500; }
+  .flowsvg .sub2 { fill: var(--secondary-text-color); font-size: 9px; }
+  .flowsvg .lbl { fill: var(--secondary-text-color); font-size: 11px; }
+  .flowsvg .simtag { fill: var(--secondary-text-color); font-size: 8.5px; letter-spacing: 0.5px; text-anchor: start; }
+  .flowsvg .app { cursor: pointer; }
+  .viewbar { display: flex; justify-content: flex-end; gap: 0; margin-bottom: -8px; }
+  .seg { display: inline-flex; align-items: center; gap: 6px; background: none; border: 1px solid var(--divider-color);
+    color: var(--secondary-text-color); padding: 5px 12px; font-size: 13px; cursor: pointer; }
+  .seg:first-child { border-radius: 999px 0 0 999px; }
+  .seg:last-child { border-radius: 0 999px 999px 0; border-left: none; }
+  .seg svg { width: 16px; height: 16px; fill: currentColor; }
+  .seg.active { color: var(--primary-text-color); border-color: var(--primary-text-color); }
+  .seg.active + .seg { border-left: 1px solid var(--divider-color); }
   .sankey { width: 100%; }
   .sankey svg { width: 100%; height: auto; display: block; overflow: visible; }
   .sankey .band { opacity: 1; }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0
+
+- Choose your view on the dashboard: **Flows** (the Sankey diagram) or **Circles** (the round view from 0.4). Your browser remembers the choice.
+- The round view now shows the real power of each appliance, and the dots run faster when more power flows.
+
 ## 0.7.0
 
 - **Discover** (Appliances tab): HomeSaldo looks around your house and suggests appliances that could run on your own sun, the biggest users first.

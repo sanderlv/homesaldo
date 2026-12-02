@@ -117,7 +117,7 @@ Not sure what to add? Press **Discover** in the Appliances tab. HomeSaldo looks 
 
 HomeSaldo adds its own page to the sidebar, with four tabs:
 
-- **Dashboard**: a live flow diagram from sun, battery and grid via the house to every appliance, with moving dots and the share of sun per appliance; per appliance its state, the reason, a SIM label in simulation and buttons for the mode.
+- **Dashboard**: a live view of where your power goes, as **Flows** (from sun, battery and grid via the house to every appliance, with the share of sun per appliance) or as **Circles**; moving dots show the direction; per appliance its state, the reason, a SIM label in simulation and buttons for the mode.
 - **Appliances**: the rules as sentences with the numbers in them, which you can change in place; what each appliance uses; the simulation switch; add, change and remove appliances.
 - **Settings**: the energy sources.
 - **Logbook**: every action, real or simulated.
@@ -204,7 +204,7 @@ Geen idee wat je moet toevoegen? Druk bij Verbruikers op **Ontdekken**. HomeSald
 
 ### Het paneel
 
-HomeSaldo heeft een eigen pagina in de zijbalk met Dashboard, Verbruikers, Instellingen en Logboek. Het dashboard toont live waar je stroom heen gaat: van zon, batterij en net via het huis naar elke verbruiker, met per verbruiker het deel dat uit de zon komt. Bij Verbruikers staan de spelregels als zinnen, met de getallen erin die je direct kunt aanpassen, en voeg je verbruikers toe, wijzig je ze of verwijder je ze. Bij Instellingen kies je de energiebronnen, ook een thuisbatterij.
+HomeSaldo heeft een eigen pagina in de zijbalk met Dashboard, Verbruikers, Instellingen en Logboek. Het dashboard toont live waar je stroom heen gaat, naar keuze als **Stromen** (van zon, batterij en net via het huis naar elke verbruiker, met per verbruiker het deel dat uit de zon komt) of als **Bolletjes**. Bij Verbruikers staan de spelregels als zinnen, met de getallen erin die je direct kunt aanpassen, en voeg je verbruikers toe, wijzig je ze of verwijder je ze. Bij Instellingen kies je de energiebronnen, ook een thuisbatterij.
 
 ### Licentie
 
