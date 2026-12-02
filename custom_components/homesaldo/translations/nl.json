@@ -12,7 +12,8 @@
           "battery_soc_sensor": "Batterijlading (%)",
           "battery_power_sensor": "Batterijvermogen",
           "battery_charge_positive": "Laden van de batterij is positief",
-          "language": "Taal van de HomeSaldo-teksten"
+          "language": "Taal van de HomeSaldo-teksten",
+          "battery_first_soc": "Batterij eerst tot"
         },
         "data_description": {
           "solar_sensors": "Een of meer sensoren in W of kW; HomeSaldo telt ze op.",
@@ -21,7 +22,8 @@
           "control_signal": "Met een thuisbatterij die de meter op nul houdt, kies je zonvermogen.",
           "battery_soc_sensor": "Optioneel, voor het dashboard.",
           "battery_power_sensor": "Optioneel, in W of kW. Voor het dashboard en om het verbruik van het huis te berekenen.",
-          "language": "Het paneel en de uitleg. Namen van entiteiten volgen de taal van Home Assistant."
+          "language": "Het paneel en de uitleg. Namen van entiteiten volgen de taal van Home Assistant.",
+          "battery_first_soc": "Verbruikers starten pas als de thuisbatterij zo vol is. 0 zet dit uit."
         }
       }
     },
@@ -42,7 +44,8 @@
           "battery_soc_sensor": "Batterijlading (%)",
           "battery_power_sensor": "Batterijvermogen",
           "battery_charge_positive": "Laden van de batterij is positief",
-          "language": "Taal van de HomeSaldo-teksten"
+          "language": "Taal van de HomeSaldo-teksten",
+          "battery_first_soc": "Batterij eerst tot"
         },
         "data_description": {
           "solar_sensors": "Een of meer sensoren in W of kW; HomeSaldo telt ze op.",
@@ -51,7 +54,8 @@
           "control_signal": "Met een thuisbatterij die de meter op nul houdt, kies je zonvermogen.",
           "battery_soc_sensor": "Optioneel, voor het dashboard.",
           "battery_power_sensor": "Optioneel, in W of kW. Voor het dashboard en om het verbruik van het huis te berekenen.",
-          "language": "Het paneel en de uitleg. Namen van entiteiten volgen de taal van Home Assistant."
+          "language": "Het paneel en de uitleg. Namen van entiteiten volgen de taal van Home Assistant.",
+          "battery_first_soc": "Verbruikers starten pas als de thuisbatterij zo vol is. 0 zet dit uit."
         }
       }
     }

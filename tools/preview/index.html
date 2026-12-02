@@ -28,7 +28,13 @@ import "../../custom_components/homesaldo/frontend/homesaldo-panel.js";
 const rules = { on_above: 1.5, off_below: 0.8, off_delay: 15 };
 const climateRules = { on_above: 3, off_below: 1.5, off_delay: 15, outside_limit: 20, setpoint: 21 };
 const history = [];
-const base = (scene) => ({
+const ordered = (data) => {
+  // Same order as HomeSaldo itself: the car, then the boiler, then the air conditioners.
+  const order = ["car", "boiler", "aircos"];
+  data.components = order.map((id) => data.components.find((c) => c.id === id)).map((c, i) => ({ ...c, priority: i + 1 }));
+  return data;
+};
+const base = (scene) => ordered({
   configured: true, entry_id: "demo",
   hub: { lang: "en", control_signal: "solar_power", warming_up: false, has_battery: true, base_kw: 0.35, ...scene.hub },
   sources: { solar: ["sensor.inverter_power", "sensor.envoy_power"], grid: "sensor.p1_meter_power", import_positive: true,

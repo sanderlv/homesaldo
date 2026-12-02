@@ -369,3 +369,44 @@ async def test_discover_suggests_and_merges_shared_units(hass: HomeAssistant, ha
     result = (await client.receive_json())["result"]
     assert "Kettle" not in [c["name"] for c in result["candidates"]]
     assert result["ignored"] == 1
+
+
+async def test_priority_and_battery_first(hass: HomeAssistant) -> None:
+    """The first appliance takes its share of the sun; the battery can go before all of them."""
+    hass.states.async_set("input_boolean.heater", "off")
+    entry = await _setup(hass, solar_w="2000")
+    hass.config_entries.async_add_subentry(
+        entry,
+        ConfigSubentry(
+            data=MappingProxyType({
+                CONF_TARGET_ENTITY: "input_boolean.heater", "window_start": "00:00:00", "window_end": "00:00:00",
+                "nominal_power_kw": 1.0,
+            }),
+            subentry_type=SUBENTRY_COMPONENT, title="Heater", unique_id=None,
+        ),
+    )
+    await hass.async_block_till_done()
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=5)
+    boiler = next(c for c in runtime.components.values() if c.name == "Boiler")
+    heater = next(c for c in runtime.components.values() if c.name == "Heater")
+    boiler.config["nominal_power_kw"] = 1.0
+    await runtime.async_set_order([boiler.subentry_id, heater.subentry_id])
+    # Boiler (simulated on) takes 1.0 of the 2.0 kW; the heater sees 1.0 kW, below its 1.5 kW.
+    assert boiler.simulated_on is True
+    assert heater.claimed_before_kw == 1.0
+    assert heater.simulated_on is None
+    assert "(Boiler first: 1.0 kW)" in heater.reason
+
+    await runtime.async_set_order([heater.subentry_id, boiler.subentry_id])
+    assert [c.name for c in runtime.ordered()] == ["Heater", "Boiler"]
+
+    hass.config_entries.async_update_entry(entry, options={**entry.data, "battery_first_soc": 80, "battery_soc_sensor": "sensor.soc"})
+    await hass.async_block_till_done()
+    hass.states.async_set("sensor.soc", "55", {"unit_of_measurement": "%"})
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=5)
+    await runtime.async_evaluate()
+    heater = next(c for c in runtime.components.values() if c.name == "Heater")
+    assert heater.last_decision.reason == "battery_first"
+    assert [c.name for c in runtime.ordered()] == ["Heater", "Boiler"]  # the order survives a reload

@@ -17,6 +17,7 @@ CONF_BATTERY_SOC: Final = "battery_soc_sensor"
 CONF_BATTERY_POWER: Final = "battery_power_sensor"
 CONF_BATTERY_CHARGE_POSITIVE: Final = "battery_charge_positive"
 CONF_LANGUAGE: Final = "language"
+CONF_BATTERY_FIRST_SOC: Final = "battery_first_soc"
 LANGUAGE_AUTO: Final = "auto"
 LANGUAGES: Final = [LANGUAGE_AUTO, "en", "nl"]
 
@@ -134,6 +135,9 @@ EV_STOP: Final = "stop"
 PROFILE_DAYS: Final = 14
 PROFILE_FIRST_RUN: Final = timedelta(minutes=3)
 RUNNING_KW: Final = 0.05
+
+# Who gets the sun first when no order was saved: the car, then switches, then climate.
+TYPE_RANK: Final = {"ev_load": 0, "switch_load": 1, "climate_load": 2, "notify_load": 3}
 
 # Timing
 EVALUATE_INTERVAL: Final = timedelta(seconds=30)

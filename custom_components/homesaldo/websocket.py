@@ -16,6 +16,7 @@ from .config_flow import SCHEMAS, _sources_schema
 from .discover import async_discover, async_ignored, async_set_ignored
 from .const import (
     CONF_BATTERY_CHARGE_POSITIVE,
+    CONF_BATTERY_FIRST_SOC,
     CONF_BATTERY_POWER,
     CONF_BATTERY_SOC,
     CONF_COMPONENT_TYPE,
@@ -46,6 +47,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_save_sources)
     websocket_api.async_register_command(hass, ws_discover)
     websocket_api.async_register_command(hass, ws_discover_ignore)
+    websocket_api.async_register_command(hass, ws_order)
 
 
 def _loaded_entry(hass: HomeAssistant) -> ConfigEntry | None:
@@ -70,7 +72,7 @@ def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
         return registry.async_get_entity_id(platform, DOMAIN, unique_id)
 
     components = []
-    for component in runtime.components.values():
+    for component in runtime.ordered():
         sid = component.subentry_id
         components.append(
             {
@@ -83,6 +85,8 @@ def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
                 "on": runtime.effective_on(component),
                 "reason": component.reason,
                 "rules": component.rules,
+                "priority": component.priority,
+                "claimed_before_kw": component.claimed_before_kw,
                 "power_kw": component.power_kw,
                 "power_measured": component.power_measured,
                 "profile": runtime.profile_dict(component),
@@ -129,6 +133,7 @@ def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
                 "battery_soc": sources.get(CONF_BATTERY_SOC),
                 "battery_power": sources.get(CONF_BATTERY_POWER),
                 "battery_charge_positive": sources.get(CONF_BATTERY_CHARGE_POSITIVE, True),
+                "battery_first_soc": sources.get(CONF_BATTERY_FIRST_SOC, 0),
                 "language": sources.get(CONF_LANGUAGE, LANGUAGE_AUTO),
             },
             "components": components,
@@ -255,3 +260,16 @@ async def ws_discover_ignore(
     keys = [] if msg["reset"] else [*await async_ignored(hass), *msg["keys"]]
     await async_set_ignored(hass, keys)
     connection.send_result(msg["id"], {"ok": True, "ignored": len(set(keys))})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "homesaldo/order", vol.Required("ids"): [str]})
+@websocket_api.async_response
+async def ws_order(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Save who gets the sun first."""
+    entry = _loaded_entry(hass)
+    if entry is None:
+        connection.send_error(msg["id"], "not_loaded", "HomeSaldo is not loaded")
+        return
+    await entry.runtime_data.async_set_order(msg["ids"])
+    connection.send_result(msg["id"], {"ok": True})

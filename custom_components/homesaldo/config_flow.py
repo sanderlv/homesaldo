@@ -31,6 +31,7 @@ from homeassistant.helpers.selector import (
 
 from .const import (
     COMPONENT_TYPES,
+    CONF_BATTERY_FIRST_SOC,
     CONF_CHARGE_SWITCH,
     CONF_FORECAST_TODAY,
     CONF_FORECAST_TOMORROW,
@@ -121,6 +122,9 @@ def _sources_schema(defaults: dict[str, Any]) -> vol.Schema:
             vol.Required(
                 CONF_BATTERY_CHARGE_POSITIVE, default=defaults.get(CONF_BATTERY_CHARGE_POSITIVE, True)
             ): BooleanSelector(),
+            vol.Optional(CONF_BATTERY_FIRST_SOC, default=defaults.get(CONF_BATTERY_FIRST_SOC, 0)): NumberSelector(
+                NumberSelectorConfig(min=0, max=100, step=5, unit_of_measurement="%", mode=NumberSelectorMode.SLIDER)
+            ),
             vol.Required(CONF_LANGUAGE, default=defaults.get(CONF_LANGUAGE, LANGUAGE_AUTO)): SelectSelector(
                 SelectSelectorConfig(options=LANGUAGES, translation_key=CONF_LANGUAGE)
             ),

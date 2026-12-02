@@ -15,10 +15,13 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later, async_track_time_change, async_track_time_interval
+from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_BATTERY_CHARGE_POSITIVE,
+    CONF_BATTERY_FIRST_SOC,
+    TYPE_RANK,
     CONF_CHARGE_SWITCH,
     CONF_FORECAST_TODAY,
     CONF_FORECAST_TOMORROW,
@@ -154,6 +157,10 @@ class ComponentRuntime:
     ev_action: str | None = None
     ev_applied: str | None = None
     ev_applied_at: datetime | None = None
+    # Priority: what appliances higher in the order already use this round.
+    priority: int = 0
+    claimed_before_kw: float = 0.0
+    claimed_by: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         defaults = dict(DEFAULT_RULES.get(self.ctype, DEFAULT_RULES[TYPE_SWITCH_LOAD]))
@@ -210,6 +217,11 @@ class ComponentRuntime:
     def nominal_kw(self) -> float:
         return float(self.config.get(CONF_NOMINAL_POWER_KW, DEFAULT_NOMINAL_POWER_KW))
 
+    @property
+    def expected_kw(self) -> float:
+        """What it usually uses when it runs: learned, or the fixed power."""
+        return self.profile.typical_kw if self.profile is not None else self.nominal_kw
+
     def switch_rules(self) -> SwitchLoadRules:
         return SwitchLoadRules(
             on_above_kw=float(self.rules[RULE_ON_ABOVE]),
@@ -240,6 +252,8 @@ class HomeSaldoRuntime:
         self.base_kw: float | None = None
         self.learned_at: datetime | None = None
         self.components: dict[str, ComponentRuntime] = {}
+        self.order: list[str] = []
+        self._order_store: Store = Store(hass, 1, f"{DOMAIN}.order")
         for subentry in entry.subentries.values():
             self._add_component(subentry)
 
@@ -257,8 +271,27 @@ class HomeSaldoRuntime:
         """Source settings; options win over the original data."""
         return {**self.entry.data, **self.entry.options}
 
+    def ordered(self) -> list[ComponentRuntime]:
+        """Appliances in the order in which they get the sun."""
+        position = {subentry_id: index for index, subentry_id in enumerate(self.order)}
+        result = sorted(
+            self.components.values(),
+            key=lambda c: (position.get(c.subentry_id, 1000 + TYPE_RANK.get(c.ctype, 9)), c.name.lower()),
+        )
+        for index, component in enumerate(result):
+            component.priority = index + 1
+        return result
+
+    async def async_set_order(self, ids: list[str]) -> None:
+        """Save a new order and decide again with it."""
+        self.order = [subentry_id for subentry_id in ids if subentry_id in self.components]
+        await self._order_store.async_save({"order": self.order})
+        await self.async_evaluate()
+
     async def async_start(self) -> None:
         """Start the evaluation loop and the midnight reset."""
+        stored = await self._order_store.async_load() or {}
+        self.order = list(stored.get("order", []))
         self.entry.async_on_unload(
             async_track_time_interval(self.hass, self._async_tick, EVALUATE_INTERVAL)
         )
@@ -415,14 +448,33 @@ class HomeSaldoRuntime:
         """Public access for the status sensor and the panel."""
         return self._effective_on(component)
 
-    def _decide(self, component: ComponentRuntime, now: datetime, is_on: bool | None) -> Decision:
+    def _decide(
+        self, component: ComponentRuntime, now: datetime, is_on: bool | None, signal_kw: float | None
+    ) -> Decision:
+        decision = self._decide_rules(component, now, is_on, signal_kw)
+        # Battery first: appliances only start once the home battery is full enough.
+        limit = float(self.sources.get(CONF_BATTERY_FIRST_SOC) or 0)
+        if (
+            limit > 0
+            and decision.target_on is True
+            and not decision.manual
+            and not is_on
+            and self.battery_soc is not None
+            and self.battery_soc < limit
+        ):
+            return Decision(None, "battery_first", {"soc": round(self.battery_soc), "limit": round(limit)})
+        return decision
+
+    def _decide_rules(
+        self, component: ComponentRuntime, now: datetime, is_on: bool | None, signal_kw: float | None
+    ) -> Decision:
         if component.ctype == TYPE_CLIMATE_LOAD:
             outside_sensor = component.config.get(CONF_OUTSIDE_SENSOR)
             return decide_climate_load(
                 now,
                 component.mode,
                 bool(is_on),
-                self.signal_kw,
+                signal_kw,
                 component.switch_rules(),
                 component.memory,
                 component.config.get(CONF_HVAC_MODE, HVAC_COOL),
@@ -430,9 +482,15 @@ class HomeSaldoRuntime:
                 float(component.rules[RULE_OUTSIDE_LIMIT]),
                 bool(outside_sensor),
             )
-        return decide_switch_load(
-            now, component.mode, is_on, self.signal_kw, component.switch_rules(), component.memory
-        )
+        return decide_switch_load(now, component.mode, is_on, signal_kw, component.switch_rules(), component.memory)
+
+    def _claim_kw(self, component: ComponentRuntime) -> float:
+        """What this appliance takes from the sun for the ones after it."""
+        if (component.power_kw or 0.0) > 0.01:
+            return float(component.power_kw)
+        if component.simulation and component.mode == MODE_AUTO and component.simulated_on:
+            return component.expected_kw
+        return 0.0
 
     async def async_evaluate(self) -> None:
         """One round: read the sources and decide for every component."""
@@ -440,35 +498,55 @@ class HomeSaldoRuntime:
         now = dt_util.now()
         warming_up = dt_util.utcnow() - self.started < WARMUP
 
-        for component in self.components.values():
-            if component.ctype == TYPE_EV_LOAD:
-                self._read_ev(component, now)
-                ev_decision = decide_ev(
-                    now, component.mode, component.ev_plugged, component.ev_level,
-                    component.ev_forecast, component.ev_rules(),
-                )
-                if warming_up and not ev_decision.manual:
-                    component.reason = reason_text(self.lang, "warmup")
-                    component.last_decision = Decision(None, "warmup")
-                    continue
-                await self._async_apply_ev(component, ev_decision, now)
-                continue
-            # In simulation the load does not really switch, so HomeSaldo
-            # remembers what it would be and decides from there.
-            is_on = self._effective_on(component)
-            decision = self._decide(component, now, is_on)
-            if warming_up and not decision.manual:
-                component.reason = reason_text(self.lang, "warmup")
-                component.last_decision = Decision(None, "warmup")
-                continue
-            await self._async_apply(component, decision, is_on, now)
+        claimed = 0.0
+        claimed_by: list[str] = []
+        for component in self.ordered():
+            component.claimed_before_kw = round(claimed, 3)
+            component.claimed_by = list(claimed_by)
+            await self._async_evaluate_one(component, now, warming_up)
+            take = self._claim_kw(component)
+            if take > 0.01:
+                claimed += take
+                claimed_by.append(component.name)
 
         self.notify()
+
+    async def _async_evaluate_one(self, component: ComponentRuntime, now: datetime, warming_up: bool) -> None:
+        """Decide for one appliance, with what the ones before it left over."""
+        signal = round(self.signal_kw - component.claimed_before_kw, 3) if self.signal_kw is not None else None
+        if component.ctype == TYPE_EV_LOAD:
+            self._read_ev(component, now)
+            ev_decision = decide_ev(
+                now, component.mode, component.ev_plugged, component.ev_level,
+                component.ev_forecast, component.ev_rules(),
+            )
+            if warming_up and not ev_decision.manual:
+                component.reason = reason_text(self.lang, "warmup")
+                component.last_decision = Decision(None, "warmup")
+                return
+            await self._async_apply_ev(component, ev_decision, now)
+            return
+        # In simulation the load does not really switch, so HomeSaldo
+        # remembers what it would be and decides from there.
+        is_on = self._effective_on(component)
+        decision = self._decide(component, now, is_on, signal)
+        if warming_up and not decision.manual:
+            component.reason = reason_text(self.lang, "warmup")
+            component.last_decision = Decision(None, "warmup")
+            return
+        await self._async_apply(component, decision, is_on, now)
+
+    def _priority_note(self, component: ComponentRuntime, decision: Decision) -> str:
+        if decision.manual or component.claimed_before_kw < 0.05 or "signal" not in decision.args:
+            return ""
+        return reason_text(
+            self.lang, "after_higher", {"names": ", ".join(component.claimed_by), "used": component.claimed_before_kw}
+        )
 
     async def _async_apply(
         self, component: ComponentRuntime, decision: Decision, is_on: bool | None, now: datetime
     ) -> None:
-        text = reason_text(self.lang, decision.reason, decision.args)
+        text = reason_text(self.lang, decision.reason, decision.args) + self._priority_note(component, decision)
         component.last_decision = decision
 
         if decision.target_on is None or decision.target_on == is_on:
@@ -724,6 +802,7 @@ class HomeSaldoRuntime:
             "base_kw": self.base_kw,
             "learned": self.learned_at.isoformat() if self.learned_at else None,
             "has_battery": bool(self.sources.get(CONF_BATTERY_POWER) or self.sources.get(CONF_BATTERY_SOC)),
+            "battery_first_soc": float(self.sources.get(CONF_BATTERY_FIRST_SOC) or 0),
             "control_signal": self.sources.get(CONF_CONTROL_SIGNAL, SIGNAL_SOLAR_POWER),
             "warming_up": dt_util.utcnow() - self.started < WARMUP,
         }
