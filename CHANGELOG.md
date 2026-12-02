@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- New dashboard: an animated flow diagram with round nodes for sun, grid, meter cupboard and battery, and the appliances below. Moving dots show the direction of the power; the faster they move, the more power flows.
+- The battery shows its charge as a ring around the node.
+- Appliances in simulation have a dashed ring; a manual mode turns the ring purple. Click an appliance to jump to its card.
+- The README preview now shows the animation.
+
 ## 0.3.1
 
 - Language setting for HomeSaldo's texts (panel and reasons): follow Home Assistant, English or Nederlands. Entity names keep following the language of Home Assistant.
