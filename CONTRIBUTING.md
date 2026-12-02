@@ -20,3 +20,9 @@ Thank you for wanting to help.
 pip install -r requirements_test.txt
 pytest
 ```
+
+## Releasing
+
+1. Bump `version` in `custom_components/homesaldo/manifest.json` and add the changes to `CHANGELOG.md`.
+2. Record a new preview of the panel: `python tools/preview/record.py` (updates `images/preview.gif` and `images/preview.png`).
+3. Push, wait for the Validate workflow to pass, then publish a GitHub release with tag `vX.Y.Z`.

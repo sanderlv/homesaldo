@@ -1,0 +1,21 @@
+# Changelog
+
+## 0.3.0
+
+- Dashboard with a flow diagram: sun, grid, meter cupboard (house use) and battery.
+- Add, change and remove appliances, and change the energy sources, in the panel itself.
+- Optional home battery (charge and power) as an energy source.
+- Rules in plain language: "when the solar panels deliver more than 1.5 kW".
+- Components are now called appliances (Verbruikers).
+
+## 0.2.0
+
+- Sidebar panel with Dashboard, Appliances, Settings and Logbook, in English and Dutch.
+- New appliance type Climate: cool or heat on solar power, then restore the previous state.
+- Clearer names for the rule numbers.
+
+## 0.1.0
+
+- Energy sources wizard: solar power, grid power, what the rules look at.
+- Appliance type Switch: on and off on solar power, with a time window, minimum on and off times and a manual mode that reverts at midnight.
+- Every appliance starts in simulation; reasons and logbook in English and Dutch.

@@ -7,6 +7,8 @@
 
 HomeSaldo is a Home Assistant integration that directs your solar power. It decides which loads may run on your own sun, leaves the fast control loops to the devices themselves (your battery integration, your EV charger, your thermostat), and explains every decision in plain language.
 
+![The HomeSaldo panel: dashboard, appliances, settings and logbook](images/preview.gif)
+
 [Nederlands](#nederlands) below.
 
 > **Status: early alpha (0.3).** Two appliance types (Switch and Climate) and a sidebar panel. Everything starts in simulation, so nothing is switched until you say so.
