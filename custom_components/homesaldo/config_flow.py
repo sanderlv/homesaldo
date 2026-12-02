@@ -65,10 +65,10 @@ def _sources_schema(defaults: dict[str, Any]) -> vol.Schema:
     return vol.Schema(
         {
             vol.Required(CONF_SOLAR_SENSORS, default=defaults.get(CONF_SOLAR_SENSORS, [])): EntitySelector(
-                EntitySelectorConfig(domain="sensor", device_class="power", multiple=True)
+                EntitySelectorConfig(domain="sensor", multiple=True)
             ),
             vol.Required(CONF_GRID_SENSOR, default=defaults.get(CONF_GRID_SENSOR, vol.UNDEFINED)): EntitySelector(
-                EntitySelectorConfig(domain="sensor", device_class="power")
+                EntitySelectorConfig(domain="sensor")
             ),
             vol.Required(
                 CONF_GRID_IMPORT_POSITIVE, default=defaults.get(CONF_GRID_IMPORT_POSITIVE, True)
