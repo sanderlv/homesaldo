@@ -3,16 +3,18 @@
 from __future__ import annotations
 
 from collections import deque
-from dataclasses import dataclass, field
-from datetime import datetime, time, timedelta
+from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime, time, timedelta
+from functools import partial
 import logging
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN, UnitOfPower
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
-from homeassistant.helpers.event import async_track_time_change, async_track_time_interval
+from homeassistant.helpers.event import async_call_later, async_track_time_change, async_track_time_interval
 from homeassistant.util import dt as dt_util
 
 from .const import (
@@ -29,6 +31,7 @@ from .const import (
     CONF_MIN_ON_MINUTES,
     CONF_NOMINAL_POWER_KW,
     CONF_OUTSIDE_SENSOR,
+    CONF_POWER_SENSORS,
     CONF_REVERT,
     CONF_SOLAR_SENSORS,
     CONF_TARGET_ENTITIES,
@@ -49,12 +52,15 @@ from .const import (
     MODE_AUTO,
     MODES_BY_TYPE,
     NAME,
+    PROFILE_DAYS,
+    PROFILE_FIRST_RUN,
     REVERT_MIDNIGHT,
     RULE_OFF_BELOW,
     RULE_OFF_DELAY,
     RULE_ON_ABOVE,
     RULE_OUTSIDE_LIMIT,
     RULE_SETPOINT,
+    RUNNING_KW,
     SIGNAL_SOLAR_POWER,
     SUBENTRY_COMPONENT,
     TYPE_CLIMATE_LOAD,
@@ -63,11 +69,17 @@ from .const import (
 )
 from .engine import (
     Decision,
+    PowerProfile,
+    Series,
     SwitchLoadMemory,
     SwitchLoadRules,
+    base_load_kw,
+    combine_series,
     control_signal_kw,
     decide_climate_load,
     decide_switch_load,
+    learn_profile,
+    suggest_thresholds,
 )
 from .texts import language, reason_text, simulation_prefix
 
@@ -102,6 +114,11 @@ class ComponentRuntime:
     active: bool = False
     snapshot: dict[str, dict[str, Any]] = field(default_factory=dict)
     history: deque[dict[str, Any]] = field(default_factory=lambda: deque(maxlen=HISTORY_LENGTH))
+    # What it uses now (measured, or the fixed power when it really runs) and
+    # what it usually uses, learned from the recorder history.
+    power_kw: float | None = None
+    power_measured: bool = False
+    profile: PowerProfile | None = None
 
     def __post_init__(self) -> None:
         defaults = DEFAULT_RULES.get(self.ctype, DEFAULT_RULES[TYPE_SWITCH_LOAD])
@@ -122,6 +139,14 @@ class ComponentRuntime:
     @property
     def target_entities(self) -> list[str]:
         return list(self.config.get(CONF_TARGET_ENTITIES, []))
+
+    @property
+    def power_sensors(self) -> list[str]:
+        return [entity_id for entity_id in self.config.get(CONF_POWER_SENSORS, []) or [] if entity_id]
+
+    @property
+    def nominal_kw(self) -> float:
+        return float(self.config.get(CONF_NOMINAL_POWER_KW, DEFAULT_NOMINAL_POWER_KW))
 
     def switch_rules(self) -> SwitchLoadRules:
         return SwitchLoadRules(
@@ -150,6 +175,8 @@ class HomeSaldoRuntime:
         self.battery_kw: float | None = None
         self.battery_soc: float | None = None
         self.house_kw: float | None = None
+        self.base_kw: float | None = None
+        self.learned_at: datetime | None = None
         self.components: dict[str, ComponentRuntime] = {}
         for subentry in entry.subentries.values():
             self._add_component(subentry)
@@ -175,6 +202,13 @@ class HomeSaldoRuntime:
         )
         self.entry.async_on_unload(
             async_track_time_change(self.hass, self._async_midnight, hour=0, minute=0, second=0)
+        )
+        # Learn what the appliances use: shortly after starting, then every night.
+        self.entry.async_on_unload(
+            async_call_later(self.hass, PROFILE_FIRST_RUN, self._async_learn_job)
+        )
+        self.entry.async_on_unload(
+            async_track_time_change(self.hass, self._async_learn_job, hour=3, minute=17, second=0)
         )
         await self.async_evaluate()
 
@@ -240,15 +274,34 @@ class HomeSaldoRuntime:
         else:
             self.house_kw = None
 
-        # Loads HomeSaldo switched on itself count as surplus, otherwise a load
-        # would see its own consumption and switch itself off again.
+        for component in self.components.values():
+            self._read_power(component)
+
+        # Loads HomeSaldo really switched on itself count as surplus, otherwise
+        # a load would see its own consumption and switch itself off again.
+        # A load that is only on in simulation uses nothing, so it adds nothing.
         own_load_kw = 0.0
         for component in self.components.values():
-            if self._effective_on(component) and component.memory.last_change is not None:
-                own_load_kw += float(component.config.get(CONF_NOMINAL_POWER_KW, DEFAULT_NOMINAL_POWER_KW))
+            if (
+                component.simulated_on is None
+                and component.memory.last_change is not None
+                and self._target_is_on(component)
+            ):
+                own_load_kw += component.power_kw or 0.0
         self.signal_kw = control_signal_kw(
             sources.get(CONF_CONTROL_SIGNAL, SIGNAL_SOLAR_POWER), self.solar_kw, self.grid_kw, own_load_kw
         )
+
+    def _read_power(self, component: ComponentRuntime) -> None:
+        """What the appliance uses now: measured, or its fixed power when it runs."""
+        if component.power_sensors:
+            values = [self._read_kw(entity_id) for entity_id in component.power_sensors]
+            known = [value for value in values if value is not None]
+            component.power_kw = round(max(0.0, sum(known)), 3) if known else None
+            component.power_measured = True
+            return
+        component.power_measured = False
+        component.power_kw = component.nominal_kw if self._target_is_on(component) else 0.0
 
     def _target_is_on(self, component: ComponentRuntime) -> bool | None:
         if component.ctype == TYPE_CLIMATE_LOAD:
@@ -390,6 +443,88 @@ class HomeSaldoRuntime:
         component.snapshot = {}
         component.active = False
 
+    async def _async_learn_job(self, _now: datetime | None = None) -> None:
+        try:
+            await self.async_learn()
+        except Exception:  # noqa: BLE001 - learning is a nice-to-have, never fatal
+            _LOGGER.exception("Could not learn power profiles")
+
+    def _house_entity_id(self) -> str | None:
+        return er.async_get(self.hass).async_get_entity_id(
+            "sensor", DOMAIN, f"{self.entry.entry_id}_house_power"
+        )
+
+    async def async_learn(self) -> None:
+        """Learn from the recorder what each appliance and the house use."""
+        house = self._house_entity_id()
+        wanted = {entity_id for c in self.components.values() for entity_id in c.power_sensors}
+        if house:
+            wanted.add(house)
+        if not wanted:
+            return
+        end = dt_util.utcnow()
+        series = await self._async_history(sorted(wanted), end - timedelta(days=PROFILE_DAYS), end)
+        end_ts = end.timestamp()
+        for component in self.components.values():
+            parts = [series.get(entity_id, []) for entity_id in component.power_sensors]
+            parts = [rows for rows in parts if rows]
+            component.profile = learn_profile(combine_series(parts), end_ts, RUNNING_KW) if parts else None
+        if house and series.get(house):
+
+            def at_night(ts: float) -> bool:
+                return 1 <= dt_util.as_local(datetime.fromtimestamp(ts, UTC)).hour < 5
+
+            self.base_kw = base_load_kw(series[house], end_ts, at_night)
+        self.learned_at = end
+        self.notify()
+
+    async def _async_history(self, entity_ids: list[str], start: datetime, end: datetime) -> dict[str, Series]:
+        """Power history from the recorder, in kW. Empty when there is no recorder."""
+        if "recorder" not in self.hass.config.components:
+            return {}
+        from homeassistant.components.recorder import get_instance, history
+
+        states = await get_instance(self.hass).async_add_executor_job(
+            partial(
+                history.get_significant_states,
+                self.hass,
+                start,
+                end,
+                entity_ids,
+                significant_changes_only=False,
+                no_attributes=True,
+            )
+        )
+        result: dict[str, Series] = {}
+        for entity_id, rows in states.items():
+            current = self.hass.states.get(entity_id)
+            unit = current.attributes.get("unit_of_measurement") if current else None
+            factor = 0.001 if unit == UnitOfPower.WATT else 1000.0 if unit == UnitOfPower.MEGA_WATT else 1.0
+            series: Series = []
+            for state in rows:
+                try:
+                    kw = float(state.state) * factor
+                except (TypeError, ValueError):
+                    kw = 0.0
+                series.append((state.last_updated.timestamp(), kw))
+            result[entity_id] = series
+        return result
+
+    def suggestion(self, component: ComponentRuntime) -> dict[str, float] | None:
+        """Suggested thresholds, from the learned profile or the fixed power."""
+        if component.profile is not None:
+            typical, high = component.profile.typical_kw, component.profile.high_kw
+        elif not component.power_sensors:
+            typical = high = component.nominal_kw
+        else:
+            return None
+        signal = self.sources.get(CONF_CONTROL_SIGNAL, SIGNAL_SOLAR_POWER)
+        on_above, off_below = suggest_thresholds(signal, self.base_kw, typical, high)
+        return {RULE_ON_ABOVE: on_above, RULE_OFF_BELOW: off_below}
+
+    def profile_dict(self, component: ComponentRuntime) -> dict[str, Any] | None:
+        return asdict(component.profile) if component.profile else None
+
     async def _async_logbook(self, component: ComponentRuntime, text: str) -> None:
         if not self.hass.services.has_service("logbook", "log"):
             return
@@ -410,6 +545,8 @@ class HomeSaldoRuntime:
             "battery_kw": self.battery_kw,
             "battery_soc": self.battery_soc,
             "house_kw": self.house_kw,
+            "base_kw": self.base_kw,
+            "learned": self.learned_at.isoformat() if self.learned_at else None,
             "has_battery": bool(self.sources.get(CONF_BATTERY_POWER) or self.sources.get(CONF_BATTERY_SOC)),
             "control_signal": self.sources.get(CONF_CONTROL_SIGNAL, SIGNAL_SOLAR_POWER),
             "warming_up": dt_util.utcnow() - self.started < WARMUP,

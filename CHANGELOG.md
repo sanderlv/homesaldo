@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0
+
+- Where does my sun go? The dashboard now shows a live flow diagram (Sankey): sun, battery and grid on the left, the house in the middle, every appliance and the rest of the house on the right. The width of a band is its power; dots run through the bands. Each appliance band shows how much of it comes from the sun, the battery and the grid.
+- Measured power: choose one or more power sensors per appliance. HomeSaldo adds them up (one per outdoor unit for air conditioners that share one) and uses the real power instead of one fixed number.
+- HomeSaldo learns from the recorder what each appliance usually uses: typical power, range, start-up peak, how often it runs and how many kWh a day. It also learns what the house uses at night. This runs shortly after starting and every night.
+- "Suggest thresholds": one click fills in the on and off numbers from what was learned.
+- An appliance that is only on in simulation no longer counts as using power.
+
 ## 0.4.0
 
 - New dashboard: an animated flow diagram with round nodes for sun, grid, meter cupboard and battery, and the appliances below. Moving dots show the direction of the power; the faster they move, the more power flows.

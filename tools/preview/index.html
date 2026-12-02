@@ -30,17 +30,21 @@ const climateRules = { on_above: 3, off_below: 1.5, off_delay: 15, outside_limit
 const history = [];
 const base = (scene) => ({
   configured: true, entry_id: "demo",
-  hub: { lang: "en", control_signal: "solar_power", warming_up: false, has_battery: true, ...scene.hub },
+  hub: { lang: "en", control_signal: "solar_power", warming_up: false, has_battery: true, base_kw: 0.35, ...scene.hub },
   sources: { solar: ["sensor.inverter_power", "sensor.envoy_power"], grid: "sensor.p1_meter_power", import_positive: true,
     control_signal: "solar_power", battery_soc: "sensor.battery_soc", battery_power: "sensor.battery_net_power", battery_charge_positive: true },
   components: [
     { id: "boiler", name: "Kitchen boiler", type: "switch_load", modes: ["auto", "on", "off"], rules, history: scene.history || [],
-      data: { component_type: "switch_load", target_entity: "switch.boiler_plug" },
+      power_kw: 0, power_measured: true, suggestion: { on_above: 0.8, off_below: 0.6 },
+      profile: { typical_kw: 0.4, low_kw: 0.39, high_kw: 0.41, peak_kw: 0.42, start_kw: 0.41, on_share: 0.12, kwh_per_day: 1.2, runs: 30, days: 14 },
+      data: { component_type: "switch_load", target_entity: "switch.boiler_plug", power_sensors: ["sensor.boiler_plug_power"] },
       config: { window_start: "08:00:00", window_end: "20:00:00", targets: ["switch.boiler_plug"] },
       entities: { mode: "select.boiler_mode", simulation: "switch.boiler_sim", rules: { on_above: "n1", off_below: "n2", off_delay: "n3" } },
       ...scene.boiler },
     { id: "aircos", name: "Air conditioners", type: "climate_load", modes: ["auto", "leave"], rules: climateRules, history: [],
-      data: { component_type: "climate_load", target_entities: ["climate.office", "climate.attic"] },
+      power_kw: 0, power_measured: true, suggestion: { on_above: 1.4, off_below: 0.6 },
+      profile: { typical_kw: 0.38, low_kw: 0.32, high_kw: 1.05, peak_kw: 2.8, start_kw: 1.4, on_share: 0.33, kwh_per_day: 3.1, runs: 64, days: 14 },
+      data: { component_type: "climate_load", target_entities: ["climate.office", "climate.attic"], power_sensors: ["sensor.office_outdoor_power", "sensor.attic_outdoor_power"] },
       config: { window_start: "10:00:00", window_end: "18:00:00", hvac_mode: "cool", outside_sensor: "sensor.outside", targets: ["climate.office", "climate.attic"] },
       entities: { mode: "select.aircos_mode", simulation: "switch.aircos_sim", rules: { on_above: "c1", off_below: "c2", off_delay: "c3", outside_limit: "c4", setpoint: "c5" } },
       ...scene.aircos },
@@ -55,13 +59,13 @@ window.SCENES = [
     boiler: { mode: "auto", simulation: true, on: true, reason: "Simulation, would turn on. Sun at 2.4 kW, above 1.5 kW: on." },
     aircos: { mode: "auto", simulation: false, on: false, reason: "Outside 19.5 °C; cooling only above 20 °C." } },
   { tab: "dashboard", hub: { solar_kw: 4.6, grid_kw: -0.1, battery_kw: 2.0, battery_soc: 78, house_kw: 2.7 },
-    boiler: { mode: "auto", simulation: true, on: true, reason: "On: sun at 4.6 kW, stays on above 0.8 kW." },
-    aircos: { mode: "auto", simulation: false, on: true, reason: "Sun at 4.6 kW, above 3.0 kW: on." } },
+    boiler: { mode: "auto", simulation: false, on: true, power_kw: 0.4, reason: "On: sun at 4.6 kW, stays on above 0.8 kW." },
+    aircos: { mode: "auto", simulation: false, on: true, power_kw: 1.1, reason: "Sun at 4.6 kW, above 3.0 kW: on." } },
   { tab: "dashboard", hub: { solar_kw: 4.4, grid_kw: -0.6, battery_kw: 0.0, battery_soc: 100, house_kw: 3.8 },
-    boiler: { mode: "on", simulation: true, on: true, reason: "Manually set to On." },
+    boiler: { mode: "on", simulation: true, on: true, power_kw: 0.4, reason: "Manually set to On." },
     aircos: { mode: "leave", simulation: false, on: false, reason: "Left alone: back to how they were." } },
   { tab: "appliances", hub: { solar_kw: 4.4, grid_kw: -0.6, battery_kw: 0.0, battery_soc: 100, house_kw: 3.8 },
-    boiler: { mode: "auto", simulation: true, on: true, reason: "" }, aircos: { mode: "auto", simulation: false, on: true, reason: "" } },
+    boiler: { mode: "auto", simulation: true, on: true, reason: "" }, aircos: { mode: "auto", simulation: false, on: true, power_kw: 0.95, reason: "" } },
   { tab: "settings", hub: { solar_kw: 4.4, grid_kw: -0.6, battery_kw: 0.0, battery_soc: 100, house_kw: 3.8 },
     boiler: { mode: "auto", simulation: true, on: true, reason: "" }, aircos: { mode: "auto", simulation: false, on: true, reason: "" } },
   { tab: "logbook", hub: { solar_kw: 4.4, grid_kw: -0.6, battery_kw: 0.0, battery_soc: 100, house_kw: 3.8 },
@@ -78,7 +82,8 @@ const panel = document.createElement("homesaldo-panel");
 document.body.appendChild(panel);
 let current = window.SCENES[0];
 const states = {};
-for (const id of ["sensor.inverter_power", "sensor.envoy_power", "sensor.p1_meter_power", "sensor.battery_net_power"]) {
+for (const id of ["sensor.inverter_power", "sensor.envoy_power", "sensor.p1_meter_power", "sensor.battery_net_power",
+  "sensor.boiler_plug_power", "sensor.office_outdoor_power", "sensor.attic_outdoor_power"]) {
   states[id] = { attributes: { unit_of_measurement: "W", friendly_name: id } };
 }
 states["sensor.battery_soc"] = { attributes: { unit_of_measurement: "%", friendly_name: "Battery" } };

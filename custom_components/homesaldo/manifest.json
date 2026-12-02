@@ -6,6 +6,7 @@
     "http",
     "logbook",
     "panel_custom",
+    "recorder",
     "websocket_api"
   ],
   "codeowners": [
@@ -19,5 +20,5 @@
   "issue_tracker": "https://github.com/sanderlv/homesaldo/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.4.0"
+  "version": "0.5.0"
 }

@@ -250,3 +250,37 @@ async def test_language_setting(hass: HomeAssistant) -> None:
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.runtime_data.lang == "nl"
+
+
+async def test_power_is_measured_and_learned(hass: HomeAssistant) -> None:
+    """A power sensor gives the live power; the history gives a profile and a suggestion."""
+    entry = await _setup(hass)
+    runtime = entry.runtime_data
+    component = next(iter(runtime.components.values()))
+    hass.config_entries.async_update_subentry(
+        entry, next(iter(entry.subentries.values())),
+        data={**component.config, "power_sensors": ["sensor.boiler_power"]},
+    )
+    await hass.async_block_till_done()
+    runtime = entry.runtime_data
+    component = next(iter(runtime.components.values()))
+    hass.states.async_set("sensor.boiler_power", "380", {"unit_of_measurement": "W"})
+    await runtime.async_evaluate()
+    assert component.power_kw == 0.38
+    assert component.power_measured is True
+
+    end = dt_util.utcnow().timestamp()
+
+    async def fake_history(entity_ids, start, stop):
+        house = runtime._house_entity_id()
+        return {
+            "sensor.boiler_power": [(end - 7200, 0.4), (end - 3600, 0.0)],
+            house: [(end - 86400, 0.35)],
+        }
+
+    runtime._async_history = fake_history
+    await runtime.async_learn()
+    assert component.profile is not None
+    assert component.profile.typical_kw == 0.4
+    assert runtime.base_kw == 0.35
+    assert runtime.suggestion(component) == {"on_above": 0.8, "off_below": 0.6}

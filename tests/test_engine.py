@@ -102,3 +102,50 @@ def test_control_signal() -> None:
 def test_dutch_reason_uses_comma() -> None:
     text = texts.reason_text("nl", "above_on", {"signal": 2.0, "limit": 1.5})
     assert text == "Zon 2,0 kW, boven 1,5 kW: aan."
+
+
+# ---------- power profiles ----------
+
+
+def _airco_day(start: float = 0.0) -> list[tuple[float, float]]:
+    """One heating day: a cold start, a long steady run, then off."""
+    rows = [(start, 0.0)]
+    rows.append((start + 3600, 1.4))  # cold start
+    rows.append((start + 3600 + 300, 0.32))  # steady
+    rows.append((start + 3600 + 4 * 3600, 0.63))  # a busier hour
+    rows.append((start + 3600 + 5 * 3600, 0.0))
+    return rows
+
+
+def test_profile_learns_typical_range_and_start() -> None:
+    rows = _airco_day()
+    profile = engine.learn_profile(rows, end_ts=86400)
+    assert profile is not None
+    assert profile.typical_kw == 0.32
+    assert profile.high_kw == 0.63
+    assert profile.peak_kw == 1.4
+    assert profile.start_kw == 1.4
+    assert profile.runs == 1
+    assert 0.2 < profile.on_share < 0.3
+    assert profile.days == 1.0
+
+
+def test_profile_needs_half_an_hour_of_running() -> None:
+    assert engine.learn_profile([(0, 0.0), (100, 0.5), (400, 0.0)], end_ts=86400) is None
+
+
+def test_combine_series_counts_each_unit_once() -> None:
+    first = [(0, 0.3), (100, 0.0)]
+    second = [(50, 0.5), (150, 0.0)]
+    assert engine.combine_series([first, second]) == [(0, 0.3), (50, 0.8), (100, 0.5), (150, 0.0)]
+
+
+def test_base_load_at_night() -> None:
+    rows = [(0, 0.4), (3600, 2.0), (7200, 0.4)]
+    assert engine.base_load_kw(rows, 10800, keep=lambda ts: ts < 3600 or ts >= 7200) == 0.4
+
+
+def test_suggested_thresholds() -> None:
+    assert engine.suggest_thresholds("solar_power", 0.4, 0.32, 0.63) == (1.0, 0.6)
+    assert engine.suggest_thresholds("grid_export", 0.4, 0.4, 0.4) == (0.4, 0.2)
+    assert engine.suggest_thresholds("solar_power", None, 0.4, 0.4) == (0.7, 0.5)

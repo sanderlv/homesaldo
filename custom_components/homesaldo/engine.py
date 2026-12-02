@@ -7,8 +7,10 @@ that key into a sentence in the user's language.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta
+from statistics import median
 from typing import Any
 
 from .const import HVAC_COOL, MODE_AUTO, MODE_LEAVE, MODE_OFF, MODE_ON
@@ -187,3 +189,151 @@ def control_signal_kw(
     if grid_kw is None:
         return None
     return max(0.0, -grid_kw) + own_load_kw
+
+
+# ---------- power profiles ----------
+#
+# A power series is a list of (timestamp in seconds, kW) pairs, sorted by time.
+# Each value holds until the next one: that is how Home Assistant stores states.
+
+Series = list[tuple[float, float]]
+
+
+@dataclass
+class PowerProfile:
+    """What an appliance uses when it runs, learned from its history."""
+
+    typical_kw: float
+    low_kw: float
+    high_kw: float
+    peak_kw: float
+    start_kw: float | None
+    on_share: float
+    kwh_per_day: float
+    runs: int
+    days: float
+
+
+def combine_series(series: list[Series]) -> Series:
+    """Add several power series into one, for example one per outdoor unit."""
+    events = sorted(
+        ((ts, index, kw) for index, rows in enumerate(series) for ts, kw in rows),
+        key=lambda event: (event[0], event[1]),
+    )
+    current = [0.0] * len(series)
+    combined: Series = []
+    for ts, index, kw in events:
+        current[index] = kw
+        total = round(sum(current), 4)
+        if combined and combined[-1][0] == ts:
+            combined[-1] = (ts, total)
+        else:
+            combined.append((ts, total))
+    return combined
+
+
+def _segments(rows: Series, end_ts: float) -> list[tuple[float, float, float]]:
+    """(start, duration, kW) for every value in the series."""
+    segments = []
+    for index, (ts, kw) in enumerate(rows):
+        until = rows[index + 1][0] if index + 1 < len(rows) else end_ts
+        if until > ts:
+            segments.append((ts, until - ts, kw))
+    return segments
+
+
+def weighted_quantile(pairs: list[tuple[float, float]], q: float) -> float | None:
+    """Quantile of (value, weight) pairs, where the weight is how long the value lasted."""
+    total = sum(weight for _, weight in pairs)
+    if total <= 0:
+        return None
+    acc = 0.0
+    for value, weight in sorted(pairs):
+        acc += weight
+        if acc >= q * total:
+            return value
+    return max(value for value, _ in pairs)
+
+
+def learn_profile(
+    rows: Series,
+    end_ts: float,
+    running_kw: float = 0.05,
+    start_window_s: float = 600,
+    min_running_s: float = 1800,
+) -> PowerProfile | None:
+    """Learn typical power, range, start-up peak and how often it runs.
+
+    Returns None when the appliance ran less than half an hour in the period,
+    because then there is nothing sensible to say yet.
+    """
+    segments = _segments(rows, end_ts)
+    total_s = sum(duration for _, duration, _ in segments)
+    running = [(kw, duration) for _, duration, kw in segments if kw > running_kw]
+    running_s = sum(duration for _, duration in running)
+    if total_s <= 0 or running_s < min_running_s:
+        return None
+
+    runs: list[list[tuple[float, float, float]]] = []
+    for segment in segments:
+        start, _duration, kw = segment
+        if kw <= running_kw:
+            continue
+        last = runs[-1][-1] if runs else None
+        if last is not None and start - (last[0] + last[1]) < 180:
+            runs[-1].append(segment)
+        else:
+            runs.append([segment])
+
+    start_peaks = []
+    for run in runs:
+        begin = run[0][0]
+        if run[-1][0] + run[-1][1] - begin < start_window_s:
+            continue
+        start_peaks.append(max(kw for ts, _, kw in run if ts - begin < start_window_s))
+
+    energy_kwh = sum(kw * duration for _, duration, kw in segments if kw > 0) / 3600
+    days = total_s / 86400
+    return PowerProfile(
+        typical_kw=round(weighted_quantile(running, 0.5) or 0.0, 2),
+        low_kw=round(weighted_quantile(running, 0.1) or 0.0, 2),
+        high_kw=round(weighted_quantile(running, 0.9) or 0.0, 2),
+        peak_kw=round(max(kw for kw, _ in running), 2),
+        start_kw=round(median(start_peaks), 2) if start_peaks else None,
+        on_share=round(running_s / total_s, 3),
+        kwh_per_day=round(energy_kwh / days, 2) if days > 0 else 0.0,
+        runs=len(runs),
+        days=round(days, 1),
+    )
+
+
+def base_load_kw(rows: Series, end_ts: float, keep: Callable[[float], bool]) -> float | None:
+    """Median of the moments 'keep' accepts, for example the house at night."""
+    pairs = []
+    for start, duration, kw in _segments(rows, end_ts):
+        # Long values are cut into quarters of an hour, so 'keep' sees every moment.
+        offset = 0.0
+        while offset < duration:
+            piece = min(900.0, duration - offset)
+            if keep(start + offset):
+                pairs.append((kw, piece))
+            offset += piece
+    value = weighted_quantile(pairs, 0.5)
+    return round(value, 2) if value is not None else None
+
+
+def suggest_thresholds(
+    signal: str, base_kw: float | None, typical_kw: float, high_kw: float
+) -> tuple[float, float]:
+    """Suggest 'on above' and 'off below' from what the appliance and the house use.
+
+    solar_power: on when the sun covers the house at night plus the appliance
+    at its busiest; off when the sun covers less than half of its usual power.
+    grid_export: the signal already leaves out the house, so only the appliance counts.
+    """
+    base = 0.0 if signal == "grid_export" else (base_kw if base_kw is not None else 0.3)
+    on_above = round(base + high_kw, 1)
+    off_below = round(base + typical_kw / 2, 1)
+    if off_below > on_above - 0.2:
+        off_below = round(max(0.0, on_above - 0.2), 1)
+    return max(0.1, on_above), off_below

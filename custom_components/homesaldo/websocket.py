@@ -78,6 +78,10 @@ def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
                 "on": runtime.effective_on(component),
                 "reason": component.reason,
                 "rules": component.rules,
+                "power_kw": component.power_kw,
+                "power_measured": component.power_measured,
+                "profile": runtime.profile_dict(component),
+                "suggestion": runtime.suggestion(component),
                 "history": list(component.history),
                 "data": dict(component.config),
                 "config": {

@@ -90,12 +90,21 @@ Air conditioners that cool (or heat) on solar power and then go back to how they
 
 Modes: Automatic, or Leave alone (HomeSaldo does not touch them; if it had them running, it puts them back first).
 
+### Measured power (0.5)
+
+An inverter air conditioner is not a light bulb: it can use 0.3 kW for hours, 1.4 kW on a cold start and 3 kW when cooling hard. So instead of one fixed number, pick the power sensors of an appliance (for air conditioners: one per outdoor unit). HomeSaldo then
+
+- uses the real power in the flow diagram and in the *Export to the grid* signal;
+- learns from the recorder history what the appliance usually uses, its range, its start-up peak and how often it runs;
+- learns what your house uses at night;
+- suggests thresholds with one click (**Suggest thresholds**).
+
 ## The HomeSaldo panel
 
 HomeSaldo adds its own page to the sidebar, with four tabs:
 
-- **Dashboard**: sun, grid and control signal; per appliance its state, the reason, a SIM label in simulation and buttons for the mode.
-- **Appliances**: the rules as sentences with the numbers in them, which you can change in place, and the simulation switch.
+- **Dashboard**: a live flow diagram from sun, battery and grid via the house to every appliance, with moving dots and the share of sun per appliance; per appliance its state, the reason, a SIM label in simulation and buttons for the mode.
+- **Appliances**: the rules as sentences with the numbers in them, which you can change in place; what each appliance uses; the simulation switch; add, change and remove appliances.
 - **Settings**: the energy sources.
 - **Logbook**: every action, real or simulated.
 
@@ -168,9 +177,13 @@ Per verbruiker krijg je een apparaat met Stand, Simulatie, Aan vanaf, Uit onder,
 
 *"Komt het stuursignaal boven **3,0 kW** en is het buiten warmer dan **20 °C**, dan koelen de units op **21 °C**. Ligt het **15 minuten** onder **1,5 kW**, dan gaan ze terug naar hoe ze stonden."*
 
+### Gemeten vermogen (0.5)
+
+Een inverter-airco is geen gloeilamp: uren 0,3 kW, 1,4 kW bij een koude start en 3 kW als hij hard koelt. Kies daarom per verbruiker de vermogenssensoren (bij airco's één per buitenunit). HomeSaldo rekent dan met het echte vermogen, leert uit de history wat het apparaat meestal gebruikt en wat je huis 's nachts gebruikt, en stelt met één klik drempels voor (**Stel drempels voor**).
+
 ### Het paneel
 
-HomeSaldo heeft een eigen pagina in de zijbalk met Dashboard, Verbruikers, Instellingen en Logboek. Het dashboard toont een schema met zon, net, meterkast en batterij. Bij Verbruikers staan de spelregels als zinnen, met de getallen erin die je direct kunt aanpassen, en voeg je verbruikers toe, wijzig je ze of verwijder je ze. Bij Instellingen kies je de energiebronnen, ook een thuisbatterij.
+HomeSaldo heeft een eigen pagina in de zijbalk met Dashboard, Verbruikers, Instellingen en Logboek. Het dashboard toont live waar je stroom heen gaat: van zon, batterij en net via het huis naar elke verbruiker, met per verbruiker het deel dat uit de zon komt. Bij Verbruikers staan de spelregels als zinnen, met de getallen erin die je direct kunt aanpassen, en voeg je verbruikers toe, wijzig je ze of verwijder je ze. Bij Instellingen kies je de energiebronnen, ook een thuisbatterij.
 
 ### Licentie
 

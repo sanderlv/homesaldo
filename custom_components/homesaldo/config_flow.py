@@ -44,6 +44,7 @@ from .const import (
     CONF_MIN_ON_MINUTES,
     CONF_NOMINAL_POWER_KW,
     CONF_OUTSIDE_SENSOR,
+    CONF_POWER_SENSORS,
     CONF_REVERT,
     CONF_SOLAR_SENSORS,
     CONF_TARGET_ENTITIES,
@@ -146,6 +147,9 @@ class HomeSaldoOptionsFlow(OptionsFlow):
 
 def _common_fields(defaults: dict[str, Any]) -> dict[Any, Any]:
     return {
+        vol.Optional(CONF_POWER_SENSORS, default=defaults.get(CONF_POWER_SENSORS, [])): EntitySelector(
+            EntitySelectorConfig(domain="sensor", multiple=True)
+        ),
         vol.Required(CONF_WINDOW_START, default=defaults.get(CONF_WINDOW_START, DEFAULT_WINDOW_START)): TimeSelector(),
         vol.Required(CONF_WINDOW_END, default=defaults.get(CONF_WINDOW_END, DEFAULT_WINDOW_END)): TimeSelector(),
         vol.Required(

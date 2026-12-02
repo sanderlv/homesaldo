@@ -44,6 +44,7 @@ CONF_WINDOW_END: Final = "window_end"
 CONF_MIN_ON_MINUTES: Final = "min_on_minutes"
 CONF_MIN_OFF_MINUTES: Final = "min_off_minutes"
 CONF_NOMINAL_POWER_KW: Final = "nominal_power_kw"
+CONF_POWER_SENSORS: Final = "power_sensors"
 CONF_REVERT: Final = "revert"
 
 REVERT_MIDNIGHT: Final = "midnight"
@@ -88,6 +89,11 @@ MODES_BY_TYPE: Final = {
     TYPE_SWITCH_LOAD: [MODE_AUTO, MODE_ON, MODE_OFF],
     TYPE_CLIMATE_LOAD: [MODE_AUTO, MODE_LEAVE],
 }
+
+# Learning what appliances really use, from the recorder history
+PROFILE_DAYS: Final = 14
+PROFILE_FIRST_RUN: Final = timedelta(minutes=3)
+RUNNING_KW: Final = 0.05
 
 # Timing
 EVALUATE_INTERVAL: Final = timedelta(seconds=30)

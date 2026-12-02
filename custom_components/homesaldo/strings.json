@@ -82,19 +82,21 @@
             "window_end": "Allowed until",
             "min_on_minutes": "Minimum on time",
             "min_off_minutes": "Minimum off time",
-            "nominal_power_kw": "Power of the device",
+            "nominal_power_kw": "Power when not measured",
             "revert": "Manual mode reverts",
             "target_entities": "Air conditioners",
             "hvac_mode": "What they do on solar power",
-            "outside_sensor": "Outside temperature sensor"
+            "outside_sensor": "Outside temperature sensor",
+            "power_sensors": "Power measured by"
           },
           "data_description": {
             "target_entity": "A switch, input boolean or light.",
             "window_start": "Outside this window HomeSaldo keeps it off.",
-            "nominal_power_kw": "Only used with the control signal 'grid export'.",
+            "nominal_power_kw": "Only used when no power sensor is chosen.",
             "revert": "When a manual mode goes back to automatic.",
             "target_entities": "One or more climate entities. HomeSaldo remembers how each was set and puts it back afterwards.",
-            "outside_sensor": "Optional. Cooling only starts above, and heating only below, the outside limit."
+            "outside_sensor": "Optional. Cooling only starts above, and heating only below, the outside limit.",
+            "power_sensors": "Optional. One or more power sensors (W or kW); HomeSaldo adds them up and learns what the appliance really uses. Air conditioners sharing an outdoor unit: pick one sensor per outdoor unit."
           }
         },
         "details": {
@@ -105,19 +107,21 @@
             "window_end": "Allowed until",
             "min_on_minutes": "Minimum on time",
             "min_off_minutes": "Minimum off time",
-            "nominal_power_kw": "Power of the device",
+            "nominal_power_kw": "Power when not measured",
             "revert": "Manual mode reverts",
             "target_entities": "Air conditioners",
             "hvac_mode": "What they do on solar power",
-            "outside_sensor": "Outside temperature sensor"
+            "outside_sensor": "Outside temperature sensor",
+            "power_sensors": "Power measured by"
           },
           "data_description": {
             "target_entity": "A switch, input boolean or light.",
             "window_start": "Outside this window HomeSaldo keeps it off.",
-            "nominal_power_kw": "Only used with the control signal 'grid export'.",
+            "nominal_power_kw": "Only used when no power sensor is chosen.",
             "revert": "When a manual mode goes back to automatic.",
             "target_entities": "One or more climate entities. HomeSaldo remembers how each was set and puts it back afterwards.",
-            "outside_sensor": "Optional. Cooling only starts above, and heating only below, the outside limit."
+            "outside_sensor": "Optional. Cooling only starts above, and heating only below, the outside limit.",
+            "power_sensors": "Optional. One or more power sensors (W or kW); HomeSaldo adds them up and learns what the appliance really uses. Air conditioners sharing an outdoor unit: pick one sensor per outdoor unit."
           }
         }
       },
