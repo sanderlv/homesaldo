@@ -11,7 +11,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import HomeSaldoConfigEntry
-from .entity import HomeSaldoComponentEntity
+from .entity import HomeSaldoComponentEntity, HomeSaldoHubEntity
 
 
 async def async_setup_entry(
@@ -20,6 +20,7 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     runtime = entry.runtime_data
+    async_add_entities([ActiveSwitch(runtime, "active")])
     for component in runtime.components.values():
         async_add_entities(
             [SimulationSwitch(runtime, component, "simulation")],
@@ -49,4 +50,25 @@ class SimulationSwitch(HomeSaldoComponentEntity, SwitchEntity, RestoreEntity):
     async def _async_set(self, simulation: bool) -> None:
         self.component.simulation = simulation
         self.component.simulated_on = None
+        await self.runtime.async_evaluate()
+
+
+class ActiveSwitch(HomeSaldoHubEntity, SwitchEntity, RestoreEntity):
+    """HomeSaldo as a whole: off means it steps back and touches nothing."""
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        last = await self.async_get_last_state()
+        self.runtime.active = not (last is not None and last.state == STATE_OFF)
+
+    @property
+    def is_on(self) -> bool:
+        return self.runtime.active
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        self.runtime.active = True
+        await self.runtime.async_evaluate()
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        self.runtime.active = False
         await self.runtime.async_evaluate()

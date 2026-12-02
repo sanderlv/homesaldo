@@ -17,6 +17,7 @@ from .discover import async_discover, async_ignored, async_set_ignored
 from .const import (
     CONF_BATTERY_CHARGE_POSITIVE,
     CONF_BATTERY_FIRST_SOC,
+    CONF_PAUSE_ENTITY,
     CONF_NIGHT_ENABLED,
     CONF_NIGHT_FORECAST,
     CONF_NIGHT_KEEP_SOC,
@@ -141,7 +142,7 @@ def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
         {
             "configured": True,
             "entry_id": entry.entry_id,
-            "hub": runtime.as_dict(),
+            "hub": {**runtime.as_dict(), "active_entity": entity_id("switch", f"{entry.entry_id}_active")},
             "energy": runtime.energy_dict(),
             "sources": {
                 "solar": sources.get(CONF_SOLAR_SENSORS, []),
@@ -152,6 +153,7 @@ def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
                 "battery_power": sources.get(CONF_BATTERY_POWER),
                 "battery_charge_positive": sources.get(CONF_BATTERY_CHARGE_POSITIVE, True),
                 "battery_first_soc": sources.get(CONF_BATTERY_FIRST_SOC, 0),
+                "pause_entity": sources.get(CONF_PAUSE_ENTITY),
                 "night_remainder": sources.get(CONF_NIGHT_ENABLED, False),
                 "night_keep_soc": sources.get(CONF_NIGHT_KEEP_SOC, 30),
                 "night_forecast_sensor": sources.get(CONF_NIGHT_FORECAST),

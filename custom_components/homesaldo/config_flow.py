@@ -33,6 +33,7 @@ from homeassistant.helpers.selector import (
 from .const import (
     COMPONENT_TYPES,
     CONF_BATTERY_FIRST_SOC,
+    CONF_PAUSE_ENTITY,
     CONF_BUSY_SENSOR,
     CONF_MORNING,
     CONF_MORNING_TIME,
@@ -138,6 +139,9 @@ def _sources_schema(defaults: dict[str, Any]) -> vol.Schema:
             ): BooleanSelector(),
             vol.Optional(CONF_BATTERY_FIRST_SOC, default=defaults.get(CONF_BATTERY_FIRST_SOC, 0)): NumberSelector(
                 NumberSelectorConfig(min=0, max=100, step=5, unit_of_measurement="%", mode=NumberSelectorMode.SLIDER)
+            ),
+            _optional_entity(CONF_PAUSE_ENTITY, defaults): EntitySelector(
+                EntitySelectorConfig(domain=["input_boolean", "binary_sensor", "switch"])
             ),
             vol.Optional(CONF_NIGHT_ENABLED, default=defaults.get(CONF_NIGHT_ENABLED, False)): BooleanSelector(),
             vol.Optional(CONF_NIGHT_KEEP_SOC, default=defaults.get(CONF_NIGHT_KEEP_SOC, 30)): NumberSelector(

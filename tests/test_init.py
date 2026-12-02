@@ -335,22 +335,28 @@ async def test_discover_suggests_and_merges_shared_units(hass: HomeAssistant, ha
     other = MockConfigEntry(domain="test")
     other.add_to_hass(hass)
     devices, entities = dr.async_get(hass), er.async_get(hass)
-    for name in ("office", "attic", "kettle"):
+    for name in ("office", "attic", "kettle", "dryer"):
         device = devices.async_get_or_create(config_entry_id=other.entry_id, identifiers={("test", name)})
-        domain = "switch" if name == "kettle" else "climate"
+        domain = "switch" if name in ("kettle", "dryer") else "climate"
         entities.async_get_or_create(domain, "test", name, device_id=device.id, suggested_object_id=name)
         entities.async_get_or_create("sensor", "test", f"{name}_power", device_id=device.id, suggested_object_id=f"{name}_power")
         hass.states.async_set(f"sensor.{name}_power", "0", {"unit_of_measurement": "W"})
     for name in ("office", "attic"):
         hass.states.async_set(f"climate.{name}", "off", {"hvac_modes": ["off", "cool", "heat"], "friendly_name": name.title()})
     hass.states.async_set("switch.kettle", "off", {"friendly_name": "Kettle"})
+    hass.states.async_set("switch.dryer", "on", {"friendly_name": "Dryer"})
 
     runtime = entry.runtime_data
     end = dt_util.utcnow().timestamp()
     run = [(end - 86400, 0.0), (end - 7200, 0.32), (end - 3600, 0.0)]
 
     async def fake_history(entity_ids, start, stop):
-        return {"sensor.office_power": run, "sensor.attic_power": run, "sensor.kettle_power": [(end - 7200, 2.0), (end - 3600, 0.0)]}
+        return {
+            "sensor.office_power": run,
+            "sensor.attic_power": run,
+            "sensor.kettle_power": [(end - 7200, 2.0), (end - 3600, 0.0)],
+            "sensor.dryer_power": [(end - 9000, 2.2), (end - 3600, 0.0)],
+        }
 
     runtime._async_history = fake_history
     client = await hass_ws_client(hass)
@@ -358,6 +364,8 @@ async def test_discover_suggests_and_merges_shared_units(hass: HomeAssistant, ha
     result = (await client.receive_json())["result"]
     names = [c["name"] for c in result["candidates"]]
     assert "Kettle" in names
+    dryer = next(c for c in result["candidates"] if c["name"] == "Dryer")
+    assert dryer["type"] == "notify_load"  # never cut the power of a programme halfway
     aircos = next(c for c in result["candidates"] if c["type"] == "climate_load")
     assert aircos["shared_unit"] is True
     assert sorted(aircos["data"]["target_entities"]) == ["climate.attic", "climate.office"]
@@ -492,3 +500,28 @@ async def test_notification_for_the_dryer(hass: HomeAssistant) -> None:
     await runtime.async_evaluate()
     assert dryer.last_decision.reason == "notify_busy"
     assert runtime.effective_on(dryer) is True
+
+
+async def test_pause_by_holiday_mode_and_diagnostics(hass: HomeAssistant) -> None:
+    """A holiday helper pauses everything; diagnostics describe the setup."""
+    from custom_components.homesaldo.diagnostics import async_get_config_entry_diagnostics
+
+    hass.states.async_set("input_boolean.holiday", "on", {"friendly_name": "Holiday"})
+    entry = await _setup(hass)
+    hass.config_entries.async_update_entry(entry, options={**entry.data, "pause_entity": "input_boolean.holiday"})
+    await hass.async_block_till_done()
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=5)
+    await runtime.async_evaluate()
+    boiler = next(iter(runtime.components.values()))
+    assert boiler.reason == "Paused while Holiday is on: HomeSaldo touches nothing."
+    assert boiler.simulated_on is None
+
+    hass.states.async_set("input_boolean.holiday", "off")
+    await runtime.async_evaluate()
+    assert boiler.simulated_on is True
+
+    await hass.services.async_call("switch", "turn_off", {"entity_id": "switch.homesaldo_active"}, blocking=True)
+    assert runtime.paused_by == "switch"
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics["appliances"][0]["type"] == "switch_load"

@@ -18,7 +18,8 @@
           "night_keep_soc": "Night remainder: battery to keep",
           "night_forecast_sensor": "Night remainder: solar forecast today (kWh)",
           "night_refill_kwh": "Night remainder: only when the forecast is at least",
-          "night_minutes": "Night remainder: minutes before sunrise"
+          "night_minutes": "Night remainder: minutes before sunrise",
+          "pause_entity": "Pause while this is on"
         },
         "data_description": {
           "solar_sensors": "One or more sensors in W or kW; HomeSaldo adds them up.",
@@ -29,7 +30,8 @@
           "battery_power_sensor": "Optional, in W or kW. Used for the dashboard and to calculate the house use.",
           "language": "The panel and the reasons. Entity names follow the language of Home Assistant.",
           "battery_first_soc": "Appliances only start once the home battery is this full. 0 turns this off.",
-          "night_remainder": "Before sunrise, what is left in the home battery may run appliances that allow it, when the sun fills the battery again today."
+          "night_remainder": "Before sunrise, what is left in the home battery may run appliances that allow it, when the sun fills the battery again today.",
+          "pause_entity": "Optional, for example your holiday mode. While it is on, HomeSaldo touches nothing."
         }
       }
     },
@@ -56,7 +58,8 @@
           "night_keep_soc": "Night remainder: battery to keep",
           "night_forecast_sensor": "Night remainder: solar forecast today (kWh)",
           "night_refill_kwh": "Night remainder: only when the forecast is at least",
-          "night_minutes": "Night remainder: minutes before sunrise"
+          "night_minutes": "Night remainder: minutes before sunrise",
+          "pause_entity": "Pause while this is on"
         },
         "data_description": {
           "solar_sensors": "One or more sensors in W or kW; HomeSaldo adds them up.",
@@ -67,7 +70,8 @@
           "battery_power_sensor": "Optional, in W or kW. Used for the dashboard and to calculate the house use.",
           "language": "The panel and the reasons. Entity names follow the language of Home Assistant.",
           "battery_first_soc": "Appliances only start once the home battery is this full. 0 turns this off.",
-          "night_remainder": "Before sunrise, what is left in the home battery may run appliances that allow it, when the sun fills the battery again today."
+          "night_remainder": "Before sunrise, what is left in the home battery may run appliances that allow it, when the sun fills the battery again today.",
+          "pause_entity": "Optional, for example your holiday mode. While it is on, HomeSaldo touches nothing."
         }
       }
     }
@@ -313,6 +317,9 @@
     "switch": {
       "simulation": {
         "name": "Simulation"
+      },
+      "active": {
+        "name": "Active"
       }
     },
     "number": {

@@ -39,6 +39,8 @@ const TEXTS = {
     types: { switch_load: "Switch", climate_load: "Climate", ev_load: "EV charger", notify_load: "Notification" },
     notifyState: { running: "Running", ranToday: "Ran today", sent: "Notification sent", waiting: "Waiting for sun" },
     windowToday: (w) => `Solar window today: ${w}`,
+    pause: "Pause", resume: "Resume", paused: "Paused: HomeSaldo touches nothing",
+    pausedBy: (n) => `Paused while ${n} is on`,
     ev: {
       charging: (kw) => `Charging ${kw}`, notCharging: "Not charging", unplugged: "No car connected",
       always: "Always, at night", sunnyNight: "Before a sunny day", sunUpTo: "On sun up to", now: "Now",
@@ -64,6 +66,7 @@ const TEXTS = {
       battery_power_sensor: "Battery power (optional)", battery_charge_positive: "Charging the battery is positive",
       addEntity: "Add", language: "Language of HomeSaldo's texts", langAuto: "Follow Home Assistant",
       battery_first_soc: "Battery first: appliances start from this charge (%, 0 = off)",
+      pause_entity: "Pause while this is on (optional, for example your holiday mode)",
       notify_services: "Send to (notify services)", busy_sensor: "Running sensor (optional; binary or power sensor)",
       run_hours: "How long a run takes (hours)", morning: "Morning advice with the solar window of the day",
       morning_time: "Morning advice at", notify_start: "Notifications from", notify_end: "Notifications until",
@@ -150,6 +153,8 @@ const TEXTS = {
     types: { switch_load: "Schakelaar", climate_load: "Klimaat", ev_load: "Laadpunt", notify_load: "Melding" },
     notifyState: { running: "Draait", ranToday: "Heeft vandaag gedraaid", sent: "Melding verstuurd", waiting: "Wacht op zon" },
     windowToday: (w) => `Zonvenster vandaag: ${w}`,
+    pause: "Pauze", resume: "Hervatten", paused: "Pauze: HomeSaldo raakt niets aan",
+    pausedBy: (n) => `Pauze zolang ${n} aan staat`,
     ev: {
       charging: (kw) => `Laadt ${kw}`, notCharging: "Laadt niet", unplugged: "Geen auto aangesloten",
       always: "Altijd, 's nachts", sunnyNight: "Voor een zonnige dag", sunUpTo: "Op zon tot", now: "Nu",
@@ -175,6 +180,7 @@ const TEXTS = {
       battery_power_sensor: "Batterijvermogen (optioneel)", battery_charge_positive: "Laden van de batterij is positief",
       addEntity: "Toevoegen", language: "Taal van de HomeSaldo-teksten", langAuto: "Volg Home Assistant",
       battery_first_soc: "Batterij eerst: verbruikers starten vanaf deze lading (%, 0 = uit)",
+      pause_entity: "Pauze zolang deze aan staat (optioneel, bijvoorbeeld je vakantiestand)",
       notify_services: "Sturen naar (notify-services)", busy_sensor: "Sensor 'draait' (optioneel; binary of vermogenssensor)",
       run_hours: "Hoe lang een keer draaien duurt (uur)", morning: "Ochtendadvies met het zonvenster van de dag",
       morning_time: "Ochtendadvies om", notify_start: "Meldingen vanaf", notify_end: "Meldingen tot",
@@ -491,10 +497,16 @@ class HomeSaldoPanel extends HTMLElement {
 
     const night = hub.night?.enabled && hub.night.text
       ? `<span class="chip night ${hub.night.active ? "active" : ""}"><svg viewBox="0 0 24 24"><path d="${UI_ICONS.night}"/></svg>${esc(hub.night.text)}</span>` : "";
-    const status = `<div class="statusline">
+    const pausedChip = hub.paused
+      ? `<span class="chip paused"><svg viewBox="0 0 24 24"><path d="${UI_ICONS.pause}"/></svg>${esc(hub.paused === "switch" ? t.paused : t.pausedBy(hub.paused))}</span>
+         ${hub.paused === "switch" && hub.active_entity ? `<button class="link" data-active="on">${t.resume}</button>` : ""}`
+      : "";
+    const pauseBtn = !hub.paused && hub.active_entity && this._isAdmin
+      ? `<button class="link pause-btn" data-active="off"><svg viewBox="0 0 24 24"><path d="${UI_ICONS.pause}"/></svg>${t.pause}</button>` : "";
+    const status = `<div class="statusline">${pausedChip}
       <span class="chip sim">${t.simulationCount(simCount, comps.length)}</span>${night}
       ${manual.length ? `<span class="chip manual">${t.overrideActive}: ${manual.map((c) => `${esc(c.name)} ${esc((c.type === "ev_load" && t.evModesLong[c.mode]) || this._modeNames(c)[c.mode] || c.mode)}`).join(", ")}</span>
-        <button class="link" data-all-auto>${t.allAuto}</button>` : ""}</div>`;
+        <button class="link" data-all-auto>${t.allAuto}</button>` : ""}<span class="grow"></span>${pauseBtn}</div>`;
 
     const cards = comps.length ? comps.map((c) => this._applianceCard(c)).join("") : `<div class="card">${t.noAppliances}</div>`;
     return `${flow}${status}<div class="cards">${cards}</div>`;
@@ -929,7 +941,7 @@ class HomeSaldoPanel extends HTMLElement {
         solar_sensors: [...s.solar], grid_sensor: s.grid, grid_import_positive: s.import_positive,
         control_signal: s.control_signal || "solar_power", battery_soc_sensor: s.battery_soc || "",
         battery_power_sensor: s.battery_power || "", battery_charge_positive: s.battery_charge_positive,
-        battery_first_soc: s.battery_first_soc ?? 0, night_remainder: !!s.night_remainder, night_keep_soc: s.night_keep_soc ?? 30,
+        battery_first_soc: s.battery_first_soc ?? 0, pause_entity: s.pause_entity || "", night_remainder: !!s.night_remainder, night_keep_soc: s.night_keep_soc ?? 30,
         night_forecast_sensor: s.night_forecast_sensor || "", night_refill_kwh: s.night_refill_kwh ?? 10, night_minutes: s.night_minutes ?? 120,
         language: s.language || "auto",
       };
@@ -1079,6 +1091,8 @@ class HomeSaldoPanel extends HTMLElement {
       ${this._entityField("battery_power_sensor", f.battery_power_sensor, d.battery_power_sensor, power, false)}
       ${this._checkField("battery_charge_positive", f.battery_charge_positive, d.battery_charge_positive)}
       ${this._textField("battery_first_soc", f.battery_first_soc, d.battery_first_soc ?? 0, "number", "5")}
+      ${this._entityField("pause_entity", f.pause_entity, d.pause_entity,
+        (id) => ["input_boolean.", "binary_sensor.", "switch."].some((p) => id.startsWith(p)), false)}
       <h3>${t.nightTitle}</h3>
       ${this._checkField("night_remainder", f.night_remainder, d.night_remainder)}
       ${d.night_remainder ? `<div class="two">${this._textField("night_keep_soc", f.night_keep_soc, d.night_keep_soc ?? 30, "number", "5")}
@@ -1118,6 +1132,10 @@ class HomeSaldoPanel extends HTMLElement {
     on("input[data-rule]", "change", (el) => {
       const value = parseFloat(String(el.value).replace(",", "."));
       if (!Number.isNaN(value)) this._call("number", "set_value", { entity_id: el.dataset.entity, value });
+    });
+    on("[data-active]", "click", (el) => {
+      const entity = this._data.hub.active_entity;
+      if (entity) this._call("switch", el.dataset.active === "on" ? "turn_on" : "turn_off", { entity_id: entity });
     });
     on("[data-go-live]", "click", (el) => {
       const c = this._data.components.find((x) => x.id === el.dataset.goLive);
@@ -1284,7 +1302,7 @@ class HomeSaldoPanel extends HTMLElement {
     });
     on("[data-save-sources]", "click", () => {
       const data = { ...this._formData() };
-      for (const key of ["battery_soc_sensor", "battery_power_sensor", "night_forecast_sensor"]) if (!data[key]) delete data[key];
+      for (const key of ["battery_soc_sensor", "battery_power_sensor", "night_forecast_sensor", "pause_entity"]) if (!data[key]) delete data[key];
       this._ws({ type: "homesaldo/sources/save", data });
     });
   }
@@ -1466,6 +1484,10 @@ const STYLE = `
   .chip.night { display: inline-flex; align-items: center; gap: 6px; border-style: solid; border-color: var(--divider-color); color: var(--secondary-text-color); }
   .chip.night svg { width: 16px; height: 16px; fill: currentColor; }
   .chip.night.active { border-color: var(--hs-grid); color: var(--hs-grid); }
+  .chip.paused { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--warning-color, #f0a020); color: var(--warning-color, #f0a020); }
+  .chip.paused svg, .pause-btn svg { width: 16px; height: 16px; fill: currentColor; }
+  .pause-btn { display: inline-flex; align-items: center; gap: 4px; color: var(--secondary-text-color); }
+  .statusline .grow { flex: 1; }
   .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
   .comp { display: flex; flex-direction: column; gap: 8px; }
   .comp.simulated { border-style: dashed; }

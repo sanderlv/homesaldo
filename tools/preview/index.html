@@ -49,7 +49,8 @@ const ordered = (data) => {
 const base = (scene) => ordered({
   configured: true, entry_id: "demo", energy: ENERGY,
   hub: { lang: "en", control_signal: "solar_power", warming_up: false, has_battery: true, base_kw: 0.35,
-    night: { enabled: true, active: false, text: "Night remainder from 03:42 until sunrise (05:42)." }, ...scene.hub },
+    night: { enabled: true, active: false, text: "Night remainder from 03:42 until sunrise (05:42)." },
+    paused: null, active_entity: "switch.homesaldo_active", ...scene.hub },
   sources: { solar: ["sensor.inverter_power", "sensor.envoy_power"], grid: "sensor.p1_meter_power", import_positive: true,
     control_signal: "solar_power", battery_soc: "sensor.battery_soc", battery_power: "sensor.battery_net_power", battery_charge_positive: true,
     battery_first_soc: 80, night_remainder: true, night_keep_soc: 30, night_forecast_sensor: "sensor.energy_production_today",

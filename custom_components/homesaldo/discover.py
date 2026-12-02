@@ -18,6 +18,9 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_BUSY_SENSOR,
+    CONF_NOTIFY_SERVICES,
+    TYPE_NOTIFY_LOAD,
     CONF_CHARGE_SWITCH,
     CONF_FORECAST_TODAY,
     CONF_FORECAST_TOMORROW,
@@ -48,6 +51,11 @@ POWER_UNITS = {UnitOfPower.WATT, UnitOfPower.KILO_WATT}
 # A switch is only worth suggesting when it really uses something and is not always on.
 MIN_HIGH_KW = 0.15
 MAX_ON_SHARE = 0.9
+# Appliances with a programme must never lose power halfway: suggest a notification instead.
+PROGRAMME_WORDS = (
+    "dryer", "droger", "washer", "washing", "wasmachine", "dishwasher", "vaatwasser",
+    "trockner", "waschmaschine", "spulmaschine", "spülmaschine", "oven",
+)
 
 
 def _store(hass: HomeAssistant) -> Store:
@@ -206,6 +214,18 @@ async def async_discover(hass: HomeAssistant, runtime: HomeSaldoRuntime) -> dict
         power = power_sensors(entry.device_id)
         if len(switches) != 1 or len(power) != 1:
             continue
+        label = f"{state.entity_id} {name(state.entity_id)}".lower()
+        if any(word in label for word in PROGRAMME_WORDS):
+            phones = sorted(f"notify.{service}" for service in hass.services.async_services().get("notify", {}) if service.startswith("mobile_app_"))
+            candidates.append(
+                {
+                    "key": state.entity_id,
+                    "type": TYPE_NOTIFY_LOAD,
+                    "name": name(state.entity_id),
+                    "data": {CONF_BUSY_SENSOR: power[0], CONF_POWER_SENSORS: power, CONF_NOTIFY_SERVICES: phones},
+                }
+            )
+            continue
         candidates.append(
             {
                 "key": state.entity_id,
@@ -232,7 +252,7 @@ async def async_discover(hass: HomeAssistant, runtime: HomeSaldoRuntime) -> dict
     kept: list[dict[str, Any]] = []
     for candidate in candidates:
         profile = candidate["profile_obj"]
-        if candidate["type"] == TYPE_SWITCH_LOAD and (
+        if candidate["type"] in (TYPE_SWITCH_LOAD, TYPE_NOTIFY_LOAD) and (
             profile is None or profile.high_kw < MIN_HIGH_KW or profile.on_share > MAX_ON_SHARE
         ):
             continue

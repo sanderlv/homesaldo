@@ -18,7 +18,8 @@
           "night_keep_soc": "Nachtrest: batterij die overblijft",
           "night_forecast_sensor": "Nachtrest: zonverwachting vandaag (kWh)",
           "night_refill_kwh": "Nachtrest: alleen als de verwachting minstens is",
-          "night_minutes": "Nachtrest: minuten voor zonsopkomst"
+          "night_minutes": "Nachtrest: minuten voor zonsopkomst",
+          "pause_entity": "Pauze zolang deze aan staat"
         },
         "data_description": {
           "solar_sensors": "Een of meer sensoren in W of kW; HomeSaldo telt ze op.",
@@ -29,7 +30,8 @@
           "battery_power_sensor": "Optioneel, in W of kW. Voor het dashboard en om het verbruik van het huis te berekenen.",
           "language": "Het paneel en de uitleg. Namen van entiteiten volgen de taal van Home Assistant.",
           "battery_first_soc": "Verbruikers starten pas als de thuisbatterij zo vol is. 0 zet dit uit.",
-          "night_remainder": "Voor zonsopkomst mag wat er nog in de thuisbatterij zit verbruikers laten draaien die dat mogen, als de zon de batterij die dag weer vult."
+          "night_remainder": "Voor zonsopkomst mag wat er nog in de thuisbatterij zit verbruikers laten draaien die dat mogen, als de zon de batterij die dag weer vult.",
+          "pause_entity": "Optioneel, bijvoorbeeld je vakantiestand. Zolang die aan staat, raakt HomeSaldo niets aan."
         }
       }
     },
@@ -56,7 +58,8 @@
           "night_keep_soc": "Nachtrest: batterij die overblijft",
           "night_forecast_sensor": "Nachtrest: zonverwachting vandaag (kWh)",
           "night_refill_kwh": "Nachtrest: alleen als de verwachting minstens is",
-          "night_minutes": "Nachtrest: minuten voor zonsopkomst"
+          "night_minutes": "Nachtrest: minuten voor zonsopkomst",
+          "pause_entity": "Pauze zolang deze aan staat"
         },
         "data_description": {
           "solar_sensors": "Een of meer sensoren in W of kW; HomeSaldo telt ze op.",
@@ -67,7 +70,8 @@
           "battery_power_sensor": "Optioneel, in W of kW. Voor het dashboard en om het verbruik van het huis te berekenen.",
           "language": "Het paneel en de uitleg. Namen van entiteiten volgen de taal van Home Assistant.",
           "battery_first_soc": "Verbruikers starten pas als de thuisbatterij zo vol is. 0 zet dit uit.",
-          "night_remainder": "Voor zonsopkomst mag wat er nog in de thuisbatterij zit verbruikers laten draaien die dat mogen, als de zon de batterij die dag weer vult."
+          "night_remainder": "Voor zonsopkomst mag wat er nog in de thuisbatterij zit verbruikers laten draaien die dat mogen, als de zon de batterij die dag weer vult.",
+          "pause_entity": "Optioneel, bijvoorbeeld je vakantiestand. Zolang die aan staat, raakt HomeSaldo niets aan."
         }
       }
     }
@@ -313,6 +317,9 @@
     "switch": {
       "simulation": {
         "name": "Simulatie"
+      },
+      "active": {
+        "name": "Actief"
       }
     },
     "number": {

@@ -30,6 +30,7 @@ from .const import (
     RULE_STEADY,
     TYPE_NOTIFY_LOAD,
     CONF_BATTERY_FIRST_SOC,
+    CONF_PAUSE_ENTITY,
     CONF_NIGHT_ENABLED,
     CONF_NIGHT_FORECAST,
     CONF_NIGHT_KEEP_SOC,
@@ -287,6 +288,8 @@ class HomeSaldoRuntime:
         self._energy_store: Store = Store(hass, 1, f"{DOMAIN}.energy")
         self._last_account: datetime | None = None
         self.night: tuple[bool, str, dict[str, Any]] = (False, "night_off", {})
+        # Paused: by the switch, or by an entity such as a holiday mode.
+        self.active = True
         for subentry in entry.subentries.values():
             self._add_component(subentry)
 
@@ -437,6 +440,10 @@ class HomeSaldoRuntime:
             component.power_measured = True
             return
         component.power_measured = False
+        if component.ctype == TYPE_EV_LOAD:
+            # A charge switch only says charging is allowed, not that the car takes power.
+            component.power_kw = 0.0
+            return
         component.power_kw = component.nominal_kw if self._target_is_on(component) else 0.0
 
     def _target_is_on(self, component: ComponentRuntime) -> bool | None:
@@ -648,8 +655,27 @@ class HomeSaldoRuntime:
         """Today and the days before, for the panel."""
         return {"today": self.today.summary(), "days": [day.summary() for day in self.days[:13]]}
 
+    @property
+    def paused_by(self) -> str | None:
+        """Why HomeSaldo steps back right now, or None."""
+        if not self.active:
+            return "switch"
+        entity_id = self.sources.get(CONF_PAUSE_ENTITY)
+        state = self.hass.states.get(entity_id) if entity_id else None
+        if state is not None and state.state in (STATE_ON, "home_away", "away", "vacation"):
+            return str(state.attributes.get("friendly_name") or entity_id)
+        return None
+
     async def _async_evaluate_one(self, component: ComponentRuntime, now: datetime, warming_up: bool) -> None:
         """Decide for one appliance, with what the ones before it left over."""
+        paused = self.paused_by
+        if paused is not None:
+            key = "paused" if paused == "switch" else "paused_by"
+            component.last_decision = Decision(None, key, {"name": paused})
+            component.reason = reason_text(self.lang, key, {"name": paused})
+            if component.ctype == TYPE_NOTIFY_LOAD:
+                component.notify_busy = self._notify_busy(component)
+            return
         signal = round(self.signal_kw - component.claimed_before_kw, 3) if self.signal_kw is not None else None
         if component.ctype == TYPE_NOTIFY_LOAD:
             await self._async_notify_one(component, now, signal, warming_up)
@@ -1038,6 +1064,7 @@ class HomeSaldoRuntime:
             "learned": self.learned_at.isoformat() if self.learned_at else None,
             "has_battery": bool(self.sources.get(CONF_BATTERY_POWER) or self.sources.get(CONF_BATTERY_SOC)),
             "battery_first_soc": float(self.sources.get(CONF_BATTERY_FIRST_SOC) or 0),
+            "paused": self.paused_by,
             "night": {
                 "enabled": bool(self.sources.get(CONF_NIGHT_ENABLED)),
                 "active": self.night[0],
