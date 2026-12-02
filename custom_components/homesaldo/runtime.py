@@ -16,14 +16,18 @@ from homeassistant.helpers.event import async_track_time_change, async_track_tim
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_COMPONENT_TYPE,
     CONF_CONTROL_SIGNAL,
     CONF_GRID_IMPORT_POSITIVE,
     CONF_GRID_SENSOR,
+    CONF_HVAC_MODE,
     CONF_MIN_OFF_MINUTES,
     CONF_MIN_ON_MINUTES,
     CONF_NOMINAL_POWER_KW,
+    CONF_OUTSIDE_SENSOR,
     CONF_REVERT,
     CONF_SOLAR_SENSORS,
+    CONF_TARGET_ENTITIES,
     CONF_TARGET_ENTITY,
     CONF_WINDOW_END,
     CONF_WINDOW_START,
@@ -36,14 +40,20 @@ from .const import (
     DOMAIN,
     EVALUATE_INTERVAL,
     HISTORY_LENGTH,
+    HVAC_COOL,
     MODE_AUTO,
+    MODES_BY_TYPE,
     NAME,
     REVERT_MIDNIGHT,
     RULE_OFF_BELOW,
     RULE_OFF_DELAY,
     RULE_ON_ABOVE,
+    RULE_OUTSIDE_LIMIT,
+    RULE_SETPOINT,
     SIGNAL_SOLAR_POWER,
     SUBENTRY_COMPONENT,
+    TYPE_CLIMATE_LOAD,
+    TYPE_SWITCH_LOAD,
     WARMUP,
 )
 from .engine import (
@@ -51,6 +61,7 @@ from .engine import (
     SwitchLoadMemory,
     SwitchLoadRules,
     control_signal_kw,
+    decide_climate_load,
     decide_switch_load,
 )
 from .texts import language, reason_text, simulation_prefix
@@ -77,16 +88,35 @@ class ComponentRuntime:
     config: dict[str, Any]
     mode: str = MODE_AUTO
     simulation: bool = True
-    rules: dict[str, float] = field(default_factory=lambda: dict(DEFAULT_RULES))
+    rules: dict[str, float] = field(default_factory=dict)
     memory: SwitchLoadMemory = field(default_factory=SwitchLoadMemory)
     reason: str = ""
     last_decision: Decision | None = None
     simulated_on: bool | None = None
+    # Climate only: HomeSaldo has the units running, and how they were before.
+    active: bool = False
+    snapshot: dict[str, dict[str, Any]] = field(default_factory=dict)
     history: deque[dict[str, Any]] = field(default_factory=lambda: deque(maxlen=HISTORY_LENGTH))
+
+    def __post_init__(self) -> None:
+        defaults = DEFAULT_RULES.get(self.ctype, DEFAULT_RULES[TYPE_SWITCH_LOAD])
+        self.rules = {**defaults, **self.rules}
+
+    @property
+    def ctype(self) -> str:
+        return self.config.get(CONF_COMPONENT_TYPE, TYPE_SWITCH_LOAD)
+
+    @property
+    def modes(self) -> list[str]:
+        return MODES_BY_TYPE.get(self.ctype, MODES_BY_TYPE[TYPE_SWITCH_LOAD])
 
     @property
     def target_entity(self) -> str:
-        return self.config[CONF_TARGET_ENTITY]
+        return self.config.get(CONF_TARGET_ENTITY, "")
+
+    @property
+    def target_entities(self) -> list[str]:
+        return list(self.config.get(CONF_TARGET_ENTITIES, []))
 
     def switch_rules(self) -> SwitchLoadRules:
         return SwitchLoadRules(
@@ -142,8 +172,7 @@ class HomeSaldoRuntime:
     async def _async_tick(self, _now: datetime) -> None:
         await self.async_evaluate()
 
-    @callback
-    def _async_midnight(self, _now: datetime) -> None:
+    async def _async_midnight(self, _now: datetime) -> None:
         """Manual modes that revert at midnight go back to automatic."""
         changed = False
         for component in self.components.values():
@@ -151,22 +180,29 @@ class HomeSaldoRuntime:
                 component.mode = MODE_AUTO
                 changed = True
         if changed:
-            self.notify()
+            await self.async_evaluate()
 
     @callback
     def notify(self) -> None:
         """Tell the entities to refresh their state."""
         async_dispatcher_send(self.hass, update_signal(self.entry.entry_id))
 
-    def _read_kw(self, entity_id: str) -> float | None:
+    def _read_float(self, entity_id: str | None) -> float | None:
+        if not entity_id:
+            return None
         state = self.hass.states.get(entity_id)
         if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
             return None
         try:
-            value = float(state.state)
+            return float(state.state)
         except ValueError:
             return None
-        unit = state.attributes.get("unit_of_measurement")
+
+    def _read_kw(self, entity_id: str) -> float | None:
+        value = self._read_float(entity_id)
+        if value is None:
+            return None
+        unit = self.hass.states.get(entity_id).attributes.get("unit_of_measurement")
         if unit == UnitOfPower.WATT:
             return value / 1000
         if unit == UnitOfPower.MEGA_WATT:
@@ -195,6 +231,8 @@ class HomeSaldoRuntime:
         )
 
     def _target_is_on(self, component: ComponentRuntime) -> bool | None:
+        if component.ctype == TYPE_CLIMATE_LOAD:
+            return component.active
         state = self.hass.states.get(component.target_entity)
         if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
             return None
@@ -207,8 +245,27 @@ class HomeSaldoRuntime:
         return self._target_is_on(component)
 
     def effective_on(self, component: ComponentRuntime) -> bool | None:
-        """Public access for the status sensor."""
+        """Public access for the status sensor and the panel."""
         return self._effective_on(component)
+
+    def _decide(self, component: ComponentRuntime, now: datetime, is_on: bool | None) -> Decision:
+        if component.ctype == TYPE_CLIMATE_LOAD:
+            outside_sensor = component.config.get(CONF_OUTSIDE_SENSOR)
+            return decide_climate_load(
+                now,
+                component.mode,
+                bool(is_on),
+                self.signal_kw,
+                component.switch_rules(),
+                component.memory,
+                component.config.get(CONF_HVAC_MODE, HVAC_COOL),
+                self._read_float(outside_sensor),
+                float(component.rules[RULE_OUTSIDE_LIMIT]),
+                bool(outside_sensor),
+            )
+        return decide_switch_load(
+            now, component.mode, is_on, self.signal_kw, component.switch_rules(), component.memory
+        )
 
     async def async_evaluate(self) -> None:
         """One round: read the sources and decide for every component."""
@@ -220,9 +277,7 @@ class HomeSaldoRuntime:
             # In simulation the load does not really switch, so HomeSaldo
             # remembers what it would be and decides from there.
             is_on = self._effective_on(component)
-            decision = decide_switch_load(
-                now, component.mode, is_on, self.signal_kw, component.switch_rules(), component.memory
-            )
+            decision = self._decide(component, now, is_on)
             if warming_up and not decision.manual:
                 component.reason = reason_text(self.lang, "warmup")
                 component.last_decision = Decision(None, "warmup")
@@ -249,14 +304,10 @@ class HomeSaldoRuntime:
             text = simulation_prefix(self.lang, decision.target_on) + text
         else:
             component.simulated_on = None
-            domain = component.target_entity.split(".", 1)[0]
-            service = "turn_on" if decision.target_on else "turn_off"
             try:
-                await self.hass.services.async_call(
-                    domain, service, {"entity_id": component.target_entity}, blocking=True
-                )
+                await self._async_switch(component, decision.target_on)
             except Exception:  # noqa: BLE001 - one failing device must not stop the loop
-                _LOGGER.exception("Could not %s %s", service, component.target_entity)
+                _LOGGER.exception("Could not switch %s", component.name)
                 return
 
         component.memory.last_change = now
@@ -267,6 +318,58 @@ class HomeSaldoRuntime:
         )
         await self._async_logbook(component, text)
 
+    async def _async_switch(self, component: ComponentRuntime, turn_on: bool) -> None:
+        """Really switch the component."""
+        if component.ctype == TYPE_CLIMATE_LOAD:
+            if turn_on:
+                await self._async_climate_start(component)
+            else:
+                await self._async_climate_restore(component)
+            return
+        domain = component.target_entity.split(".", 1)[0]
+        await self.hass.services.async_call(
+            domain, "turn_on" if turn_on else "turn_off", {"entity_id": component.target_entity}, blocking=True
+        )
+
+    async def _async_climate_start(self, component: ComponentRuntime) -> None:
+        """Remember how each unit was, then cool or heat at the setpoint."""
+        hvac_mode = component.config.get(CONF_HVAC_MODE, HVAC_COOL)
+        setpoint = float(component.rules[RULE_SETPOINT])
+        component.snapshot = {}
+        for entity_id in component.target_entities:
+            state = self.hass.states.get(entity_id)
+            if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+                continue
+            component.snapshot[entity_id] = {
+                "hvac_mode": state.state,
+                "temperature": state.attributes.get("temperature"),
+            }
+            await self.hass.services.async_call(
+                "climate",
+                "set_temperature",
+                {"entity_id": entity_id, "temperature": setpoint, "hvac_mode": hvac_mode},
+                blocking=True,
+            )
+        component.active = True
+
+    async def _async_climate_restore(self, component: ComponentRuntime) -> None:
+        """Put each unit back the way it was before HomeSaldo started."""
+        for entity_id, before in component.snapshot.items():
+            if before.get("temperature") is not None and before.get("hvac_mode") not in (None, "off"):
+                await self.hass.services.async_call(
+                    "climate",
+                    "set_temperature",
+                    {"entity_id": entity_id, "temperature": before["temperature"], "hvac_mode": before["hvac_mode"]},
+                    blocking=True,
+                )
+            else:
+                await self.hass.services.async_call(
+                    "climate", "set_hvac_mode", {"entity_id": entity_id, "hvac_mode": before.get("hvac_mode") or "off"},
+                    blocking=True,
+                )
+        component.snapshot = {}
+        component.active = False
+
     async def _async_logbook(self, component: ComponentRuntime, text: str) -> None:
         if not self.hass.services.has_service("logbook", "log"):
             return
@@ -276,3 +379,14 @@ class HomeSaldoRuntime:
             {"name": f"{NAME} {component.name}", "message": text, "domain": DOMAIN},
             blocking=False,
         )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Everything the panel needs, in one dictionary."""
+        return {
+            "lang": self.lang,
+            "solar_kw": self.solar_kw,
+            "grid_kw": self.grid_kw,
+            "signal_kw": self.signal_kw,
+            "control_signal": self.sources.get(CONF_CONTROL_SIGNAL, SIGNAL_SOLAR_POWER),
+            "warming_up": dt_util.utcnow() - self.started < WARMUP,
+        }

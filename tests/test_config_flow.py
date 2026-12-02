@@ -40,10 +40,13 @@ async def test_user_flow_and_component(hass: HomeAssistant) -> None:
     )
     assert result["type"] is FlowResultType.FORM
     result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"name": "Keukenboiler", "component_type": "switch_load"}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "details"
+    result = await hass.config_entries.subentries.async_configure(
         result["flow_id"],
         {
-            "name": "Keukenboiler",
-            "component_type": "switch_load",
             "target_entity": "input_boolean.boiler",
             "window_start": "08:00:00",
             "window_end": "20:00:00",
@@ -65,3 +68,38 @@ async def test_single_instance(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
     assert result["type"] is FlowResultType.ABORT
+
+
+async def test_climate_component(hass: HomeAssistant) -> None:
+    hass.states.async_set("sensor.solar", "0", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.grid", "0", {"unit_of_measurement": "W"})
+    hass.states.async_set("climate.office", "off", {"temperature": 19})
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], SOURCES)
+    entry = result["result"]
+    await hass.async_block_till_done()
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, SUBENTRY_COMPONENT), context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"name": "Airco's", "component_type": "climate_load"}
+    )
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"],
+        {
+            "target_entities": ["climate.office"],
+            "hvac_mode": "cool",
+            "window_start": "08:00:00",
+            "window_end": "20:00:00",
+            "min_on_minutes": 15,
+            "min_off_minutes": 15,
+            "nominal_power_kw": 1.0,
+            "revert": "midnight",
+        },
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    component = next(iter(entry.runtime_data.components.values()))
+    assert component.ctype == "climate_load"
+    assert component.modes == ["auto", "leave"]
+    assert component.rules["setpoint"] == 21.0

@@ -35,11 +35,14 @@ from .const import (
     CONF_CONTROL_SIGNAL,
     CONF_GRID_IMPORT_POSITIVE,
     CONF_GRID_SENSOR,
+    CONF_HVAC_MODE,
     CONF_MIN_OFF_MINUTES,
     CONF_MIN_ON_MINUTES,
     CONF_NOMINAL_POWER_KW,
+    CONF_OUTSIDE_SENSOR,
     CONF_REVERT,
     CONF_SOLAR_SENSORS,
+    CONF_TARGET_ENTITIES,
     CONF_TARGET_ENTITY,
     CONF_WINDOW_END,
     CONF_WINDOW_START,
@@ -50,11 +53,14 @@ from .const import (
     DEFAULT_WINDOW_END,
     DEFAULT_WINDOW_START,
     DOMAIN,
+    HVAC_COOL,
+    HVAC_OPTIONS,
     NAME,
     REVERT_MIDNIGHT,
     REVERT_OPTIONS,
     SIGNAL_SOLAR_POWER,
     SUBENTRY_COMPONENT,
+    TYPE_CLIMATE_LOAD,
     TYPE_SWITCH_LOAD,
 )
 
@@ -119,60 +125,107 @@ class HomeSaldoOptionsFlow(OptionsFlow):
         return self.async_show_form(step_id="init", data_schema=_sources_schema(current))
 
 
-def _component_schema(defaults: dict[str, Any], with_name: bool) -> vol.Schema:
-    fields: dict[Any, Any] = {}
-    if with_name:
-        fields[vol.Required(CONF_NAME, default=defaults.get(CONF_NAME, vol.UNDEFINED))] = TextSelector()
-        fields[vol.Required(CONF_COMPONENT_TYPE, default=TYPE_SWITCH_LOAD)] = SelectSelector(
-            SelectSelectorConfig(options=COMPONENT_TYPES, translation_key=CONF_COMPONENT_TYPE)
-        )
-    fields.update(
+def _common_fields(defaults: dict[str, Any]) -> dict[Any, Any]:
+    return {
+        vol.Required(CONF_WINDOW_START, default=defaults.get(CONF_WINDOW_START, DEFAULT_WINDOW_START)): TimeSelector(),
+        vol.Required(CONF_WINDOW_END, default=defaults.get(CONF_WINDOW_END, DEFAULT_WINDOW_END)): TimeSelector(),
+        vol.Required(
+            CONF_MIN_ON_MINUTES, default=defaults.get(CONF_MIN_ON_MINUTES, DEFAULT_MIN_ON_MINUTES)
+        ): NumberSelector(
+            NumberSelectorConfig(min=0, max=120, step=1, unit_of_measurement="min", mode=NumberSelectorMode.BOX)
+        ),
+        vol.Required(
+            CONF_MIN_OFF_MINUTES, default=defaults.get(CONF_MIN_OFF_MINUTES, DEFAULT_MIN_OFF_MINUTES)
+        ): NumberSelector(
+            NumberSelectorConfig(min=0, max=120, step=1, unit_of_measurement="min", mode=NumberSelectorMode.BOX)
+        ),
+        vol.Required(
+            CONF_NOMINAL_POWER_KW, default=defaults.get(CONF_NOMINAL_POWER_KW, DEFAULT_NOMINAL_POWER_KW)
+        ): NumberSelector(
+            NumberSelectorConfig(min=0, max=25, step=0.1, unit_of_measurement="kW", mode=NumberSelectorMode.BOX)
+        ),
+        vol.Required(CONF_REVERT, default=defaults.get(CONF_REVERT, REVERT_MIDNIGHT)): SelectSelector(
+            SelectSelectorConfig(options=REVERT_OPTIONS, translation_key=CONF_REVERT)
+        ),
+    }
+
+
+def _switch_schema(defaults: dict[str, Any]) -> vol.Schema:
+    return vol.Schema(
         {
             vol.Required(CONF_TARGET_ENTITY, default=defaults.get(CONF_TARGET_ENTITY, vol.UNDEFINED)): EntitySelector(
                 EntitySelectorConfig(domain=["switch", "input_boolean", "light"])
             ),
-            vol.Required(
-                CONF_WINDOW_START, default=defaults.get(CONF_WINDOW_START, DEFAULT_WINDOW_START)
-            ): TimeSelector(),
-            vol.Required(CONF_WINDOW_END, default=defaults.get(CONF_WINDOW_END, DEFAULT_WINDOW_END)): TimeSelector(),
-            vol.Required(
-                CONF_MIN_ON_MINUTES, default=defaults.get(CONF_MIN_ON_MINUTES, DEFAULT_MIN_ON_MINUTES)
-            ): NumberSelector(
-                NumberSelectorConfig(min=0, max=120, step=1, unit_of_measurement="min", mode=NumberSelectorMode.BOX)
-            ),
-            vol.Required(
-                CONF_MIN_OFF_MINUTES, default=defaults.get(CONF_MIN_OFF_MINUTES, DEFAULT_MIN_OFF_MINUTES)
-            ): NumberSelector(
-                NumberSelectorConfig(min=0, max=120, step=1, unit_of_measurement="min", mode=NumberSelectorMode.BOX)
-            ),
-            vol.Required(
-                CONF_NOMINAL_POWER_KW, default=defaults.get(CONF_NOMINAL_POWER_KW, DEFAULT_NOMINAL_POWER_KW)
-            ): NumberSelector(
-                NumberSelectorConfig(min=0, max=25, step=0.1, unit_of_measurement="kW", mode=NumberSelectorMode.BOX)
-            ),
-            vol.Required(CONF_REVERT, default=defaults.get(CONF_REVERT, REVERT_MIDNIGHT)): SelectSelector(
-                SelectSelectorConfig(options=REVERT_OPTIONS, translation_key=CONF_REVERT)
-            ),
+            **_common_fields(defaults),
         }
     )
-    return vol.Schema(fields)
+
+
+def _climate_schema(defaults: dict[str, Any]) -> vol.Schema:
+    outside = defaults.get(CONF_OUTSIDE_SENSOR)
+    return vol.Schema(
+        {
+            vol.Required(
+                CONF_TARGET_ENTITIES, default=defaults.get(CONF_TARGET_ENTITIES, [])
+            ): EntitySelector(EntitySelectorConfig(domain="climate", multiple=True)),
+            vol.Required(CONF_HVAC_MODE, default=defaults.get(CONF_HVAC_MODE, HVAC_COOL)): SelectSelector(
+                SelectSelectorConfig(options=HVAC_OPTIONS, translation_key=CONF_HVAC_MODE)
+            ),
+            vol.Optional(
+                CONF_OUTSIDE_SENSOR, description={"suggested_value": outside} if outside else None
+            ): EntitySelector(EntitySelectorConfig(domain="sensor")),
+            **_common_fields({CONF_NOMINAL_POWER_KW: 1.0, **defaults}),
+        }
+    )
+
+
+SCHEMAS = {TYPE_SWITCH_LOAD: _switch_schema, TYPE_CLIMATE_LOAD: _climate_schema}
 
 
 class ComponentSubentryFlow(ConfigSubentryFlow):
-    """Add or change a component, such as a boiler on a smart plug."""
+    """Add or change a component, such as a boiler on a smart plug or the air conditioners."""
+
+    def __init__(self) -> None:
+        self._name = ""
+        self._type = TYPE_SWITCH_LOAD
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         if user_input is not None:
-            name = user_input.pop(CONF_NAME)
-            return self.async_create_entry(title=name, data=user_input)
-        return self.async_show_form(step_id="user", data_schema=_component_schema({}, with_name=True))
+            self._name = user_input[CONF_NAME]
+            self._type = user_input[CONF_COMPONENT_TYPE]
+            return await self.async_step_details()
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_NAME): TextSelector(),
+                vol.Required(CONF_COMPONENT_TYPE, default=TYPE_SWITCH_LOAD): SelectSelector(
+                    SelectSelectorConfig(
+                        options=COMPONENT_TYPES, translation_key=CONF_COMPONENT_TYPE, mode=SelectSelectorMode.LIST
+                    )
+                ),
+            }
+        )
+        return self.async_show_form(step_id="user", data_schema=schema)
+
+    async def async_step_details(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(
+                title=self._name, data={CONF_COMPONENT_TYPE: self._type, **user_input}
+            )
+        return self.async_show_form(
+            step_id="details",
+            data_schema=SCHEMAS[self._type]({}),
+            description_placeholders={"name": self._name},
+        )
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         subentry = self._get_reconfigure_subentry()
+        ctype = subentry.data.get(CONF_COMPONENT_TYPE, TYPE_SWITCH_LOAD)
         if user_input is not None:
             return self.async_update_and_abort(
-                self._get_entry(), subentry, data={**subentry.data, **user_input}
+                self._get_entry(), subentry, data={CONF_COMPONENT_TYPE: ctype, **user_input}
             )
         return self.async_show_form(
-            step_id="reconfigure", data_schema=_component_schema(dict(subentry.data), with_name=False)
+            step_id="reconfigure",
+            data_schema=SCHEMAS[ctype](dict(subentry.data)),
+            description_placeholders={"name": subentry.title},
         )

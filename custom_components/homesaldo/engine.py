@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta
 from typing import Any
 
-from .const import MODE_OFF, MODE_ON
+from .const import HVAC_COOL, MODE_AUTO, MODE_LEAVE, MODE_OFF, MODE_ON
 
 
 @dataclass
@@ -128,6 +128,43 @@ def decide_switch_load(
             )
         return Decision(True, "above_on", {"signal": signal_kw, "limit": rules.on_above_kw})
     return Decision(None, "off_too_little_sun", {"signal": signal_kw, "limit": rules.on_above_kw})
+
+
+def decide_climate_load(
+    now: datetime,
+    mode: str,
+    active: bool,
+    signal_kw: float | None,
+    rules: SwitchLoadRules,
+    memory: SwitchLoadMemory,
+    hvac_mode: str,
+    outside_c: float | None,
+    outside_limit_c: float,
+    has_outside_sensor: bool,
+) -> Decision:
+    """Decide whether air conditioners should run on solar power.
+
+    'active' means HomeSaldo itself has them cooling or heating. Turning off
+    means: back to how they were before HomeSaldo started.
+    """
+    if mode == MODE_LEAVE:
+        if active:
+            return Decision(False, "leave_restore", manual=True)
+        return Decision(None, "leave_alone", manual=True)
+
+    if not active and has_outside_sensor:
+        if outside_c is None:
+            return Decision(None, "outside_unavailable")
+        cooling = hvac_mode == HVAC_COOL
+        warm_enough = outside_c > outside_limit_c if cooling else outside_c < outside_limit_c
+        if not warm_enough:
+            return Decision(
+                None,
+                "outside_too_cold" if cooling else "outside_too_warm",
+                {"outside": outside_c, "limit": outside_limit_c},
+            )
+
+    return decide_switch_load(now, MODE_AUTO, active, signal_kw, rules, memory)
 
 
 def control_signal_kw(

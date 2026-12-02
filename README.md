@@ -9,7 +9,7 @@ HomeSaldo is a Home Assistant integration that directs your solar power. It deci
 
 [Nederlands](#nederlands) below.
 
-> **Status: early alpha (0.1).** One component type (Switch) is available. Everything starts in simulation, so nothing is switched until you say so.
+> **Status: early alpha (0.2).** Two component types (Switch and Climate) and a sidebar panel. Everything starts in simulation, so nothing is switched until you say so.
 
 ## Principles
 
@@ -57,13 +57,28 @@ Each switch component gets its own device with:
 
 Every action, real or simulated, is also written to the logbook.
 
+### Climate (0.2)
+
+Air conditioners that cool (or heat) on solar power and then go back to how they were.
+
+*"When the control signal is above **3.0 kW** and it is warmer than **20 °C** outside, the units cool at **21 °C**. When it stays below **1.5 kW** for **15 minutes**, they go back to how they were."*
+
+Modes: Automatic, or Leave alone (HomeSaldo does not touch them; if it had them running, it puts them back first).
+
+## The HomeSaldo panel
+
+HomeSaldo adds its own page to the sidebar, with four tabs:
+
+- **Dashboard**: sun, grid and control signal; per component its state, the reason, a SIM label in simulation and buttons for the mode.
+- **Components**: the rules as sentences with the numbers in them, which you can change in place, and the simulation switch.
+- **Settings**: the energy sources.
+- **Logbook**: every action, real or simulated.
+
 ## Roadmap
 
-- Climate (air conditioners): cool or heat on solar power, then restore the previous state.
 - EV charger: night decision based on the solar forecast, "charge full, whatever it costs", revert when unplugged.
 - Notification: advice for the washing machine and dryer.
 - Battery remainder: let what is left in the battery before sunrise go to selected loads.
-- A HomeSaldo panel in the sidebar with a dashboard, components, settings and logbook.
 
 ## Contributing
 
@@ -81,7 +96,7 @@ GPL-3.0. See [LICENSE](LICENSE).
 
 HomeSaldo is een integratie voor Home Assistant die je zonnestroom regisseert. Het beslist welke apparaten op je eigen zon mogen draaien, laat de snelle regelaars hun eigen werk doen (je batterij-integratie, je laadpaal, je thermostaat) en legt elke beslissing uit in gewone taal.
 
-> **Status: vroege alfa (0.1).** Er is één onderdeeltype (Schakelaar). Alles begint in simulatie, dus er schakelt niets tot jij dat wilt.
+> **Status: vroege alfa (0.2).** Twee onderdeeltypen (Schakelaar en Klimaat) en een eigen paneel in de zijbalk. Alles begint in simulatie, dus er schakelt niets tot jij dat wilt.
 
 ### Uitgangspunten
 
@@ -105,6 +120,14 @@ HomeSaldo is een integratie voor Home Assistant die je zonnestroom regisseert. H
 *"Tussen 08:00 en 20:00 gaat de boiler aan als de zonnepanelen meer dan **1,5 kW** leveren. Leveren ze **15 minuten** lang minder dan **0,8 kW**, dan gaat hij weer uit."*
 
 Per onderdeel krijg je een apparaat met Stand, Simulatie, Aan vanaf, Uit onder, Wachttijd uit, Status en Uitleg. Elke actie, echt of gesimuleerd, komt ook in het logboek.
+
+### Klimaat (0.2)
+
+*"Komt het stuursignaal boven **3,0 kW** en is het buiten warmer dan **20 °C**, dan koelen de units op **21 °C**. Ligt het **15 minuten** onder **1,5 kW**, dan gaan ze terug naar hoe ze stonden."*
+
+### Het paneel
+
+HomeSaldo heeft een eigen pagina in de zijbalk met Dashboard, Onderdelen, Instellingen en Logboek. Bij Onderdelen staan de spelregels als zinnen, met de getallen erin die je direct kunt aanpassen.
 
 ### Licentie
 

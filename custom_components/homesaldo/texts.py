@@ -25,6 +25,11 @@ REASONS: dict[str, dict[str, str]] = {
         "min_off_wait": "Enough sun, but it has only been off for {minutes} min (minimum {min} min).",
         "above_on": "Sun at {signal} kW, above {limit} kW: on.",
         "off_too_little_sun": "Off: sun at {signal} kW, switches on from {limit} kW.",
+        "leave_alone": "Left alone: HomeSaldo does not touch them.",
+        "leave_restore": "Left alone: back to how they were.",
+        "outside_unavailable": "No outside temperature available.",
+        "outside_too_cold": "Outside {outside} °C; cooling only above {limit} °C.",
+        "outside_too_warm": "Outside {outside} °C; heating only below {limit} °C.",
     },
     "nl": {
         "warmup": "Net opgestart: eerst twee minuten alleen kijken.",
@@ -41,6 +46,11 @@ REASONS: dict[str, dict[str, str]] = {
         "min_off_wait": "Genoeg zon, maar staat pas {minutes} min uit (minimaal {min} min).",
         "above_on": "Zon {signal} kW, boven {limit} kW: aan.",
         "off_too_little_sun": "Uit: zon {signal} kW, gaat aan vanaf {limit} kW.",
+        "leave_alone": "Met rust laten: HomeSaldo raakt ze niet aan.",
+        "leave_restore": "Met rust laten: terug naar hoe ze stonden.",
+        "outside_unavailable": "Geen buitentemperatuur beschikbaar.",
+        "outside_too_cold": "Buiten {outside} °C; koelen pas boven {limit} °C.",
+        "outside_too_warm": "Buiten {outside} °C; verwarmen pas onder {limit} °C.",
     },
 }
 

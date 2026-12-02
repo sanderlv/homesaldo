@@ -51,28 +51,17 @@
       "step": {
         "user": {
           "title": "Add component",
-          "description": "A component starts in simulation: HomeSaldo decides and explains, but switches nothing until you turn simulation off.",
+          "description": "Give the component a name and choose its type. It starts in simulation: HomeSaldo decides and explains, but switches nothing until you turn simulation off.",
           "data": {
             "name": "Name",
-            "component_type": "Type",
-            "target_entity": "Device to switch",
-            "window_start": "Allowed from",
-            "window_end": "Allowed until",
-            "min_on_minutes": "Minimum on time",
-            "min_off_minutes": "Minimum off time",
-            "nominal_power_kw": "Power of the device",
-            "revert": "Manual mode reverts"
+            "component_type": "Type"
           },
           "data_description": {
-            "name": "For example: Kitchen boiler.",
-            "target_entity": "A switch, input boolean or light.",
-            "window_start": "Outside this window HomeSaldo keeps it off.",
-            "nominal_power_kw": "Only used with the control signal 'grid export'.",
-            "revert": "When a manual mode goes back to automatic."
+            "name": "For example: Kitchen boiler."
           }
         },
         "reconfigure": {
-          "title": "Change component",
+          "title": "{name}",
           "data": {
             "target_entity": "Device to switch",
             "window_start": "Allowed from",
@@ -80,13 +69,41 @@
             "min_on_minutes": "Minimum on time",
             "min_off_minutes": "Minimum off time",
             "nominal_power_kw": "Power of the device",
-            "revert": "Manual mode reverts"
+            "revert": "Manual mode reverts",
+            "target_entities": "Air conditioners",
+            "hvac_mode": "What they do on solar power",
+            "outside_sensor": "Outside temperature sensor"
           },
           "data_description": {
             "target_entity": "A switch, input boolean or light.",
             "window_start": "Outside this window HomeSaldo keeps it off.",
             "nominal_power_kw": "Only used with the control signal 'grid export'.",
-            "revert": "When a manual mode goes back to automatic."
+            "revert": "When a manual mode goes back to automatic.",
+            "target_entities": "One or more climate entities. HomeSaldo remembers how each was set and puts it back afterwards.",
+            "outside_sensor": "Optional. Cooling only starts above, and heating only below, the outside limit."
+          }
+        },
+        "details": {
+          "title": "{name}",
+          "data": {
+            "target_entity": "Device to switch",
+            "window_start": "Allowed from",
+            "window_end": "Allowed until",
+            "min_on_minutes": "Minimum on time",
+            "min_off_minutes": "Minimum off time",
+            "nominal_power_kw": "Power of the device",
+            "revert": "Manual mode reverts",
+            "target_entities": "Air conditioners",
+            "hvac_mode": "What they do on solar power",
+            "outside_sensor": "Outside temperature sensor"
+          },
+          "data_description": {
+            "target_entity": "A switch, input boolean or light.",
+            "window_start": "Outside this window HomeSaldo keeps it off.",
+            "nominal_power_kw": "Only used with the control signal 'grid export'.",
+            "revert": "When a manual mode goes back to automatic.",
+            "target_entities": "One or more climate entities. HomeSaldo remembers how each was set and puts it back afterwards.",
+            "outside_sensor": "Optional. Cooling only starts above, and heating only below, the outside limit."
           }
         }
       },
@@ -104,13 +121,20 @@
     },
     "component_type": {
       "options": {
-        "switch_load": "Switch: on and off on solar power"
+        "switch_load": "Switch: on and off on solar power",
+        "climate_load": "Climate: cool or heat on solar power"
       }
     },
     "revert": {
       "options": {
         "midnight": "At midnight",
         "never": "Never"
+      }
+    },
+    "hvac_mode": {
+      "options": {
+        "cool": "Cool",
+        "heat": "Heat"
       }
     }
   },
@@ -143,7 +167,8 @@
         "state": {
           "auto": "Automatic",
           "on": "On",
-          "off": "Off"
+          "off": "Off",
+          "leave": "Leave alone"
         }
       }
     },
@@ -161,6 +186,12 @@
       },
       "off_delay": {
         "name": "Off delay"
+      },
+      "outside_limit": {
+        "name": "Outside limit"
+      },
+      "setpoint": {
+        "name": "Setpoint"
       }
     }
   }

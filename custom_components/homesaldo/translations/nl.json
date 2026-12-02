@@ -51,28 +51,17 @@
       "step": {
         "user": {
           "title": "Onderdeel toevoegen",
-          "description": "Een onderdeel begint in simulatie: HomeSaldo beslist en legt uit, maar schakelt niets tot jij de simulatie uitzet.",
+          "description": "Geef het onderdeel een naam en kies het type. Het begint in simulatie: HomeSaldo beslist en legt uit, maar schakelt niets tot jij de simulatie uitzet.",
           "data": {
             "name": "Naam",
-            "component_type": "Type",
-            "target_entity": "Apparaat om te schakelen",
-            "window_start": "Toegestaan vanaf",
-            "window_end": "Toegestaan tot",
-            "min_on_minutes": "Minimale aan-tijd",
-            "min_off_minutes": "Minimale uit-tijd",
-            "nominal_power_kw": "Vermogen van het apparaat",
-            "revert": "Handmatige stand springt terug"
+            "component_type": "Type"
           },
           "data_description": {
-            "name": "Bijvoorbeeld: Keukenboiler.",
-            "target_entity": "Een switch, input_boolean of lamp.",
-            "window_start": "Buiten dit tijdvenster houdt HomeSaldo hem uit.",
-            "nominal_power_kw": "Alleen gebruikt bij het stuursignaal 'teruglevering'.",
-            "revert": "Wanneer een handmatige stand teruggaat naar Automatisch."
+            "name": "Bijvoorbeeld: Keukenboiler."
           }
         },
         "reconfigure": {
-          "title": "Onderdeel wijzigen",
+          "title": "{name}",
           "data": {
             "target_entity": "Apparaat om te schakelen",
             "window_start": "Toegestaan vanaf",
@@ -80,13 +69,41 @@
             "min_on_minutes": "Minimale aan-tijd",
             "min_off_minutes": "Minimale uit-tijd",
             "nominal_power_kw": "Vermogen van het apparaat",
-            "revert": "Handmatige stand springt terug"
+            "revert": "Handmatige stand springt terug",
+            "target_entities": "Airco's",
+            "hvac_mode": "Wat ze doen op zon",
+            "outside_sensor": "Sensor buitentemperatuur"
           },
           "data_description": {
             "target_entity": "Een switch, input_boolean of lamp.",
             "window_start": "Buiten dit tijdvenster houdt HomeSaldo hem uit.",
             "nominal_power_kw": "Alleen gebruikt bij het stuursignaal 'teruglevering'.",
-            "revert": "Wanneer een handmatige stand teruggaat naar Automatisch."
+            "revert": "Wanneer een handmatige stand teruggaat naar Automatisch.",
+            "target_entities": "Een of meer climate-entiteiten. HomeSaldo onthoudt hoe elke unit stond en zet hem daarna terug.",
+            "outside_sensor": "Optioneel. Koelen begint pas boven, en verwarmen pas onder, de buitengrens."
+          }
+        },
+        "details": {
+          "title": "{name}",
+          "data": {
+            "target_entity": "Apparaat om te schakelen",
+            "window_start": "Toegestaan vanaf",
+            "window_end": "Toegestaan tot",
+            "min_on_minutes": "Minimale aan-tijd",
+            "min_off_minutes": "Minimale uit-tijd",
+            "nominal_power_kw": "Vermogen van het apparaat",
+            "revert": "Handmatige stand springt terug",
+            "target_entities": "Airco's",
+            "hvac_mode": "Wat ze doen op zon",
+            "outside_sensor": "Sensor buitentemperatuur"
+          },
+          "data_description": {
+            "target_entity": "Een switch, input_boolean of lamp.",
+            "window_start": "Buiten dit tijdvenster houdt HomeSaldo hem uit.",
+            "nominal_power_kw": "Alleen gebruikt bij het stuursignaal 'teruglevering'.",
+            "revert": "Wanneer een handmatige stand teruggaat naar Automatisch.",
+            "target_entities": "Een of meer climate-entiteiten. HomeSaldo onthoudt hoe elke unit stond en zet hem daarna terug.",
+            "outside_sensor": "Optioneel. Koelen begint pas boven, en verwarmen pas onder, de buitengrens."
           }
         }
       },
@@ -104,13 +121,20 @@
     },
     "component_type": {
       "options": {
-        "switch_load": "Schakelaar: aan en uit op zon"
+        "switch_load": "Schakelaar: aan en uit op zon",
+        "climate_load": "Klimaat: koelen of verwarmen op zon"
       }
     },
     "revert": {
       "options": {
         "midnight": "Om 00:00",
         "never": "Nooit"
+      }
+    },
+    "hvac_mode": {
+      "options": {
+        "cool": "Koelen",
+        "heat": "Verwarmen"
       }
     }
   },
@@ -143,7 +167,8 @@
         "state": {
           "auto": "Automatisch",
           "on": "Aan",
-          "off": "Uit"
+          "off": "Uit",
+          "leave": "Met rust laten"
         }
       }
     },
@@ -161,6 +186,12 @@
       },
       "off_delay": {
         "name": "Wachttijd uit"
+      },
+      "outside_limit": {
+        "name": "Buitengrens"
+      },
+      "setpoint": {
+        "name": "Temperatuur"
       }
     }
   }

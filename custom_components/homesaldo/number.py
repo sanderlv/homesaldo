@@ -5,12 +5,18 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from homeassistant.components.number import NumberEntityDescription, NumberMode, RestoreNumber
-from homeassistant.const import UnitOfPower, UnitOfTime
+from homeassistant.const import UnitOfPower, UnitOfTemperature, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import HomeSaldoConfigEntry
-from .const import DEFAULT_RULES, RULE_OFF_BELOW, RULE_OFF_DELAY, RULE_ON_ABOVE
+from .const import (
+    RULE_OFF_BELOW,
+    RULE_OFF_DELAY,
+    RULE_ON_ABOVE,
+    RULE_OUTSIDE_LIMIT,
+    RULE_SETPOINT,
+)
 from .entity import HomeSaldoComponentEntity
 from .runtime import ComponentRuntime, HomeSaldoRuntime
 
@@ -45,6 +51,22 @@ RULES: tuple[RuleDescription, ...] = (
         native_unit_of_measurement=UnitOfTime.MINUTES,
         mode=NumberMode.BOX,
     ),
+    RuleDescription(
+        key=RULE_OUTSIDE_LIMIT,
+        native_min_value=-10,
+        native_max_value=35,
+        native_step=0.5,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        mode=NumberMode.BOX,
+    ),
+    RuleDescription(
+        key=RULE_SETPOINT,
+        native_min_value=16,
+        native_max_value=30,
+        native_step=0.5,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        mode=NumberMode.BOX,
+    ),
 )
 
 
@@ -56,7 +78,7 @@ async def async_setup_entry(
     runtime = entry.runtime_data
     for component in runtime.components.values():
         async_add_entities(
-            [RuleNumber(runtime, component, description) for description in RULES],
+            [RuleNumber(runtime, component, description) for description in RULES if description.key in component.rules],
             config_subentry_id=component.subentry_id,
         )
 
@@ -78,9 +100,7 @@ class RuleNumber(HomeSaldoComponentEntity, RestoreNumber):
 
     @property
     def native_value(self) -> float:
-        return float(
-            self.component.rules.get(self.entity_description.key, DEFAULT_RULES[self.entity_description.key])
-        )
+        return float(self.component.rules[self.entity_description.key])
 
     async def async_set_native_value(self, value: float) -> None:
         self.component.rules[self.entity_description.key] = float(value)

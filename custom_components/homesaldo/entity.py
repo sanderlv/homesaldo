@@ -56,7 +56,7 @@ class HomeSaldoComponentEntity(HomeSaldoEntity):
             identifiers={(DOMAIN, component.subentry_id)},
             name=f"{NAME} {component.name}",
             manufacturer=NAME,
-            model="Switch load",
+            model="Climate" if component.ctype == "climate_load" else "Switch",
             entry_type=DeviceEntryType.SERVICE,
             via_device=(DOMAIN, runtime.entry.entry_id),
         )

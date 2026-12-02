@@ -97,3 +97,100 @@ async def test_warmup_only_watches(hass: HomeAssistant) -> None:
     assert component.last_decision is not None
     assert component.last_decision.reason == "warmup"
     assert component.simulated_on is None
+
+
+async def test_climate_cools_and_restores(hass: HomeAssistant) -> None:
+    calls: list = []
+    hass.services.async_register("climate", "set_temperature", lambda call: calls.append(("set_temperature", dict(call.data))))
+    hass.services.async_register("climate", "set_hvac_mode", lambda call: calls.append(("set_hvac_mode", dict(call.data))))
+    hass.states.async_set("sensor.solar", "4000", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.grid", "0", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.outside", "26")
+    hass.states.async_set("climate.office", "off", {"temperature": 19})
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="HomeSaldo",
+        unique_id=DOMAIN,
+        data={CONF_SOLAR_SENSORS: ["sensor.solar"], CONF_GRID_SENSOR: "sensor.grid", CONF_GRID_IMPORT_POSITIVE: True, CONF_CONTROL_SIGNAL: "solar_power"},
+        subentries_data=[
+            ConfigSubentryData(
+                data={
+                    "component_type": "climate_load",
+                    "target_entities": ["climate.office"],
+                    "hvac_mode": "cool",
+                    "outside_sensor": "sensor.outside",
+                    "window_start": "00:00:00",
+                    "window_end": "00:00:00",
+                    "min_on_minutes": 0,
+                    "min_off_minutes": 0,
+                },
+                subentry_type=SUBENTRY_COMPONENT,
+                title="Aircos",
+                unique_id=None,
+            )
+        ],
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=5)
+    component = next(iter(runtime.components.values()))
+    component.simulation = False
+
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert component.active is True
+    assert calls[0] == ("set_temperature", {"entity_id": "climate.office", "temperature": 21.0, "hvac_mode": "cool"})
+
+    component.mode = "leave"
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert component.active is False
+    assert calls[-1] == ("set_hvac_mode", {"entity_id": "climate.office", "hvac_mode": "off"})
+
+
+async def test_climate_waits_for_warm_weather(hass: HomeAssistant) -> None:
+    hass.states.async_set("sensor.solar", "4000", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.grid", "0", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.outside", "12")
+    hass.states.async_set("climate.office", "off", {"temperature": 19})
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="HomeSaldo",
+        unique_id=DOMAIN,
+        data={CONF_SOLAR_SENSORS: ["sensor.solar"], CONF_GRID_SENSOR: "sensor.grid", CONF_GRID_IMPORT_POSITIVE: True, CONF_CONTROL_SIGNAL: "solar_power"},
+        subentries_data=[
+            ConfigSubentryData(
+                data={"component_type": "climate_load", "target_entities": ["climate.office"], "hvac_mode": "cool",
+                      "outside_sensor": "sensor.outside", "window_start": "00:00:00", "window_end": "00:00:00"},
+                subentry_type=SUBENTRY_COMPONENT,
+                title="Aircos",
+                unique_id=None,
+            )
+        ],
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=5)
+    await runtime.async_evaluate()
+    component = next(iter(runtime.components.values()))
+    assert component.last_decision.reason == "outside_too_cold"
+    assert component.simulated_on is None
+
+
+async def test_websocket_state(hass: HomeAssistant, hass_ws_client) -> None:
+    await _setup(hass)
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "homesaldo/state"})
+    msg = await client.receive_json()
+    assert msg["success"]
+    result = msg["result"]
+    assert result["configured"] is True
+    assert result["hub"]["solar_kw"] == 2.5
+    component = result["components"][0]
+    assert component["name"] == "Boiler"
+    assert component["entities"]["mode"].startswith("select.")
+    assert set(component["entities"]["rules"]) == {"on_above", "off_below", "off_delay"}

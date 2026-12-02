@@ -23,9 +23,16 @@ SUBENTRY_COMPONENT: Final = "component"
 
 CONF_COMPONENT_TYPE: Final = "component_type"
 TYPE_SWITCH_LOAD: Final = "switch_load"
-COMPONENT_TYPES: Final = [TYPE_SWITCH_LOAD]
+TYPE_CLIMATE_LOAD: Final = "climate_load"
+COMPONENT_TYPES: Final = [TYPE_SWITCH_LOAD, TYPE_CLIMATE_LOAD]
 
 CONF_TARGET_ENTITY: Final = "target_entity"
+CONF_TARGET_ENTITIES: Final = "target_entities"
+CONF_HVAC_MODE: Final = "hvac_mode"
+CONF_OUTSIDE_SENSOR: Final = "outside_sensor"
+HVAC_COOL: Final = "cool"
+HVAC_HEAT: Final = "heat"
+HVAC_OPTIONS: Final = [HVAC_COOL, HVAC_HEAT]
 CONF_WINDOW_START: Final = "window_start"
 CONF_WINDOW_END: Final = "window_end"
 CONF_MIN_ON_MINUTES: Final = "min_on_minutes"
@@ -47,18 +54,34 @@ DEFAULT_NOMINAL_POWER_KW: Final = 0.4
 RULE_ON_ABOVE: Final = "on_above"
 RULE_OFF_BELOW: Final = "off_below"
 RULE_OFF_DELAY: Final = "off_delay"
+RULE_OUTSIDE_LIMIT: Final = "outside_limit"
+RULE_SETPOINT: Final = "setpoint"
 
 DEFAULT_RULES: Final = {
-    RULE_ON_ABOVE: 1.5,
-    RULE_OFF_BELOW: 0.8,
-    RULE_OFF_DELAY: 15.0,
+    TYPE_SWITCH_LOAD: {
+        RULE_ON_ABOVE: 1.5,
+        RULE_OFF_BELOW: 0.8,
+        RULE_OFF_DELAY: 15.0,
+    },
+    TYPE_CLIMATE_LOAD: {
+        RULE_ON_ABOVE: 3.0,
+        RULE_OFF_BELOW: 1.5,
+        RULE_OFF_DELAY: 15.0,
+        RULE_OUTSIDE_LIMIT: 20.0,
+        RULE_SETPOINT: 21.0,
+    },
 }
 
 # Modes (select entity)
 MODE_AUTO: Final = "auto"
 MODE_ON: Final = "on"
 MODE_OFF: Final = "off"
-SWITCH_LOAD_MODES: Final = [MODE_AUTO, MODE_ON, MODE_OFF]
+MODE_LEAVE: Final = "leave"
+ALL_MODES: Final = [MODE_AUTO, MODE_ON, MODE_OFF, MODE_LEAVE]
+MODES_BY_TYPE: Final = {
+    TYPE_SWITCH_LOAD: [MODE_AUTO, MODE_ON, MODE_OFF],
+    TYPE_CLIMATE_LOAD: [MODE_AUTO, MODE_LEAVE],
+}
 
 # Timing
 EVALUATE_INTERVAL: Final = timedelta(seconds=30)
@@ -66,3 +89,9 @@ WARMUP: Final = timedelta(minutes=2)
 HISTORY_LENGTH: Final = 20
 
 PLATFORMS: Final = ["number", "select", "sensor", "switch"]
+
+# Sidebar panel
+PANEL_URL_PATH: Final = "homesaldo"
+PANEL_COMPONENT: Final = "homesaldo-panel"
+PANEL_ICON: Final = "mdi:solar-power-variant"
+STATIC_URL: Final = "/homesaldo_static"

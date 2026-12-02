@@ -8,7 +8,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import HomeSaldoConfigEntry
-from .const import MODE_AUTO, SWITCH_LOAD_MODES
+from .const import MODE_AUTO
 from .entity import HomeSaldoComponentEntity
 
 
@@ -25,14 +25,16 @@ async def async_setup_entry(
 
 
 class ModeSelect(HomeSaldoComponentEntity, SelectEntity, RestoreEntity):
-    """Automatic, or manually on or off. Manual modes always act for real."""
+    """Automatic, or a manual mode. Manual modes always act for real."""
 
-    _attr_options = SWITCH_LOAD_MODES
+    @property
+    def options(self) -> list[str]:
+        return self.component.modes
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
         last = await self.async_get_last_state()
-        if last is not None and last.state in SWITCH_LOAD_MODES:
+        if last is not None and last.state in self.component.modes:
             self.component.mode = last.state
 
     @property
@@ -40,5 +42,5 @@ class ModeSelect(HomeSaldoComponentEntity, SelectEntity, RestoreEntity):
         return self.component.mode
 
     async def async_select_option(self, option: str) -> None:
-        self.component.mode = option if option in SWITCH_LOAD_MODES else MODE_AUTO
+        self.component.mode = option if option in self.component.modes else MODE_AUTO
         await self.runtime.async_evaluate()
