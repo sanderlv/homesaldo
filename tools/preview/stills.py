@@ -23,6 +23,7 @@ STILLS = [
     ("ev-charger.png", 3, "flows", "homesaldo-panel [data-card='car']"),
     ("appliance.png", 5, "flows", "homesaldo-panel .card.comp >> nth=1"),
     ("discover.png", 6, "flows", "homesaldo-panel .discover"),
+    ("overview.png", 7, "flows", "homesaldo-panel .content"),
 ]
 
 

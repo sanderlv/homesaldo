@@ -46,7 +46,6 @@ from .engine import PowerProfile, combine_series, learn_profile
 if TYPE_CHECKING:
     from .runtime import HomeSaldoRuntime
 
-STORE_VERSION = 1
 POWER_UNITS = {UnitOfPower.WATT, UnitOfPower.KILO_WATT}
 # A switch is only worth suggesting when it really uses something and is not always on.
 MIN_HIGH_KW = 0.15
@@ -59,7 +58,9 @@ PROGRAMME_WORDS = (
 
 
 def _store(hass: HomeAssistant) -> Store:
-    return Store(hass, STORE_VERSION, f"{DOMAIN}.discover")
+    from .runtime import shared_store
+
+    return shared_store(hass, "discover")
 
 
 async def async_ignored(hass: HomeAssistant) -> list[str]:

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.0
+
+- **Order**: put your appliances in order with the arrows. The sun goes from top to bottom: an appliance only sees what the ones above it leave, and its reason says so. New installations start with the EV charger, then switches, then climate.
+- **Battery first**: appliances only start once the home battery is this full (Settings).
+- **Overview** tab: today and the last 7 days in kWh (generated, used yourself, exported, from the grid), per appliance how much came from your own sun or battery, and a **simulation report** with a button to switch an appliance to live. Today's numbers also stand above the dashboard diagram, and as sensors.
+- **Night remainder**: before sunrise, what is left in the home battery may run appliances that allow it, above the level to keep and only when the forecast says the sun fills the battery again today.
+- New appliance type **Notification**, for a washing machine or dryer: every morning the solar window of the day, and live "now is a good moment", once a day and not when it already ran. Discover suggests washers and dryers as notifications, never as switches.
+- **Pause**: a switch on the dashboard (and the entity *HomeSaldo Active*) makes HomeSaldo step back; it can also pause by itself while a helper such as your holiday mode is on.
+- **Diagnostics** to attach to a bug report.
+- An EV charger without a power sensor is no longer counted as using power just because charging is allowed.
+
 ## 0.8.0
 
 - Choose your view on the dashboard: **Flows** (the Sankey diagram) or **Circles** (the round view from 0.4). Your browser remembers the choice.

@@ -145,6 +145,15 @@ def update_signal(entry_id: str) -> str:
     return f"{DOMAIN}_{entry_id}_update"
 
 
+def shared_store(hass: HomeAssistant, key: str) -> Store:
+    """One Store per file for the whole run of Home Assistant, also across reloads,
+    so a delayed save from before a reload can never overwrite newer data."""
+    stores: dict[str, Store] = hass.data.setdefault(f"{DOMAIN}_stores", {})
+    if key not in stores:
+        stores[key] = Store(hass, 1, f"{DOMAIN}.{key}")
+    return stores[key]
+
+
 def _parse_time(value: str | None, default: str) -> time:
     parsed = dt_util.parse_time(value or default)
     return parsed or dt_util.parse_time(default)  # type: ignore[return-value]
@@ -281,11 +290,11 @@ class HomeSaldoRuntime:
         self.learned_at: datetime | None = None
         self.components: dict[str, ComponentRuntime] = {}
         self.order: list[str] = []
-        self._order_store: Store = Store(hass, 1, f"{DOMAIN}.order")
+        self._order_store: Store = shared_store(hass, "order")
         # kWh per day, kept for two weeks.
         self.today = DayLedger(dt_util.now().date().isoformat())
         self.days: list[DayLedger] = []
-        self._energy_store: Store = Store(hass, 1, f"{DOMAIN}.energy")
+        self._energy_store: Store = shared_store(hass, "energy")
         self._last_account: datetime | None = None
         self.night: tuple[bool, str, dict[str, Any]] = (False, "night_off", {})
         # Paused: by the switch, or by an entity such as a holiday mode.
