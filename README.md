@@ -23,10 +23,32 @@ HomeSaldo is a Home Assistant integration that directs your solar power. It deci
 
 ## Installation
 
-1. In HACS, add `https://github.com/sanderlv/homesaldo` as a custom repository of type *Integration*, then install HomeSaldo.
+### HACS
+
+[![Open your Home Assistant instance and open HomeSaldo in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=sanderlv&repository=homesaldo&category=integration)
+
+1. Open HACS, search for **HomeSaldo** and download it.
 2. Restart Home Assistant.
 3. Go to **Settings > Devices & services > Add Integration > HomeSaldo** and choose your energy sources.
 4. On the HomeSaldo integration page, use **Add component** for each load you want HomeSaldo to direct.
+
+<details>
+<summary>Not found in HACS? Add it as a custom repository</summary>
+
+1. In HACS, open the menu (⋮) and choose **Custom repositories**.
+2. Add `https://github.com/sanderlv/homesaldo` with type **Integration**.
+3. Search for **HomeSaldo**, download it and continue with step 2 above.
+
+</details>
+
+<details>
+<summary>Manual installation</summary>
+
+1. Download the source code of the [latest release](https://github.com/sanderlv/homesaldo/releases/latest).
+2. Copy the folder `custom_components/homesaldo` to `/config/custom_components/homesaldo` in Home Assistant.
+3. Restart Home Assistant and continue with step 3 above.
+
+</details>
 
 ## Energy sources
 
@@ -110,10 +132,28 @@ HomeSaldo is een integratie voor Home Assistant die je zonnestroom regisseert. H
 
 ### Installeren
 
-1. Voeg in HACS `https://github.com/sanderlv/homesaldo` toe als custom repository (type *Integration*) en installeer HomeSaldo.
+1. Open HACS, zoek **HomeSaldo** en download het.
 2. Herstart Home Assistant.
 3. Ga naar **Settings > Devices & services > Add Integration > HomeSaldo** en kies je energiebronnen.
-4. Gebruik op de pagina van de integratie **Onderdeel toevoegen** voor elk apparaat dat HomeSaldo mag regisseren.
+4. Gebruik op de pagina van de integratie **Add component** voor elk apparaat dat HomeSaldo mag regisseren.
+
+<details>
+<summary>Niet gevonden in HACS? Voeg hem toe als custom repository</summary>
+
+1. Open in HACS het menu (⋮) en kies **Custom repositories**.
+2. Voeg `https://github.com/sanderlv/homesaldo` toe met type **Integration**.
+3. Zoek **HomeSaldo**, download het en ga verder bij stap 2 hierboven.
+
+</details>
+
+<details>
+<summary>Handmatig installeren</summary>
+
+1. Download de broncode van de [laatste release](https://github.com/sanderlv/homesaldo/releases/latest).
+2. Kopieer de map `custom_components/homesaldo` naar `/config/custom_components/homesaldo` in Home Assistant.
+3. Herstart Home Assistant en ga verder bij stap 3 hierboven.
+
+</details>
 
 ### Schakelaar (0.1)
 
