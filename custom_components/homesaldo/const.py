@@ -46,6 +46,7 @@ CONF_MIN_ON_MINUTES: Final = "min_on_minutes"
 CONF_MIN_OFF_MINUTES: Final = "min_off_minutes"
 CONF_NOMINAL_POWER_KW: Final = "nominal_power_kw"
 CONF_POWER_SENSORS: Final = "power_sensors"
+CONF_INITIAL_RULES: Final = "initial_rules"
 CONF_REVERT: Final = "revert"
 
 # EV charger: the charger does the fast solar following itself; HomeSaldo

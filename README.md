@@ -109,6 +109,10 @@ An inverter air conditioner is not a light bulb: it can use 0.3 kW for hours, 1.
 - learns what your house uses at night;
 - suggests thresholds with one click (**Suggest thresholds**).
 
+## Discover (0.7)
+
+Not sure what to add? Press **Discover** in the Appliances tab. HomeSaldo looks for air conditioners, EV chargers with a solar mode and switches with a power meter, reads what they used in the last two weeks and suggests the biggest users first. Air conditioners on one outdoor unit are suggested as one appliance. **Add** opens a filled-in form; **Never suggest** hides a suggestion for good.
+
 ## The HomeSaldo panel
 
 HomeSaldo adds its own page to the sidebar, with four tabs:
@@ -193,6 +197,10 @@ Je laadpaal volgt de zon al zelf (bijvoorbeeld de zonnestanden van een Peblar). 
 ### Gemeten vermogen (0.5)
 
 Een inverter-airco is geen gloeilamp: uren 0,3 kW, 1,4 kW bij een koude start en 3 kW als hij hard koelt. Kies daarom per verbruiker de vermogenssensoren (bij airco's één per buitenunit). HomeSaldo rekent dan met het echte vermogen, leert uit de history wat het apparaat meestal gebruikt en wat je huis 's nachts gebruikt, en stelt met één klik drempels voor (**Stel drempels voor**).
+
+### Ontdekken (0.7)
+
+Geen idee wat je moet toevoegen? Druk bij Verbruikers op **Ontdekken**. HomeSaldo zoekt airco's, laadpalen met een zonnestand en schakelaars met een vermogensmeting, kijkt wat ze de afgelopen twee weken gebruikten en stelt de grootste verbruikers eerst voor. Airco's op één buitenunit worden één verbruiker. **Toevoegen** opent een ingevuld formulier; **Nooit voorstellen** verbergt een voorstel voorgoed.
 
 ### Het paneel
 

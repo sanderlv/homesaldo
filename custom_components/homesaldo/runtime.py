@@ -49,6 +49,7 @@ from .const import (
     CONF_GRID_IMPORT_POSITIVE,
     CONF_GRID_SENSOR,
     CONF_HVAC_MODE,
+    CONF_INITIAL_RULES,
     CONF_LANGUAGE,
     CONF_MIN_OFF_MINUTES,
     CONF_MIN_ON_MINUTES,
@@ -159,7 +160,13 @@ class ComponentRuntime:
         if self.ctype == TYPE_EV_LOAD:
             for key in LEVEL_RULES:
                 defaults[key] = round(defaults[key] * self.level_max)
-        self.rules = {**defaults, **self.rules}
+        # Thresholds suggested when the appliance was added, for example by Discover.
+        initial = {
+            key: float(value)
+            for key, value in (self.config.get(CONF_INITIAL_RULES) or {}).items()
+            if key in defaults and isinstance(value, (int, float))
+        }
+        self.rules = {**defaults, **initial, **self.rules}
 
     @property
     def level_max(self) -> float:
@@ -681,13 +688,14 @@ class HomeSaldoRuntime:
     def suggestion(self, component: ComponentRuntime) -> dict[str, float] | None:
         """Suggested thresholds, from the learned profile or the fixed power."""
         if component.profile is not None:
-            typical, high = component.profile.typical_kw, component.profile.high_kw
-        elif not component.power_sensors:
-            typical = high = component.nominal_kw
-        else:
-            return None
+            return self.suggestion_for(component.profile.typical_kw, component.profile.high_kw)
+        if not component.power_sensors:
+            return self.suggestion_for(component.nominal_kw, component.nominal_kw)
+        return None
+
+    def suggestion_for(self, typical_kw: float, high_kw: float) -> dict[str, float]:
         signal = self.sources.get(CONF_CONTROL_SIGNAL, SIGNAL_SOLAR_POWER)
-        on_above, off_below = suggest_thresholds(signal, self.base_kw, typical, high)
+        on_above, off_below = suggest_thresholds(signal, self.base_kw, typical_kw, high_kw)
         return {RULE_ON_ABOVE: on_above, RULE_OFF_BELOW: off_below}
 
     def profile_dict(self, component: ComponentRuntime) -> dict[str, Any] | None:

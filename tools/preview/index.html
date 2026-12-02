@@ -65,6 +65,22 @@ const base = (scene) => ({
   ],
 });
 
+const DISCOVER = { ignored: 1, candidates: [
+  { key: "select.charger_mode", keys: ["select.charger_mode"], type: "ev_load", name: "EV charger", shared_unit: false, profile: null,
+    data: { mode_select: "select.charger_mode", solar_option: "custom_solar", full_option: "default", level_sensor: "sensor.car_range",
+      level_unit: "km", level_max: 450, power_sensors: ["sensor.charger_power"] } },
+  { key: "climate.attic", keys: ["climate.attic", "climate.bedroom"], type: "climate_load", name: "Attic + Bedroom", shared_unit: true,
+    profile: { typical_kw: 0.32, low_kw: 0.25, high_kw: 0.63, peak_kw: 2.46, start_kw: 1.39, on_share: 0.33, kwh_per_day: 3.4, runs: 184, days: 14 },
+    suggestion: { on_above: 1.0, off_below: 0.5 },
+    data: { target_entities: ["climate.attic", "climate.bedroom"], power_sensors: ["sensor.attic_outdoor_power"] } },
+  { key: "switch.dryer_plug", keys: ["switch.dryer_plug"], type: "switch_load", name: "Dryer", shared_unit: false,
+    profile: { typical_kw: 0.9, low_kw: 0.2, high_kw: 2.1, peak_kw: 2.3, start_kw: 2.1, on_share: 0.06, kwh_per_day: 1.6, runs: 12, days: 14 },
+    suggestion: { on_above: 2.5, off_below: 0.8 }, data: { target_entity: "switch.dryer_plug", power_sensors: ["sensor.dryer_plug_power"] } },
+  { key: "climate.office", keys: ["climate.office"], type: "climate_load", name: "Office", shared_unit: false,
+    profile: { typical_kw: 0.32, low_kw: 0.32, high_kw: 0.38, peak_kw: 1.2, start_kw: 0.44, on_share: 0.28, kwh_per_day: 2.3, runs: 237, days: 14 },
+    suggestion: { on_above: 0.7, off_below: 0.5 }, data: { target_entities: ["climate.office"], power_sensors: ["sensor.office_outdoor_power"] } },
+] };
+
 window.SCENES = [
   { tab: "dashboard", hub: { solar_kw: 0.8, grid_kw: 0.25, battery_kw: 0.4, battery_soc: 41, house_kw: 0.65 },
     boiler: { mode: "auto", simulation: true, on: false, reason: "Off: sun at 0.8 kW, switches on from 1.5 kW." },
@@ -84,6 +100,8 @@ window.SCENES = [
     boiler: { mode: "on", simulation: true, on: true, power_kw: 0.4, reason: "Manually set to On." },
     aircos: { mode: "leave", simulation: false, on: false, reason: "Left alone: back to how they were." } },
   { tab: "appliances", hub: { solar_kw: 4.4, grid_kw: -0.6, battery_kw: 0.0, battery_soc: 100, house_kw: 3.8 },
+    boiler: { mode: "auto", simulation: true, on: true, reason: "" }, aircos: { mode: "auto", simulation: false, on: true, power_kw: 0.95, reason: "" } },
+  { tab: "appliances", discover: true, hub: { solar_kw: 4.4, grid_kw: -0.6, battery_kw: 0.0, battery_soc: 100, house_kw: 3.8 },
     boiler: { mode: "auto", simulation: true, on: true, reason: "" }, aircos: { mode: "auto", simulation: false, on: true, power_kw: 0.95, reason: "" } },
   { tab: "settings", hub: { solar_kw: 4.4, grid_kw: -0.6, battery_kw: 0.0, battery_soc: 100, house_kw: 3.8 },
     boiler: { mode: "auto", simulation: true, on: true, reason: "" }, aircos: { mode: "auto", simulation: false, on: true, reason: "" } },
@@ -110,11 +128,14 @@ for (const id of ["sensor.inverter_power", "sensor.envoy_power", "sensor.p1_mete
   states[id] = { attributes: { unit_of_measurement: "W", friendly_name: id } };
 }
 states["sensor.battery_soc"] = { attributes: { unit_of_measurement: "%", friendly_name: "Battery" } };
-panel.hass = { language: "en", user: { is_admin: true }, states, callWS: async () => base(current), callService: async () => {} };
+panel.hass = { language: "en", user: { is_admin: true }, states,
+  callWS: async (msg) => (msg.type === "homesaldo/discover" ? DISCOVER : msg.type === "homesaldo/state" ? base(current) : { ok: true, ignored: 1 }),
+  callService: async () => {} };
 window.showScene = async (i) => {
   current = window.SCENES[i];
   panel._tab = current.tab;
   panel._form = null;
+  panel._discover = current.discover ? DISCOVER : null;
   await panel._load();
   panel._render();
 };

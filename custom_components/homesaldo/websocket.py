@@ -13,6 +13,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 
 from .config_flow import SCHEMAS, _sources_schema
+from .discover import async_discover, async_ignored, async_set_ignored
 from .const import (
     CONF_BATTERY_CHARGE_POSITIVE,
     CONF_BATTERY_POWER,
@@ -22,6 +23,7 @@ from .const import (
     CONF_GRID_IMPORT_POSITIVE,
     CONF_GRID_SENSOR,
     CONF_HVAC_MODE,
+    CONF_INITIAL_RULES,
     CONF_LANGUAGE,
     CONF_OUTSIDE_SENSOR,
     CONF_SOLAR_SENSORS,
@@ -42,6 +44,8 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_save_appliance)
     websocket_api.async_register_command(hass, ws_remove_appliance)
     websocket_api.async_register_command(hass, ws_save_sources)
+    websocket_api.async_register_command(hass, ws_discover)
+    websocket_api.async_register_command(hass, ws_discover_ignore)
 
 
 def _loaded_entry(hass: HomeAssistant) -> ConfigEntry | None:
@@ -152,6 +156,7 @@ async def ws_save_appliance(
         return
     data = dict(msg["data"])
     ctype = data.pop(CONF_COMPONENT_TYPE, TYPE_SWITCH_LOAD)
+    initial = data.pop(CONF_INITIAL_RULES, None)
     if ctype not in SCHEMAS:
         connection.send_error(msg["id"], "invalid_type", f"Unknown appliance type {ctype}")
         return
@@ -161,6 +166,10 @@ async def ws_save_appliance(
         connection.send_error(msg["id"], "invalid_data", str(err))
         return
     cleaned = {CONF_COMPONENT_TYPE: ctype, **cleaned}
+    if isinstance(initial, dict) and not msg.get("subentry_id"):
+        cleaned[CONF_INITIAL_RULES] = {
+            str(key): float(value) for key, value in initial.items() if isinstance(value, (int, float))
+        }
     title = msg["title"].strip() or ctype
 
     subentry_id = msg.get("subentry_id")
@@ -216,3 +225,33 @@ def ws_save_sources(
         return
     hass.config_entries.async_update_entry(entry, options=cleaned)
     connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "homesaldo/discover"})
+@websocket_api.async_response
+async def ws_discover(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Suggest appliances that could run on solar power."""
+    entry = _loaded_entry(hass)
+    if entry is None:
+        connection.send_error(msg["id"], "not_loaded", "HomeSaldo is not loaded")
+        return
+    connection.send_result(msg["id"], await async_discover(hass, entry.runtime_data))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "homesaldo/discover/ignore",
+        vol.Optional("keys", default=[]): [str],
+        vol.Optional("reset", default=False): bool,
+    }
+)
+@websocket_api.async_response
+async def ws_discover_ignore(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Never suggest these again, or show everything again with reset."""
+    keys = [] if msg["reset"] else [*await async_ignored(hass), *msg["keys"]]
+    await async_set_ignored(hass, keys)
+    connection.send_result(msg["id"], {"ok": True, "ignored": len(set(keys))})

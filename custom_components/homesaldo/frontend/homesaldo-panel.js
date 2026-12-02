@@ -56,6 +56,13 @@ const TEXTS = {
       night_start: "Night charging from", night_end: "Night charging until", unplug: "When the car is unplugged",
     },
     sourcesTitle: "Energy sources",
+    discover: "Discover", discoverTitle: "Suggestions", discovering: "HomeSaldo is looking around your house…",
+    discoverHelp: "Appliances that could run on your own sun, the biggest users first. Nothing is added until you choose, and new appliances start in simulation.",
+    discoverNone: "Nothing new found.", discoverShowIgnored: (n) => `Show ${n} hidden ${n === 1 ? "suggestion" : "suggestions"} again`,
+    addThis: "Add", never: "Never suggest",
+    sharedUnit: "These share an outdoor unit, so they become one appliance with one power sensor.",
+    evFound: (solar) => `Charger with a solar mode (${solar}).`,
+    discoverLine: (typ, share, kwh) => `usually ${typ} kW · runs ${share}% of the time · ${kwh} kWh a day`,
     above: { solar_power: (x) => `the solar panels deliver more than ${x} kW`, grid_export: (x) => `more than ${x} kW goes to the grid` },
     below: {
       solar_power: (y, z) => `When they deliver less than ${y} kW for ${z} minutes`,
@@ -130,6 +137,13 @@ const TEXTS = {
       night_start: "Nachtladen vanaf", night_end: "Nachtladen tot", unplug: "Als de kabel eruit gaat",
     },
     sourcesTitle: "Energiebronnen",
+    discover: "Ontdekken", discoverTitle: "Voorstellen", discovering: "HomeSaldo kijkt rond in je huis…",
+    discoverHelp: "Apparaten die op je eigen zon kunnen draaien, de grootste verbruikers eerst. Er wordt niets toegevoegd tot jij kiest, en nieuwe verbruikers beginnen in simulatie.",
+    discoverNone: "Niets nieuws gevonden.", discoverShowIgnored: (n) => `${n} verborgen ${n === 1 ? "voorstel" : "voorstellen"} weer tonen`,
+    addThis: "Toevoegen", never: "Nooit voorstellen",
+    sharedUnit: "Deze delen een buitenunit en worden daarom één verbruiker met één vermogenssensor.",
+    evFound: (solar) => `Laadpaal met een zonnestand (${solar}).`,
+    discoverLine: (typ, share, kwh) => `meestal ${typ} kW · draait ${share}% van de tijd · ${kwh} kWh per dag`,
     above: { solar_power: (x) => `de zonnepanelen meer dan ${x} kW leveren`, grid_export: (x) => `er meer dan ${x} kW naar het net gaat` },
     below: {
       solar_power: (y, z) => `Leveren ze ${z} minuten lang minder dan ${y} kW`,
@@ -585,8 +599,35 @@ class HomeSaldoPanel extends HTMLElement {
         </div>`;
       })
       .join("");
-    const add = this._isAdmin ? `<div class="actions"><button class="primary" data-add>${t.add}</button></div>` : "";
-    return `${add}${cards || `<div class="card">${t.noAppliances}</div>`}`;
+    const add = this._isAdmin
+      ? `<div class="actions"><button class="primary" data-add>${t.add}</button>
+          <button class="secondary" data-discover><ha-icon icon="mdi:magnify"></ha-icon>${t.discover}</button></div>`
+      : "";
+    const discover = this._discover && this._isAdmin ? this._discoverCard() : "";
+    return `${add}${discover}${cards || `<div class="card">${t.noAppliances}</div>`}`;
+  }
+
+  _discoverCard() {
+    const t = this._t;
+    const d = this._discover;
+    const head = `<div class="comp-head"><span class="name">${t.discoverTitle}</span>
+      <button class="link close" data-discover-close aria-label="close">×</button></div>`;
+    if (d.loading) return `<div class="card discover">${head}<p class="help">${t.discovering}</p></div>`;
+    if (d.error) return `<div class="card discover">${head}<p class="help">⚠ ${esc(d.error)}</p></div>`;
+    const items = d.candidates
+      .map((c, i) => {
+        const p = c.profile;
+        const line = c.type === "ev_load" ? t.evFound(c.data.solar_option)
+          : p ? t.discoverLine(this._fmt(p.typical_kw), this._fmt(p.on_share * 100, 0), this._fmt(p.kwh_per_day)) : "";
+        return `<div class="sug"><svg class="sug-i" viewBox="0 0 24 24"><path d="${FLOW_ICONS[c.type] || FLOW_ICONS.switch_load}"/></svg>
+          <div class="sug-t"><b>${esc(c.name)}</b> <span class="type">${esc(t.types[c.type] || c.type)}</span>
+            <div class="help">${esc(line)}</div>${c.shared_unit ? `<div class="help">${t.sharedUnit}</div>` : ""}</div>
+          <div class="sug-a"><button class="primary small" data-sug-add="${i}">${t.addThis}</button>
+            <button class="link" data-sug-never="${i}">${t.never}</button></div></div>`;
+      })
+      .join("");
+    return `<div class="card discover">${head}<p class="help">${t.discoverHelp}</p>${items || `<p>${t.discoverNone}</p>`}
+      ${d.ignored ? `<button class="link" data-discover-reset>${t.discoverShowIgnored(d.ignored)}</button>` : ""}</div>`;
   }
 
   _powerLine(c) {
@@ -760,6 +801,32 @@ class HomeSaldoPanel extends HTMLElement {
       const value = parseFloat(String(el.value).replace(",", "."));
       if (!Number.isNaN(value)) this._call("number", "set_value", { entity_id: el.dataset.entity, value });
     });
+    on("[data-discover]", "click", () => this._runDiscover());
+    on("[data-discover-close]", "click", () => {
+      this._discover = null;
+      this._render();
+    });
+    on("[data-discover-reset]", "click", async () => {
+      await this._hass.callWS({ type: "homesaldo/discover/ignore", reset: true });
+      this._runDiscover();
+    });
+    on("[data-sug-never]", "click", async (el) => {
+      const c = this._discover.candidates[Number(el.dataset.sugNever)];
+      const result = await this._hass.callWS({ type: "homesaldo/discover/ignore", keys: c.keys || [c.key] });
+      this._discover = { ...this._discover, candidates: this._discover.candidates.filter((x) => x !== c), ignored: result.ignored };
+      this._render();
+    });
+    on("[data-sug-add]", "click", (el) => {
+      const c = this._discover.candidates[Number(el.dataset.sugAdd)];
+      const month = new Date().getMonth();
+      const defaults = c.type === "ev_load" ? EV_DEFAULTS
+        : c.type === "climate_load" ? { nominal_power_kw: 1, hvac_mode: month >= 9 || month <= 3 ? "heat" : "cool" } : {};
+      this._form = {
+        kind: "appliance", title: c.name, candidate: c.key,
+        data: { ...APPLIANCE_DEFAULTS, ...defaults, component_type: c.type, ...c.data, initial_rules: c.suggestion || undefined },
+      };
+      this._render();
+    });
     on("[data-suggest]", "click", (el) => {
       const c = this._data.components.find((x) => x.id === el.dataset.suggest);
       const sug = c?.suggestion;
@@ -864,6 +931,9 @@ class HomeSaldoPanel extends HTMLElement {
     on("[data-save-appliance]", "click", () => {
       const title = root.querySelector('[data-field="title"]')?.value || this._form.title;
       const message = { type: "homesaldo/appliance/save", title, data: this._cleanAppliance(this._form.data) };
+      if (this._form.candidate && this._discover?.candidates) {
+        this._discover = { ...this._discover, candidates: this._discover.candidates.filter((x) => x.key !== this._form.candidate) };
+      }
       if (this._form.subentry_id) message.subentry_id = this._form.subentry_id;
       this._ws(message);
     });
@@ -872,6 +942,17 @@ class HomeSaldoPanel extends HTMLElement {
       for (const key of ["battery_soc_sensor", "battery_power_sensor"]) if (!data[key]) delete data[key];
       this._ws({ type: "homesaldo/sources/save", data });
     });
+  }
+
+  async _runDiscover() {
+    this._discover = { loading: true };
+    this._render();
+    try {
+      this._discover = await this._hass.callWS({ type: "homesaldo/discover" });
+    } catch (err) {
+      this._discover = { error: err?.message || String(err) };
+    }
+    this._render();
   }
 
   _guessOptions(entity) {
@@ -903,7 +984,8 @@ class HomeSaldoPanel extends HTMLElement {
   }
 
   _cleanAppliance(d) {
-    const keep = ["component_type", "window_start", "window_end", "min_on_minutes", "min_off_minutes", "nominal_power_kw", "revert", "power_sensors"];
+    const keep = ["component_type", "window_start", "window_end", "min_on_minutes", "min_off_minutes", "nominal_power_kw", "revert",
+      "power_sensors", "initial_rules"];
     const typeKeys = {
       climate_load: ["target_entities", "hvac_mode", "outside_sensor"],
       ev_load: ["level_sensor", "level_unit", "level_max", "mode_select", "solar_option", "full_option",
@@ -1021,6 +1103,17 @@ const STYLE = `
   .actions { display: flex; gap: 12px; align-items: center; }
   .primary { background: var(--primary-color); color: var(--text-primary-color, #fff); border: none; border-radius: 8px;
     padding: 10px 16px; cursor: pointer; font-size: 14px; }
+  .secondary { display: inline-flex; align-items: center; gap: 6px; background: none; color: var(--primary-color);
+    border: 1px solid var(--primary-color); border-radius: 8px; padding: 9px 14px; cursor: pointer; font-size: 14px; }
+  .secondary ha-icon { --mdc-icon-size: 18px; }
+  .primary.small { padding: 6px 12px; font-size: 13px; }
+  .discover { display: flex; flex-direction: column; gap: 6px; border-color: var(--primary-color); }
+  .discover .close { margin-left: auto; font-size: 20px; color: var(--secondary-text-color); }
+  .discover .help { margin: 0; }
+  .sug { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--divider-color); }
+  .sug-i { width: 28px; height: 28px; fill: var(--hs-on); flex: none; }
+  .sug-t { flex: 1; min-width: 0; }
+  .sug-a { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
   .link { background: none; border: none; color: var(--primary-color); cursor: pointer; font-size: 14px; padding: 4px 6px; }
   .link.danger { color: var(--error-color, #db4437); }
   .form { display: flex; flex-direction: column; gap: 14px; max-width: 720px; }

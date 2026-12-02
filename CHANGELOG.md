@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0
+
+- **Discover** (Appliances tab): HomeSaldo looks around your house and suggests appliances that could run on your own sun, the biggest users first.
+  - It finds air conditioners and air-to-air heat pumps with a power meter, EV chargers with a solar mode, and switches with exactly one power meter on the same device.
+  - From the last two weeks it shows what each one usually uses, how often it runs and how many kWh a day; switches that use almost nothing or are always on are left out.
+  - Air conditioners that report exactly the same power share an outdoor unit; they are suggested as one appliance with one power sensor, so nothing is counted twice.
+  - **Add** opens the form already filled in, with suggested thresholds; **Never suggest** hides a suggestion for good (and you can show hidden ones again).
+
 ## 0.6.0
 
 - New appliance type **EV charger**. Your charger keeps following the sun on its own; HomeSaldo chooses its mode and whether it may charge.

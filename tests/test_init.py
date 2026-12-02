@@ -325,3 +325,47 @@ async def test_ev_charger(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
     assert ("switch", "on") in calls
     assert car.ev_applied == "full"
+
+
+async def test_discover_suggests_and_merges_shared_units(hass: HomeAssistant, hass_ws_client) -> None:
+    """Two air conditioners on one outdoor unit become one suggestion; ignored ones stay away."""
+    from homeassistant.helpers import device_registry as dr, entity_registry as er
+
+    entry = await _setup(hass)
+    other = MockConfigEntry(domain="test")
+    other.add_to_hass(hass)
+    devices, entities = dr.async_get(hass), er.async_get(hass)
+    for name in ("office", "attic", "kettle"):
+        device = devices.async_get_or_create(config_entry_id=other.entry_id, identifiers={("test", name)})
+        domain = "switch" if name == "kettle" else "climate"
+        entities.async_get_or_create(domain, "test", name, device_id=device.id, suggested_object_id=name)
+        entities.async_get_or_create("sensor", "test", f"{name}_power", device_id=device.id, suggested_object_id=f"{name}_power")
+        hass.states.async_set(f"sensor.{name}_power", "0", {"unit_of_measurement": "W"})
+    for name in ("office", "attic"):
+        hass.states.async_set(f"climate.{name}", "off", {"hvac_modes": ["off", "cool", "heat"], "friendly_name": name.title()})
+    hass.states.async_set("switch.kettle", "off", {"friendly_name": "Kettle"})
+
+    runtime = entry.runtime_data
+    end = dt_util.utcnow().timestamp()
+    run = [(end - 86400, 0.0), (end - 7200, 0.32), (end - 3600, 0.0)]
+
+    async def fake_history(entity_ids, start, stop):
+        return {"sensor.office_power": run, "sensor.attic_power": run, "sensor.kettle_power": [(end - 7200, 2.0), (end - 3600, 0.0)]}
+
+    runtime._async_history = fake_history
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "homesaldo/discover"})
+    result = (await client.receive_json())["result"]
+    names = [c["name"] for c in result["candidates"]]
+    assert "Kettle" in names
+    aircos = next(c for c in result["candidates"] if c["type"] == "climate_load")
+    assert aircos["shared_unit"] is True
+    assert sorted(aircos["data"]["target_entities"]) == ["climate.attic", "climate.office"]
+    assert len(aircos["data"]["power_sensors"]) == 1
+
+    await client.send_json({"id": 2, "type": "homesaldo/discover/ignore", "keys": ["switch.kettle"]})
+    assert (await client.receive_json())["result"]["ignored"] == 1
+    await client.send_json({"id": 3, "type": "homesaldo/discover"})
+    result = (await client.receive_json())["result"]
+    assert "Kettle" not in [c["name"] for c in result["candidates"]]
+    assert result["ignored"] == 1
