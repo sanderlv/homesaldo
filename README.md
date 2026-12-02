@@ -9,17 +9,17 @@ HomeSaldo is a Home Assistant integration that directs your solar power. It deci
 
 [Nederlands](#nederlands) below.
 
-> **Status: early alpha (0.2).** Two component types (Switch and Climate) and a sidebar panel. Everything starts in simulation, so nothing is switched until you say so.
+> **Status: early alpha (0.2).** Two appliance types (Switch and Climate) and a sidebar panel. Everything starts in simulation, so nothing is switched until you say so.
 
 ## Principles
 
 1. **Director, not controller.** HomeSaldo only makes slow decisions: on, off, charge or not. It never drives battery power itself. If HomeSaldo or Home Assistant stops, the devices keep doing their own job.
 2. **Self-consumption, not prices.** HomeSaldo aims to use as much of your own solar power as possible. Prices and dynamic tariffs are deliberately out of scope.
-3. **Safe from the first install.** Every component starts in simulation. HomeSaldo decides and explains, but switches nothing until you turn simulation off.
+3. **Safe from the first install.** Every appliance starts in simulation. HomeSaldo decides and explains, but switches nothing until you turn simulation off.
 4. **Every decision has a reason**, in one sentence, in English or Dutch.
 5. **Manual always wins**, and goes back to automatic by itself.
-6. **No YAML.** Set up with a wizard; components are added from the integration page.
-7. **Extensible.** Each component type lives in its own file, so new types can be added without touching the core.
+6. **No YAML.** Set up with a wizard; appliances are added from the integration page.
+7. **Extensible.** Each appliance type lives in its own file, so new types can be added without touching the core.
 
 ## Installation
 
@@ -30,7 +30,7 @@ HomeSaldo is a Home Assistant integration that directs your solar power. It deci
 1. Open HACS, search for **HomeSaldo** and download it.
 2. Restart Home Assistant.
 3. Go to **Settings > Devices & services > Add Integration > HomeSaldo** and choose your energy sources.
-4. On the HomeSaldo integration page, use **Add component** for each load you want HomeSaldo to direct.
+4. On the HomeSaldo integration page, use **Add appliance** for each load you want HomeSaldo to direct.
 
 <details>
 <summary>Not found in HACS? Add it as a custom repository</summary>
@@ -59,7 +59,7 @@ HomeSaldo is a Home Assistant integration that directs your solar power. It deci
 | Import is positive | Turn off if your meter shows import as a negative number. |
 | Control signal | *Solar power* when a home battery keeps the grid at zero; *Grid export* without a home battery. |
 
-## Component types
+## Appliance types
 
 ### Switch (0.1)
 
@@ -67,7 +67,7 @@ A load that is switched on and off on solar power, such as a boiler on a smart p
 
 *"Between 08:00 and 20:00 the boiler turns on when the panels deliver more than **1.5 kW**. When they deliver less than **0.8 kW** for **15 minutes**, it turns off again."*
 
-Each switch component gets its own device with:
+Each switch appliance gets its own device with:
 
 | Entity | What it does |
 |---|---|
@@ -91,8 +91,8 @@ Modes: Automatic, or Leave alone (HomeSaldo does not touch them; if it had them 
 
 HomeSaldo adds its own page to the sidebar, with four tabs:
 
-- **Dashboard**: sun, grid and control signal; per component its state, the reason, a SIM label in simulation and buttons for the mode.
-- **Components**: the rules as sentences with the numbers in them, which you can change in place, and the simulation switch.
+- **Dashboard**: sun, grid and control signal; per appliance its state, the reason, a SIM label in simulation and buttons for the mode.
+- **Appliances**: the rules as sentences with the numbers in them, which you can change in place, and the simulation switch.
 - **Settings**: the energy sources.
 - **Logbook**: every action, real or simulated.
 
@@ -118,24 +118,24 @@ GPL-3.0. See [LICENSE](LICENSE).
 
 HomeSaldo is een integratie voor Home Assistant die je zonnestroom regisseert. Het beslist welke apparaten op je eigen zon mogen draaien, laat de snelle regelaars hun eigen werk doen (je batterij-integratie, je laadpaal, je thermostaat) en legt elke beslissing uit in gewone taal.
 
-> **Status: vroege alfa (0.2).** Twee onderdeeltypen (Schakelaar en Klimaat) en een eigen paneel in de zijbalk. Alles begint in simulatie, dus er schakelt niets tot jij dat wilt.
+> **Status: vroege alfa (0.2).** Twee soorten verbruikers (Schakelaar en Klimaat) en een eigen paneel in de zijbalk. Alles begint in simulatie, dus er schakelt niets tot jij dat wilt.
 
 ### Uitgangspunten
 
 1. **Regisseur, geen regelaar.** HomeSaldo neemt alleen trage beslissingen: aan, uit, wel of niet laden. Het stuurt nooit zelf het vermogen van een batterij.
 2. **Salderen, geen prijzen.** HomeSaldo stuurt op zoveel mogelijk eigen zonnestroom zelf gebruiken. Prijzen en dynamische tarieven vallen er bewust buiten.
-3. **Veilig vanaf de installatie.** Elk onderdeel begint in simulatie.
+3. **Veilig vanaf de installatie.** Elke verbruiker begint in simulatie.
 4. **Bij elke beslissing een uitleg**, in één zin.
 5. **Handmatig gaat altijd voor**, en springt vanzelf terug naar Automatisch.
 6. **Geen YAML.** Instellen gaat met een wizard.
-7. **Uitbreidbaar.** Elk onderdeeltype staat in een eigen bestand.
+7. **Uitbreidbaar.** Elke soort verbruiker staat in een eigen bestand.
 
 ### Installeren
 
 1. Open HACS, zoek **HomeSaldo** en download het.
 2. Herstart Home Assistant.
 3. Ga naar **Settings > Devices & services > Add Integration > HomeSaldo** en kies je energiebronnen.
-4. Gebruik op de pagina van de integratie **Add component** voor elk apparaat dat HomeSaldo mag regisseren.
+4. Gebruik op de pagina van de integratie **Add appliance** voor elk apparaat dat HomeSaldo mag regisseren.
 
 <details>
 <summary>Niet gevonden in HACS? Voeg hem toe als custom repository</summary>
@@ -159,7 +159,7 @@ HomeSaldo is een integratie voor Home Assistant die je zonnestroom regisseert. H
 
 *"Tussen 08:00 en 20:00 gaat de boiler aan als de zonnepanelen meer dan **1,5 kW** leveren. Leveren ze **15 minuten** lang minder dan **0,8 kW**, dan gaat hij weer uit."*
 
-Per onderdeel krijg je een apparaat met Stand, Simulatie, Aan vanaf, Uit onder, Wachttijd uit, Status en Uitleg. Elke actie, echt of gesimuleerd, komt ook in het logboek.
+Per verbruiker krijg je een apparaat met Stand, Simulatie, Aan vanaf, Uit onder, Wachttijd uit, Status en Uitleg. Elke actie, echt of gesimuleerd, komt ook in het logboek.
 
 ### Klimaat (0.2)
 
@@ -167,7 +167,7 @@ Per onderdeel krijg je een apparaat met Stand, Simulatie, Aan vanaf, Uit onder, 
 
 ### Het paneel
 
-HomeSaldo heeft een eigen pagina in de zijbalk met Dashboard, Onderdelen, Instellingen en Logboek. Bij Onderdelen staan de spelregels als zinnen, met de getallen erin die je direct kunt aanpassen.
+HomeSaldo heeft een eigen pagina in de zijbalk met Dashboard, Verbruikers, Instellingen en Logboek. Bij Verbruikers staan de spelregels als zinnen, met de getallen erin die je direct kunt aanpassen.
 
 ### Licentie
 

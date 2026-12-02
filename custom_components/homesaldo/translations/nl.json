@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Energiebronnen",
-        "description": "Vertel HomeSaldo waar het je zonnestroom en het net kan zien. Onderdelen, zoals een boiler, voeg je daarna toe met 'Onderdeel toevoegen'.",
+        "description": "Vertel HomeSaldo waar het je zonnestroom en het net kan zien. Verbruikers, zoals een boiler, voeg je daarna toe met 'Verbruiker toevoegen'.",
         "data": {
           "solar_sensors": "Sensoren zonnevermogen",
           "grid_sensor": "Sensor netvermogen",
@@ -45,13 +45,13 @@
   "config_subentries": {
     "component": {
       "initiate_flow": {
-        "user": "Onderdeel toevoegen"
+        "user": "Verbruiker toevoegen"
       },
-      "entry_type": "Onderdeel",
+      "entry_type": "Verbruiker",
       "step": {
         "user": {
-          "title": "Onderdeel toevoegen",
-          "description": "Geef het onderdeel een naam en kies het type. Het begint in simulatie: HomeSaldo beslist en legt uit, maar schakelt niets tot jij de simulatie uitzet.",
+          "title": "Verbruiker toevoegen",
+          "description": "Geef de verbruiker een naam en kies het type. Het begint in simulatie: HomeSaldo beslist en legt uit, maar schakelt niets tot jij de simulatie uitzet.",
           "data": {
             "name": "Naam",
             "component_type": "Type"
@@ -108,7 +108,7 @@
         }
       },
       "abort": {
-        "reconfigure_successful": "Het onderdeel is gewijzigd."
+        "reconfigure_successful": "De verbruiker is gewijzigd."
       }
     }
   },

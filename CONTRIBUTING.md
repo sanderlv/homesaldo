@@ -13,7 +13,7 @@ Thank you for wanting to help.
 
 - Code, comments and log messages are in English. User-facing text is translated in `translations/` (English and Dutch).
 - Decision rules live in `engine.py` without Home Assistant imports, so they stay easy to read and test.
-- A new component type gets its own rules and its own tests.
+- A new appliance type gets its own rules and its own tests.
 - Run the tests before you open a pull request:
 
 ```bash

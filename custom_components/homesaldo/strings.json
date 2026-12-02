@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Energy sources",
-        "description": "Tell HomeSaldo where it can see your solar power and the grid. Components, such as a boiler, are added afterwards with 'Add component'.",
+        "description": "Tell HomeSaldo where it can see your solar power and the grid. Appliances, such as a boiler, are added afterwards with 'Add appliance'.",
         "data": {
           "solar_sensors": "Solar power sensors",
           "grid_sensor": "Grid power sensor",
@@ -45,13 +45,13 @@
   "config_subentries": {
     "component": {
       "initiate_flow": {
-        "user": "Add component"
+        "user": "Add appliance"
       },
-      "entry_type": "Component",
+      "entry_type": "Appliance",
       "step": {
         "user": {
-          "title": "Add component",
-          "description": "Give the component a name and choose its type. It starts in simulation: HomeSaldo decides and explains, but switches nothing until you turn simulation off.",
+          "title": "Add appliance",
+          "description": "Give the appliance a name and choose its type. It starts in simulation: HomeSaldo decides and explains, but switches nothing until you turn simulation off.",
           "data": {
             "name": "Name",
             "component_type": "Type"
@@ -108,7 +108,7 @@
         }
       },
       "abort": {
-        "reconfigure_successful": "The component has been changed."
+        "reconfigure_successful": "The appliance has been changed."
       }
     }
   },
