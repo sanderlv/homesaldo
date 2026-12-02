@@ -11,7 +11,7 @@ HomeSaldo is a Home Assistant integration that directs your solar power. It deci
 
 [Nederlands](#nederlands) below.
 
-> **Status: early alpha (0.3).** Two appliance types (Switch and Climate) and a sidebar panel. Everything starts in simulation, so nothing is switched until you say so.
+> **Status: early alpha.** Two appliance types (Switch and Climate) and a sidebar panel with an animated live view. Everything starts in simulation, so nothing is switched until you say so. What changed per version is in the [changelog](CHANGELOG.md).
 
 ## Principles
 
@@ -121,7 +121,7 @@ GPL-3.0. See [LICENSE](LICENSE).
 
 HomeSaldo is een integratie voor Home Assistant die je zonnestroom regisseert. Het beslist welke apparaten op je eigen zon mogen draaien, laat de snelle regelaars hun eigen werk doen (je batterij-integratie, je laadpaal, je thermostaat) en legt elke beslissing uit in gewone taal.
 
-> **Status: vroege alfa (0.3).** Twee soorten verbruikers (Schakelaar en Klimaat) en een eigen paneel in de zijbalk. Alles begint in simulatie, dus er schakelt niets tot jij dat wilt.
+> **Status: vroege alfa.** Twee soorten verbruikers (Schakelaar en Klimaat) en een eigen paneel in de zijbalk met een geanimeerd live-overzicht. Alles begint in simulatie, dus er schakelt niets tot jij dat wilt. Wat er per versie veranderde staat in de [changelog](CHANGELOG.md).
 
 ### Uitgangspunten
 
