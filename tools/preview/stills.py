@@ -18,12 +18,15 @@ OUT = ROOT / "images" / "stills"
 
 # (file name, scene, view, what to photograph)
 STILLS = [
+    ("status.png", 1, "flows", "homesaldo-panel .grid2"),
     ("flows.png", 3, "flows", "homesaldo-panel .sankey"),
     ("circles.png", 3, "circles", "homesaldo-panel .flowsvg"),
     ("ev-charger.png", 3, "flows", "homesaldo-panel [data-card='car']"),
-    ("appliance.png", 5, "flows", "homesaldo-panel .card.comp >> nth=1"),
+    ("order.png", 5, "flows", "homesaldo-panel .content > .card >> nth=0"),
+    ("appliance.png", 5, "flows", "homesaldo-panel .card.comp >> nth=2"),
     ("discover.png", 6, "flows", "homesaldo-panel .discover"),
-    ("overview.png", 7, "flows", "homesaldo-panel .content"),
+    ("now-next.png", 7, "flows", "homesaldo-panel .content > .card >> nth=0"),
+    ("settings.png", 8, "flows", "homesaldo-panel .settings"),
 ]
 
 

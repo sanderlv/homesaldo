@@ -165,6 +165,22 @@ def _age_text(lang: str, age: timedelta) -> str:
     return f"{hours} {'uur' if lang == 'nl' else 'hours'}"
 
 
+def _clip_windows(windows: list[tuple[datetime, datetime]], start: time, end: time) -> list[tuple[datetime, datetime]]:
+    """Keep only the parts of sunny windows that fall inside an appliance's own time window."""
+    spans: list[tuple[time, time | None]] = [(start, end)] if start < end else [(time(0), end), (start, None)]
+    if start == end:
+        spans = [(time(0), None)]
+    clipped: list[tuple[datetime, datetime]] = []
+    for a, b in windows:
+        midnight = datetime.combine(a.date(), time(0), a.tzinfo)
+        for s, e in spans:
+            lo = max(a, datetime.combine(a.date(), s, a.tzinfo))
+            hi = min(b, datetime.combine(a.date(), e, a.tzinfo) if e else midnight + timedelta(days=1))
+            if hi > lo:
+                clipped.append((lo, hi))
+    return clipped
+
+
 def _parse_time(value: str | None, default: str) -> time:
     parsed = dt_util.parse_time(value or default)
     return parsed or dt_util.parse_time(default)  # type: ignore[return-value]
@@ -649,7 +665,7 @@ class HomeSaldoRuntime:
                 need = float(c.rules.get(RULE_ON_ABOVE, 1.5))
                 if self.sources.get(CONF_CONTROL_SIGNAL) == "grid_export":
                     need += base
-                windows = windows_above(self.forecast_hours, need)
+                windows = _clip_windows(windows_above(self.forecast_hours, need), start, end)
                 expected = [[hm(a), hm(b)] for a, b in windows]
             elif c.ctype == TYPE_EV_LOAD:
                 windows = windows_above(self.forecast_hours, 1.4 + base)

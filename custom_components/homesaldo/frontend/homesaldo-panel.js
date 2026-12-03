@@ -3,7 +3,33 @@
 
 const TEXTS = {
   en: {
-    tabs: { dashboard: "Dashboard", appliances: "Appliances", overview: "Overview", settings: "Settings", logbook: "Logbook" },
+    tabs: { dashboard: "Dashboard", appliances: "Appliances", plan: "Now & next", settings: "Settings", logbook: "Logbook" },
+    subtitle: "Net metering, settled at home",
+    sect: {
+      status: "System status", attention: "Attention points", flow: "Where your power goes", appliances: "Appliances",
+      order: "Order", today: "Today", report: "Simulation report", ownSun: "Own sun per appliance today",
+      sources: "Energy sources", battery: "Home battery", notifications: "Notifications", night: "Night remainder",
+      behaviour: "Behaviour", backup: "Backup", explain: "Explained",
+    },
+    st: {
+      active: "Active", paused: "Paused", sim: "Simulation", sun: "Sun now", battery: "Home battery", batteryFirst: "Battery first",
+      night: "Night remainder", today: "Used yourself today", off: "off", on: "on", upTo: (v) => `up to ${v}%`, none: "not set",
+      ring: "own power now", simCount: (n, m) => `${n} of ${m} appliances`,
+    },
+    allGood: "All good: HomeSaldo has nothing to point out.", hide: "Hide",
+    backupHelp: "A readable JSON file with your energy sources and every appliance with its numbers. Handy as a backup, to move to another Home Assistant, or to share when someone helps you. Imported appliances always start in simulation.",
+    exportBtn: "Export configuration", importBtn: "Import configuration",
+    importTitle: (n) => `Import ${n} ${n === 1 ? "appliance" : "appliances"}`,
+    importHelp: "Add them to the appliances you have, or replace everything. The energy sources from the file are taken over too. Everything imported starts in simulation.",
+    importAdd: "Add", importReplace: "Replace everything",
+    importDone: (a, r) => `Imported: ${a} added${r ? `, ${r} removed` : ""}.`, importBad: "This file is not a HomeSaldo configuration.",
+    notifyHelp: "These phones get the notifications, unless an appliance chooses its own.",
+    planHelp: "Today at a glance: what the sun did and will probably do, and when each appliance may run, ran or will probably run.",
+    leg: { forecast: "forecast", sun: "sun measured", house: "house", allowed: "may run", expected: "probably", ran: "ran",
+      sim: "would run (simulation)", night: "night remainder", now: "now" },
+    expectedNext: (w) => `Probably: ${w}`, nothingExpected: "No sun window for this appliance today.",
+    forecastSource: { energy: "Hourly forecast of your energy dashboard.", estimate: "Estimated from the day total of your solar forecast.", none: "No solar forecast found." },
+    bufferSentence: (deg, above) => ` With more than ${above} kW the units go ${deg} °C further, and back when the sun drops.`,
     today: "Today", generated: "Generated", usedOwn: "Used yourself", exportedT: "Exported", importedT: "From the grid",
     selfSufficient: "self-sufficient", simExtra: "Simulation: extra own sun", lastDays: "Last 7 days",
     weekLine: (solar, pct) => `${solar} kWh of sun, ${pct}% used yourself`,
@@ -66,6 +92,8 @@ const TEXTS = {
       battery_power_sensor: "Battery power (optional)", battery_charge_positive: "Charging the battery is positive",
       addEntity: "Add", language: "Language of HomeSaldo's texts", langAuto: "Follow Home Assistant",
       battery_first_soc: "Battery first: appliances start from this charge (%, 0 = off)",
+      buffer_degrees: "Solar buffer: degrees further with a lot of sun (0 = off)", notify_default: "Phones for notifications",
+      notify_services_own: "Send to (empty: the phones under Settings > Notifications)",
       pause_entity: "Pause while this is on (optional, for example your holiday mode)",
       notify_services: "Send to (notify services)", busy_sensor: "Running sensor (optional; binary or power sensor)",
       run_hours: "How long a run takes (hours)", morning: "Morning advice with the solar window of the day",
@@ -117,7 +145,33 @@ const TEXTS = {
     },
   },
   nl: {
-    tabs: { dashboard: "Dashboard", appliances: "Verbruikers", overview: "Overzicht", settings: "Instellingen", logbook: "Logboek" },
+    tabs: { dashboard: "Dashboard", appliances: "Verbruikers", plan: "Nu & straks", settings: "Instellingen", logbook: "Logboek" },
+    subtitle: "Salderen doen we voortaan zelf",
+    sect: {
+      status: "Systeemstatus", attention: "Aandachtspunten", flow: "Waar je stroom heen gaat", appliances: "Verbruikers",
+      order: "Volgorde", today: "Vandaag", report: "Simulatierapport", ownSun: "Eigen zon per verbruiker vandaag",
+      sources: "Energiebronnen", battery: "Thuisbatterij", notifications: "Meldingen", night: "Nachtrest",
+      behaviour: "Gedrag", backup: "Back-up", explain: "Uitleg",
+    },
+    st: {
+      active: "Actief", paused: "Pauze", sim: "Simulatie", sun: "Zon nu", battery: "Thuisbatterij", batteryFirst: "Batterij eerst",
+      night: "Nachtrest", today: "Vandaag zelf gebruikt", off: "uit", on: "aan", upTo: (v) => `tot ${v}%`, none: "niet ingesteld",
+      ring: "eigen stroom nu", simCount: (n, m) => `${n} van ${m} verbruikers`,
+    },
+    allGood: "Alles in orde: HomeSaldo heeft niets op te merken.", hide: "Verbergen",
+    backupHelp: "Een leesbaar JSON-bestand met je energiebronnen en alle verbruikers met hun getallen. Handig als back-up, om te verhuizen naar een andere Home Assistant, of om te delen als iemand je helpt. Geïmporteerde verbruikers beginnen altijd in simulatie.",
+    exportBtn: "Configuratie exporteren", importBtn: "Configuratie importeren",
+    importTitle: (n) => `${n} ${n === 1 ? "verbruiker" : "verbruikers"} importeren`,
+    importHelp: "Voeg ze toe aan je huidige verbruikers, of vervang alles. De energiebronnen uit het bestand worden ook overgenomen. Alles wat je importeert begint in simulatie.",
+    importAdd: "Toevoegen", importReplace: "Alles vervangen",
+    importDone: (a, r) => `Geïmporteerd: ${a} toegevoegd${r ? `, ${r} verwijderd` : ""}.`, importBad: "Dit bestand is geen HomeSaldo-configuratie.",
+    notifyHelp: "Deze telefoons krijgen de meldingen, tenzij een verbruiker zelf andere kiest.",
+    planHelp: "Vandaag in één oogopslag: wat de zon deed en waarschijnlijk nog doet, en wanneer elke verbruiker mag, draaide of waarschijnlijk gaat draaien.",
+    leg: { forecast: "verwachting", sun: "zon gemeten", house: "huis", allowed: "mag draaien", expected: "waarschijnlijk", ran: "draaide",
+      sim: "zou draaien (simulatie)", night: "nachtrest", now: "nu" },
+    expectedNext: (w) => `Waarschijnlijk: ${w}`, nothingExpected: "Vandaag geen zonvenster voor deze verbruiker.",
+    forecastSource: { energy: "Verwachting per uur van je energiedashboard.", estimate: "Geschat uit het dagtotaal van je zonverwachting.", none: "Geen zonverwachting gevonden." },
+    bufferSentence: (deg, above) => ` Bij meer dan ${above} kW gaan de units ${deg} °C verder, en terug als de zon zakt.`,
     today: "Vandaag", generated: "Opgewekt", usedOwn: "Zelf gebruikt", exportedT: "Teruggeleverd", importedT: "Uit het net",
     selfSufficient: "zelfvoorzienend", simExtra: "Simulatie: extra eigen zon", lastDays: "Afgelopen 7 dagen",
     weekLine: (solar, pct) => `${solar} kWh zon, ${pct}% zelf gebruikt`,
@@ -180,6 +234,8 @@ const TEXTS = {
       battery_power_sensor: "Batterijvermogen (optioneel)", battery_charge_positive: "Laden van de batterij is positief",
       addEntity: "Toevoegen", language: "Taal van de HomeSaldo-teksten", langAuto: "Volg Home Assistant",
       battery_first_soc: "Batterij eerst: verbruikers starten vanaf deze lading (%, 0 = uit)",
+      buffer_degrees: "Zonnebuffer: graden verder bij veel zon (0 = uit)", notify_default: "Telefoons voor meldingen",
+      notify_services_own: "Sturen naar (leeg: de telefoons bij Instellingen > Meldingen)",
       pause_entity: "Pauze zolang deze aan staat (optioneel, bijvoorbeeld je vakantiestand)",
       notify_services: "Sturen naar (notify-services)", busy_sensor: "Sensor 'draait' (optioneel; binary of vermogenssensor)",
       run_hours: "Hoe lang een keer draaien duurt (uur)", morning: "Ochtendadvies met het zonvenster van de dag",
@@ -238,6 +294,10 @@ const FLOW_ICONS = { ...FLOW_ICONS_BASE, notify_load: "M14.83,11.17C16.39,12.73 
 
 const UI_ICONS = {"up": "M7.41,15.41L12,10.83L16.59,15.41L18,14L12,8L6,14L7.41,15.41Z", "down": "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z", "bell": "M10,21H14A2,2 0 0,1 12,23A2,2 0 0,1 10,21M21,19V20H3V19L5,17V11C5,7.9 7.03,5.17 10,4.29C10,4.19 10,4.1 10,4A2,2 0 0,1 12,2A2,2 0 0,1 14,4C14,4.1 14,4.19 14,4.29C16.97,5.17 19,7.9 19,11V17L21,19M17,11A5,5 0 0,0 12,6A5,5 0 0,0 7,11V18H17V11M19.75,3.19L18.33,4.61C20.04,6.3 21,8.6 21,11H23C23,8.07 21.84,5.25 19.75,3.19M1,11H3C3,8.6 3.96,6.3 5.67,4.61L4.25,3.19C2.16,5.25 1,8.07 1,11Z", "pause": "M13,16V8H15V16H13M9,16V8H11V16H9M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4Z", "night": "M17.75,4.09L15.22,6.03L16.13,9.09L13.5,7.28L10.87,9.09L11.78,6.03L9.25,4.09L12.44,4L13.5,1L14.56,4L17.75,4.09M21.25,11L19.61,12.25L20.2,14.23L18.5,13.06L16.8,14.23L17.39,12.25L15.75,11L17.81,10.95L18.5,9L19.19,10.95L21.25,11M18.97,15.95C19.8,15.87 20.69,17.05 20.16,17.8C19.84,18.25 19.5,18.67 19.08,19.07C15.17,23 8.84,23 4.94,19.07C1.03,15.17 1.03,8.83 4.94,4.93C5.34,4.53 5.76,4.17 6.21,3.85C6.96,3.32 8.14,4.21 8.06,5.04C7.79,7.9 8.75,10.87 10.95,13.06C13.14,15.26 16.1,16.22 18.97,15.95M17.33,17.97C14.5,17.81 11.7,16.64 9.53,14.5C7.36,12.31 6.2,9.5 6.04,6.68C3.23,9.82 3.34,14.64 6.35,17.66C9.37,20.67 14.19,20.78 17.33,17.97Z", "chart": "M22,21H2V3H4V19H6V10H10V19H12V6H16V19H18V14H22V21Z", "washer": "M14.83,11.17C16.39,12.73 16.39,15.27 14.83,16.83C13.27,18.39 10.73,18.39 9.17,16.83L14.83,11.17M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2M7,4A1,1 0 0,0 6,5A1,1 0 0,0 7,6A1,1 0 0,0 8,5A1,1 0 0,0 7,4M10,4A1,1 0 0,0 9,5A1,1 0 0,0 10,6A1,1 0 0,0 11,5A1,1 0 0,0 10,4M12,8A6,6 0 0,0 6,14A6,6 0 0,0 12,20A6,6 0 0,0 18,14A6,6 0 0,0 12,8Z", "leaf": "M17,8C8,10 5.9,16.17 3.82,21.34L5.71,22L6.66,19.7C7.14,19.87 7.64,20 8,20C19,20 22,3 22,3C21,5 14,5.25 9,6.25C4,7.25 2,11.5 2,13.5C2,15.5 3.75,17.25 3.75,17.25C7,8 17,8 17,8Z"};
 
+const UI2 = {"dashboard": "M19,5V7H15V5H19M9,5V11H5V5H9M19,13V19H15V13H19M9,17V19H5V17H9M21,3H13V9H21V3M11,3H3V13H11V3M21,11H13V21H21V11M11,15H3V21H11V15Z", "appliances": "M16 7V3H14V7H10V3H8V7C7 7 6 8 6 9V14.5L9.5 18V21H14.5V18L18 14.5V9C18 8 17 7 16 7M16 13.67L13.09 16.59L12.67 17H11.33L10.92 16.59L8 13.67V9.09C8 9.06 8.06 9 8.09 9H15.92C15.95 9 16 9.06 16 9.09V13.67Z", "plan": "M4 2V8H2V2H4M2 22V16H4V22H2M5 12C5 13.11 4.11 14 3 14C1.9 14 1 13.11 1 12C1 10.9 1.9 10 3 10C4.11 10 5 10.9 5 12M16 4C20.42 4 24 7.58 24 12C24 16.42 20.42 20 16 20C12.4 20 9.36 17.62 8.35 14.35L6 12L8.35 9.65C9.36 6.38 12.4 4 16 4M16 6C12.69 6 10 8.69 10 12C10 15.31 12.69 18 16 18C19.31 18 22 15.31 22 12C22 8.69 19.31 6 16 6M15 13V8H16.5V12.2L19.5 14L18.68 15.26L15 13Z", "settings": "M8 13C6.14 13 4.59 14.28 4.14 16H2V18H4.14C4.59 19.72 6.14 21 8 21S11.41 19.72 11.86 18H22V16H11.86C11.41 14.28 9.86 13 8 13M8 19C6.9 19 6 18.1 6 17C6 15.9 6.9 15 8 15S10 15.9 10 17C10 18.1 9.1 19 8 19M19.86 6C19.41 4.28 17.86 3 16 3S12.59 4.28 12.14 6H2V8H12.14C12.59 9.72 14.14 11 16 11S19.41 9.72 19.86 8H22V6H19.86M16 9C14.9 9 14 8.1 14 7C14 5.9 14.9 5 16 5S18 5.9 18 7C18 8.1 17.1 9 16 9Z", "logbook": "M7,5H21V7H7V5M7,13V11H21V13H7M4,4.5A1.5,1.5 0 0,1 5.5,6A1.5,1.5 0 0,1 4,7.5A1.5,1.5 0 0,1 2.5,6A1.5,1.5 0 0,1 4,4.5M4,10.5A1.5,1.5 0 0,1 5.5,12A1.5,1.5 0 0,1 4,13.5A1.5,1.5 0 0,1 2.5,12A1.5,1.5 0 0,1 4,10.5M7,19V17H21V19H7M4,16.5A1.5,1.5 0 0,1 5.5,18A1.5,1.5 0 0,1 4,19.5A1.5,1.5 0 0,1 2.5,18A1.5,1.5 0 0,1 4,16.5Z", "warn": "M11,15H13V17H11V15M11,7H13V13H11V7M12,2C6.47,2 2,6.5 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20Z", "info": "M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z", "ok": "M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M12 20C7.59 20 4 16.41 4 12S7.59 4 12 4 20 7.59 20 12 16.41 20 12 20M16.59 7.58L10 14.17L7.41 11.59L6 13L10 17L18 9L16.59 7.58Z", "solar": "M4,2H20A2,2 0 0,1 22,4V14A2,2 0 0,1 20,16H15V20H18V22H13V16H11V22H6V20H9V16H4A2,2 0 0,1 2,14V4A2,2 0 0,1 4,2M4,4V8H11V4H4M4,14H11V10H4V14M20,14V10H13V14H20M20,4H13V8H20V4Z", "battery": "M16 20H8V6H16M16.67 4H15V2H9V4H7.33C6.6 4 6 4.6 6 5.33V20.67C6 21.4 6.6 22 7.33 22H16.67C17.41 22 18 21.41 18 20.67V5.33C18 4.6 17.4 4 16.67 4M15 16H9V19H15V16M15 7H9V10H15V7M15 11.5H9V14.5H15V11.5Z", "bell": "M10,21H14A2,2 0 0,1 12,23A2,2 0 0,1 10,21M21,19V20H3V19L5,17V11C5,7.9 7.03,5.17 10,4.29C10,4.19 10,4.1 10,4A2,2 0 0,1 12,2A2,2 0 0,1 14,4C14,4.1 14,4.19 14,4.29C16.97,5.17 19,7.9 19,11V17L21,19M17,11A5,5 0 0,0 12,6A5,5 0 0,0 7,11V18H17V11M19.75,3.19L18.33,4.61C20.04,6.3 21,8.6 21,11H23C23,8.07 21.84,5.25 19.75,3.19M1,11H3C3,8.6 3.96,6.3 5.67,4.61L4.25,3.19C2.16,5.25 1,8.07 1,11Z", "night": "M17.75,4.09L15.22,6.03L16.13,9.09L13.5,7.28L10.87,9.09L11.78,6.03L9.25,4.09L12.44,4L13.5,1L14.56,4L17.75,4.09M21.25,11L19.61,12.25L20.2,14.23L18.5,13.06L16.8,14.23L17.39,12.25L15.75,11L17.81,10.95L18.5,9L19.19,10.95L21.25,11M18.97,15.95C19.8,15.87 20.69,17.05 20.16,17.8C19.84,18.25 19.5,18.67 19.08,19.07C15.17,23 8.84,23 4.94,19.07C1.03,15.17 1.03,8.83 4.94,4.93C5.34,4.53 5.76,4.17 6.21,3.85C6.96,3.32 8.14,4.21 8.06,5.04C7.79,7.9 8.75,10.87 10.95,13.06C13.14,15.26 16.1,16.22 18.97,15.95M17.33,17.97C14.5,17.81 11.7,16.64 9.53,14.5C7.36,12.31 6.2,9.5 6.04,6.68C3.23,9.82 3.34,14.64 6.35,17.66C9.37,20.67 14.19,20.78 17.33,17.97Z", "pause": "M13,16V8H15V16H13M9,16V8H11V16H9M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4Z", "exportI": "M17.86 18L18.9 19C17.5 20.2 14.94 21 12 21C7.59 21 4 19.21 4 17V7C4 4.79 7.58 3 12 3C14.95 3 17.5 3.8 18.9 5L17.86 6L17.5 6.4C16.65 5.77 14.78 5 12 5C8.13 5 6 6.5 6 7S8.13 9 12 9C13.37 9 14.5 8.81 15.42 8.54L16.38 9.5H13.5V10.92C13 10.97 12.5 11 12 11C9.61 11 7.47 10.47 6 9.64V12.45C7.3 13.4 9.58 14 12 14C12.5 14 13 13.97 13.5 13.92V14.5H16.38L15.38 15.5L15.5 15.61C14.41 15.86 13.24 16 12 16C9.72 16 7.61 15.55 6 14.77V17C6 17.5 8.13 19 12 19C14.78 19 16.65 18.23 17.5 17.61L17.86 18M18.92 7.08L17.5 8.5L20 11H15V13H20L17.5 15.5L18.92 16.92L23.84 12L18.92 7.08Z", "importI": "M8.84 12L3.92 16.92L2.5 15.5L5 13H0V11H5L2.5 8.5L3.92 7.08L8.84 12M12 3C8.59 3 5.68 4.07 4.53 5.57L5 6L6.03 7.07C6 7.05 6 7 6 7C6 6.5 8.13 5 12 5S18 6.5 18 7 15.87 9 12 9C9.38 9 7.58 8.31 6.68 7.72L9.8 10.84C10.5 10.94 11.24 11 12 11C14.39 11 16.53 10.47 18 9.64V12.45C16.7 13.4 14.42 14 12 14C11.04 14 10.1 13.9 9.24 13.73L7.59 15.37C8.91 15.77 10.41 16 12 16C14.28 16 16.39 15.55 18 14.77V17C18 17.5 15.87 19 12 19S6 17.5 6 17V16.96L5 18L4.54 18.43C5.69 19.93 8.6 21 12 21C16.41 21 20 19.21 20 17V7C20 4.79 16.42 3 12 3Z", "order": "M3,13H15V11H3M3,6V8H21V6M3,18H9V16H3V18Z", "lang": "M12.87,15.07L10.33,12.56L10.36,12.53C12.1,10.59 13.34,8.36 14.07,6H17V4H10V2H8V4H1V6H12.17C11.5,7.92 10.44,9.75 9,11.35C8.07,10.32 7.3,9.19 6.69,8H4.69C5.42,9.63 6.42,11.17 7.67,12.56L2.58,17.58L4,19L9,14L12.11,17.11L12.87,15.07M18.5,10H16.5L12,22H14L15.12,19H19.87L21,22H23L18.5,10M15.88,17L17.5,12.67L19.12,17H15.88Z", "status": "M6.27 17.05C6.72 17.58 7 18.25 7 19C7 20.66 5.66 22 4 22S1 20.66 1 19 2.34 16 4 16C4.18 16 4.36 16 4.53 16.05L7.6 10.69L5.86 9.7L9.95 8.58L11.07 12.67L9.33 11.68L6.27 17.05M20 16C18.7 16 17.6 16.84 17.18 18H11V16L8 19L11 22V20H17.18C17.6 21.16 18.7 22 20 22C21.66 22 23 20.66 23 19S21.66 16 20 16M12 8C12.18 8 12.36 8 12.53 7.95L15.6 13.31L13.86 14.3L17.95 15.42L19.07 11.33L17.33 12.32L14.27 6.95C14.72 6.42 15 5.75 15 5C15 3.34 13.66 2 12 2S9 3.34 9 5 10.34 8 12 8Z", "flows": "M22 5H4V2H2V22H22V20H4V9C8.09 9 10.13 11 12.29 13.21S17.09 18 22 18V16C17.91 16 15.87 14 13.71 11.79S8.91 7 4 7H22Z", "close": "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z", "up": "M15,20H9V12H4.16L12,4.16L19.84,12H15V20Z", "down": "M9,4H15V12H19.84L12,19.84L4.16,12H9V4Z", "sim": "M5,19A1,1 0 0,0 6,20H18A1,1 0 0,0 19,19C19,18.79 18.93,18.59 18.82,18.43L13,8.35V4H11V8.35L5.18,18.43C5.07,18.59 5,18.79 5,19M6,22A3,3 0 0,1 3,19C3,18.4 3.18,17.84 3.5,17.37L9,7.81V6A1,1 0 0,1 8,5V4A2,2 0 0,1 10,2H14A2,2 0 0,1 16,4V5A1,1 0 0,1 15,6V7.81L20.5,17.37C20.82,17.84 21,18.4 21,19A3,3 0 0,1 18,22H6M13,16L14.34,14.66L16.27,18H7.73L10.39,13.39L13,16M12.5,12A0.5,0.5 0 0,1 13,12.5A0.5,0.5 0 0,1 12.5,13A0.5,0.5 0 0,1 12,12.5A0.5,0.5 0 0,1 12.5,12Z", "grid": "M8.28,5.45L6.5,4.55L7.76,2H16.23L17.5,4.55L15.72,5.44L15,4H9L8.28,5.45M18.62,8H14.09L13.3,5H10.7L9.91,8H5.38L4.1,10.55L5.89,11.44L6.62,10H17.38L18.1,11.45L19.89,10.56L18.62,8M17.77,22H15.7L15.46,21.1L12,15.9L8.53,21.1L8.3,22H6.23L9.12,11H11.19L10.83,12.35L12,14.1L13.16,12.35L12.81,11H14.88L17.77,22M11.4,15L10.5,13.65L9.32,18.13L11.4,15M14.68,18.12L13.5,13.64L12.6,15L14.68,18.12Z", "report": "M14 2H6C4.9 2 4 2.9 4 4V20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2M18 20H6V4H13V9H18V20M9 13V19H7V13H9M15 15V19H17V15H15M11 11V19H13V11H11Z", "magnify": "M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z", "plus": "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z", "logo": "M3.33 16H11V13H4L3.33 16M13 16H20.67L20 13H13V16M21.11 18H13V22H22L21.11 18M2 22H11V18H2.89L2 22M11 8H13V11H11V8M15.76 7.21L17.18 5.79L19.3 7.91L17.89 9.33L15.76 7.21M4.71 7.91L6.83 5.79L8.24 7.21L6.12 9.33L4.71 7.91M3 2H6V4H3V2M18 2H21V4H18V2M12 7C14.76 7 17 4.76 17 2H7C7 4.76 9.24 7 12 7Z"};
+const svgIcon = (name, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${UI2[name] || ""}"/></svg>`;
+const TAB_ICONS = { dashboard: "dashboard", appliances: "appliances", plan: "plan", settings: "settings", logbook: "logbook" };
+
 const VIEW_ICONS = { flows: "M22 5H4V2H2V22H22V20H4V9C8.09 9 10.13 11 12.29 13.21S17.09 18 22 18V16C17.91 16 15.87 14 13.71 11.79S8.91 7 4 7H22Z", circles: "M15,4A8,8 0 0,1 23,12A8,8 0 0,1 15,20A8,8 0 0,1 7,12A8,8 0 0,1 15,4M15,18A6,6 0 0,0 21,12A6,6 0 0,0 15,6A6,6 0 0,0 9,12A6,6 0 0,0 15,18M3,12C3,14.61 4.67,16.83 7,17.65V19.74C3.55,18.85 1,15.73 1,12C1,8.27 3.55,5.15 7,4.26V6.35C4.67,7.17 3,9.39 3,12Z" };
 
 const COLORS = { sun: "#f2b134", grid: "#7aa2d6", battery: "#2bb091", on: "#2bb091", manual: "#a371f7" };
@@ -271,6 +331,7 @@ class HomeSaldoPanel extends HTMLElement {
     super();
     this.attachShadow({ mode: "open" });
     this._tab = "dashboard";
+    this._import = null;
     this._data = null;
     this._error = null;
     this._form = null;
@@ -381,7 +442,7 @@ class HomeSaldoPanel extends HTMLElement {
   _render() {
     const t = this._t;
     const tabs = Object.entries(t.tabs)
-      .map(([key, label]) => `<button class="tab ${this._tab === key ? "active" : ""}" data-tab="${key}">${label}</button>`)
+      .map(([key, label]) => `<button class="tab ${this._tab === key ? "active" : ""}" data-tab="${key}">${svgIcon(TAB_ICONS[key])}<span>${label}</span></button>`)
       .join("");
     let body;
     if (this._error) body = `<div class="card error">${esc(this._error)}</div>`;
@@ -391,8 +452,10 @@ class HomeSaldoPanel extends HTMLElement {
     const notice = this._notice ? `<div class="notice">${esc(this._notice)}</div>` : "";
 
     this.shadowRoot.innerHTML = `<style>${STYLE}</style>
-      <div class="toolbar"><ha-menu-button></ha-menu-button><div class="title">HomeSaldo</div></div>
-      <div class="tabs">${tabs}</div>
+      <div class="toolbar"><ha-menu-button></ha-menu-button>
+        <div class="brand"><div class="logo">${svgIcon("logo")}</div>
+          <div><div class="title">HomeSaldo</div><div class="subtitle">${t.subtitle}</div></div></div>
+        <nav class="tabs">${tabs}</nav></div>
       <div class="content">${notice}${body}</div>`;
     const menu = this.shadowRoot.querySelector("ha-menu-button");
     if (menu) {
@@ -400,6 +463,16 @@ class HomeSaldoPanel extends HTMLElement {
       menu.narrow = this._narrow;
     }
     this._bind();
+  }
+
+  _sect(icon, title, right = "") {
+    return `<div class="sect">${svgIcon(icon)}<span>${esc(title)}</span><span class="grow"></span>${right}</div>`;
+  }
+
+  // "Night remainder from 03:42 ..." next to the label "Night remainder" says it twice.
+  _short(text) {
+    const rest = String(text || "").replace(/^(night remainder|nachtrest)[:,]?\s*/i, "").replace(/\.$/, "");
+    return rest ? rest[0].toUpperCase() + rest.slice(1) : "";
   }
 
   _signalTexts() {
@@ -486,6 +559,39 @@ class HomeSaldoPanel extends HTMLElement {
     const simCount = comps.filter((c) => c.simulation).length;
     const manual = comps.filter((c) => c.mode !== "auto");
 
+    // Own power now: the part of the house that runs on sun or battery.
+    const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+    const S = Math.max(0, num(hub.solar_kw)), G = num(hub.grid_kw), B = hub.has_battery ? num(hub.battery_kw) : 0;
+    const H = Math.max(0, S + G - B);
+    const own = H > 0.02 ? Math.max(0, Math.min(1, (H - Math.max(0, G)) / H)) : null;
+    const pct = own === null ? null : Math.round(own * 100);
+    const R = 54, C = 2 * Math.PI * R;
+    const ring = `<svg class="ring" viewBox="0 0 140 140">
+        <defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+        <circle cx="70" cy="70" r="${R}" class="ring-bg"/>
+        ${pct !== null ? `<circle cx="70" cy="70" r="${R}" class="ring-fg" filter="url(#glow)" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 70 70)"/>` : ""}
+        <text x="70" y="72" class="ring-v">${pct === null ? "–" : pct}<tspan class="ring-u">${pct === null ? "" : "%"}</tspan></text>
+        <text x="70" y="94" class="ring-l">${esc(t.st.ring)}</text></svg>`;
+    const today = this._data.energy?.today;
+    const soc = hub.battery_soc;
+    const row = (label, value, cls = "") => `<div class="st-row"><span>${esc(label)}</span><b class="${cls}">${value}</b></div>`;
+    const pauseBtn = hub.active_entity && this._isAdmin
+      ? `<button class="link" data-active="${hub.paused === "switch" ? "on" : "off"}">${hub.paused === "switch" ? t.resume : t.pause}</button>` : "";
+    const statusRows = [
+      row("HomeSaldo", `${hub.paused ? `<span class="dot warn"></span>${esc(hub.paused === "switch" ? t.st.paused : t.pausedBy(hub.paused))}` : `<span class="dot ok"></span>${t.st.active}`} ${pauseBtn}`),
+      row(t.st.sim, t.st.simCount(simCount, comps.length)),
+      row(t.st.sun, `${this._fmt(S)} kW`, "sun"),
+      row(t.st.battery, hub.has_battery && soc !== null && soc !== undefined
+        ? `${this._fmt(soc, 0)}% · ${B > 0.03 ? `${t.charging} ${this._fmt(B)} kW` : B < -0.03 ? `${t.discharging} ${this._fmt(-B)} kW` : t.idle}` : t.st.none),
+      row(t.st.batteryFirst, hub.battery_first_soc ? t.st.upTo(this._fmt(hub.battery_first_soc, 0)) : t.st.off),
+      row(t.st.night, hub.night?.enabled ? esc(this._short(hub.night.text) || t.st.on) : t.st.off),
+      ...(today && today.self_consumption !== null && today.self_consumption !== undefined ? [row(t.st.today, `${today.self_consumption}%`)] : []),
+    ].join("");
+    const status = `<div class="card">${this._sect("status", t.sect.status)}<div class="status">${ring}<div class="st-list">${statusRows}</div></div>
+      ${manual.length ? `<div class="statusline"><span class="chip manual">${t.overrideActive}: ${manual.map((c) => `${esc(c.name)} ${esc((c.type === "ev_load" && t.evModesLong[c.mode]) || this._modeNames(c)[c.mode] || c.mode)}`).join(", ")}</span>
+        <button class="link" data-all-auto>${t.allAuto}</button></div>` : ""}</div>`;
+
     const views = ["flows", "circles"]
       .map((view) => `<button class="seg ${this._view === view ? "active" : ""}" data-view="${view}">
         <svg viewBox="0 0 24 24"><path d="${VIEW_ICONS[view]}"/></svg>${t.views[view]}</button>`)
@@ -493,23 +599,21 @@ class HomeSaldoPanel extends HTMLElement {
     const diagram = this._view === "circles"
       ? `<div class="flowsvg">${this._flowSvg(hub, comps)}</div>`
       : `<div class="sankey">${this._sankey(hub, comps)}</div>`;
-    const flow = `<div class="viewbar">${this._todayStrip()}<span class="grow"></span>${views}</div>${diagram}`;
-
-    const night = hub.night?.enabled && hub.night.text
-      ? `<span class="chip night ${hub.night.active ? "active" : ""}"><svg viewBox="0 0 24 24"><path d="${UI_ICONS.night}"/></svg>${esc(hub.night.text)}</span>` : "";
-    const pausedChip = hub.paused
-      ? `<span class="chip paused"><svg viewBox="0 0 24 24"><path d="${UI_ICONS.pause}"/></svg>${esc(hub.paused === "switch" ? t.paused : t.pausedBy(hub.paused))}</span>
-         ${hub.paused === "switch" && hub.active_entity ? `<button class="link" data-active="on">${t.resume}</button>` : ""}`
-      : "";
-    const pauseBtn = !hub.paused && hub.active_entity && this._isAdmin
-      ? `<button class="link pause-btn" data-active="off"><svg viewBox="0 0 24 24"><path d="${UI_ICONS.pause}"/></svg>${t.pause}</button>` : "";
-    const status = `<div class="statusline">${pausedChip}
-      <span class="chip sim">${t.simulationCount(simCount, comps.length)}</span>${night}
-      ${manual.length ? `<span class="chip manual">${t.overrideActive}: ${manual.map((c) => `${esc(c.name)} ${esc((c.type === "ev_load" && t.evModesLong[c.mode]) || this._modeNames(c)[c.mode] || c.mode)}`).join(", ")}</span>
-        <button class="link" data-all-auto>${t.allAuto}</button>` : ""}<span class="grow"></span>${pauseBtn}</div>`;
+    const flow = `<div class="card">${this._sect("flows", t.sect.flow, `<span class="segs">${views}</span>`)}${diagram}</div>`;
 
     const cards = comps.length ? comps.map((c) => this._applianceCard(c)).join("") : `<div class="card">${t.noAppliances}</div>`;
-    return `${flow}${status}<div class="cards">${cards}</div>`;
+    return `<div class="grid2">${status}${this._attentionCard()}</div>${flow}<div class="cards">${cards}</div>`;
+  }
+
+  _attentionCard() {
+    const t = this._t;
+    const tips = this._data.tips || [];
+    const items = tips.map((tip) => `<div class="tip ${tip.level}">${svgIcon(tip.level === "warn" ? "warn" : "info")}
+        <div class="tip-t">${esc(tip.text)}</div>
+        <div class="tip-a">${tip.action && this._isAdmin ? `<button class="primary small" data-tip="${esc(tip.id)}">${esc(tip.action_label)}</button>` : ""}
+          ${this._isAdmin ? `<button class="link" data-tip-hide="${esc(tip.id)}">${t.hide}</button>` : ""}</div></div>`).join("");
+    return `<div class="card attention">${this._sect("warn", t.sect.attention, tips.length ? `<span class="count">${tips.length}</span>` : "")}
+      ${items || `<div class="tip ok">${svgIcon("ok")}<div class="tip-t">${t.allGood}</div></div>`}</div>`;
   }
 
   // The round view: sun, grid, house and battery as circles, appliances below.
@@ -776,27 +880,25 @@ class HomeSaldoPanel extends HTMLElement {
           outside: !!c.config.outside_sensor,
           heat: c.config.hvac_mode === "heat",
           unit: esc(c.ev?.unit || "%"),
-          who: esc((c.data.notify_services || []).map((x) => String(x).replace(/^notify\.(mobile_app_)?/, "")).join(", ") || "–"),
+          who: esc(((c.data.notify_services || []).length ? c.data.notify_services : this._data.sources.notify_default || [])
+            .map((x) => String(x).replace(/^notify\.(mobile_app_)?/, "")).join(", ") || "–"),
           morning: c.data.morning === false ? "" : esc((c.data.morning_time || "08:30").slice(0, 5)),
           forecast: !!(c.data.forecast_today || c.data.forecast_tomorrow),
         };
-        const sentence = (t.rules[c.type] || t.rules.switch_load)(ctx, input, signal);
-        const ids = this._data.components.map((x) => x.id);
-        const pos = ids.indexOf(c.id);
-        const move = this._isAdmin && ids.length > 1
-          ? `<span class="move"><button class="icon-btn" data-move="${esc(c.id)}" data-dir="-1" title="${t.up}" ${pos === 0 ? "disabled" : ""}>
-              <svg viewBox="0 0 24 24"><path d="${UI_ICONS.up}"/></svg></button><button class="icon-btn" data-move="${esc(c.id)}" data-dir="1"
-              title="${t.down}" ${pos === ids.length - 1 ? "disabled" : ""}><svg viewBox="0 0 24 24"><path d="${UI_ICONS.down}"/></svg></button></span>`
-          : "";
+        let sentence = (t.rules[c.type] || t.rules.switch_load)(ctx, input, signal);
+        if (c.type === "climate_load" && Number(c.data.buffer_degrees) > 0 && c.entities.rules.buffer_above) {
+          sentence += t.bufferSentence(this._fmt(Number(c.data.buffer_degrees)), input("buffer_above"));
+        }
         const manage = this._isAdmin
           ? `<div class="manage"><button class="link" data-edit="${esc(c.id)}">${t.edit}</button>
              <button class="link danger" data-remove="${esc(c.id)}">${t.remove}</button></div>`
           : "";
         return `<div class="card comp">
-          <div class="comp-head">${move}<span class="prio" title="${esc(t.orderHelp)}">${c.priority || ""}</span>
+          <div class="comp-head"><span class="prio" title="${esc(t.orderHelp)}">${c.priority || ""}</span>
             <span class="name">${esc(c.name)}</span><span class="type">${esc(t.types[c.type] || c.type)}</span>${manage}</div>
           <p class="sentence">${sentence}${c.data.use_night_remainder ? ` ${t.nightSentence}` : ""}</p>
           ${c.ev ? this._evBar(c) : ""}
+          ${c.notify?.explain ? `<div class="explain">${svgIcon("info")}<span>${esc(c.notify.explain)}</span></div>` : ""}
           <div class="power">${esc(this._powerLine(c))}
             ${c.suggestion && c.entities.rules.on_above && c.type !== "ev_load" ? `<button class="link" data-suggest="${esc(c.id)}">${t.suggest}</button>` : ""}</div>
           <div class="row">
@@ -810,12 +912,25 @@ class HomeSaldoPanel extends HTMLElement {
       })
       .join("");
     const add = this._isAdmin
-      ? `<div class="actions"><button class="primary" data-add>${t.add}</button>
-          <button class="secondary" data-discover><ha-icon icon="mdi:magnify"></ha-icon>${t.discover}</button></div>`
+      ? `<div class="actions"><button class="primary" data-add>${svgIcon("plus")}${t.add}</button>
+          <button class="secondary" data-discover>${svgIcon("magnify")}${t.discover}</button></div>`
       : "";
     const discover = this._discover && this._isAdmin ? this._discoverCard() : "";
-    const order = this._data.components.length > 1 ? `<p class="help order-help">${t.orderHelp}</p>` : "";
-    return `${add}${discover}${order}${cards || `<div class="card">${t.noAppliances}</div>`}`;
+    return `${add}${discover}${this._orderCard()}${cards || `<div class="card">${t.noAppliances}</div>`}`;
+  }
+
+  // Who gets the sun first: a plain list with big arrows.
+  _orderCard() {
+    const t = this._t;
+    const comps = this._data.components;
+    if (comps.length < 2) return "";
+    const rows = comps.map((c, i) => `<div class="order-row">
+        <span class="prio">${i + 1}</span><svg class="ic type" viewBox="0 0 24 24"><path d="${FLOW_ICONS[c.type] || FLOW_ICONS.switch_load}"/></svg>
+        <span class="name">${esc(c.name)}</span><span class="type">${esc(t.types[c.type] || c.type)}</span><span class="grow"></span>
+        ${this._isAdmin ? `<button class="arrow" data-move="${esc(c.id)}" data-dir="-1" title="${t.up}" ${i === 0 ? "disabled" : ""}>${svgIcon("up")}</button>
+          <button class="arrow" data-move="${esc(c.id)}" data-dir="1" title="${t.down}" ${i === comps.length - 1 ? "disabled" : ""}>${svgIcon("down")}</button>` : ""}
+      </div>`).join("");
+    return `<div class="card">${this._sect("order", t.sect.order)}<p class="help">${t.orderHelp}</p>${rows}</div>`;
   }
 
   _discoverCard() {
@@ -854,87 +969,93 @@ class HomeSaldoPanel extends HTMLElement {
       p.start_kw && p.start_kw > p.high_kw + 0.1 ? this._fmt(p.start_kw) : null, this._fmt(p.on_share * 100, 0), this._fmt(p.kwh_per_day));
   }
 
-  _todayStrip() {
+  _render_plan() {
     const t = this._t;
-    const d = this._data.energy?.today;
-    if (!d || !d.solar) return "";
-    const sim = Object.values(d.simulated || {}).reduce((a, v) => a + v.sun, 0);
-    return `<div class="today"><span><b>${t.today}</b></span>
-      <span class="sun-c">☀ ${this._fmt(d.solar)} kWh</span>
-      <span>${t.usedOwn.toLowerCase()} <b>${this._fmt(d.used)}</b> kWh${d.self_consumption !== null ? ` (${d.self_consumption}%)` : ""}</span>
-      <span>${t.exportedT.toLowerCase()} <b>${this._fmt(d.exported)}</b> kWh</span>
-      ${sim > 0.05 ? `<span class="sim-c">SIM +${this._fmt(sim)} kWh</span>` : ""}</div>`;
-  }
-
-  _render_overview() {
-    const t = this._t;
-    const energy = this._data.energy || { today: null, days: [] };
-    const d = energy.today;
+    const plan = this._data.plan;
     const comps = this._data.components;
-    const tile = (label, value, sub, cls = "") =>
-      `<div class="tile ${cls}"><div class="label">${esc(label)}</div><div class="value">${value}</div><div class="sub">${sub || ""}</div></div>`;
-    const todayCard = d && d.solar + d.imported > 0
-      ? `<div class="card"><h3>${t.today}</h3><div class="tiles">
-          ${tile(t.generated, `${this._fmt(d.solar)} kWh`, "", "sun")}
-          ${tile(t.usedOwn, `${this._fmt(d.used)} kWh`, d.self_consumption !== null ? `${d.self_consumption}%` : "")}
-          ${tile(t.exportedT, `${this._fmt(d.exported)} kWh`, "", "grid")}
-          ${tile(t.importedT, `${this._fmt(d.imported)} kWh`, d.self_sufficiency !== null ? `${d.self_sufficiency}% ${t.selfSufficient}` : "")}
-        </div></div>`
-      : `<div class="card">${t.noData}</div>`;
+    if (!plan) return `<div class="card">${t.noData}</div>`;
+    const W = Math.round(Math.max(320, Math.min(1100, (this.clientWidth || 900) - 66)));
+    const left = W < 500 ? 84 : 150, right = 14, top = 24, chartH = 120, rowH = 26;
+    const minutes = (hm) => { if (!hm) return null; const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
+    const x = (min) => left + ((W - left - right) * Math.max(0, Math.min(1440, min))) / 1440;
+    const f = (v) => v.toFixed(1);
+    const peak = Math.max(1, ...plan.forecast.map((p) => p[1]), ...plan.samples.map((p) => p.s), ...plan.samples.map((p) => p.h));
+    const y = (kw) => top + chartH - (chartH * kw) / peak;
 
-    // The last 7 days, oldest first.
-    const days = [d, ...(energy.days || [])].filter(Boolean).slice(0, 7).reverse();
-    const lang = this._t === TEXTS.nl ? "nl-NL" : "en-GB";
-    const max = Math.max(1, ...days.map((x) => x.solar + 0.001));
-    // Drawn at the real width, so the numbers stay readable on a phone.
-    const W = Math.round(Math.max(300, Math.min(1000, (this.clientWidth || 800) - 66)));
-    const H = 190, top = 22, gap = W < 500 ? 8 : 18;
-    const bw = (W - gap * (days.length + 1)) / Math.max(1, days.length);
-    const bars = days.map((x, i) => {
-      const left = gap + i * (bw + gap);
-      const hUsed = (x.used / max) * (H - 26 - top), hExp = (x.exported / max) * (H - 26 - top);
-      const label = new Date(`${x.day}T12:00:00`).toLocaleDateString(lang, { weekday: "short" });
-      return `<g><title>${esc(x.day)}: ${this._fmt(x.solar)} kWh, ${this._fmt(x.used)} ${t.legendUsed}, ${this._fmt(x.exported)} ${t.legendExported}</title>
-        <rect x="${left}" y="${H - 20 - hUsed}" width="${bw}" height="${hUsed}" rx="3" class="b-used"/>
-        <rect x="${left}" y="${H - 20 - hUsed - hExp}" width="${bw}" height="${hExp}" rx="3" class="b-exp"/>
-        <text x="${left + bw / 2}" y="${H - 5}" class="b-lbl">${esc(label)}</text>
-        <text x="${left + bw / 2}" y="${H - 25 - hUsed - hExp}" class="b-val">${this._fmt(x.solar, 0)}</text></g>`;
+    // Hour grid and labels.
+    let grid = "";
+    for (let h = 0; h <= 24; h += W < 500 ? 6 : 3) {
+      grid += `<line x1="${f(x(h * 60))}" x2="${f(x(h * 60))}" y1="${top}" y2="${top + chartH + 8 + comps.length * rowH}" class="tl-grid"/>
+        <text x="${f(x(h * 60))}" y="${top + chartH + 4 + comps.length * rowH + 16}" class="tl-hour">${String(h).padStart(2, "0")}</text>`;
+    }
+    // Night remainder band, sunrise and sunset.
+    let marks = "";
+    if (plan.night && plan.night[0]) {
+      marks += `<rect x="${f(x(minutes(plan.night[0])))}" y="${top}" width="${f(x(minutes(plan.night[1])) - x(minutes(plan.night[0])))}" height="${chartH}" class="tl-night"><title>${t.leg.night}</title></rect>`;
+    }
+    // Forecast: an area per hour; measured sun and house: lines from the 5-minute samples.
+    const fc = plan.forecast.map(([hm, kw]) => [minutes(hm) + 30, kw]);
+    const area = fc.length
+      ? `<path class="tl-fc" d="M${f(x(fc[0][0] - 30))},${f(y(0))} ${fc.map(([m, kw]) => `L${f(x(m))},${f(y(kw))}`).join(" ")} L${f(x(fc[fc.length - 1][0] + 30))},${f(y(0))} Z"/>` : "";
+    const line = (key, cls) => plan.samples.length
+      ? `<path class="${cls}" d="${plan.samples.map((p, i) => `${i ? "L" : "M"}${f(x(p.m))},${f(y(p[key]))}`).join(" ")}"/>` : "";
+    const now = minutes(plan.now);
+    let rows = "";
+    comps.forEach((c, i) => {
+      const yy = top + chartH + 10 + i * rowH;
+      const a = plan.appliances[c.id] || { allowed: [], expected: [] };
+      const name = c.name.length > (W < 500 ? 10 : 20) ? `${c.name.slice(0, W < 500 ? 9 : 19)}…` : c.name;
+      rows += `<text x="${left - 8}" y="${yy + 15}" class="tl-name">${esc(name)}</text>`;
+      for (const [s0, e0] of a.allowed) rows += `<rect x="${f(x(minutes(s0)))}" y="${yy + 4}" width="${f(Math.max(1, x(minutes(e0)) - x(minutes(s0))))}" height="16" rx="4" class="tl-allowed"/>`;
+      for (const [s0, e0] of a.expected) rows += `<rect x="${f(x(minutes(s0)))}" y="${yy + 4}" width="${f(Math.max(1, x(minutes(e0)) - x(minutes(s0))))}" height="16" rx="4" class="tl-expected"/>`;
+      // What it really used (or would have used, in simulation), per 5 minutes.
+      let run = null;
+      const flush = (endMin) => { if (run) { rows += `<rect x="${f(x(run.start))}" y="${yy + 7}" width="${f(Math.max(2, x(endMin) - x(run.start)))}" height="10" rx="3" class="${run.sim ? "tl-sim" : "tl-ran"}"/>`; run = null; } };
+      for (const p of plan.samples) {
+        const ran = (p.a && p.a[c.id] > 0.05) ? "ran" : (p.sim || []).includes(c.id) ? "sim" : null;
+        if (ran && (!run || run.sim !== (ran === "sim"))) { flush(p.m); run = { start: p.m, sim: ran === "sim" }; }
+        if (!ran) flush(p.m);
+      }
+      flush(now);
+    });
+    const nowLine = now !== null ? `<line x1="${f(x(now))}" x2="${f(x(now))}" y1="${top - 6}" y2="${top + chartH + 8 + comps.length * rowH}" class="tl-now"/>
+      <text x="${f(x(now))}" y="${top - 8}" class="tl-nowl">${t.leg.now} ${esc(plan.now)}</text>` : "";
+    const kwLabel = `<text x="${left - 8}" y="${top + 10}" class="tl-name">${this._fmt(peak)} kW</text><text x="${left - 8}" y="${top + chartH}" class="tl-name">0</text>`;
+    const H = top + chartH + 10 + comps.length * rowH + 26;
+    const svg = `<svg class="timeline" viewBox="0 0 ${W} ${H}" style="max-width:${W}px">${grid}${marks}${area}${line("h", "tl-house")}${line("s", "tl-sun")}${rows}${nowLine}${kwLabel}</svg>`;
+    const legend = `<div class="legend3"><span class="sw fc"></span>${t.leg.forecast}<span class="sw sun"></span>${t.leg.sun}<span class="sw house"></span>${t.leg.house}
+      <span class="sw allowed"></span>${t.leg.allowed}<span class="sw expected"></span>${t.leg.expected}<span class="sw ran"></span>${t.leg.ran}
+      <span class="sw sim"></span>${t.leg.sim}${plan.night ? `<span class="sw night"></span>${t.leg.night}` : ""}</div>`;
+    const source = t.forecastSource[plan.forecast_source || "none"];
+    const next = comps.map((c) => {
+      const a = plan.appliances[c.id] || { expected: [] };
+      const w = a.expected.map(([s0, e0]) => `${s0}–${e0}`).join(", ");
+      return `<div class="plan-row"><b>${esc(c.name)}</b><span class="help">${esc(w ? t.expectedNext(w) : t.nothingExpected)}</span></div>`;
     }).join("");
-    const weekSolar = days.reduce((a, x) => a + x.solar, 0);
-    const weekUsed = days.reduce((a, x) => a + x.used, 0);
-    const weekCard = days.length
-      ? `<div class="card"><h3>${t.lastDays}</h3>
-          <p class="help">${t.weekLine(this._fmt(weekSolar, 0), weekSolar > 0 ? Math.round((100 * weekUsed) / weekSolar) : 0)}</p>
-          <svg class="week" viewBox="0 0 ${W} ${H}" style="max-width:${W}px">${bars}</svg>
-          <div class="legend2"><span class="dot used"></span>${t.legendUsed}<span class="dot exp"></span>${t.legendExported}</div></div>`
-      : "";
+    const today = `<div class="card">${this._sect("plan", t.sect.today)}<p class="help">${t.planHelp} ${esc(source)}</p>${svg}${legend}${next}</div>`;
 
-    const rows = comps
-      .map((c) => {
-        const a = d?.appliances?.[c.id];
-        if (!a || a.kwh < 0.01) return "";
-        const own = Math.round((100 * (a.sun + a.battery)) / a.kwh);
-        return `<tr><td><b>${esc(c.name)}</b></td><td class="num">${this._fmt(a.kwh)} kWh</td>
-          <td class="barcell"><div class="mini"><div style="width:${own}%"></div></div></td><td class="num">${own}% ${t.ownShare}</td></tr>`;
-      })
-      .join("");
-    const appliancesCard = rows ? `<div class="card"><h3>${t.appliancesToday}</h3><table>${rows}</table></div>` : "";
-
+    // Simulation report and own sun per appliance stay: they are about HomeSaldo itself.
+    const energy = this._data.energy || { today: null, days: [] };
+    const days = [energy.today, ...(energy.days || [])].filter(Boolean).slice(0, 7);
     const simRows = comps
       .filter((c) => c.simulation && c.type !== "ev_load" && c.type !== "notify_load")
       .map((c) => {
         let sun = 0, other = 0;
-        for (const x of days) {
-          sun += x.simulated?.[c.id]?.sun || 0;
-          other += x.simulated?.[c.id]?.other || 0;
-        }
-        const live = this._isAdmin && c.entities.simulation
-          ? `<button class="link" data-go-live="${esc(c.id)}">${t.goLive}</button>` : "";
+        for (const d of days) { sun += d.simulated?.[c.id]?.sun || 0; other += d.simulated?.[c.id]?.other || 0; }
+        const live = this._isAdmin && c.entities.simulation ? `<button class="link" data-go-live="${esc(c.id)}">${t.goLive}</button>` : "";
         return `<div class="simrow"><b>${esc(c.name)}</b><span class="help">${sun + other > 0.01 ? t.simLine(this._fmt(sun), this._fmt(other)) : t.simNone}</span>${live}</div>`;
-      })
-      .join("");
-    const simCard = simRows ? `<div class="card"><h3>${t.simReport}</h3>${simRows}</div>` : "";
-    return `${todayCard}${weekCard}${appliancesCard}${simCard}`;
+      }).join("");
+    const simCard = simRows ? `<div class="card">${this._sect("sim", t.sect.report)}${simRows}</div>` : "";
+    const d = energy.today;
+    const ownRows = comps.map((c) => {
+      const a = d?.appliances?.[c.id];
+      if (!a || a.kwh < 0.01) return "";
+      const own = Math.round((100 * (a.sun + a.battery)) / a.kwh);
+      return `<tr><td><b>${esc(c.name)}</b></td><td class="num">${this._fmt(a.kwh)} kWh</td>
+        <td class="barcell"><div class="mini"><div style="width:${own}%"></div></div></td><td class="num">${own}% ${t.ownShare}</td></tr>`;
+    }).join("");
+    const ownCard = ownRows ? `<div class="card">${this._sect("solar", t.sect.ownSun)}<table>${ownRows}</table></div>` : "";
+    return `${today}${simCard}${ownCard}`;
   }
 
   _render_settings() {
@@ -944,7 +1065,7 @@ class HomeSaldoPanel extends HTMLElement {
         solar_sensors: [...s.solar], grid_sensor: s.grid, grid_import_positive: s.import_positive,
         control_signal: s.control_signal || "solar_power", battery_soc_sensor: s.battery_soc || "",
         battery_power_sensor: s.battery_power || "", battery_charge_positive: s.battery_charge_positive,
-        battery_first_soc: s.battery_first_soc ?? 0, pause_entity: s.pause_entity || "", night_remainder: !!s.night_remainder, night_keep_soc: s.night_keep_soc ?? 30,
+        battery_first_soc: s.battery_first_soc ?? 0, pause_entity: s.pause_entity || "", notify_default: [...(s.notify_default || [])], night_remainder: !!s.night_remainder, night_keep_soc: s.night_keep_soc ?? 30,
         night_forecast_sensor: s.night_forecast_sensor || "", night_refill_kwh: s.night_refill_kwh ?? 10, night_minutes: s.night_minutes ?? 120,
         language: s.language || "auto",
       };
@@ -1042,7 +1163,7 @@ class HomeSaldoPanel extends HTMLElement {
     const isNotify = d.component_type === "notify_load";
     const services = Object.keys(this._hass.services?.notify || {}).sort().map((n) => `notify.${n}`);
     const notifyFields = () =>
-      this._listField("notify_services", f.notify_services, d.notify_services || [], services) +
+      this._listField("notify_services", f.notify_services_own, d.notify_services || [], services) +
       this._entityField("busy_sensor", f.busy_sensor, d.busy_sensor,
         (id, st) => id.startsWith("binary_sensor.") || (id.startsWith("sensor.") && ["W", "kW"].includes(st.attributes.unit_of_measurement)), false) +
       this._entityField("forecast_today", f.forecast_today, d.forecast_today, kwh, false) +
@@ -1056,7 +1177,8 @@ class HomeSaldoPanel extends HTMLElement {
       : d.component_type === "climate_load"
         ? this._entityField("target_entities", f.target_entities, d.target_entities, (id) => id.startsWith("climate."), true) +
           this._selectField("hvac_mode", f.hvac_mode, d.hvac_mode, [["cool", f.cool], ["heat", f.heat]]) +
-          this._entityField("outside_sensor", f.outside_sensor, d.outside_sensor, temp, false)
+          this._entityField("outside_sensor", f.outside_sensor, d.outside_sensor, temp, false) +
+          this._textField("buffer_degrees", f.buffer_degrees, d.buffer_degrees ?? 0, "number", "0.5")
         : this._entityField("target_entity", f.target_entity, d.target_entity,
             (id) => ["switch.", "input_boolean.", "light."].some((p) => id.startsWith(p)), false);
     return `<div class="card form">
@@ -1085,28 +1207,45 @@ class HomeSaldoPanel extends HTMLElement {
     if (!this._isAdmin) return `<div class="card">${t.adminOnly}</div>`;
     const power = (id, s) => id.startsWith("sensor.") && ["W", "kW", "MW"].includes(s.attributes.unit_of_measurement);
     const pct = (id, s) => id.startsWith("sensor.") && s.attributes.unit_of_measurement === "%";
-    return `<div class="card form"><h3>${t.sourcesTitle}</h3>
-      ${this._entityField("solar_sensors", f.solar_sensors, d.solar_sensors, power, true)}
-      ${this._entityField("grid_sensor", f.grid_sensor, d.grid_sensor, power, false)}
-      ${this._checkField("grid_import_positive", f.grid_import_positive, d.grid_import_positive)}
-      ${this._selectField("control_signal", f.control_signal, d.control_signal, [["solar_power", f.solar_power], ["grid_export", f.grid_export]])}
-      ${this._entityField("battery_soc_sensor", f.battery_soc_sensor, d.battery_soc_sensor, pct, false)}
-      ${this._entityField("battery_power_sensor", f.battery_power_sensor, d.battery_power_sensor, power, false)}
-      ${this._checkField("battery_charge_positive", f.battery_charge_positive, d.battery_charge_positive)}
-      ${this._textField("battery_first_soc", f.battery_first_soc, d.battery_first_soc ?? 0, "number", "5")}
-      ${this._entityField("pause_entity", f.pause_entity, d.pause_entity,
-        (id) => ["input_boolean.", "binary_sensor.", "switch."].some((p) => id.startsWith(p)), false)}
-      <h3>${t.nightTitle}</h3>
-      ${this._checkField("night_remainder", f.night_remainder, d.night_remainder)}
-      ${d.night_remainder ? `<div class="two">${this._textField("night_keep_soc", f.night_keep_soc, d.night_keep_soc ?? 30, "number", "5")}
-        ${this._textField("night_minutes", f.night_minutes, d.night_minutes ?? 120, "number", "15")}</div>
-        <div class="two">${this._entityField("night_forecast_sensor", f.night_forecast_sensor, d.night_forecast_sensor,
-          (id, st) => id.startsWith("sensor.") && ["kWh", "Wh"].includes(st.attributes.unit_of_measurement), false)}
-        ${this._textField("night_refill_kwh", f.night_refill_kwh, d.night_refill_kwh ?? 10, "number", "0.5")}</div>` : ""}
-      <hr>
-      ${this._selectField("language", f.language, d.language, [["auto", f.langAuto], ["en", "English"], ["nl", "Nederlands"]])}
-      <div class="actions"><button class="primary" data-save-sources>${t.save}</button></div>
-    </div>`;
+    const kwh = (id, st) => id.startsWith("sensor.") && ["kWh", "Wh"].includes(st.attributes.unit_of_measurement);
+    const services = Object.keys(this._hass.services?.notify || {}).filter((n) => n.startsWith("mobile_app_")).sort().map((n) => `notify.${n}`);
+    const card = (icon, title, body) => `<div class="card form">${this._sect(icon, title)}${body}</div>`;
+    const explain = (this._data.night_explain || []).map((line) => `<li>${esc(line)}</li>`).join("");
+    return `<div class="settings">
+      ${card("solar", t.sect.sources, `
+        ${this._entityField("solar_sensors", f.solar_sensors, d.solar_sensors, power, true)}
+        ${this._entityField("grid_sensor", f.grid_sensor, d.grid_sensor, power, false)}
+        ${this._checkField("grid_import_positive", f.grid_import_positive, d.grid_import_positive)}
+        ${this._selectField("control_signal", f.control_signal, d.control_signal, [["solar_power", f.solar_power], ["grid_export", f.grid_export]])}`)}
+      ${card("battery", t.sect.battery, `
+        ${this._entityField("battery_soc_sensor", f.battery_soc_sensor, d.battery_soc_sensor, pct, false)}
+        ${this._entityField("battery_power_sensor", f.battery_power_sensor, d.battery_power_sensor, power, false)}
+        ${this._checkField("battery_charge_positive", f.battery_charge_positive, d.battery_charge_positive)}
+        ${this._textField("battery_first_soc", f.battery_first_soc, d.battery_first_soc ?? 0, "number", "5")}`)}
+      ${card("night", t.sect.night, `
+        ${this._checkField("night_remainder", f.night_remainder, d.night_remainder)}
+        ${d.night_remainder ? `<div class="two">${this._textField("night_keep_soc", f.night_keep_soc, d.night_keep_soc ?? 30, "number", "5")}
+          ${this._textField("night_minutes", f.night_minutes, d.night_minutes ?? 120, "number", "15")}</div>
+          <div class="two">${this._entityField("night_forecast_sensor", f.night_forecast_sensor, d.night_forecast_sensor, kwh, false)}
+          ${this._textField("night_refill_kwh", f.night_refill_kwh, d.night_refill_kwh ?? 10, "number", "0.5")}</div>` : ""}
+        ${explain ? `<div class="explain block">${svgIcon("info")}<ul>${explain}</ul></div>` : ""}`)}
+      ${card("bell", t.sect.notifications, `<p class="help">${t.notifyHelp}</p>
+        ${this._listField("notify_default", f.notify_default, d.notify_default || [], services)}`)}
+      ${card("pause", t.sect.behaviour, `
+        ${this._entityField("pause_entity", f.pause_entity, d.pause_entity,
+          (id) => ["input_boolean.", "binary_sensor.", "switch."].some((p) => id.startsWith(p)), false)}
+        ${this._selectField("language", f.language, d.language, [["auto", f.langAuto], ["en", "English"], ["nl", "Nederlands"]])}`)}
+      ${card("exportI", t.sect.backup, `<p class="help">${t.backupHelp}</p>
+        <div class="actions"><button class="secondary" data-export>${svgIcon("exportI")}${t.exportBtn}</button>
+          <label class="secondary filebtn">${svgIcon("importI")}${t.importBtn}<input type="file" accept="application/json,.json" data-import-file hidden></label></div>
+        ${this._import ? `<div class="import-ask"><b>${esc(t.importTitle(this._import.appliances.length))}</b>
+          <p class="help">${t.importHelp}</p>
+          <ul>${this._import.appliances.map((a) => `<li>${esc(a.title)} <span class="type">${esc(t.types[a.type] || a.type)}</span></li>`).join("")}</ul>
+          <div class="actions"><button class="primary" data-import-go="add">${t.importAdd}</button>
+            <button class="secondary danger-b" data-import-go="replace">${t.importReplace}</button>
+            <button class="link" data-import-cancel>${t.cancel}</button></div></div>` : ""}`)}
+    </div>
+    <div class="savebar"><button class="primary" data-save-sources>${t.save}</button></div>`;
   }
 
   _formData() {
@@ -1139,6 +1278,46 @@ class HomeSaldoPanel extends HTMLElement {
     on("[data-active]", "click", (el) => {
       const entity = this._data.hub.active_entity;
       if (entity) this._call("switch", el.dataset.active === "on" ? "turn_on" : "turn_off", { entity_id: entity });
+    });
+    on("[data-tip]", "click", (el) => this._tipAction((this._data.tips || []).find((tip) => tip.id === el.dataset.tip)));
+    on("[data-tip-hide]", "click", async (el) => {
+      await this._hass.callWS({ type: "homesaldo/tips/hide", tip: el.dataset.tipHide });
+      this._load();
+    });
+    on("[data-export]", "click", async () => {
+      const config = await this._hass.callWS({ type: "homesaldo/config/export" });
+      const blob = new Blob([JSON.stringify(config, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `homesaldo-config-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    });
+    on("[data-import-file]", "change", async (el) => {
+      const file = el.files?.[0];
+      if (!file) return;
+      try {
+        const config = JSON.parse(await file.text());
+        if (config.format !== "homesaldo-config") throw new Error("format");
+        this._import = { config, appliances: config.appliances || [] };
+      } catch (err) {
+        this._notice = this._t.importBad;
+      }
+      this._render();
+    });
+    on("[data-import-cancel]", "click", () => { this._import = null; this._render(); });
+    on("[data-import-go]", "click", async (el) => {
+      try {
+        const result = await this._hass.callWS({ type: "homesaldo/config/import", config: this._import.config, replace: el.dataset.importGo === "replace" });
+        this._notice = this._t.importDone(result.added, result.removed);
+      } catch (err) {
+        this._notice = `⚠ ${err?.message || err}`;
+      }
+      this._import = null;
+      this._form = null;
+      setTimeout(() => this._load(), 800);
+      this._render();
     });
     on("[data-go-live]", "click", (el) => {
       const c = this._data.components.find((x) => x.id === el.dataset.goLive);
@@ -1306,8 +1485,49 @@ class HomeSaldoPanel extends HTMLElement {
     on("[data-save-sources]", "click", () => {
       const data = { ...this._formData() };
       for (const key of ["battery_soc_sensor", "battery_power_sensor", "night_forecast_sensor", "pause_entity"]) if (!data[key]) delete data[key];
+      if (!data.notify_default || !data.notify_default.length) delete data.notify_default;
       this._ws({ type: "homesaldo/sources/save", data });
     });
+  }
+
+  async _tipAction(tip) {
+    if (!tip?.action) return;
+    const a = tip.action;
+    if (a.type === "discover") {
+      this._tab = "appliances";
+      this._runDiscover();
+      return;
+    }
+    if (a.type === "settings") {
+      this._tab = "settings";
+      this._form = null;
+      this._render();
+      return;
+    }
+    if (a.type === "edit") {
+      const c = this._data.components.find((x) => x.id === a.id);
+      if (!c) return;
+      const typeDefaults = c.type === "ev_load" ? EV_DEFAULTS : c.type === "notify_load" ? NOTIFY_DEFAULTS : {};
+      this._tab = "appliances";
+      this._form = { kind: "appliance", subentry_id: c.id, title: c.name, data: { ...APPLIANCE_DEFAULTS, ...typeDefaults, ...c.data } };
+      this._render();
+      return;
+    }
+    if (a.type === "go_live") {
+      const c = this._data.components.find((x) => x.id === a.id);
+      if (c && window.confirm(this._t.goLiveConfirm(c.name))) this._call("switch", "turn_off", { entity_id: c.entities.simulation });
+      return;
+    }
+    const message = a.type === "patch_appliance"
+      ? { type: "homesaldo/appliance/patch", subentry_id: a.id, data: a.data }
+      : { type: "homesaldo/sources/patch", data: a.data };
+    try {
+      await this._hass.callWS(message);
+    } catch (err) {
+      this._notice = `⚠ ${err?.message || err}`;
+      this._render();
+    }
+    setTimeout(() => this._load(), 800);
   }
 
   async _runDiscover() {
@@ -1354,7 +1574,7 @@ class HomeSaldoPanel extends HTMLElement {
       "power_sensors", "initial_rules"];
     if (["switch_load", "climate_load"].includes(d.component_type)) keep.push("use_night_remainder");
     const typeKeys = {
-      climate_load: ["target_entities", "hvac_mode", "outside_sensor"],
+      climate_load: ["target_entities", "hvac_mode", "outside_sensor", "buffer_degrees"],
       ev_load: ["level_sensor", "level_unit", "level_max", "mode_select", "solar_option", "full_option",
         "charge_switch", "plug_sensor", "forecast_today", "forecast_tomorrow"],
       notify_load: ["notify_services", "busy_sensor", "forecast_today", "run_hours", "morning", "morning_time"],
@@ -1370,21 +1590,11 @@ const STYLE = `
   :host { display: block; min-height: 100vh; background: var(--primary-background-color); color: var(--primary-text-color);
     font-family: var(--paper-font-body1_-_font-family, Roboto, sans-serif); --hs-sun: #f2b134; --hs-grid: #7aa2d6;
     --hs-on: #2bb091; --hs-manual: #a371f7; }
-  .toolbar { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 12px;
-    background: var(--app-header-background-color, var(--primary-color)); color: var(--app-header-text-color, #fff); }
-  .title { font-size: 20px; }
-  .tabs { display: flex; gap: 4px; padding: 8px 12px 0; border-bottom: 1px solid var(--divider-color); overflow-x: auto; }
-  .tab { background: none; border: none; color: var(--secondary-text-color); padding: 10px 14px; font-size: 15px; cursor: pointer;
-    border-bottom: 2px solid transparent; white-space: nowrap; }
-  .tab.active { color: var(--primary-color); border-bottom-color: var(--primary-color); }
   .content { padding: 16px; max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
-  .card { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 12px; padding: 16px; }
+  .card { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: var(--ha-card-border-radius, 14px);
+    padding: 16px 18px; box-shadow: var(--ha-card-box-shadow, none); min-width: 0; }
   .card.error { color: var(--error-color); }
   .notice { border: 1px solid var(--primary-color); border-radius: 8px; padding: 8px 12px; }
-  .label { color: var(--secondary-text-color); font-size: 13px; }
-  .value { font-size: 26px; margin-top: 4px; }
-  .value.small { font-size: 18px; }
-  .sub { color: var(--secondary-text-color); font-size: 13px; margin-top: 2px; }
 
   .flowsvg { width: 100%; max-width: 580px; margin: 0 auto; }
   .flowsvg svg { width: 100%; height: auto; display: block; overflow: visible; }
@@ -1401,27 +1611,6 @@ const STYLE = `
   .flowsvg .lbl { fill: var(--secondary-text-color); font-size: 11px; }
   .flowsvg .simtag { fill: var(--secondary-text-color); font-size: 8.5px; letter-spacing: 0.5px; text-anchor: start; }
   .flowsvg .app { cursor: pointer; }
-  .viewbar { display: flex; align-items: center; gap: 0; margin-bottom: -8px; flex-wrap: wrap; row-gap: 8px; }
-  .viewbar .grow { flex: 1; }
-  .today { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--secondary-text-color); align-items: center; }
-  .today b { color: var(--primary-text-color); font-weight: 600; }
-  .today .sun-c { color: var(--hs-sun); }
-  .today .sim-c { border: 1px dashed var(--secondary-text-color); border-radius: 6px; padding: 0 6px; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 8px; }
-  .tile { border: 1px solid var(--divider-color); border-radius: 10px; padding: 10px 12px; }
-  .tile.sun .value { color: var(--hs-sun); }
-  .tile.grid .value { color: var(--hs-grid); }
-  .card h3 { margin: 0 0 4px; font-size: 16px; }
-  svg.week { width: 100%; height: auto; display: block; margin-top: 8px; }
-  .b-used { fill: var(--hs-sun); }
-  .b-exp { fill: var(--hs-grid); opacity: 0.7; }
-  .b-lbl, .b-val { text-anchor: middle; font-size: 12px; fill: var(--secondary-text-color); }
-  .b-val { fill: var(--primary-text-color); font-size: 11px; }
-  .legend2 { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--secondary-text-color); }
-  .legend2 .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-left: 8px; }
-  .legend2 .dot:first-child { margin-left: 0; }
-  .legend2 .dot.used { background: var(--hs-sun); }
-  .legend2 .dot.exp { background: var(--hs-grid); opacity: 0.7; }
   td.num { white-space: nowrap; text-align: right; }
   td.barcell { width: 40%; }
   .mini { height: 8px; border-radius: 4px; background: var(--divider-color); overflow: hidden; }
@@ -1484,13 +1673,6 @@ const STYLE = `
   .statusline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .chip { border: 1px dashed var(--secondary-text-color); border-radius: 999px; padding: 4px 12px; font-size: 14px; }
   .chip.manual { border: 1px solid var(--hs-manual); color: var(--hs-manual); }
-  .chip.night { display: inline-flex; align-items: center; gap: 6px; border-style: solid; border-color: var(--divider-color); color: var(--secondary-text-color); }
-  .chip.night svg { width: 16px; height: 16px; fill: currentColor; }
-  .chip.night.active { border-color: var(--hs-grid); color: var(--hs-grid); }
-  .chip.paused { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--warning-color, #f0a020); color: var(--warning-color, #f0a020); }
-  .chip.paused svg, .pause-btn svg { width: 16px; height: 16px; fill: currentColor; }
-  .pause-btn { display: inline-flex; align-items: center; gap: 4px; color: var(--secondary-text-color); }
-  .statusline .grow { flex: 1; }
   .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
   .comp { display: flex; flex-direction: column; gap: 8px; }
   .comp.simulated { border-style: dashed; }
@@ -1524,9 +1706,10 @@ const STYLE = `
   .toggle.on .knob { background: var(--primary-color); }
   .toggle.on .knob::after { left: 18px; }
   code { font-size: 12px; }
-  .actions { display: flex; gap: 12px; align-items: center; }
-  .primary { background: var(--primary-color); color: var(--text-primary-color, #fff); border: none; border-radius: 8px;
-    padding: 10px 16px; cursor: pointer; font-size: 14px; }
+  .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .primary { display: inline-flex; align-items: center; gap: 6px; background: var(--primary-color); color: var(--text-primary-color, #fff);
+    border: none; border-radius: 10px; padding: 10px 16px; cursor: pointer; font-size: 14px; font-weight: 500; }
+  .primary svg, .secondary svg { width: 18px; height: 18px; fill: currentColor; }
   .secondary { display: inline-flex; align-items: center; gap: 6px; background: none; color: var(--primary-color);
     border: 1px solid var(--primary-color); border-radius: 8px; padding: 9px 14px; cursor: pointer; font-size: 14px; }
   .secondary ha-icon { --mdc-icon-size: 18px; }
@@ -1543,21 +1726,18 @@ const STYLE = `
   .sug-a { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
   .prio { min-width: 20px; height: 20px; border-radius: 50%; background: var(--divider-color); color: var(--primary-text-color);
     font-size: 12px; display: inline-flex; align-items: center; justify-content: center; align-self: center; }
-  .move { display: inline-flex; flex-direction: column; align-self: center; margin-right: -2px; }
-  .icon-btn { background: none; border: none; padding: 0; width: 22px; height: 16px; cursor: pointer; color: var(--secondary-text-color); }
-  .icon-btn svg { width: 22px; height: 22px; fill: currentColor; margin-top: -3px; }
-  .icon-btn:disabled { opacity: 0.25; cursor: default; }
-  .order-help { margin: -6px 0 0; }
   .link { background: none; border: none; color: var(--primary-color); cursor: pointer; font-size: 14px; padding: 4px 6px; }
   .link.danger { color: var(--error-color, #db4437); }
   .form { display: flex; flex-direction: column; gap: 14px; max-width: 720px; }
+  .form > .sect { margin-bottom: 0; }
   .form h3 { margin: 6px 0 0; }
   .form hr { border: none; border-top: 1px solid var(--divider-color); width: 100%; margin: 4px 0; }
   .field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
   .field > span { color: var(--secondary-text-color); font-size: 13px; }
   .field input, .field select, .addrow input { font-size: 15px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--divider-color);
     background: var(--primary-background-color); color: var(--primary-text-color); }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .field input, .field select { min-width: 0; width: 100%; box-sizing: border-box; }
   .check { display: flex; gap: 8px; align-items: center; font-size: 14px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip-e { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--divider-color); border-radius: 999px; padding: 2px 4px 2px 10px; }
@@ -1567,10 +1747,136 @@ const STYLE = `
   table { width: 100%; border-collapse: collapse; }
   td { padding: 6px 8px; border-bottom: 1px solid var(--divider-color); vertical-align: top; font-size: 14px; }
   td.when { white-space: nowrap; color: var(--secondary-text-color); }
+
+
+  /* Header: brand plus tabs with icons. */
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; padding: 6px 12px 0;
+    background: var(--app-header-background-color, var(--primary-color)); color: var(--app-header-text-color, #fff); }
+  .brand { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+  .logo { width: 36px; height: 36px; border-radius: 11px; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, var(--hs-sun), var(--hs-on)); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18); }
+  .logo svg { width: 22px; height: 22px; fill: #fff; }
+  .title { font-size: 18px; font-weight: 600; line-height: 1.15; }
+  .subtitle { font-size: 12px; opacity: 0.8; }
+  .tabs { display: flex; gap: 2px; flex-basis: 100%; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { display: inline-flex; align-items: center; gap: 6px; background: none; border: none; color: inherit; opacity: 0.72;
+    padding: 10px 14px 9px; font-size: 14px; cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
+  .tab svg { width: 18px; height: 18px; fill: currentColor; }
+  .tab:hover { opacity: 1; }
+  .tab.active { opacity: 1; border-bottom-color: currentColor; font-weight: 500; }
+
+  /* Section heads with an icon, like the cards in Omnibattery. */
+  .ic { width: 18px; height: 18px; fill: currentColor; flex: none; }
+  .sect { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; margin: 0 0 12px; }
+  .sect > svg.ic { width: 20px; height: 20px; padding: 7px; border-radius: 11px; box-sizing: content-box;
+    fill: var(--primary-color); background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.12); }
+  .sect .grow { flex: 1; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; }
+
+  /* Status: ring for own power now, then the facts. */
+  .status { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  svg.ring { width: 136px; height: 136px; flex: none; overflow: visible; }
+  svg.ring text { font-family: inherit; text-anchor: middle; }
+  .ring-bg { fill: none; stroke: var(--divider-color); stroke-width: 11; }
+  .ring-fg { fill: none; stroke: var(--hs-on); stroke-width: 11; stroke-linecap: round; }
+  .ring-v { fill: var(--primary-text-color); font-size: 32px; font-weight: 600; }
+  .ring-u { font-size: 16px; font-weight: 500; }
+  .ring-l { fill: var(--secondary-text-color); font-size: 11px; }
+  .st-list { flex: 1; min-width: 220px; display: flex; flex-direction: column; }
+  .st-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0;
+    border-bottom: 1px solid var(--divider-color); font-size: 14px; }
+  .st-row:last-child { border-bottom: none; }
+  .st-row > span { color: var(--secondary-text-color); }
+  .st-row > b { font-weight: 500; text-align: right; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .st-row > b.sun { color: var(--hs-sun); }
+  .st-row .link { padding: 0 0 0 4px; font-size: 13px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+  .dot.ok { background: var(--hs-on); box-shadow: 0 0 6px var(--hs-on); }
+  .dot.warn { background: var(--warning-color, #f0a020); }
+  .statusline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+
+  /* Points of attention. */
+  .tip { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--divider-color); }
+  .sect + .tip { border-top: none; padding-top: 0; }
+  .tip > svg.ic { width: 20px; height: 20px; margin-top: 1px; }
+  .tip.warn > svg.ic { fill: var(--warning-color, #f0a020); }
+  .tip.info > svg.ic { fill: var(--primary-color); }
+  .tip.ok > svg.ic { fill: var(--hs-on); }
+  .tip-t { flex: 1; min-width: 180px; font-size: 14px; line-height: 1.4; }
+  .tip-a { display: flex; gap: 4px; align-items: center; margin-left: auto; }
+  .count { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; box-sizing: border-box; font-size: 12px; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center; background: var(--warning-color, #f0a020); color: #fff; }
+  .segs { display: inline-flex; }
+  .explain { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.45; color: var(--secondary-text-color);
+    background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.07); border-radius: 10px; padding: 8px 10px; }
+  .explain > svg.ic { fill: var(--primary-color); margin-top: 1px; }
+  .explain ul { margin: 0; padding-left: 16px; }
+  .explain li { margin: 2px 0; }
+
+  /* Order: who gets the sun first. */
+  .order-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--divider-color); }
+  .order-row .ic.type { width: 22px; height: 22px; fill: var(--hs-on); }
+  .order-row .grow { flex: 1; }
+  .arrow { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--divider-color); background: none; cursor: pointer;
+    color: var(--primary-text-color); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+  .arrow svg { width: 22px; height: 22px; fill: currentColor; }
+  .arrow:hover:not(:disabled) { border-color: var(--primary-color); color: var(--primary-color); }
+  .arrow:disabled { opacity: 0.25; cursor: default; }
+
+  /* Now & next: one day as a timeline. */
+  svg.timeline { width: 100%; height: auto; display: block; margin: 6px 0 4px; }
+  svg.timeline text { font-family: inherit; }
+  .tl-grid { stroke: var(--divider-color); stroke-width: 1; }
+  .tl-hour { fill: var(--secondary-text-color); font-size: 11px; text-anchor: middle; }
+  .tl-night { fill: var(--hs-grid); opacity: 0.14; }
+  .tl-fc { fill: var(--hs-sun); fill-opacity: 0.16; stroke: var(--hs-sun); stroke-opacity: 0.55; stroke-width: 1; stroke-dasharray: 3 3; }
+  .tl-sun { fill: none; stroke: var(--hs-sun); stroke-width: 2; stroke-linejoin: round; }
+  .tl-house { fill: none; stroke: var(--secondary-text-color); stroke-width: 1.5; stroke-linejoin: round; opacity: 0.8; }
+  .tl-name { fill: var(--secondary-text-color); font-size: 12px; text-anchor: end; }
+  .tl-allowed { fill: var(--divider-color); opacity: 0.75; }
+  .tl-expected { fill: none; stroke: var(--hs-on); stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .tl-ran { fill: var(--hs-on); }
+  .tl-sim { fill: var(--hs-on); fill-opacity: 0.35; stroke: var(--hs-on); stroke-width: 1; stroke-dasharray: 3 2; }
+  .tl-now { stroke: var(--error-color, #db4437); stroke-width: 1.5; }
+  .tl-nowl { fill: var(--error-color, #db4437); font-size: 11px; text-anchor: middle; }
+  .legend3 { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--secondary-text-color); margin-bottom: 8px; }
+  .sw { width: 14px; height: 10px; border-radius: 3px; display: inline-block; margin-left: 10px; box-sizing: border-box; }
+  .sw:first-child { margin-left: 0; }
+  .sw.fc { background: rgba(242, 177, 52, 0.22); border: 1px dashed var(--hs-sun); }
+  .sw.sun { height: 3px; background: var(--hs-sun); }
+  .sw.house { height: 2px; background: var(--secondary-text-color); }
+  .sw.allowed { background: var(--divider-color); }
+  .sw.expected { border: 1.5px dashed var(--hs-on); }
+  .sw.ran { background: var(--hs-on); }
+  .sw.sim { background: rgba(43, 176, 145, 0.35); border: 1px dashed var(--hs-on); }
+  .sw.night { background: rgba(122, 162, 214, 0.25); }
+  .plan-row { display: flex; gap: 4px 10px; flex-wrap: wrap; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--divider-color); font-size: 14px; }
+
+  /* Settings as cards. */
+  .settings { columns: 3 320px; column-gap: 16px; }
+  .settings > .card { break-inside: avoid; margin: 0 0 16px; }
+  .settings .card.form { max-width: none; }
+  .settings .help { margin: 0; }
+  .savebar { display: flex; justify-content: flex-end; position: sticky; bottom: 12px; z-index: 2; }
+  .savebar .primary { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+  .filebtn { cursor: pointer; }
+  .import-ask { border: 1px solid var(--primary-color); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .import-ask ul { margin: 0; padding-left: 18px; }
+  .secondary.danger-b { color: var(--error-color, #db4437); border-color: var(--error-color, #db4437); }
+
+  @media (max-width: 900px) {
+    .grid2 { grid-template-columns: 1fr; }
+  }
   @media (max-width: 700px) {
-    .content { padding: 10px; }
-    .value { font-size: 22px; }
+    .content { padding: 10px; gap: 12px; }
+    .subtitle { display: none; }
+    .tab { flex: 1; flex-direction: column; gap: 2px; padding: 6px 4px 5px; font-size: 11px; }
+    .tab svg { width: 20px; height: 20px; }
     .two { grid-template-columns: 1fr; }
+    .order-row .type { display: none; }
+    svg.ring { width: 112px; height: 112px; }
+    .card { padding: 14px; }
   }
 `;
 

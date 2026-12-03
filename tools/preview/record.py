@@ -32,7 +32,7 @@ def main(executable: str | None = None) -> None:
         browser = p.chromium.launch(
             executable_path=executable, args=["--allow-file-access-from-files"]
         )
-        page = browser.new_page(viewport={"width": 1100, "height": 760})
+        page = browser.new_page(viewport={"width": 1100, "height": 900})
         page.goto(PAGE.as_uri())
         page.wait_for_timeout(800)
         durations: list[int] = []

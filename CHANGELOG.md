@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.10.0
+
+- **A new look**, in the style of the other energy panels: a header with tabs and icons, cards with section heads, and a status card with a ring for how much of the house runs on your own sun or battery right now.
+- **Points of attention** on the dashboard: HomeSaldo says what is missing or could work better (a power sensor on the same device, an outside sensor, a solar forecast, phones for notifications, an appliance ready to go live), with a button that fixes it. Hide a point and it stays away.
+- **Now & next** replaces the Overview tab: today on one line, with the solar forecast, the sun and the house as measured, the night remainder, and per appliance when it may run, when it will probably run and when it really ran (or would have, in simulation). The simulation report and the own sun per appliance stay. kWh history is left to the Home Assistant energy dashboard.
+- **Solar forecast per hour** from your Home Assistant energy dashboard, or estimated from a day total.
+- **Solar buffer** for air conditioners: with a lot of sun left over, they cool (or heat) one or two degrees further, and go back when the sun drops.
+- **Order** has its own card with big arrows on the Appliances tab.
+- **Settings** as cards: energy sources, home battery, night remainder, notifications, behaviour and backup.
+- **Night remainder** explained in numbers: when it runs tonight, the battery charge it keeps, the forecast it checks, and that your battery delivers the power by itself.
+- **Morning advice** explained: the forecast, what the appliance needs and what the house uses.
+- **Phones for notifications** set once in Settings; an appliance can still choose its own.
+- **Export and import** of the whole configuration as one readable JSON file (Settings > Backup). Imported appliances always start in simulation.
+- **Discover** only suggests real air conditioners and EV chargers: no settings switches of an air conditioner (such as 3D Auto), no selects of a battery, no thermostats without a cooling mode, no pumps. A progress bar shows while it searches.
+- **EV charger**: when the car is asleep and its level is unknown, HomeSaldo uses the last known level and says how old it is.
+- The expected sunny window of an appliance now stays inside its own time window.
+
 ## 0.9.0
 
 - **Order**: put your appliances in order with the arrows. The sun goes from top to bottom: an appliance only sees what the ones above it leave, and its reason says so. New installations start with the EV charger, then switches, then climate.

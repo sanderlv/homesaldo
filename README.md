@@ -5,23 +5,37 @@
 
 **Net metering, settled at home.** *Salderen doen we voortaan zelf.*
 
-HomeSaldo is a Home Assistant integration that directs your solar power. It decides which appliances may run on your own sun, leaves the fast control loops to the devices themselves (your battery integration, your EV charger, your thermostat), and explains every decision in plain language.
+When net metering ends, every kWh you export is worth little and every kWh you import costs full price. HomeSaldo is a Home Assistant integration that makes your appliances run on your own sun: it switches the boiler on, lets the air conditioners cool, chooses how the car charges and tells you when to start the dryer. Every decision comes with a reason in plain language.
 
 ![The HomeSaldo panel](images/preview.gif)
 
 [Nederlands](#nederlands) below.
 
-> **Status: early alpha.** Four appliance types (Switch, Climate, EV charger and Notification) and a sidebar panel. Everything starts in simulation, so nothing is switched until you say so. What changed per version is in the [changelog](CHANGELOG.md).
+> **Status: alpha.** Four appliance types (Switch, Climate, EV charger and Notification) and a sidebar panel. Everything starts in simulation, so nothing is switched until you say so. What changed per version is in the [changelog](CHANGELOG.md).
+
+## What HomeSaldo does, and what it leaves alone
+
+HomeSaldo is a **director, not a controller**. It really acts: it turns appliances on and off, changes a mode or a setpoint and sends notifications. But it only makes the slow decisions, a few times an hour at most. The fast control loops stay with the devices that are built for them.
+
+| HomeSaldo decides | The device keeps doing |
+|---|---|
+| Boiler on or off | The thermostat of the boiler stops it when the water is hot |
+| Air conditioners cool (or heat), at which setpoint, and back to how they were | The unit sets its own compressor power |
+| The charger's mode (solar or full) and whether it may charge at all | The charger follows the sun second by second in its solar mode |
+| Which appliances may use the battery before sunrise | Your battery integration (for example zero export) delivers that power by itself |
+| When to send *"Dryer: now is a good moment"* | You start the dryer |
+
+HomeSaldo never sets battery power or charge current. If HomeSaldo or Home Assistant stops, every device just keeps doing its own job, as it did before you installed HomeSaldo.
 
 ## Principles
 
-1. **Director, not controller.** HomeSaldo only makes slow decisions: on, off, charge or not. It never drives battery power itself. If HomeSaldo or Home Assistant stops, the devices keep doing their own job.
-2. **Self-consumption, not prices.** HomeSaldo aims to use as much of your own solar power as possible. Prices and dynamic tariffs are deliberately out of scope.
-3. **Safe from the first install.** Every appliance starts in simulation. HomeSaldo decides and explains, but switches nothing until you turn simulation off.
+1. **Director, not controller.** Slow decisions by HomeSaldo, fast control by the devices themselves (see above).
+2. **Self-consumption, not prices.** As much of your own solar power as possible. Prices and dynamic tariffs are deliberately out of scope.
+3. **Safe from the first install.** Every appliance starts in simulation: HomeSaldo decides and explains, but switches nothing until you turn simulation off.
 4. **Every decision has a reason**, in one sentence, in English or Dutch.
 5. **Manual always wins**, and goes back to automatic by itself.
 6. **No YAML.** Everything is set up in the HomeSaldo panel.
-7. **Extensible.** Each appliance type has its own rules, so new types can be added without touching the rest.
+7. **It tells you what is missing.** Points of attention show what would make HomeSaldo work better, with a button that fixes it.
 
 ## Installation
 
@@ -30,7 +44,7 @@ HomeSaldo is a Home Assistant integration that directs your solar power. It deci
 1. Open HACS, search for **HomeSaldo** and download it.
 2. Restart Home Assistant.
 3. Go to **Settings > Devices & services > Add Integration > HomeSaldo** and choose your energy sources.
-4. Open **HomeSaldo** in the sidebar and press **Discover**, or **Add appliance**.
+4. Open **HomeSaldo** in the sidebar.
 
 <details>
 <summary>Not found in HACS? Add it as a custom repository</summary>
@@ -50,13 +64,47 @@ HomeSaldo is a Home Assistant integration that directs your solar power. It deci
 
 </details>
 
-## Where does my sun go?
+## Getting started
 
-The dashboard shows live where your power comes from and where it goes: sun, battery and grid on the left, the house in the middle, every appliance on the right, with the share of sun per appliance. Prefer circles? One click switches to the round view; your browser remembers the choice.
+1. **Discover.** On the Appliances tab, press **Discover**. HomeSaldo looks through your devices and suggests the biggest users first. Add the ones you want, or press **Add appliance**.
+2. **Put them in order.** Who gets the sun first? The arrows on the Appliances tab set the order.
+3. **Watch the simulation.** For a few sunny days HomeSaldo decides and explains, without switching. The dashboard shows what it would do; the simulation report on **Now & next** shows how much more of your own sun it would have used.
+4. **Follow the points of attention.** Missing a power sensor, a forecast or a phone for notifications? The dashboard says so, with a button that fills it in.
+5. **Go live**, one appliance at a time.
+
+## The panel
+
+### Dashboard
+
+The status of HomeSaldo at a glance: how much of the house runs on your own sun or battery right now, the battery, what is in simulation, and the **points of attention**. Below that, where your power goes: sun, battery and grid on the left, the house in the middle, every appliance on the right. Prefer circles? One click switches to the round view.
+
+![Status and points of attention](images/stills/status.png)
 
 ![Flows](images/stills/flows.png)
 
-Above the diagram you see today in kWh: generated, used yourself and exported.
+### Appliances
+
+Every appliance as one readable sentence with its numbers in it, the measured power, simulation and the mode. At the top, the order: the sun goes from top to bottom, and an appliance only sees what the ones above it leave. The reason says so: *"(Tesla first: 4.6 kW)"*.
+
+![Order](images/stills/order.png)
+
+![An appliance with its rule](images/stills/appliance.png)
+
+### Now & next
+
+Today on one line: the solar forecast, the sun and the house as measured, the night remainder, and per appliance when it may run, when it will probably run and when it really ran (or would have, in simulation). Below that the simulation report, with a button to go live, and per appliance how much came from your own sun. This is about HomeSaldo's decisions; for kWh history, the Home Assistant energy dashboard does that job already.
+
+![Now & next](images/stills/now-next.png)
+
+### Settings
+
+Energy sources, home battery, night remainder (with what it will do tonight, in numbers), the phones for notifications, pause, language, and backup.
+
+![Settings](images/stills/settings.png)
+
+### Logbook
+
+Every action, real or simulated, with its reason. The same lines also go to the Home Assistant logbook.
 
 ## Appliance types
 
@@ -68,9 +116,9 @@ Anything on a switch that may run when the sun shines, such as a kitchen boiler 
 
 ### Climate
 
-Air conditioners or air-to-air heat pumps that cool (or heat) on solar power, optionally only above (or below) an outside temperature, and then go back to how they were. Modes: Automatic, or Leave alone.
+Air conditioners or air-to-air heat pumps that cool (or heat) on solar power, optionally only above (or below) an outside temperature, and then go back to how they were. Air conditioners on one outdoor unit are one appliance. Modes: Automatic, or Leave alone.
 
-![An appliance with its rule](images/stills/appliance.png)
+**Solar buffer.** With a lot of sun left over, the units go one or two degrees further (cooler in summer, warmer in winter), and back when the sun drops. The house itself stores the sun.
 
 ### EV charger
 
@@ -80,7 +128,7 @@ Your charger already follows the sun by itself (for example the solar modes of a
 - **Before a sunny day**: when the solar forecast says the coming day is sunny, this lower level is enough at night; the sun adds the rest.
 - **On sun up to**: the charger follows the sun up to this level, then stops.
 
-The level can be in % or in km (the range of your car). Modes: Automatic, Full (whatever it costs), Sun only, Don't charge and Leave alone. A manual mode goes back to Automatic when the car is unplugged.
+The level can be in % or in km (the range of your car). When the car is asleep and its level is unknown, HomeSaldo uses the last known level and says how old it is. Modes: Automatic, Full (whatever it costs), Sun only, Don't charge and Leave alone. A manual mode goes back to Automatic when the car is unplugged.
 
 ![EV charger](images/stills/ev-charger.png)
 
@@ -88,26 +136,40 @@ The level can be in % or in km (the range of your car). Modes: Automatic, Full (
 
 For appliances you start yourself, such as a washing machine or dryer. HomeSaldo never switches them; it tells you when.
 
-- **Every morning**: the solar window of the day, from the forecast and the sun (*"Dryer: today there is probably enough sun between 11:15 and 15:45"*).
+- **Every morning**: the solar window of the day, and why: *"Forecast today 31 kWh. Dryer needs about 2.1 kW, your house 0.35 kW: the sun probably covers that between 11:15 and 15:45."*
 - **Live**: *"Dryer: now is a good moment"*, once a day, when the sun has been strong enough for a while, and not when it already ran.
 
-You choose the phones (notify services), and optionally a sensor that tells when it runs.
-
-Every appliance gets its own device with Mode, Simulation, the numbers of its rule, Status and Reason. Every action, real or simulated, is also written to the logbook.
+The phones are set once under **Settings > Notifications**; an appliance can choose its own instead.
 
 ## Smart features
 
-- **Order.** Who gets the sun first? Put your appliances in order with the arrows; the sun goes from top to bottom, and an appliance only sees what the ones above it leave. The reason says so: *"(Tesla first: 4.6 kW)"*.
 - **Battery first.** Appliances only start once the home battery is full enough, for example 80%.
-- **Measured power.** Pick the power sensors of an appliance (for air conditioners: one per outdoor unit). HomeSaldo learns from the recorder what it usually uses, its range, its start-up peak and how often it runs, and **Suggest thresholds** fills in the numbers for you.
-- **Night remainder.** Before sunrise, what is left in the home battery may run appliances that allow it, but only above the level to keep and only when the forecast says the sun fills the battery again today.
-- **Discover.** HomeSaldo looks for air conditioners, EV chargers with a solar mode and switches with a power meter, and suggests the biggest users first. Air conditioners on one outdoor unit become one appliance; washing machines and dryers are suggested as notifications, so they never lose power halfway.
-- **Overview.** Today and the last 7 days: generated, used yourself, exported, per appliance how much came from your own sun, and a **simulation report**: *"Live, HomeSaldo would have used 5.8 kWh more of your own sun"*, with a button to switch an appliance to live.
-- **Pause.** One switch makes HomeSaldo step back. It can also pause by itself while a helper is on, such as your holiday mode.
+- **Measured power.** Pick the power sensors of an appliance (for air conditioners: one per outdoor unit). HomeSaldo learns from the recorder what it usually uses, its range, its start-up peak and how often it runs, and **Suggest thresholds** fills in the numbers. No power sensor? HomeSaldo uses a fixed power you enter, and points you to a power sensor on the same device if there is one.
+- **Night remainder.** Your home battery keeps the grid at zero by itself, so whatever runs in the house at night comes from the battery anyway. HomeSaldo only decides *which extra appliances* may run in the last hours before sunrise: only above the charge you want to keep, and only when the forecast says the sun fills the battery again that day. Settings shows tonight's plan in numbers.
+- **Solar forecast.** Taken from the forecast in your Home Assistant energy dashboard (hour by hour), or estimated from a day total such as Forecast.Solar.
+- **Discover.** Air conditioners, EV chargers with a solar mode and switches with a power meter, biggest users first. Washing machines and dryers become notifications, so they never lose power halfway. Pumps, fridges, servers, network gear and thermostats without a real cooling mode are left out. Say **Never** to a suggestion and it stays away.
+- **Pause.** One switch makes HomeSaldo step back. It also pauses by itself while a helper is on, such as your holiday mode.
 
 ![Discover](images/stills/discover.png)
 
-![Overview](images/stills/overview.png)
+## Backup and sharing
+
+**Settings > Backup > Export configuration** downloads one readable JSON file with your energy sources and every appliance with its numbers, in priority order. **Import configuration** adds the appliances from such a file, or replaces everything. Imported appliances always start in simulation.
+
+This makes it easy to keep a backup, move to another Home Assistant, or get help: share your file in the forum topic, or give it to an AI assistant and ask it to adjust the numbers. The file looks like this:
+
+```json
+{
+  "format": "homesaldo-config",
+  "version": 1,
+  "sources": { "solar_sensors": ["sensor.inverter_power"], "grid_sensor": "sensor.p1_meter_power" },
+  "appliances": [
+    { "title": "Kitchen boiler", "type": "switch_load",
+      "settings": { "target_entity": "switch.boiler_plug", "window_start": "08:00:00", "window_end": "20:00:00" },
+      "rules": { "on_above": 1.5, "off_below": 0.8, "off_delay": 15 } }
+  ]
+}
+```
 
 ## Energy sources
 
@@ -117,20 +179,22 @@ Every appliance gets its own device with Mode, Simulation, the numbers of its ru
 | Grid power sensor | Usually your P1 meter. |
 | Import is positive | Turn off if your meter shows import as a negative number. |
 | What the rules look at | *Solar power* when a home battery keeps the grid at zero; *Export to the grid* without a home battery. |
-| Battery charge and power | Optional. For the dashboard, the house use, Battery first and the night remainder. |
+| Battery charge and power | Optional. For the dashboard, Battery first and the night remainder. |
 | Battery first | Optional. Appliances start from this battery charge. |
-| Pause while this is on | Optional, for example your holiday mode. |
 | Night remainder | Optional. Battery to keep, minutes before sunrise, and the forecast it needs. |
+| Phones for notifications | The notify services of your phones, used by every notification appliance unless it has its own. |
+| Pause while this is on | Optional, for example your holiday mode. |
+| Language | Follow Home Assistant, English or Dutch. |
 
 ## Help and bugs
 
-Questions: the [topic on the Home Assistant forum](https://community.home-assistant.io/). Bugs and ideas: [GitHub issues](https://github.com/sanderlv/homesaldo/issues). Please attach the diagnostics: **Settings > Devices & services > HomeSaldo > ⋮ > Download diagnostics**.
+Questions: the [topic on the Home Assistant forum](https://community.home-assistant.io/). Bugs and ideas: [GitHub issues](https://github.com/sanderlv/homesaldo/issues). Please attach the diagnostics (**Settings > Devices & services > HomeSaldo > ⋮ > Download diagnostics**), and if it helps, your exported configuration.
 
 ## Roadmap
 
-- Solar buffer: on very sunny days, air conditioners heat or cool one degree extra and then go back.
 - A small card for your own dashboards.
-- More appliance types, based on what testers have at home.
+- More appliance types, based on what testers have at home (heat pump boilers, pool pumps).
+- Learning from the simulation which thresholds work best.
 
 ## Contributing
 
@@ -146,26 +210,40 @@ GPL-3.0. See [LICENSE](LICENSE).
 
 **Salderen doen we voortaan zelf.**
 
-HomeSaldo is een integratie voor Home Assistant die je zonnestroom regisseert. Het beslist welke apparaten op je eigen zon mogen draaien, laat de snelle regelaars hun eigen werk doen (je batterij-integratie, je laadpaal, je thermostaat) en legt elke beslissing uit in gewone taal.
+Als de salderingsregeling stopt, levert elke teruggeleverde kWh weinig op en kost elke kWh uit het net de volle prijs. HomeSaldo is een integratie voor Home Assistant die je apparaten op je eigen zon laat draaien: het zet de boiler aan, laat de airco's koelen, kiest hoe de auto laadt en meldt wanneer je de droger kunt starten. Bij elke beslissing staat een uitleg in gewone taal.
 
-> **Status: vroege alfa.** Vier soorten verbruikers (Schakelaar, Klimaat, Laadpunt en Melding) en een eigen paneel in de zijbalk. Alles begint in simulatie, dus er schakelt niets tot jij dat wilt. Wat er per versie veranderde staat in de [changelog](CHANGELOG.md).
+> **Status: alfa.** Vier soorten verbruikers (Schakelaar, Klimaat, Laadpunt en Melding) en een eigen paneel in de zijbalk. Alles begint in simulatie, dus er schakelt niets tot jij dat wilt. Wat er per versie veranderde staat in de [changelog](CHANGELOG.md).
+
+### Wat HomeSaldo wel doet, en wat het laat
+
+HomeSaldo is een **regisseur, geen regelaar**. Het doet echt iets: het zet apparaten aan en uit, verandert een stand of een setpoint en stuurt meldingen. Maar het neemt alleen de trage beslissingen, hooguit een paar keer per uur. De snelle regelaars blijven bij de apparaten die daarvoor gemaakt zijn.
+
+| HomeSaldo beslist | Het apparaat blijft zelf doen |
+|---|---|
+| Boiler aan of uit | De thermostaat van de boiler stopt als het water heet is |
+| Airco's koelen (of verwarmen), op welke temperatuur, en terug naar hoe ze stonden | De unit regelt zelf het vermogen van de compressor |
+| De stand van de laadpaal (zon of vol) en of hij mag laden | De laadpaal volgt in zijn zonnestand per seconde de zon |
+| Welke verbruikers voor zonsopkomst de batterij mogen gebruiken | Je batterij-integratie (bijvoorbeeld nul op de meter) levert dat vermogen vanzelf |
+| Wanneer *"Droger: nu is een goed moment"* komt | Jij start de droger |
+
+HomeSaldo stuurt nooit het vermogen van een batterij of de laadstroom. Stopt HomeSaldo of Home Assistant, dan doet elk apparaat gewoon zijn eigen werk, zoals voordat je HomeSaldo installeerde.
 
 ### Uitgangspunten
 
-1. **Regisseur, geen regelaar.** HomeSaldo neemt alleen trage beslissingen: aan, uit, wel of niet laden. Het stuurt nooit zelf het vermogen van een batterij.
-2. **Salderen, geen prijzen.** HomeSaldo stuurt op zoveel mogelijk eigen zonnestroom zelf gebruiken. Prijzen en dynamische tarieven vallen er bewust buiten.
+1. **Regisseur, geen regelaar.** Trage beslissingen door HomeSaldo, snelle regeling door de apparaten zelf (zie hierboven).
+2. **Salderen, geen prijzen.** Zoveel mogelijk eigen zonnestroom zelf gebruiken. Prijzen en dynamische tarieven vallen er bewust buiten.
 3. **Veilig vanaf de installatie.** Elke verbruiker begint in simulatie.
 4. **Bij elke beslissing een uitleg**, in één zin.
 5. **Handmatig gaat altijd voor**, en springt vanzelf terug naar Automatisch.
 6. **Geen YAML.** Alles stel je in via het HomeSaldo-paneel.
-7. **Uitbreidbaar.** Elke soort verbruiker heeft eigen spelregels.
+7. **Het zegt wat er ontbreekt.** Aandachtspunten laten zien wat HomeSaldo beter laat werken, met een knop die het regelt.
 
 ### Installeren
 
 1. Open HACS, zoek **HomeSaldo** en download het.
 2. Herstart Home Assistant.
 3. Ga naar **Settings > Devices & services > Add Integration > HomeSaldo** en kies je energiebronnen.
-4. Open **HomeSaldo** in de zijbalk en druk op **Ontdekken**, of op **Verbruiker toevoegen**.
+4. Open **HomeSaldo** in de zijbalk.
 
 <details>
 <summary>Niet gevonden in HACS? Voeg hem toe als custom repository</summary>
@@ -185,26 +263,40 @@ HomeSaldo is een integratie voor Home Assistant die je zonnestroom regisseert. H
 
 </details>
 
-### Waar gaat mijn zon heen?
+### Aan de slag
 
-Het dashboard toont live waar je stroom vandaan komt en waar hij heen gaat, als **Stromen** (van zon, batterij en net via het huis naar elke verbruiker, met per verbruiker het deel dat uit de zon komt) of als **Bolletjes**. Erboven staat vandaag in kWh: opgewekt, zelf gebruikt en teruggeleverd.
+1. **Ontdekken.** Druk op het tabblad Verbruikers op **Ontdekken**. HomeSaldo zoekt in je apparaten en stelt de grootste verbruikers eerst voor. Voeg toe wat je wilt, of druk op **Verbruiker toevoegen**.
+2. **Op volgorde zetten.** Wie krijgt de zon als eerste? De pijltjes op het tabblad Verbruikers bepalen de volgorde.
+3. **Simulatie bekijken.** Een paar zonnige dagen beslist en verklaart HomeSaldo zonder te schakelen. Het simulatierapport op **Nu & straks** laat zien hoeveel meer eigen zon het had gebruikt.
+4. **Aandachtspunten volgen.** Mist er een vermogenssensor, een zonverwachting of een telefoon voor meldingen? Het dashboard zegt het, met een knop die het invult.
+5. **Live gaan**, één verbruiker tegelijk.
+
+### Het paneel
+
+- **Dashboard**: de status van HomeSaldo, hoeveel van het huis nu op eigen zon of batterij draait, de aandachtspunten, en waar je stroom heen gaat (als **Stromen** of als **Bolletjes**).
+- **Verbruikers**: de volgorde, en elke verbruiker als één leesbare zin met de getallen erin.
+- **Nu & straks**: vandaag op één lijn: zonverwachting, gemeten zon en huis, de nachtrest, en per verbruiker wanneer hij mag, wanneer hij waarschijnlijk draait en wanneer hij echt draaide. Met het simulatierapport en per verbruiker het deel eigen zon. De kWh-geschiedenis laat HomeSaldo aan het energiedashboard van Home Assistant.
+- **Instellingen**: energiebronnen, thuisbatterij, nachtrest (met in getallen wat er vannacht gebeurt), telefoons voor meldingen, pauze, taal en back-up.
+- **Logboek**: elke actie, echt of gesimuleerd, met de reden.
 
 ### Soorten verbruikers
 
 - **Schakelaar**: alles op een schakelaar dat op zon mag draaien, zoals een keukenboiler op een slimme stekker.
-- **Klimaat**: airco's die op zon koelen of verwarmen en daarna teruggaan naar hoe ze stonden.
-- **Laadpunt**: één balk met drie schuifjes. **Altijd, 's nachts** (daaronder laadt de auto 's nachts uit net of batterij), **Voor een zonnige dag** (een lager nachtniveau als de zon de rest doet) en **Op zon tot** (daar stopt hij). In % of in km. Standen: Automatisch, Vol (koste wat kost), Alleen zon, Niet laden en Met rust laten.
-- **Melding**: voor apparaten die je zelf start, zoals wasmachine en droger. 's Ochtends het zonvenster van de dag, en live *"nu is een goed moment"*, één keer per dag.
+- **Klimaat**: airco's die op zon koelen of verwarmen en daarna teruggaan naar hoe ze stonden. Met de **zonnebuffer** gaan ze bij veel zon een of twee graden verder, en terug als de zon zakt: het huis slaat de zon op.
+- **Laadpunt**: één balk met drie schuifjes. **Altijd, 's nachts** (daaronder laadt de auto 's nachts uit net of batterij), **Voor een zonnige dag** (een lager nachtniveau als de zon de rest doet) en **Op zon tot** (daar stopt hij). In % of in km. Slaapt de auto, dan gebruikt HomeSaldo het laatst bekende niveau en zegt hoe oud dat is.
+- **Melding**: voor apparaten die je zelf start, zoals wasmachine en droger. 's Ochtends het zonvenster van de dag met de uitleg erbij, en live *"nu is een goed moment"*, één keer per dag. De telefoons stel je één keer in bij **Instellingen > Meldingen**.
 
 ### Slimme functies
 
-- **Volgorde**: wie krijgt de zon als eerste? Zet je verbruikers op volgorde met de pijltjes; de zon gaat van boven naar beneden.
 - **Batterij eerst**: verbruikers starten pas als de thuisbatterij vol genoeg is.
 - **Gemeten vermogen**: HomeSaldo leert uit de history wat een apparaat echt gebruikt, en **Stel drempels voor** vult de getallen in.
-- **Nachtrest**: voor zonsopkomst mag wat er nog in de thuisbatterij zit verbruikers laten draaien, als de zon de batterij die dag weer vult.
-- **Ontdekken**: HomeSaldo zoekt airco's, laadpalen en schakelaars met een vermogensmeting en stelt de grootste verbruikers eerst voor. Wasmachines en drogers worden een melding, zodat ze nooit halverwege zonder stroom komen.
-- **Overzicht**: vandaag en de afgelopen 7 dagen, per verbruiker het deel eigen zon, en een **simulatierapport**: *"live had HomeSaldo 5,8 kWh meer eigen zon gebruikt"*, met een knop om live te gaan.
+- **Nachtrest**: je thuisbatterij houdt het net zelf op nul, dus wat er 's nachts aan staat komt toch al uit de batterij. HomeSaldo beslist alleen welke *extra* verbruikers in de laatste uren voor zonsopkomst mogen draaien: alleen boven de lading die je wilt houden, en alleen als de zon de batterij die dag weer vult.
+- **Ontdekken**: airco's, laadpalen en schakelaars met een vermogensmeting, de grootste eerst. Pompen, koelkasten, servers, netwerkspullen en thermostaten zonder echte koelstand blijven erbuiten.
 - **Pauze**: één schakelaar en HomeSaldo doet een stap terug, ook vanzelf zolang bijvoorbeeld je vakantiestand aan staat.
+
+### Back-up en delen
+
+**Instellingen > Back-up** exporteert één leesbaar JSON-bestand met je energiebronnen en alle verbruikers met hun getallen. Importeren voegt verbruikers toe of vervangt alles; geïmporteerde verbruikers beginnen altijd in simulatie. Handig als back-up, bij een nieuwe Home Assistant, of om hulp te vragen: deel het bestand op het forum of geef het aan een AI-assistent.
 
 ### Hulp en bugs
 

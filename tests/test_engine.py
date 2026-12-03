@@ -278,3 +278,19 @@ def test_forecast_windows() -> None:
     assert round(sum(kw for _, kw in hours)) == 30
     best = forecast.longest(forecast.windows_above(hours, 2.4))
     assert best is not None and best[0].hour == 10 and best[1].hour == 17
+
+
+def test_expected_windows_stay_inside_the_time_window() -> None:
+    """A sunny window from 09 to 17 becomes 10 to 17 for an appliance allowed from 10:00 to 18:00."""
+    from datetime import datetime, time
+
+    from custom_components.homesaldo.runtime import _clip_windows
+
+    day = datetime(2027, 6, 7, 9, 0)
+    windows = [(day, day.replace(hour=17))]
+    assert _clip_windows(windows, time(10), time(18)) == [(day.replace(hour=10), day.replace(hour=17))]
+    # Across midnight (22:00 to 07:00) only the early part of a sunny morning is left.
+    morning = [(day.replace(hour=6), day.replace(hour=12))]
+    assert _clip_windows(morning, time(22), time(7)) == [(day.replace(hour=6), day.replace(hour=7))]
+    # The same start and end means all day.
+    assert _clip_windows(windows, time(0), time(0)) == windows
