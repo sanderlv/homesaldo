@@ -159,6 +159,7 @@ NOTIFY: dict[str, dict[str, str]] = {
         "no_window": "{name}: probably too little sun today (forecast {forecast} kWh), so no advice.",
         "simulated": "Simulation, would send: ",
         "sent": "Sent: ",
+        "test": "Test: HomeSaldo notifications arrive on this phone.",
     },
     "nl": {
         "live": "{name}: nu is een goed moment, de zon levert {signal} kW.",
@@ -166,6 +167,7 @@ NOTIFY: dict[str, dict[str, str]] = {
         "no_window": "{name}: vandaag waarschijnlijk te weinig zon (verwachting {forecast} kWh), dus geen advies.",
         "simulated": "Simulatie, zou sturen: ",
         "sent": "Verstuurd: ",
+        "test": "Test: meldingen van HomeSaldo komen aan op deze telefoon.",
     },
 }
 

@@ -667,6 +667,18 @@ async def test_notification_for_the_dryer(hass: HomeAssistant) -> None:
     assert runtime.effective_on(dryer) is True
 
 
+async def test_test_notification(hass: HomeAssistant, hass_ws_client) -> None:
+    """A test goes to the phones that exist; an unknown one is reported back."""
+    sent: list = []
+    hass.services.async_register("notify", "phone", lambda call: sent.append(call.data["message"]))
+    await _setup(hass)
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "homesaldo/notify/test", "services": ["notify.phone", "notify.gone", "light.x"]})
+    result = (await client.receive_json())["result"]
+    assert result == {"sent": ["notify.phone"], "failed": ["notify.gone", "light.x"]}
+    assert len(sent) == 1 and sent[0].startswith("Test:")
+
+
 async def test_notification_waits_for_battery_first(hass: HomeAssistant) -> None:
     """Battery first also holds back the "now is a good moment" message."""
     sent: list = []

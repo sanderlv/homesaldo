@@ -7,6 +7,8 @@ from typing import Any
 
 import voluptuous as vol
 
+import logging
+
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigSubentry
 from homeassistant.core import HomeAssistant, callback
@@ -16,6 +18,7 @@ from homeassistant.util import dt as dt_util
 from .config_flow import SCHEMAS, _sources_schema
 from .discover import async_discover, async_ignored, async_set_ignored
 from .runtime import shared_store
+from .texts import notify_text
 from .tips import collect_tips
 from .const import (
     CONF_BATTERY_CHARGE_POSITIVE,
@@ -45,11 +48,15 @@ from .const import (
     CONF_WINDOW_START,
     DOMAIN,
     LANGUAGE_AUTO,
+    NAME,
     SUBENTRY_COMPONENT,
     TYPE_EV_LOAD,
     TYPE_NOTIFY_LOAD,
     TYPE_SWITCH_LOAD,
 )
+
+
+_LOGGER = logging.getLogger(__name__)
 
 
 @callback
@@ -64,6 +71,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_order)
     websocket_api.async_register_command(hass, ws_visible)
     websocket_api.async_register_command(hass, ws_tip_hide)
+    websocket_api.async_register_command(hass, ws_notify_test)
     websocket_api.async_register_command(hass, ws_patch_appliance)
     websocket_api.async_register_command(hass, ws_patch_sources)
     websocket_api.async_register_command(hass, ws_export)
@@ -161,6 +169,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
         )
 
     sources = runtime.sources
+    hidden_tips = await _hidden_tips(hass)
     connection.send_result(
         msg["id"],
         {
@@ -170,7 +179,8 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "energy": runtime.energy_dict(),
             "plan": runtime.plan_today(dt_util.now()),
             "night_explain": runtime.night_explain(dt_util.now()),
-            "tips": collect_tips(hass, runtime, await _hidden_tips(hass)),
+            "tips": collect_tips(hass, runtime, hidden_tips),
+            "welcome": "welcome" not in hidden_tips,
             "sources": {
                 "solar": sources.get(CONF_SOLAR_SENSORS, []),
                 "grid": sources.get(CONF_GRID_SENSOR),
@@ -355,6 +365,30 @@ async def ws_tip_hide(hass: HomeAssistant, connection: websocket_api.ActiveConne
     hidden.add(msg["tip"])
     await shared_store(hass, "tips").async_save({"hidden": sorted(hidden)})
     connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "homesaldo/notify/test", vol.Required("services"): [str]})
+@websocket_api.async_response
+async def ws_notify_test(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Send a test notification, so you know the phones are right."""
+    entry = _loaded_entry(hass)
+    message = notify_text(entry.runtime_data.lang if entry else "en", "test")
+    sent: list[str] = []
+    failed: list[str] = []
+    for service in msg["services"]:
+        domain, _, name = service.partition(".")
+        if domain != "notify" or not name or not hass.services.has_service("notify", name):
+            failed.append(service)
+            continue
+        try:
+            await hass.services.async_call("notify", name, {"title": NAME, "message": message}, blocking=True)
+        except Exception:  # noqa: BLE001 - one phone that is away must not hide the others
+            _LOGGER.exception("Could not send a test to %s", service)
+            failed.append(service)
+        else:
+            sent.append(service)
+    connection.send_result(msg["id"], {"sent": sent, "failed": failed})
 
 
 @websocket_api.require_admin

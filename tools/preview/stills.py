@@ -21,12 +21,14 @@ STILLS = [
     ("status.png", 1, "flows", "homesaldo-panel .grid2"),
     ("flows.png", 3, "flows", "homesaldo-panel .sankey"),
     ("circles.png", 3, "circles", "homesaldo-panel .flowsvg"),
-    ("ev-charger.png", 3, "flows", "homesaldo-panel [data-card='car']"),
+    ("ev-charger.png", 3, "dialog:car", "homesaldo-panel .dlg"),
     ("order.png", 5, "flows", "homesaldo-panel .content > .card >> nth=0"),
     ("appliance.png", 5, "flows", "homesaldo-panel .card.comp >> nth=2"),
     ("discover.png", 6, "flows", "homesaldo-panel .discover"),
     ("now-next.png", 7, "flows", "homesaldo-panel .content > .card >> nth=0"),
     ("settings.png", 8, "flows", "homesaldo-panel .settings"),
+    ("logbook.png", 9, "flows", "homesaldo-panel .content > .card >> nth=0"),
+    ("welcome.png", 10, "flows", "homesaldo-panel .welcome"),
 ]
 
 
@@ -40,7 +42,10 @@ def main(executable: str | None = None, lang: str = "en") -> None:
         page.wait_for_timeout(800)
         for name, scene, view, selector in STILLS:
             page.evaluate(f"window.showScene({scene})")
-            page.evaluate(f"(() => {{ const p = document.querySelector('homesaldo-panel'); p._view = '{view}'; p._render(); }})()")
+            # "dialog:<id>" opens that appliance's window, where the sliders are.
+            dialog = view.split(":", 1)[1] if view.startswith("dialog:") else ""
+            view = "flows" if dialog else view
+            page.evaluate(f"(() => {{ const p = document.querySelector('homesaldo-panel'); p._view = '{view}'; p._dialog = '{dialog}' || null; p._render(); }})()")
             page.wait_for_timeout(400)
             page.locator(selector).first.screenshot(path=str(out / name))
         browser.close()

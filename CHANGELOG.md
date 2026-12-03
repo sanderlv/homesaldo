@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.14.0
+
+- **Calmer dashboard tiles**: a tile shows the state, a short reason and one mode button that opens a short list of the other modes. Sliders, the full explanation and all modes are in the appliance's window.
+- **One simulation line** at the top of the dashboard: how many appliances are in simulation and how many are ready to go live, with a button. A small flask on a tile replaces the SIM label.
+- **Getting started**: a new installation gets three steps with checkmarks on the dashboard (energy sources, appliances, go live). It goes away when they are done, or when you hide it.
+- **Send test notification**, under Settings > Notifications and in the window of a notification appliance.
+- **Touch the timeline** on Now & next: point at or touch a moment for the time, sun, house, battery, forecast and what was on. Click a row to open that appliance.
+- **Logbook per day**, with chips to show one appliance at a time.
+- **Light theme**: sun-yellow and green text are darker on a light background, so they stay readable.
+
 ## 0.13.0
 
 - **Battery full today**: with Battery first on, an appliance may go first when the sun that is left today still fills the battery as well. HomeSaldo compares what the battery still needs (from its capacity) with the sun left above the house until sunset, counted at a safety margin (70% of the forecast by default), and checks again all day: if the battery falls behind, it goes first again. Set it under Settings > Home battery.

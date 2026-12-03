@@ -6,6 +6,10 @@
     --primary-background-color: #111111; --card-background-color: #1c1c1c; --primary-text-color: #e1e1e1;
     --secondary-text-color: #9b9b9b; --divider-color: #2f2f2f; --primary-color: #03a9f4; --error-color: #db4437;
     --app-header-background-color: #1c1c1c; --app-header-text-color: #e1e1e1; }
+  /* ?theme=light: the default light theme of Home Assistant. */
+  body.light { --primary-background-color: #fafafa; --card-background-color: #ffffff; --primary-text-color: #212121;
+    --secondary-text-color: #727272; --divider-color: rgba(0, 0, 0, 0.12); --app-header-background-color: #03a9f4;
+    --app-header-text-color: #ffffff; background: #fafafa; }
 </style>
 <script>
 const ICONS = {"mdi:alpha-a-circle-outline": "M11,7H13A2,2 0 0,1 15,9V17H13V13H11V17H9V9A2,2 0 0,1 11,7M11,9V11H13V9H11M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2Z", "mdi:power": "M16.56,5.44L15.11,6.89C16.84,7.94 18,9.83 18,12A6,6 0 0,1 12,18A6,6 0 0,1 6,12C6,9.83 7.16,7.94 8.88,6.88L7.44,5.44C5.36,6.88 4,9.28 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,9.28 18.64,6.88 16.56,5.44M13,3H11V13H13", "mdi:power-off": "M12,3A9,9 0 0,0 3,12A9,9 0 0,0 12,21A9,9 0 0,0 21,12A9,9 0 0,0 12,3M12,19A7,7 0 0,1 5,12A7,7 0 0,1 12,5A7,7 0 0,1 19,12A7,7 0 0,1 12,19Z", "mdi:pause-circle-outline": "M13,16V8H15V16H13M9,16V8H11V16H9M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4Z", "mdi:menu": "M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z", "mdi:lightning-bolt": "M11 15H6L13 1V9H18L11 23V15Z", "mdi:white-balance-sunny": "M3.55 19.09L4.96 20.5L6.76 18.71L5.34 17.29M12 6C8.69 6 6 8.69 6 12S8.69 18 12 18 18 15.31 18 12C18 8.68 15.31 6 12 6M20 13H23V11H20M17.24 18.71L19.04 20.5L20.45 19.09L18.66 17.29M20.45 5L19.04 3.6L17.24 5.39L18.66 6.81M13 1H11V4H13M6.76 5.39L4.96 3.6L3.55 5L5.34 6.81L6.76 5.39M1 13H4V11H1M13 20H11V23H13", "mdi:magnify": "M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z", "mdi:eye-off-outline": "M2,5.27L3.28,4L20,20.72L18.73,22L15.65,18.92C14.5,19.3 13.28,19.5 12,19.5C7,19.5 2.73,16.39 1,12C1.69,10.24 2.79,8.69 4.19,7.46L2,5.27M12,9A3,3 0 0,1 15,12C15,12.35 14.94,12.69 14.83,13L11,9.17C11.31,9.06 11.65,9 12,9M12,4.5C17,4.5 21.27,7.61 23,12C22.18,14.08 20.79,15.88 19,17.19L17.58,15.76C18.94,14.82 20.06,13.54 20.82,12C19.17,8.64 15.76,6.5 12,6.5C10.91,6.5 9.84,6.68 8.84,7L7.3,5.47C8.74,4.85 10.33,4.5 12,4.5M3.18,12C4.83,15.36 8.24,17.5 12,17.5C12.69,17.5 13.37,17.43 14,17.29L11.72,15C10.29,14.85 9.15,13.71 9,12.28L5.6,8.87C4.61,9.72 3.78,10.78 3.18,12Z", "mdi:plus": "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"};
@@ -57,6 +61,10 @@ const NL = {
  "Outside 19.5 °C; cooling only above 20 °C.": "Buiten 19,5 °C; koelen pas boven 20 °C.",
  "Ready to go live? In simulation, Kitchen boiler would have used 6.1 kWh more of your own sun in the last week.": "Klaar om live te gaan? In simulatie had Keukenboiler de afgelopen week 6,1 kWh meer van je eigen zon gebruikt.",
  "Simulation, would turn off. Outside the time window 08:00–20:00: off.": "Simulatie, zou uitgaan. Buiten het tijdvenster 08:00–20:00: uit.",
+ "Simulation, would turn off. Sun at 0.6 kW, below 0.8 kW for 15 minutes: off.": "Simulatie, zou uitgaan. Zon 0,6 kW, 15 minuten onder 0,8 kW: uit.",
+ "Simulation, would turn on. Sun at 1.9 kW, above 1.5 kW: on.": "Simulatie, zou aangaan. Zon 1,9 kW, boven 1,5 kW: aan.",
+ "Sun at 1.2 kW, below 1.5 kW for 15 minutes: off.": "Zon 1,2 kW, 15 minuten onder 1,5 kW: uit.",
+ "Sent: Dryer: now is a good moment, the sun delivers 3.1 kW.": "Verstuurd: Droger: nu is een goed moment, de zon levert 3,1 kW.",
  "Simulation, would turn on. Sun at 2.4 kW, above 1.5 kW: on.": "Simulatie, zou aangaan. Zon 2,4 kW, boven 1,5 kW: aan.",
  "Sun at 2.4 kW, above 2.0 kW: on. Thermostat +1.0 °C on the sun.": "Zon 2,4 kW, boven 2,0 kW: aan. Thermostaat +1,0 °C op de zon.",
  "Sun at 2.4 kW; a notification from 2.8 kW.": "Zon 2,4 kW; een melding vanaf 2,8 kW.",
@@ -212,6 +220,13 @@ const DISCOVER = { ignored: 1, candidates: [
     suggestion: { on_above: 0.7, off_below: 0.5 }, data: { target_entities: ["climate.office"], power_sensors: ["sensor.office_outdoor_power"] } },
 ] };
 
+// Logbook times relative to today, so the demo shows "Today" and "Yesterday".
+const at = (daysAgo, hm) => {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${hm}:00`;
+};
 window.SCENES = [
   { tab: "dashboard", tips: [], hub: { solar_kw: 0.8, grid_kw: 0.25, battery_kw: 0.4, battery_soc: 41, house_kw: 0.65 },
     boiler: { mode: "auto", simulation: true, on: false, reason: "Off: sun at 0.8 kW, switches on from 1.5 kW." },
@@ -240,14 +255,30 @@ window.SCENES = [
     boiler: { mode: "auto", simulation: true, on: true, reason: "" }, aircos: { mode: "auto", simulation: false, on: true, reason: "" } },
   { tab: "logbook", hub: { solar_kw: 4.4, grid_kw: -0.6, battery_kw: 0.0, battery_soc: 100, house_kw: 3.8 },
     history: [
-      { time: "2027-06-01T11:02:00", on: true, simulated: true, reason: "Simulation, would turn on. Sun at 2.4 kW, above 1.5 kW: on." },
-      { time: "2027-06-01T07:58:00", on: false, simulated: true, reason: "Simulation, would turn off. Outside the time window 08:00–20:00: off." },
+      { time: at(0, "11:02"), on: true, simulated: true, reason: "Simulation, would turn on. Sun at 2.4 kW, above 1.5 kW: on." },
+      { time: at(0, "07:58"), on: false, simulated: true, reason: "Simulation, would turn off. Outside the time window 08:00–20:00: off." },
+      { time: at(1, "16:40"), on: false, simulated: true, reason: "Simulation, would turn off. Sun at 0.6 kW, below 0.8 kW for 15 minutes: off." },
+      { time: at(1, "10:12"), on: true, simulated: true, reason: "Simulation, would turn on. Sun at 1.9 kW, above 1.5 kW: on." },
     ],
     boiler: { mode: "auto", simulation: true, on: true, reason: "" },
     aircos: { mode: "auto", simulation: false, on: true, reason: "", history: [
-      { time: "2027-06-01T12:31:00", on: true, simulated: false, reason: "Sun at 4.6 kW, above 3.0 kW: on." } ] } },
+      { time: at(0, "12:31"), on: true, simulated: false, reason: "Sun at 4.6 kW, above 3.0 kW: on." },
+      { time: at(1, "17:05"), on: false, simulated: false, reason: "Sun at 1.2 kW, below 1.5 kW for 15 minutes: off." } ] },
+    dryer: { history: [{ time: at(1, "11:20"), on: true, simulated: false, reason: "Sent: Dryer: now is a good moment, the sun delivers 3.1 kW." }] } },
+  { tab: "dashboard", welcome: true, tips: [], hub: { solar_kw: 2.4, grid_kw: 0.0, battery_kw: 1.3, battery_soc: 55, house_kw: 1.1 },
+    boiler: { mode: "auto", on: true, reason: "Simulation, would turn on. Sun at 2.4 kW, above 1.5 kW: on." },
+    aircos: { mode: "auto", on: false, reason: "Outside 19.5 °C; cooling only above 20 °C." } },
 ];
 
+// A new installation: everything still in simulation, with the welcome steps.
+const state = (scene) => {
+  const st = base(scene);
+  if (scene.welcome) {
+    st.welcome = true;
+    st.components.forEach((c) => { c.simulation = true; });
+  }
+  return st;
+};
 const panel = document.createElement("homesaldo-panel");
 document.body.appendChild(panel);
 let current = window.SCENES[0];
@@ -262,10 +293,12 @@ for (const id of ["sensor.inverter_power", "sensor.envoy_power", "sensor.p1_mete
 }
 states["input_boolean.holiday"] = { state: "off", attributes: { friendly_name: "Holiday" } };
 states["sensor.battery_soc"] = { attributes: { unit_of_measurement: "%", friendly_name: "Battery" } };
-panel.hass = { language: LANG, user: { is_admin: true }, states,
+const LIGHT = new URLSearchParams(location.search).get("theme") === "light";
+if (LIGHT) document.body.classList.add("light");
+panel.hass = { language: LANG, themes: { darkMode: !LIGHT }, user: { is_admin: true }, states,
   devices: { d1: { name: "My phone", name_by_user: null }, d2: { name: "Partner", name_by_user: null } },
   services: { notify: { mobile_app_my_phone: {}, mobile_app_partner: {}, persistent_notification: {} } },
-  callWS: async (msg) => (msg.type === "homesaldo/discover" ? tr(DISCOVER) : msg.type === "homesaldo/state" ? base(current) : { ok: true, ignored: 1 }),
+  callWS: async (msg) => (msg.type === "homesaldo/notify/test" ? { sent: msg.services, failed: [] } : msg.type === "homesaldo/discover" ? tr(DISCOVER) : msg.type === "homesaldo/state" ? state(current) : { ok: true, ignored: 1 }),
   callService: async () => {} };
 window.showScene = async (i) => {
   current = window.SCENES[i];
