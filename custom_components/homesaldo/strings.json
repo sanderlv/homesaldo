@@ -108,7 +108,7 @@
             "min_off_minutes": "Minimum off time",
             "nominal_power_kw": "Power when not measured",
             "revert": "Manual mode reverts",
-            "target_entities": "Air conditioners",
+            "target_entities": "Air conditioners or thermostat",
             "hvac_mode": "What they do on solar power",
             "outside_sensor": "Outside temperature sensor",
             "power_sensors": "Power measured by",
@@ -166,7 +166,7 @@
             "min_off_minutes": "Minimum off time",
             "nominal_power_kw": "Power when not measured",
             "revert": "Manual mode reverts",
-            "target_entities": "Air conditioners",
+            "target_entities": "Air conditioners or thermostat",
             "hvac_mode": "What they do on solar power",
             "outside_sensor": "Outside temperature sensor",
             "power_sensors": "Power measured by",
@@ -232,7 +232,8 @@
         "switch_load": "Switch: on and off on solar power",
         "climate_load": "Climate: cool or heat on solar power",
         "ev_load": "EV charger: charge on sun, with a minimum at night",
-        "notify_load": "Notification: tell me when the sun is there (washer, dryer)"
+        "notify_load": "Notification: tell me when the sun is there (washer, dryer)",
+        "heatpump_load": "Heat pump: a little warmer (or cooler) on solar power"
       }
     },
     "revert": {
@@ -363,6 +364,12 @@
       },
       "buffer_above": {
         "name": "Solar buffer from"
+      },
+      "boost": {
+        "name": "Degrees further on the sun"
+      },
+      "hp_min_kw": {
+        "name": "Heat pump runs from"
       }
     }
   }

@@ -11,7 +11,7 @@ When net metering ends, every kWh you export is worth little and every kWh you i
 
 [Nederlands](#nederlands) below.
 
-> **Status: alpha.** Four appliance types (Switch, Climate, EV charger and Notification) and a sidebar panel. Everything starts in simulation, so nothing is switched until you say so. What changed per version is in the [changelog](CHANGELOG.md).
+> **Status: alpha.** Five appliance types (Switch, Climate, Heat pump, EV charger and Notification) and a sidebar panel. Everything starts in simulation, so nothing is switched until you say so. What changed per version is in the [changelog](CHANGELOG.md).
 
 ## What HomeSaldo does, and what it leaves alone
 
@@ -21,6 +21,7 @@ HomeSaldo is a **director, not a controller**. It really acts: it turns applianc
 |---|---|
 | Boiler on or off | The thermostat of the boiler stops it when the water is hot |
 | Air conditioners cool (or heat), at which setpoint, and back to how they were | The unit sets its own compressor power |
+| The heat pump's thermostat a little higher (or lower), and back | The heat pump decides how hard it runs |
 | The charger's mode (solar or full) and whether it may charge at all | The charger follows the sun second by second in its solar mode |
 | Which appliances may use the battery before sunrise | Your battery integration (for example zero export) delivers that power by itself |
 | When to send *"Dryer: now is a good moment"* | You start the dryer |
@@ -122,6 +123,14 @@ Air conditioners or air-to-air heat pumps that cool (or heat) on solar power, op
 
 **Solar buffer.** With a lot of sun left over, the units go one or two degrees further (cooler in summer, warmer in winter), and back when the sun drops. The house itself stores the sun.
 
+### Heat pump
+
+The thermostat of a heat pump that heats (or cools) anyway. With enough sun it goes a little further, usually 0.5 to 1.5 °C (up to 5 °C is possible), and back when the sun drops: the house stores the sun as warmth. HomeSaldo never changes the mode of the thermostat.
+
+- **Hybrid safe**: with the power sensor of the heat pump, HomeSaldo only raises the thermostat while the heat pump itself runs, so a hybrid does not start its boiler for it.
+- **You win**: if someone (or the thermostat's own schedule) changes the setpoint meanwhile, HomeSaldo steps back.
+- **Restart safe**: a thermostat that HomeSaldo raised is put back after a restart.
+
 ### EV charger
 
 Your charger already follows the sun by itself (for example the solar modes of a Peblar). HomeSaldo chooses the charger's mode and whether it may charge, with one bar and three sliders:
@@ -214,7 +223,7 @@ GPL-3.0. See [LICENSE](LICENSE).
 
 Als de salderingsregeling stopt, levert elke teruggeleverde kWh weinig op en kost elke kWh uit het net de volle prijs. HomeSaldo is een integratie voor Home Assistant die je apparaten op je eigen zon laat draaien: het zet de boiler aan, laat de airco's koelen, kiest hoe de auto laadt en meldt wanneer je de droger kunt starten. Bij elke beslissing staat een uitleg in gewone taal.
 
-> **Status: alfa.** Vier soorten verbruikers (Schakelaar, Klimaat, Laadpunt en Melding) en een eigen paneel in de zijbalk. Alles begint in simulatie, dus er schakelt niets tot jij dat wilt. Wat er per versie veranderde staat in de [changelog](CHANGELOG.md).
+> **Status: alfa.** Vijf soorten verbruikers (Schakelaar, Klimaat, Warmtepomp, Laadpunt en Melding) en een eigen paneel in de zijbalk. Alles begint in simulatie, dus er schakelt niets tot jij dat wilt. Wat er per versie veranderde staat in de [changelog](CHANGELOG.md).
 
 ### Wat HomeSaldo wel doet, en wat het laat
 
@@ -224,6 +233,7 @@ HomeSaldo is een **regisseur, geen regelaar**. Het doet echt iets: het zet appar
 |---|---|
 | Boiler aan of uit | De thermostaat van de boiler stopt als het water heet is |
 | Airco's koelen (of verwarmen), op welke temperatuur, en terug naar hoe ze stonden | De unit regelt zelf het vermogen van de compressor |
+| De thermostaat van de warmtepomp iets hoger (of lager), en terug | De warmtepomp bepaalt zelf hoe hard hij draait |
 | De stand van de laadpaal (zon of vol) en of hij mag laden | De laadpaal volgt in zijn zonnestand per seconde de zon |
 | Welke verbruikers voor zonsopkomst de batterij mogen gebruiken | Je batterij-integratie (bijvoorbeeld nul op de meter) levert dat vermogen vanzelf |
 | Wanneer *"Droger: nu is een goed moment"* komt | Jij start de droger |
@@ -285,6 +295,7 @@ HomeSaldo stuurt nooit het vermogen van een batterij of de laadstroom. Stopt Hom
 
 - **Schakelaar**: alles op een schakelaar dat op zon mag draaien, zoals een keukenboiler op een slimme stekker.
 - **Klimaat**: airco's die op zon koelen of verwarmen en daarna teruggaan naar hoe ze stonden. Met de **zonnebuffer** gaan ze bij veel zon een of twee graden verder, en terug als de zon zakt: het huis slaat de zon op.
+- **Warmtepomp**: de thermostaat gaat bij zon iets verder, meestal 0,5 tot 1,5 °C (tot 5 °C kan), en daarna terug: het huis slaat de zon op als warmte. HomeSaldo verandert nooit de stand. Met de vermogenssensor van de warmtepomp hoogt hij alleen op als de warmtepomp zelf draait, zodat bij een hybride de ketel niet aanslaat. Verandert iemand de thermostaat, dan gaat dat voor; na een herstart zet HomeSaldo hem terug.
 - **Laadpunt**: één balk met drie schuifjes. **Altijd, 's nachts** (daaronder laadt de auto 's nachts uit net of batterij), **Voor een zonnige dag** (een lager nachtniveau als de zon de rest doet) en **Op zon tot** (daar stopt hij; helemaal naar rechts is **vol**: dan stopt alleen de auto zelf, op zijn eigen laadlimiet). In % of in km. Slaapt de auto, dan gebruikt HomeSaldo het laatst bekende niveau en zegt hoe oud dat is.
 - **Melding**: voor apparaten die je zelf start, zoals wasmachine en droger. 's Ochtends het zonvenster van de dag met de uitleg erbij, en live *"nu is een goed moment"*, één keer per dag. De telefoons stel je één keer in bij **Instellingen > Meldingen**.
 

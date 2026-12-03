@@ -21,6 +21,8 @@ from .const import (
     RULE_SOLAR_MAX,
     RULE_STEADY,
     RULE_BUFFER_ABOVE,
+    RULE_BOOST,
+    RULE_HP_MIN,
     RULE_SUNNY_KWH,
     RULE_SUNNY_LEVEL,
 )
@@ -78,6 +80,24 @@ RULES: tuple[RuleDescription, ...] = (
         key=RULE_BUFFER_ABOVE,
         native_min_value=0,
         native_max_value=50,
+        native_step=0.1,
+        native_unit_of_measurement=UnitOfPower.KILO_WATT,
+        mode=NumberMode.BOX,
+    ),
+    # Heat pump: how far the thermostat goes on the sun (0.5 to 5 °C), and the power that
+    # shows the heat pump itself is running (so a hybrid does not start its boiler).
+    RuleDescription(
+        key=RULE_BOOST,
+        native_min_value=0.5,
+        native_max_value=5.0,
+        native_step=0.5,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        mode=NumberMode.BOX,
+    ),
+    RuleDescription(
+        key=RULE_HP_MIN,
+        native_min_value=0.0,
+        native_max_value=10.0,
         native_step=0.1,
         native_unit_of_measurement=UnitOfPower.KILO_WATT,
         mode=NumberMode.BOX,

@@ -64,6 +64,7 @@ const PLAN = { now: hm(NOW), sunrise: "05:42", sunset: "21:58", forecast: FORECA
     car: { allowed: [["00:00", "07:00"], ["23:00", "24:00"]], expected: [["09:00", "19:00"]], night: false },
     boiler: { allowed: [["08:00", "20:00"]], expected: [["09:00", "19:00"]], night: true },
     aircos: { allowed: [["10:00", "18:00"]], expected: [["11:00", "17:00"]], night: false },
+    heatpump: { allowed: [["10:00", "16:00"]], expected: [["10:00", "16:00"]], night: false },
     dryer: { allowed: [["09:00", "17:00"]], expected: [["11:15", "15:45"]], night: false } } };
 const NIGHT_EXPLAIN = [
   "Tomorrow morning: sunrise 05:42, so the night remainder runs from 03:42 to 05:42.",
@@ -80,7 +81,7 @@ const TIPS = [
 
 const ordered = (data) => {
   // Same order as HomeSaldo itself: the car, then the boiler, then the air conditioners.
-  const order = ["car", "boiler", "aircos", "dryer"];
+  const order = ["car", "boiler", "aircos", "heatpump", "dryer"];
   data.components = order.map((id) => data.components.find((c) => c.id === id)).map((c, i) => ({ ...c, priority: i + 1 }));
   return data;
 };
@@ -124,6 +125,14 @@ const base = (scene) => ordered({
         rules: { min_level: "e1", sunny_night_level: "e2", solar_max: "e3", sunny_kwh: "e4" } },
       mode: "auto", simulation: true, on: false, reason: "At 236 km, below 250 km: on sun now, and from 23:00 from the grid or battery if needed.",
       ...scene.car },
+    { id: "heatpump", name: "Heat pump", type: "heatpump_load", modes: ["auto", "leave"], history: [], mode: "auto", simulation: true, on: false,
+      rules: { on_above: 2.0, off_below: 1.0, off_delay: 15, boost: 1.0, hp_min_kw: 0.3 }, power_kw: 0.9, power_measured: true, suggestion: null,
+      profile: { typical_kw: 0.9, low_kw: 0.4, high_kw: 1.6, peak_kw: 2.1, start_kw: 1.2, on_share: 0.4, kwh_per_day: 8.6, runs: 40, days: 14 },
+      reason: "Sun at 2.4 kW, above 2.0 kW: on. Thermostat +1.0 °C on the sun.",
+      data: { component_type: "heatpump_load", target_entities: ["climate.living_room"], power_sensors: ["sensor.heat_pump_power"] },
+      config: { window_start: "10:00:00", window_end: "16:00:00", targets: ["climate.living_room"] },
+      entities: { mode: "select.hp_mode", simulation: "switch.hp_sim", rules: { on_above: "h1", off_below: "h2", off_delay: "h3", boost: "h4", hp_min_kw: "h5" } },
+      ...scene.heatpump },
     { id: "dryer", name: "Dryer", type: "notify_load", modes: ["auto", "off"], history: [], mode: "auto", simulation: false, on: false,
       rules: { on_above: 2.8, steady_minutes: 10 }, power_kw: 0, power_measured: true, suggestion: { on_above: 2.8 },
       profile: { typical_kw: 0.9, low_kw: 0.2, high_kw: 2.1, peak_kw: 2.3, start_kw: 2.1, on_share: 0.06, kwh_per_day: 1.6, runs: 12, days: 14 },

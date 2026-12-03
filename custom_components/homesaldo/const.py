@@ -44,7 +44,9 @@ TYPE_SWITCH_LOAD: Final = "switch_load"
 TYPE_CLIMATE_LOAD: Final = "climate_load"
 TYPE_EV_LOAD: Final = "ev_load"
 TYPE_NOTIFY_LOAD: Final = "notify_load"
-COMPONENT_TYPES: Final = [TYPE_SWITCH_LOAD, TYPE_CLIMATE_LOAD, TYPE_EV_LOAD, TYPE_NOTIFY_LOAD]
+# The thermostat of a heat pump: a little warmer (or cooler) on the sun, then back.
+TYPE_HEATPUMP_LOAD: Final = "heatpump_load"
+COMPONENT_TYPES: Final = [TYPE_SWITCH_LOAD, TYPE_CLIMATE_LOAD, TYPE_HEATPUMP_LOAD, TYPE_EV_LOAD, TYPE_NOTIFY_LOAD]
 
 CONF_TARGET_ENTITY: Final = "target_entity"
 CONF_TARGET_ENTITIES: Final = "target_entities"
@@ -110,6 +112,8 @@ RULE_SOLAR_MAX: Final = "solar_max"
 RULE_SUNNY_KWH: Final = "sunny_kwh"
 RULE_STEADY: Final = "steady_minutes"
 RULE_BUFFER_ABOVE: Final = "buffer_above"
+RULE_BOOST: Final = "boost"
+RULE_HP_MIN: Final = "hp_min_kw"
 LEVEL_RULES: Final = (RULE_MIN_LEVEL, RULE_SUNNY_LEVEL, RULE_SOLAR_MAX)
 
 DEFAULT_RULES: Final = {
@@ -125,6 +129,13 @@ DEFAULT_RULES: Final = {
         RULE_OUTSIDE_LIMIT: 20.0,
         RULE_SETPOINT: 21.0,
         RULE_BUFFER_ABOVE: 5.0,
+    },
+    TYPE_HEATPUMP_LOAD: {
+        RULE_ON_ABOVE: 2.0,
+        RULE_OFF_BELOW: 1.0,
+        RULE_OFF_DELAY: 15.0,
+        RULE_BOOST: 1.0,
+        RULE_HP_MIN: 0.3,
     },
     # Levels as a share of the slider maximum; runtime turns them into % or km.
     TYPE_NOTIFY_LOAD: {
@@ -150,6 +161,7 @@ ALL_MODES: Final = [MODE_AUTO, MODE_ON, MODE_OFF, MODE_LEAVE, MODE_FULL, MODE_SO
 MODES_BY_TYPE: Final = {
     TYPE_SWITCH_LOAD: [MODE_AUTO, MODE_ON, MODE_OFF],
     TYPE_CLIMATE_LOAD: [MODE_AUTO, MODE_LEAVE],
+    TYPE_HEATPUMP_LOAD: [MODE_AUTO, MODE_LEAVE],
     TYPE_EV_LOAD: [MODE_AUTO, MODE_FULL, MODE_SOLAR, MODE_OFF, MODE_LEAVE],
     TYPE_NOTIFY_LOAD: [MODE_AUTO, MODE_OFF],
 }
@@ -165,7 +177,7 @@ PROFILE_FIRST_RUN: Final = timedelta(minutes=3)
 RUNNING_KW: Final = 0.05
 
 # Who gets the sun first when no order was saved: the car, then switches, then climate.
-TYPE_RANK: Final = {"ev_load": 0, "switch_load": 1, "climate_load": 2, "notify_load": 3}
+TYPE_RANK: Final = {"ev_load": 0, "switch_load": 1, "climate_load": 2, "heatpump_load": 3, "notify_load": 4}
 
 # Timing
 EVALUATE_INTERVAL: Final = timedelta(seconds=30)

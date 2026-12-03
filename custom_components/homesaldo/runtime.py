@@ -96,6 +96,7 @@ from .const import (
     HVAC_COOL,
     LANGUAGE_AUTO,
     MODE_AUTO,
+    MODE_LEAVE,
     MODES_BY_TYPE,
     NAME,
     PROFILE_DAYS,
@@ -110,6 +111,9 @@ from .const import (
     SIGNAL_SOLAR_POWER,
     SUBENTRY_COMPONENT,
     TYPE_CLIMATE_LOAD,
+    TYPE_HEATPUMP_LOAD,
+    RULE_BOOST,
+    RULE_HP_MIN,
     TYPE_SWITCH_LOAD,
     WARMUP,
 )
@@ -134,6 +138,7 @@ from .engine import (
     control_signal_kw,
     decide_climate_load,
     decide_switch_load,
+    heatpump_boost,
     learn_profile,
     suggest_thresholds,
 )
@@ -332,6 +337,9 @@ class HomeSaldoRuntime:
         self.today = DayLedger(dt_util.now().date().isoformat())
         self.days: list[DayLedger] = []
         self._energy_store: Store = shared_store(hass, "energy")
+        # Heat pump thermostats HomeSaldo raised, kept on disk so a restart can put them back.
+        self._boost_store: Store = shared_store(hass, "boost")
+        self._undo_boosts: dict[str, dict[str, float]] = {}
         self._last_account: datetime | None = None
         self.night: tuple[bool, str, dict[str, Any]] = (False, "night_off", {})
         # Days on which the night remainder really ran, for the timeline.
@@ -393,6 +401,8 @@ class HomeSaldoRuntime:
         stored = await self._order_store.async_load() or {}
         self.order = list(stored.get("order", []))
         self.hidden = set(stored.get("hidden", []))
+        boosts = await self._boost_store.async_load() or {}
+        self._undo_boosts = dict(boosts.get("boosts") or {})
         energy = await self._energy_store.async_load() or {}
         self.days = [DayLedger.from_store(day) for day in energy.get("days", [])][:14]
         samples = energy.get("samples") or {}
@@ -517,7 +527,7 @@ class HomeSaldoRuntime:
         component.power_kw = component.nominal_kw if self._target_is_on(component) else 0.0
 
     def _target_is_on(self, component: ComponentRuntime) -> bool | None:
-        if component.ctype == TYPE_CLIMATE_LOAD:
+        if component.ctype in (TYPE_CLIMATE_LOAD, TYPE_HEATPUMP_LOAD):
             return component.active
         if component.ctype == TYPE_EV_LOAD:
             return self._ev_charging(component)
@@ -678,7 +688,7 @@ class HomeSaldoRuntime:
             start = _parse_time(c.config.get(CONF_WINDOW_START), DEFAULT_WINDOW_START)
             end = _parse_time(c.config.get(CONF_WINDOW_END), DEFAULT_WINDOW_END)
             expected: list[list[str]] = []
-            if c.ctype in (TYPE_SWITCH_LOAD, TYPE_CLIMATE_LOAD):
+            if c.ctype in (TYPE_SWITCH_LOAD, TYPE_CLIMATE_LOAD, TYPE_HEATPUMP_LOAD):
                 need = float(c.rules.get(RULE_ON_ABOVE, 1.5))
                 if self.sources.get(CONF_CONTROL_SIGNAL) == "grid_export":
                     need += base
@@ -809,7 +819,111 @@ class HomeSaldoRuntime:
                 float(component.rules[RULE_OUTSIDE_LIMIT]),
                 bool(outside_sensor),
             )
+        if component.ctype == TYPE_HEATPUMP_LOAD:
+            if component.mode == MODE_LEAVE:
+                if is_on:
+                    return Decision(False, "leave_restore", manual=True)
+                return Decision(None, "leave_alone", manual=True)
+            decision = decide_switch_load(now, component.mode, is_on, signal_kw, component.switch_rules(), component.memory)
+            if decision.target_on is True and not is_on:
+                return self._heatpump_block(component) or decision
+            return decision
         return decide_switch_load(now, component.mode, is_on, signal_kw, component.switch_rules(), component.memory)
+
+    def _heatpump_block(self, component: ComponentRuntime) -> Decision | None:
+        """Reasons not to raise the thermostat, even with enough sun."""
+        state = next(
+            (self.hass.states.get(e) for e in component.target_entities if self.hass.states.get(e) is not None), None
+        )
+        if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            return Decision(None, "target_unavailable")
+        setpoint = state.attributes.get("temperature")
+        boost = float(component.rules.get(RULE_BOOST, 1.0))
+        if heatpump_boost(state.state, float(setpoint) if setpoint is not None else None, boost) is None:
+            return Decision(None, "hp_mode", {"mode": state.state})
+        # A hybrid: only when the heat pump itself runs, otherwise the boiler could start.
+        minimum = float(component.rules.get(RULE_HP_MIN, 0.3))
+        if component.power_sensors and minimum > 0:
+            power = component.power_kw
+            if power is None or power < minimum:
+                return Decision(None, "hp_idle", {"kw": round(power or 0.0, 2), "min": minimum})
+        return None
+
+    @staticmethod
+    def _still_set(state: Any, item: dict[str, float]) -> bool:
+        """Does the thermostat still stand where HomeSaldo put it? Thermostats may round to their own step."""
+        current = state.attributes.get("temperature") if state is not None else None
+        if current is None:
+            return False
+        step = float(state.attributes.get("target_temp_step") or 0)
+        return abs(float(current) - float(item["set"])) < max(0.05, step * 0.99)
+
+    def _heatpump_changed(self, component: ComponentRuntime) -> bool:
+        """Did someone (or a schedule) change the thermostat while HomeSaldo had raised it?"""
+        for entity_id, item in component.snapshot.items():
+            state = self.hass.states.get(entity_id)
+            if state is not None and state.attributes.get("temperature") is not None and not self._still_set(state, item):
+                return True
+        return False
+
+    async def _async_heatpump_start(self, component: ComponentRuntime) -> None:
+        """Remember the setpoint, then go a little warmer (or cooler) on the sun. The mode stays."""
+        boost = float(component.rules.get(RULE_BOOST, 1.0))
+        component.snapshot = {}
+        for entity_id in component.target_entities:
+            state = self.hass.states.get(entity_id)
+            if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+                continue
+            before = state.attributes.get("temperature")
+            target = heatpump_boost(state.state, float(before) if before is not None else None, boost)
+            if target is None:
+                continue
+            component.snapshot[entity_id] = {"before": float(before), "set": target}
+            await self.hass.services.async_call(
+                "climate", "set_temperature", {"entity_id": entity_id, "temperature": target}, blocking=True
+            )
+        component.active = bool(component.snapshot)
+        await self._async_save_boosts()
+
+    async def _async_heatpump_restore(self, component: ComponentRuntime) -> None:
+        """Back to the setpoint from before, unless someone changed it meanwhile: then that wins."""
+        for entity_id, item in component.snapshot.items():
+            if self._still_set(self.hass.states.get(entity_id), item):
+                await self.hass.services.async_call(
+                    "climate", "set_temperature", {"entity_id": entity_id, "temperature": item["before"]}, blocking=True
+                )
+        component.snapshot = {}
+        component.active = False
+        await self._async_save_boosts()
+
+    async def _async_save_boosts(self) -> None:
+        boosts = dict(self._undo_boosts)
+        for c in self.components.values():
+            if c.ctype == TYPE_HEATPUMP_LOAD and c.active:
+                boosts.update({entity_id: dict(item) for entity_id, item in c.snapshot.items()})
+        await self._boost_store.async_save({"boosts": boosts})
+
+    async def _async_undo_boosts(self) -> None:
+        """After a restart: put back thermostats that HomeSaldo had raised, once they are there again."""
+        if not self._undo_boosts:
+            return
+        changed = False
+        for entity_id, item in list(self._undo_boosts.items()):
+            state = self.hass.states.get(entity_id)
+            if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+                continue
+            if self._still_set(state, item):
+                try:
+                    await self.hass.services.async_call(
+                        "climate", "set_temperature", {"entity_id": entity_id, "temperature": item["before"]}, blocking=True
+                    )
+                except Exception:  # noqa: BLE001 - try again next round
+                    _LOGGER.exception("Could not put %s back", entity_id)
+                    continue
+            del self._undo_boosts[entity_id]
+            changed = True
+        if changed:
+            await self._async_save_boosts()
 
     def _claim_kw(self, component: ComponentRuntime) -> float:
         """What this appliance takes from the sun for the ones after it."""
@@ -823,6 +937,7 @@ class HomeSaldoRuntime:
         """One round: read the sources and decide for every component."""
         self._read_sources()
         now = dt_util.now()
+        await self._async_undo_boosts()
         await self._async_refresh_forecast(now)
         self._read_night(now)
         warming_up = dt_util.utcnow() - self.started < WARMUP
@@ -932,6 +1047,15 @@ class HomeSaldoRuntime:
                 return
             await self._async_apply_ev(component, ev_decision, now)
             return
+        if component.ctype == TYPE_HEATPUMP_LOAD and component.active and self._heatpump_changed(component):
+            # A schedule or a person changed the thermostat: that wins, HomeSaldo steps back.
+            component.snapshot = {}
+            component.active = False
+            component.memory.last_change = now
+            await self._async_save_boosts()
+            text = reason_text(self.lang, "hp_changed")
+            component.history.appendleft({"time": now.isoformat(timespec="seconds"), "on": False, "simulated": False, "reason": text})
+            await self._async_logbook(component, text)
         # In simulation the load does not really switch, so HomeSaldo
         # remembers what it would be and decides from there.
         is_on = self._effective_on(component)
@@ -943,6 +1067,10 @@ class HomeSaldoRuntime:
         await self._async_apply(component, decision, is_on, now)
         if component.ctype == TYPE_CLIMATE_LOAD:
             await self._async_buffer(component, signal, now)
+        if component.ctype == TYPE_HEATPUMP_LOAD and self._effective_on(component):
+            state = next((self.hass.states.get(e) for e in component.target_entities if self.hass.states.get(e)), None)
+            sign = "−" if state is not None and state.state == "cool" else "+"
+            component.reason += reason_text(self.lang, "hp_boosted", {"sign": sign, "boost": float(component.rules.get(RULE_BOOST, 1.0))})
 
     async def _async_buffer(self, component: ComponentRuntime, signal: float | None, now: datetime) -> None:
         """With a lot of sun, heat or cool a little further; back when the sun drops.
@@ -1213,6 +1341,12 @@ class HomeSaldoRuntime:
 
     async def _async_switch(self, component: ComponentRuntime, turn_on: bool) -> None:
         """Really switch the component."""
+        if component.ctype == TYPE_HEATPUMP_LOAD:
+            if turn_on:
+                await self._async_heatpump_start(component)
+            else:
+                await self._async_heatpump_restore(component)
+            return
         if component.ctype == TYPE_CLIMATE_LOAD:
             if turn_on:
                 await self._async_climate_start(component)

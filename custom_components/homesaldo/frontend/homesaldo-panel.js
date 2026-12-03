@@ -67,7 +67,7 @@ const TEXTS = {
     evModes: { auto: "Automatic", full: "Full", solar: "Sun only", off: "Don't charge", leave: "Leave alone" },
     evModesLong: { full: "Full, whatever it costs" },
     notifyModes: { auto: "Automatic", off: "No notifications" },
-    types: { switch_load: "Switch", climate_load: "Climate", ev_load: "EV charger", notify_load: "Notification" },
+    types: { switch_load: "Switch", climate_load: "Climate", heatpump_load: "Heat pump", ev_load: "EV charger", notify_load: "Notification" },
     notifyState: { running: "Running", ranToday: "Ran today", sent: "Notification sent", waiting: "Waiting for sun" },
     windowToday: (w) => `Solar window today: ${w}`,
     pause: "Pause", resume: "Resume", paused: "Paused: HomeSaldo touches nothing",
@@ -90,6 +90,7 @@ const TEXTS = {
       window_start: "Allowed from", window_end: "Allowed until", min_on_minutes: "Minimum on time (min)",
       min_off_minutes: "Minimum off time (min)", nominal_power_kw: "Power when not measured (kW)",
       power_sensors: "Power measured by (optional)", power_sensors_climate: "Power measured by (optional; one sensor per outdoor unit)",
+      power_sensors_hp: "Power of the heat pump (recommended: so HomeSaldo sees it runs by itself)", thermostat: "Thermostat",
       revert: "Manual mode goes back to Automatic", midnight: "At midnight", never: "Never",
       solar_sensors: "Solar power sensors", grid_sensor: "Grid power sensor (P1)", grid_import_positive: "Import from the grid is positive",
       control_signal: "What the rules look at", solar_power: "Solar power (with a home battery)",
@@ -119,6 +120,7 @@ const TEXTS = {
     orderHelp: "The sun goes from top to bottom: the appliance at the top gets it first, after the home battery. Drag ≡ to change the order; the eye shows or hides an appliance on the dashboard.",
     dragHint: "Drag to change the order (or use the arrow keys)", showOnDash: "Shown on the dashboard", hiddenOnDash: "Hidden on the dashboard",
     configure: "Settings of this appliance", openEntity: "Open in Home Assistant", close: "Close",
+    heatpumpHelp: "HomeSaldo never changes the mode of the thermostat: when it heats, it goes a little warmer on the sun; when it cools, a little cooler. Afterwards it goes back, also after a restart. If someone changes the thermostat meanwhile, that wins.",
     hiddenNote: (n) => `${n} ${n === 1 ? "appliance is" : "appliances are"} hidden here; the eye in the order list on Appliances shows ${n === 1 ? "it" : "them"} again.`,
     up: "Higher", down: "Lower",
     discover: "Discover", discoverTitle: "Suggestions", discovering: "HomeSaldo is looking around your house…",
@@ -142,6 +144,11 @@ const TEXTS = {
         (c.outside ? ` and it is ${c.heat ? "colder" : "warmer"} than ${i("outside_limit")} °C outside` : "") +
         `, the units ${c.heat ? "heat" : "cool"} at ${i("setpoint")} °C. ` +
         `${s.below(i("off_below"), i("off_delay"))}, they go back to how they were.`,
+      heatpump_load: (c, i, s) =>
+        `Between ${c.start} and ${c.end}, when ${s.above(i("on_above"))}, the thermostat goes ${i("boost")} °C further: ` +
+        `warmer when it heats, cooler when it cools. ` +
+        (c.hpMeasured ? `Only while the heat pump itself uses at least ${i("hp_min_kw")} kW, so a boiler stays off. ` : "") +
+        `${s.below(i("off_below"), i("off_delay"))}, it goes back to where it was.`,
       notify_load: (c, i, s) =>
         `Between ${c.start} and ${c.end}, when ${s.above(i("on_above"))} for ${i("steady_minutes")} minutes, ` +
         `${c.who} gets "${c.name}: now is a good moment". Once a day, and not when it already ran.` +
@@ -217,7 +224,7 @@ const TEXTS = {
     evModes: { auto: "Automatisch", full: "Vol", solar: "Alleen zon", off: "Niet laden", leave: "Met rust laten" },
     evModesLong: { full: "Vol, koste wat kost" },
     notifyModes: { auto: "Automatisch", off: "Geen meldingen" },
-    types: { switch_load: "Schakelaar", climate_load: "Klimaat", ev_load: "Laadpunt", notify_load: "Melding" },
+    types: { switch_load: "Schakelaar", climate_load: "Klimaat", heatpump_load: "Warmtepomp", ev_load: "Laadpunt", notify_load: "Melding" },
     notifyState: { running: "Draait", ranToday: "Heeft vandaag gedraaid", sent: "Melding verstuurd", waiting: "Wacht op zon" },
     windowToday: (w) => `Zonvenster vandaag: ${w}`,
     pause: "Pauze", resume: "Hervatten", paused: "Pauze: HomeSaldo raakt niets aan",
@@ -240,6 +247,7 @@ const TEXTS = {
       window_start: "Toegestaan vanaf", window_end: "Toegestaan tot", min_on_minutes: "Minimale aan-tijd (min)",
       min_off_minutes: "Minimale uit-tijd (min)", nominal_power_kw: "Vermogen als je niet meet (kW)",
       power_sensors: "Vermogen gemeten door (optioneel)", power_sensors_climate: "Vermogen gemeten door (optioneel; één sensor per buitenunit)",
+      power_sensors_hp: "Vermogen van de warmtepomp (aanbevolen: zo ziet HomeSaldo dat hij zelf draait)", thermostat: "Thermostaat",
       revert: "Handmatige stand gaat terug naar Automatisch", midnight: "Om 00:00", never: "Nooit",
       solar_sensors: "Sensoren zonnevermogen", grid_sensor: "Sensor netvermogen (P1)", grid_import_positive: "Afnemen van het net is positief",
       control_signal: "Waar de spelregels naar kijken", solar_power: "Zonvermogen (met thuisbatterij)",
@@ -269,6 +277,7 @@ const TEXTS = {
     orderHelp: "De zon gaat van boven naar beneden: de verbruiker bovenaan krijgt hem als eerste, na de thuisbatterij. Sleep ≡ om de volgorde te wijzigen; het oogje toont of verbergt een verbruiker op het dashboard.",
     dragHint: "Sleep om de volgorde te wijzigen (of gebruik de pijltjestoetsen)", showOnDash: "Zichtbaar op het dashboard", hiddenOnDash: "Verborgen op het dashboard",
     configure: "Instellingen van deze verbruiker", openEntity: "Openen in Home Assistant", close: "Sluiten",
+    heatpumpHelp: "HomeSaldo verandert nooit de stand van de thermostaat: verwarmt hij, dan gaat hij op de zon iets warmer; koelt hij, dan iets koeler. Daarna gaat hij terug, ook na een herstart. Verandert iemand de thermostaat tussendoor, dan gaat dat voor.",
     hiddenNote: (n) => `${n} ${n === 1 ? "verbruiker is" : "verbruikers zijn"} hier verborgen; het oogje in de volgorde bij Verbruikers maakt ${n === 1 ? "hem" : "ze"} weer zichtbaar.`,
     up: "Hoger", down: "Lager",
     discover: "Ontdekken", discoverTitle: "Voorstellen", discovering: "HomeSaldo kijkt rond in je huis…",
@@ -292,6 +301,11 @@ const TEXTS = {
         (c.outside ? ` en het buiten ${c.heat ? "kouder" : "warmer"} is dan ${i("outside_limit")} °C` : "") +
         `, dan ${c.heat ? "verwarmen" : "koelen"} de units op ${i("setpoint")} °C. ` +
         `${s.below(i("off_below"), i("off_delay"))}, dan gaan ze terug naar hoe ze stonden.`,
+      heatpump_load: (c, i, s) =>
+        `Tussen ${c.start} en ${c.end}, als ${s.above(i("on_above"))}, gaat de thermostaat ${i("boost")} °C verder: ` +
+        `warmer als hij verwarmt, koeler als hij koelt. ` +
+        (c.hpMeasured ? `Alleen als de warmtepomp zelf minstens ${i("hp_min_kw")} kW gebruikt, zodat een ketel uit blijft. ` : "") +
+        `${s.below(i("off_below"), i("off_delay"))}, gaat hij terug naar waar hij stond.`,
       notify_load: (c, i, s) =>
         `Tussen ${c.start} en ${c.end}: als ${s.above(i("on_above"))}, ${i("steady_minutes")} minuten lang, ` +
         `dan krijgt ${c.who} "${c.name}: nu is een goed moment". Eén keer per dag, en niet als hij al gedraaid heeft.` +
@@ -306,7 +320,7 @@ const TEXTS = {
 
 // Icon paths from Material Design Icons (Apache License 2.0), embedded so the diagram needs nothing else.
 const FLOW_ICONS_BASE = {"sun": "M3.33 16H11V13H4L3.33 16M13 16H20.67L20 13H13V16M21.11 18H13V22H22L21.11 18M2 22H11V18H2.89L2 22M11 8H13V11H11V8M15.76 7.21L17.18 5.79L19.3 7.91L17.89 9.33L15.76 7.21M4.71 7.91L6.83 5.79L8.24 7.21L6.12 9.33L4.71 7.91M3 2H6V4H3V2M18 2H21V4H18V2M12 7C14.76 7 17 4.76 17 2H7C7 4.76 9.24 7 12 7Z", "grid": "M8.28,5.45L6.5,4.55L7.76,2H16.23L17.5,4.55L15.72,5.44L15,4H9L8.28,5.45M18.62,8H14.09L13.3,5H10.7L9.91,8H5.38L4.1,10.55L5.89,11.44L6.62,10H17.38L18.1,11.45L19.89,10.56L18.62,8M17.77,22H15.7L15.46,21.1L12,15.9L8.53,21.1L8.3,22H6.23L9.12,11H11.19L10.83,12.35L12,14.1L13.16,12.35L12.81,11H14.88L17.77,22M11.4,15L10.5,13.65L9.32,18.13L11.4,15M14.68,18.12L13.5,13.64L12.6,15L14.68,18.12Z", "home": "M5 20V12H2L12 3L22 12H19V20H5M12 5.69L7 10.19V18H17V10.19L12 5.69M11.5 18V14H9L12.5 7V11H15L11.5 18Z", "battery": "M16 20H8V6H16M16.67 4H15V2H9V4H7.33C6.6 4 6 4.6 6 5.33V20.67C6 21.4 6.6 22 7.33 22H16.67C17.41 22 18 21.41 18 20.67V5.33C18 4.6 17.4 4 16.67 4M15 16H9V19H15V16M15 7H9V10H15V7M15 11.5H9V14.5H15V11.5Z", "switch_load": "M7.5,10.5A1.5,1.5 0 0,1 9,12A1.5,1.5 0 0,1 7.5,13.5C6.66,13.5 6,12.83 6,12A1.5,1.5 0 0,1 7.5,10.5M16.5,10.5A1.5,1.5 0 0,1 18,12A1.5,1.5 0 0,1 16.5,13.5A1.5,1.5 0 0,1 15,12A1.5,1.5 0 0,1 16.5,10.5M4.22,2H19.78C21,2 22,3 22,4.22V19.78A2.22,2.22 0 0,1 19.78,22H4.22C3,22 2,21 2,19.78V4.22A2.22,2.22 0 0,1 4.22,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4Z", "climate_load": "M6.59,0.66C8.93,-1.15 11.47,1.06 12.04,4.5C12.47,4.5 12.89,4.62 13.27,4.84C13.79,4.24 14.25,3.42 14.07,2.5C13.65,0.35 16.06,-1.39 18.35,1.58C20.16,3.92 17.95,6.46 14.5,7.03C14.5,7.46 14.39,7.89 14.16,8.27C14.76,8.78 15.58,9.24 16.5,9.06C18.63,8.64 20.38,11.04 17.41,13.34C15.07,15.15 12.53,12.94 11.96,9.5C11.53,9.5 11.11,9.37 10.74,9.15C10.22,9.75 9.75,10.58 9.93,11.5C10.35,13.64 7.94,15.39 5.65,12.42C3.83,10.07 6.05,7.53 9.5,6.97C9.5,6.54 9.63,6.12 9.85,5.74C9.25,5.23 8.43,4.76 7.5,4.94C5.37,5.36 3.62,2.96 6.59,0.66M5,16H7A2,2 0 0,1 9,18V24H7V22H5V24H3V18A2,2 0 0,1 5,16M5,18V20H7V18H5M12.93,16H15L12.07,24H10L12.93,16M18,16H21V18H18V22H21V24H18A2,2 0 0,1 16,22V18A2,2 0 0,1 18,16Z", "ev_load": "M18.92 2C18.72 1.42 18.16 1 17.5 1H6.5C5.84 1 5.29 1.42 5.08 2L3 8V16C3 16.55 3.45 17 4 17H5C5.55 17 6 16.55 6 16V15H18V16C18 16.55 18.45 17 19 17H20C20.55 17 21 16.55 21 16V8L18.92 2M6.5 12C5.67 12 5 11.33 5 10.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12M17.5 12C16.67 12 16 11.33 16 10.5S16.67 9 17.5 9 19 9.67 19 10.5 18.33 12 17.5 12M5 7L6.5 2.5H17.5L19 7H5M7 20H11V18L17 21H13V23L7 20Z", "boiler": "M8 2C6.89 2 6 2.89 6 4V16C6 17.11 6.89 18 8 18H9V20H6V22H9C10.11 22 11 21.11 11 20V18H13V20C13 21.11 13.89 22 15 22H18V20H15V18H16C17.11 18 18 17.11 18 16V4C18 2.89 17.11 2 16 2H8M12 4.97A2 2 0 0 1 14 6.97A2 2 0 0 1 12 8.97A2 2 0 0 1 10 6.97A2 2 0 0 1 12 4.97M10 14.5H14V16H10V14.5Z"};
-const FLOW_ICONS = { ...FLOW_ICONS_BASE, notify_load: "M14.83,11.17C16.39,12.73 16.39,15.27 14.83,16.83C13.27,18.39 10.73,18.39 9.17,16.83L14.83,11.17M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2M7,4A1,1 0 0,0 6,5A1,1 0 0,0 7,6A1,1 0 0,0 8,5A1,1 0 0,0 7,4M10,4A1,1 0 0,0 9,5A1,1 0 0,0 10,6A1,1 0 0,0 11,5A1,1 0 0,0 10,4M12,8A6,6 0 0,0 6,14A6,6 0 0,0 12,20A6,6 0 0,0 18,14A6,6 0 0,0 12,8Z" };
+const FLOW_ICONS = { ...FLOW_ICONS_BASE, heatpump_load: "M19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3M19 19H5V5H19V19M12 18C15.31 18 18 15.31 18 12S15.31 6 12 6 6 8.69 6 12 8.69 18 12 18M11.25 15.92C10.7 15.82 10.2 15.6 9.75 15.3L11.25 13.8V15.92M12.75 15.92V13.81L14.25 15.31C13.8 15.61 13.3 15.82 12.75 15.92M15.31 14.25L13.81 12.75H15.92C15.82 13.3 15.61 13.8 15.31 14.25M15.92 11.25H13.81L15.31 9.75C15.61 10.2 15.82 10.7 15.92 11.25M12.75 8.08C13.3 8.18 13.8 8.4 14.25 8.7L12.75 10.2V8.08M12 11C12.55 11 13 11.45 13 12S12.55 13 12 13 11 12.55 11 12 11.45 11 12 11M11.25 8.08V10.19L9.75 8.69C10.2 8.39 10.7 8.18 11.25 8.08M8.69 9.75L10.19 11.25H8.08C8.18 10.7 8.39 10.2 8.69 9.75M10.19 12.75L8.69 14.25C8.39 13.81 8.18 13.3 8.07 12.75H10.19Z", notify_load: "M14.83,11.17C16.39,12.73 16.39,15.27 14.83,16.83C13.27,18.39 10.73,18.39 9.17,16.83L14.83,11.17M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2M7,4A1,1 0 0,0 6,5A1,1 0 0,0 7,6A1,1 0 0,0 8,5A1,1 0 0,0 7,4M10,4A1,1 0 0,0 9,5A1,1 0 0,0 10,6A1,1 0 0,0 11,5A1,1 0 0,0 10,4M12,8A6,6 0 0,0 6,14A6,6 0 0,0 12,20A6,6 0 0,0 18,14A6,6 0 0,0 12,8Z" };
 
 const UI_ICONS = {"up": "M7.41,15.41L12,10.83L16.59,15.41L18,14L12,8L6,14L7.41,15.41Z", "down": "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z", "bell": "M10,21H14A2,2 0 0,1 12,23A2,2 0 0,1 10,21M21,19V20H3V19L5,17V11C5,7.9 7.03,5.17 10,4.29C10,4.19 10,4.1 10,4A2,2 0 0,1 12,2A2,2 0 0,1 14,4C14,4.1 14,4.19 14,4.29C16.97,5.17 19,7.9 19,11V17L21,19M17,11A5,5 0 0,0 12,6A5,5 0 0,0 7,11V18H17V11M19.75,3.19L18.33,4.61C20.04,6.3 21,8.6 21,11H23C23,8.07 21.84,5.25 19.75,3.19M1,11H3C3,8.6 3.96,6.3 5.67,4.61L4.25,3.19C2.16,5.25 1,8.07 1,11Z", "pause": "M13,16V8H15V16H13M9,16V8H11V16H9M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4Z", "night": "M17.75,4.09L15.22,6.03L16.13,9.09L13.5,7.28L10.87,9.09L11.78,6.03L9.25,4.09L12.44,4L13.5,1L14.56,4L17.75,4.09M21.25,11L19.61,12.25L20.2,14.23L18.5,13.06L16.8,14.23L17.39,12.25L15.75,11L17.81,10.95L18.5,9L19.19,10.95L21.25,11M18.97,15.95C19.8,15.87 20.69,17.05 20.16,17.8C19.84,18.25 19.5,18.67 19.08,19.07C15.17,23 8.84,23 4.94,19.07C1.03,15.17 1.03,8.83 4.94,4.93C5.34,4.53 5.76,4.17 6.21,3.85C6.96,3.32 8.14,4.21 8.06,5.04C7.79,7.9 8.75,10.87 10.95,13.06C13.14,15.26 16.1,16.22 18.97,15.95M17.33,17.97C14.5,17.81 11.7,16.64 9.53,14.5C7.36,12.31 6.2,9.5 6.04,6.68C3.23,9.82 3.34,14.64 6.35,17.66C9.37,20.67 14.19,20.78 17.33,17.97Z", "chart": "M22,21H2V3H4V19H6V10H10V19H12V6H16V19H18V14H22V21Z", "washer": "M14.83,11.17C16.39,12.73 16.39,15.27 14.83,16.83C13.27,18.39 10.73,18.39 9.17,16.83L14.83,11.17M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2M7,4A1,1 0 0,0 6,5A1,1 0 0,0 7,6A1,1 0 0,0 8,5A1,1 0 0,0 7,4M10,4A1,1 0 0,0 9,5A1,1 0 0,0 10,6A1,1 0 0,0 11,5A1,1 0 0,0 10,4M12,8A6,6 0 0,0 6,14A6,6 0 0,0 12,20A6,6 0 0,0 18,14A6,6 0 0,0 12,8Z", "leaf": "M17,8C8,10 5.9,16.17 3.82,21.34L5.71,22L6.66,19.7C7.14,19.87 7.64,20 8,20C19,20 22,3 22,3C21,5 14,5.25 9,6.25C4,7.25 2,11.5 2,13.5C2,15.5 3.75,17.25 3.75,17.25C7,8 17,8 17,8Z"};
 
@@ -999,6 +1013,7 @@ class HomeSaldoPanel extends HTMLElement {
       morning: c.data.morning === false ? "" : esc((c.data.morning_time || "08:30").slice(0, 5)),
       forecast: !!(c.data.forecast_today || c.data.forecast_tomorrow),
       full: c.type === "ev_load" && Number(c.rules.solar_max) >= Number(c.ev?.max || 100),
+      hpMeasured: (c.data.power_sensors || []).length > 0,
     };
     let sentence = (t.rules[c.type] || t.rules.switch_load)(ctx, input, signal);
     if (c.type === "climate_load" && Number(c.data.buffer_degrees) > 0 && c.entities.rules.buffer_above) {
@@ -1380,6 +1395,9 @@ class HomeSaldoPanel extends HTMLElement {
       ? notifyFields()
       : isEv
       ? evFields()
+      : d.component_type === "heatpump_load"
+        ? this._entityField("target_entities", f.thermostat, d.target_entities, (id) => id.startsWith("climate."), true) +
+          `<p class="help">${t.heatpumpHelp}</p>`
       : d.component_type === "climate_load"
         ? this._entityField("target_entities", f.target_entities, d.target_entities, (id) => id.startsWith("climate."), true) +
           this._selectField("hvac_mode", f.hvac_mode, d.hvac_mode, [["cool", f.cool], ["heat", f.heat]]) +
@@ -1390,15 +1408,16 @@ class HomeSaldoPanel extends HTMLElement {
     return `<div class="form">
       ${this._textField("title", f.name, this._form.title)}
       ${this._form.subentry_id ? "" : this._selectField("component_type", f.type, d.component_type,
-        [["switch_load", t.types.switch_load], ["climate_load", t.types.climate_load], ["ev_load", t.types.ev_load],
-         ["notify_load", t.types.notify_load]])}
+        [["switch_load", t.types.switch_load], ["climate_load", t.types.climate_load], ["heatpump_load", t.types.heatpump_load],
+         ["ev_load", t.types.ev_load], ["notify_load", t.types.notify_load]])}
       ${typeFields}
       <div class="two">${this._textField("window_start", isEv ? f.night_start : f.window_start, (d.window_start || "").slice(0, 5), "time")}
         ${this._textField("window_end", isEv ? f.night_end : f.window_end, (d.window_end || "").slice(0, 5), "time")}</div>
       ${["switch_load", "climate_load"].includes(d.component_type) ? this._checkField("use_night_remainder", f.use_night_remainder, d.use_night_remainder) : ""}
       ${isEv ? "" : `<div class="two">${this._textField("min_on_minutes", f.min_on_minutes, d.min_on_minutes, "number", "1")}
         ${this._textField("min_off_minutes", f.min_off_minutes, d.min_off_minutes, "number", "1")}</div>`}
-      ${this._entityField("power_sensors", d.component_type === "climate_load" ? f.power_sensors_climate : f.power_sensors, d.power_sensors || [],
+      ${this._entityField("power_sensors", d.component_type === "climate_load" ? f.power_sensors_climate
+        : d.component_type === "heatpump_load" ? f.power_sensors_hp : f.power_sensors, d.power_sensors || [],
         (id, st) => id.startsWith("sensor.") && ["W", "kW"].includes(st.attributes.unit_of_measurement), true)}
       <div class="two">${this._textField("nominal_power_kw", isNotify ? f.expected_kw : f.nominal_power_kw, d.nominal_power_kw, "number", "0.1")}
         ${this._selectField("revert", f.revert, d.revert,
@@ -1668,6 +1687,7 @@ class HomeSaldoPanel extends HTMLElement {
       if (field === "night_remainder") this._render();
       if (field === "component_type") {
         const base = value === "ev_load" ? EV_DEFAULTS : value === "notify_load" ? NOTIFY_DEFAULTS
+          : value === "heatpump_load" ? { window_start: "10:00:00", window_end: "16:00:00", revert: "midnight", nominal_power_kw: 1 }
           : { window_start: "08:00:00", window_end: "20:00:00", revert: "midnight", nominal_power_kw: value === "climate_load" ? 1 : 0.4 };
         Object.assign(data, base);
         if (value === "ev_load" && data.mode_select) Object.assign(data, this._guessOptions(data.mode_select));
@@ -1827,6 +1847,7 @@ class HomeSaldoPanel extends HTMLElement {
     if (["switch_load", "climate_load"].includes(d.component_type)) keep.push("use_night_remainder");
     const typeKeys = {
       climate_load: ["target_entities", "hvac_mode", "outside_sensor", "buffer_degrees"],
+      heatpump_load: ["target_entities"],
       ev_load: ["level_sensor", "level_unit", "level_max", "mode_select", "solar_option", "full_option",
         "charge_switch", "plug_sensor", "forecast_today", "forecast_tomorrow"],
       notify_load: ["notify_services", "busy_sensor", "forecast_today", "run_hours", "morning", "morning_time"],

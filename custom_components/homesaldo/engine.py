@@ -685,3 +685,21 @@ class DayLedger:
             appliances={k: dict(v) for k, v in data.get("appliances", {}).items()},
             simulated={k: dict(v) for k, v in data.get("simulated", {}).items()},
         )
+
+
+# ---------- heat pump ----------
+
+
+def heatpump_boost(hvac_mode: str | None, setpoint: float | None, boost: float) -> float | None:
+    """The setpoint on the sun: a little warmer when it heats, a little cooler when it cools.
+
+    None when there is nothing to raise: the thermostat is off, on auto, or has no setpoint.
+    HomeSaldo never changes the mode of a heat pump, only the temperature.
+    """
+    if setpoint is None or boost <= 0:
+        return None
+    if hvac_mode == "heat":
+        return round(setpoint + boost, 1)
+    if hvac_mode == "cool":
+        return round(setpoint - boost, 1)
+    return None

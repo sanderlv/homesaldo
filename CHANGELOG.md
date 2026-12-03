@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.0
+
+- New appliance type **Heat pump**: its thermostat goes a little further on the sun (0.5 °C steps, usually 0.5 to 1.5 °C, up to 5 °C), warmer when it heats and cooler when it cools, and back when the sun drops. The house stores the sun as warmth. HomeSaldo never changes the thermostat's mode.
+  - **Hybrid safe**: with the heat pump's power sensor it only raises the thermostat while the heat pump itself runs, so the boiler does not start for it.
+  - If someone or the thermostat's schedule changes the setpoint meanwhile, that wins and HomeSaldo steps back.
+  - A raised thermostat is put back after a restart.
+  - A point of attention when a heat pump has no power measurement.
+
 ## 0.11.4
 
 - **Round view**: in the smaller appliance circles the icon and the state (On, Off, kW) no longer overlap.

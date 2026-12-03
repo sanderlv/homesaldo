@@ -108,7 +108,7 @@
             "min_off_minutes": "Minimale uit-tijd",
             "nominal_power_kw": "Vermogen als je niet meet",
             "revert": "Handmatige stand springt terug",
-            "target_entities": "Airco's",
+            "target_entities": "Airco's of thermostaat",
             "hvac_mode": "Wat ze doen op zon",
             "outside_sensor": "Sensor buitentemperatuur",
             "power_sensors": "Vermogen gemeten door",
@@ -166,7 +166,7 @@
             "min_off_minutes": "Minimale uit-tijd",
             "nominal_power_kw": "Vermogen als je niet meet",
             "revert": "Handmatige stand springt terug",
-            "target_entities": "Airco's",
+            "target_entities": "Airco's of thermostaat",
             "hvac_mode": "Wat ze doen op zon",
             "outside_sensor": "Sensor buitentemperatuur",
             "power_sensors": "Vermogen gemeten door",
@@ -232,7 +232,8 @@
         "switch_load": "Schakelaar: aan en uit op zon",
         "climate_load": "Klimaat: koelen of verwarmen op zon",
         "ev_load": "Laadpunt: laden op zon, met een minimum in de nacht",
-        "notify_load": "Melding: laat weten als de zon er is (wasmachine, droger)"
+        "notify_load": "Melding: laat weten als de zon er is (wasmachine, droger)",
+        "heatpump_load": "Warmtepomp: iets warmer (of koeler) op zonnestroom"
       }
     },
     "revert": {
@@ -363,6 +364,12 @@
       },
       "buffer_above": {
         "name": "Zonnebuffer vanaf"
+      },
+      "boost": {
+        "name": "Graden verder op de zon"
+      },
+      "hp_min_kw": {
+        "name": "Warmtepomp draait vanaf"
       }
     }
   }

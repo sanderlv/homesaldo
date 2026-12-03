@@ -27,6 +27,7 @@ from .const import (
     CONF_TARGET_ENTITIES,
     CONF_TARGET_ENTITY,
     TYPE_CLIMATE_LOAD,
+    TYPE_HEATPUMP_LOAD,
     TYPE_EV_LOAD,
     TYPE_NOTIFY_LOAD,
     TYPE_SWITCH_LOAD,
@@ -79,6 +80,10 @@ def collect_tips(hass: HomeAssistant, runtime: HomeSaldoRuntime, hidden: set[str
     for c in runtime.ordered():
         config = c.config
         # A power meter on the same device as the appliance.
+        # A heat pump without its own power measurement: HomeSaldo cannot see whether it runs by itself.
+        if not c.power_sensors and c.ctype == TYPE_HEATPUMP_LOAD:
+            add(f"hppower:{c.subentry_id}", "heatpump_no_power", "warn", {"name": c.name},
+                {"type": "edit", "id": c.subentry_id})
         if not c.power_sensors and c.ctype in (TYPE_SWITCH_LOAD, TYPE_CLIMATE_LOAD, TYPE_NOTIFY_LOAD):
             targets = [config.get(CONF_TARGET_ENTITY)] if c.ctype == TYPE_SWITCH_LOAD else config.get(CONF_TARGET_ENTITIES, [])
             if c.ctype == TYPE_NOTIFY_LOAD:
@@ -119,7 +124,7 @@ def collect_tips(hass: HomeAssistant, runtime: HomeSaldoRuntime, hidden: set[str
                 add(f"nforecast:{c.subentry_id}", "notify_forecast_available", "info", {"name": c.name},
                     {"type": "patch_appliance", "id": c.subentry_id, "data": {CONF_FORECAST_TODAY: today_forecast}})
         # Ready to go live: in simulation it would have used a good amount of own sun.
-        if c.simulation and c.ctype in (TYPE_SWITCH_LOAD, TYPE_CLIMATE_LOAD):
+        if c.simulation and c.ctype in (TYPE_SWITCH_LOAD, TYPE_CLIMATE_LOAD, TYPE_HEATPUMP_LOAD):
             days = [runtime.today, *runtime.days[:6]]
             extra = sum(day.simulated.get(c.subentry_id, {}).get("sun", 0.0) for day in days)
             if extra >= 1.0:

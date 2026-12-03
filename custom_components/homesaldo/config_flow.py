@@ -102,6 +102,7 @@ from .const import (
     SIGNAL_SOLAR_POWER,
     SUBENTRY_COMPONENT,
     TYPE_CLIMATE_LOAD,
+    TYPE_HEATPUMP_LOAD,
     TYPE_SWITCH_LOAD,
 )
 
@@ -262,6 +263,18 @@ def _climate_schema(defaults: dict[str, Any]) -> vol.Schema:
     )
 
 
+def _heatpump_schema(defaults: dict[str, Any]) -> vol.Schema:
+    """Heat pump: its thermostat goes a little further on the sun. Its power shows it runs by itself."""
+    return vol.Schema(
+        {
+            vol.Required(
+                CONF_TARGET_ENTITIES, default=defaults.get(CONF_TARGET_ENTITIES, [])
+            ): EntitySelector(EntitySelectorConfig(domain="climate", multiple=True)),
+            **_common_fields({CONF_NOMINAL_POWER_KW: 1.0, **defaults}, ("10:00:00", "16:00:00")),
+        }
+    )
+
+
 def _ev_schema(defaults: dict[str, Any]) -> vol.Schema:
     """EV charger: the car's level, the charger's mode select and charge switch."""
     return vol.Schema(
@@ -316,6 +329,7 @@ def _notify_schema(defaults: dict[str, Any]) -> vol.Schema:
 SCHEMAS = {
     TYPE_SWITCH_LOAD: _switch_schema,
     TYPE_CLIMATE_LOAD: _climate_schema,
+    TYPE_HEATPUMP_LOAD: _heatpump_schema,
     TYPE_EV_LOAD: _ev_schema,
     TYPE_NOTIFY_LOAD: _notify_schema,
 }

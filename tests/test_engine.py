@@ -306,3 +306,11 @@ def test_expected_windows_stay_inside_the_time_window() -> None:
     assert _clip_windows(morning, time(22), time(7)) == [(day.replace(hour=6), day.replace(hour=7))]
     # The same start and end means all day.
     assert _clip_windows(windows, time(0), time(0)) == windows
+
+
+def test_heatpump_boost_follows_the_mode() -> None:
+    assert engine.heatpump_boost("heat", 20.5, 1.0) == 21.5
+    assert engine.heatpump_boost("cool", 24.0, 0.5) == 23.5
+    assert engine.heatpump_boost("off", 20.0, 1.0) is None
+    assert engine.heatpump_boost("heat_cool", 20.0, 1.0) is None
+    assert engine.heatpump_boost("heat", None, 1.0) is None

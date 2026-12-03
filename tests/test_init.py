@@ -169,6 +169,107 @@ async def test_climate_cools_and_restores(hass: HomeAssistant) -> None:
     assert calls[-1] == ("set_hvac_mode", {"entity_id": "climate.office", "hvac_mode": "off"})
 
 
+def _heatpump_entry(power: bool = True) -> MockConfigEntry:
+    data = {
+        "component_type": "heatpump_load",
+        "target_entities": ["climate.living"],
+        "window_start": "00:00:00",
+        "window_end": "00:00:00",
+        "min_on_minutes": 0,
+        "min_off_minutes": 0,
+    }
+    if power:
+        data["power_sensors"] = ["sensor.hp_power"]
+    return MockConfigEntry(
+        domain=DOMAIN,
+        title="HomeSaldo",
+        unique_id=DOMAIN,
+        data={CONF_SOLAR_SENSORS: ["sensor.solar"], CONF_GRID_SENSOR: "sensor.grid", CONF_GRID_IMPORT_POSITIVE: True, CONF_CONTROL_SIGNAL: "solar_power"},
+        subentries_data=[ConfigSubentryData(data=data, subentry_type=SUBENTRY_COMPONENT, title="Heat pump", unique_id=None)],
+    )
+
+
+async def _heatpump_setup(hass: HomeAssistant, calls: list, hp_w: str = "800") -> tuple:
+    hass.services.async_register("climate", "set_temperature", lambda call: (
+        calls.append(dict(call.data)),
+        hass.states.async_set(call.data["entity_id"], "heat", {"temperature": call.data["temperature"]}),
+    ))
+    hass.states.async_set("sensor.solar", "4000", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.grid", "0", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.hp_power", hp_w, {"unit_of_measurement": "W"})
+    hass.states.async_set("climate.living", "heat", {"temperature": 20.5})
+    entry = _heatpump_entry()
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=5)
+    component = next(iter(runtime.components.values()))
+    component.simulation = False
+    return entry, runtime, component
+
+
+async def test_heatpump_goes_a_little_warmer_and_back(hass: HomeAssistant) -> None:
+    """On the sun the thermostat goes one degree up from where it was; the mode never changes."""
+    calls: list = []
+    _entry, runtime, component = await _heatpump_setup(hass, calls)
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert component.active is True
+    assert calls == [{"entity_id": "climate.living", "temperature": 21.5}]
+    stored = await runtime._boost_store.async_load()
+    assert stored["boosts"]["climate.living"] == {"before": 20.5, "set": 21.5}
+
+    hass.states.async_set("sensor.solar", "200", {"unit_of_measurement": "W"})
+    component.rules["off_delay"] = 0
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert component.active is False
+    assert calls[-1] == {"entity_id": "climate.living", "temperature": 20.5}
+
+
+async def test_heatpump_waits_while_it_does_not_run_itself(hass: HomeAssistant) -> None:
+    """A hybrid: without the heat pump running, raising could start the boiler."""
+    calls: list = []
+    _entry, runtime, component = await _heatpump_setup(hass, calls, hp_w="0")
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert calls == []
+    assert component.last_decision.reason == "hp_idle"
+
+
+async def test_heatpump_steps_back_when_someone_changes_it(hass: HomeAssistant) -> None:
+    calls: list = []
+    _entry, runtime, component = await _heatpump_setup(hass, calls)
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert component.active is True
+    # The thermostat's own schedule sets 19 °C: that wins, and HomeSaldo does not put back 20.5.
+    hass.states.async_set("climate.living", "heat", {"temperature": 19})
+    hass.states.async_set("sensor.solar", "200", {"unit_of_measurement": "W"})
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert component.active is False
+    assert calls == [{"entity_id": "climate.living", "temperature": 21.5}]
+
+
+async def test_heatpump_is_put_back_after_a_restart(hass: HomeAssistant) -> None:
+    """If HomeSaldo stops while the thermostat is raised, it is put back at the next start."""
+    calls: list = []
+    entry, runtime, component = await _heatpump_setup(hass, calls)
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert hass.states.get("climate.living").attributes["temperature"] == 21.5
+    hass.states.async_set("sensor.solar", "0", {"unit_of_measurement": "W"})
+    # A reload stands in for a restart: the new runtime finds the raised thermostat on disk.
+    component.active = False
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    await entry.runtime_data.async_evaluate()
+    await hass.async_block_till_done()
+    assert hass.states.get("climate.living").attributes["temperature"] == 20.5
+
+
 async def test_climate_waits_for_warm_weather(hass: HomeAssistant) -> None:
     hass.states.async_set("sensor.solar", "4000", {"unit_of_measurement": "W"})
     hass.states.async_set("sensor.grid", "0", {"unit_of_measurement": "W"})
