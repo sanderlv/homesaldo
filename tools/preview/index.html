@@ -205,6 +205,7 @@ for (const id of ["sensor.inverter_power", "sensor.envoy_power", "sensor.p1_mete
 states["input_boolean.holiday"] = { state: "off", attributes: { friendly_name: "Holiday" } };
 states["sensor.battery_soc"] = { attributes: { unit_of_measurement: "%", friendly_name: "Battery" } };
 panel.hass = { language: "en", user: { is_admin: true }, states,
+  devices: { d1: { name: "My phone", name_by_user: null }, d2: { name: "Partner", name_by_user: null } },
   services: { notify: { mobile_app_my_phone: {}, mobile_app_partner: {}, persistent_notification: {} } },
   callWS: async (msg) => (msg.type === "homesaldo/discover" ? DISCOVER : msg.type === "homesaldo/state" ? base(current) : { ok: true, ignored: 1 }),
   callService: async () => {} };

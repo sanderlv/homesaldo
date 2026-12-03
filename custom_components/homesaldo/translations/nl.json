@@ -31,9 +31,9 @@
           "battery_power_sensor": "Optioneel, in W of kW. Voor het dashboard en om het verbruik van het huis te berekenen.",
           "language": "Het paneel en de uitleg. Namen van entiteiten volgen de taal van Home Assistant.",
           "battery_first_soc": "Verbruikers starten pas als de thuisbatterij zo vol is. 0 zet dit uit.",
-          "night_remainder": "Voor zonsopkomst mag wat er nog in de thuisbatterij zit verbruikers laten draaien die dat mogen, als de zon de batterij die dag weer vult.",
+          "night_remainder": "Voor zonsopkomst alvast verbruikers aanzetten die anders op de zon wachten (zoals een boiler), op wat er nog in de thuisbatterij zit, als de zon hem die dag weer vult. Welke verbruikers: vink het aan bij elke verbruiker.",
           "pause_entity": "Optioneel, bijvoorbeeld je vakantiestand. Zolang die aan staat, raakt HomeSaldo niets aan.",
-          "notify_default": "Telefoons (notify-services) voor meldingen, tenzij een verbruiker zelf andere kiest."
+          "notify_default": "De standaardtelefoons voor alle meldingen. Een verbruiker kan eigen telefoons krijgen; dan krijgen alleen die zijn meldingen."
         }
       }
     },
@@ -73,9 +73,9 @@
           "battery_power_sensor": "Optioneel, in W of kW. Voor het dashboard en om het verbruik van het huis te berekenen.",
           "language": "Het paneel en de uitleg. Namen van entiteiten volgen de taal van Home Assistant.",
           "battery_first_soc": "Verbruikers starten pas als de thuisbatterij zo vol is. 0 zet dit uit.",
-          "night_remainder": "Voor zonsopkomst mag wat er nog in de thuisbatterij zit verbruikers laten draaien die dat mogen, als de zon de batterij die dag weer vult.",
+          "night_remainder": "Voor zonsopkomst alvast verbruikers aanzetten die anders op de zon wachten (zoals een boiler), op wat er nog in de thuisbatterij zit, als de zon hem die dag weer vult. Welke verbruikers: vink het aan bij elke verbruiker.",
           "pause_entity": "Optioneel, bijvoorbeeld je vakantiestand. Zolang die aan staat, raakt HomeSaldo niets aan.",
-          "notify_default": "Telefoons (notify-services) voor meldingen, tenzij een verbruiker zelf andere kiest."
+          "notify_default": "De standaardtelefoons voor alle meldingen. Een verbruiker kan eigen telefoons krijgen; dan krijgen alleen die zijn meldingen."
         }
       }
     }
@@ -122,7 +122,7 @@
             "plug_sensor": "Auto aangesloten",
             "forecast_today": "Zonverwachting vandaag (kWh)",
             "forecast_tomorrow": "Zonverwachting morgen (kWh)",
-            "use_night_remainder": "Mag de nachtrest gebruiken",
+            "use_night_remainder": "Nachtrest: alvast aan",
             "notify_services": "Sturen naar",
             "busy_sensor": "Sensor 'draait'",
             "run_hours": "Hoe lang een keer draaien duurt",
@@ -148,8 +148,8 @@
             "plug_sensor": "Optioneel. Een binary sensor, of de statussensor van je laadpaal.",
             "forecast_today": "Optioneel. Gebruikt in de vroege ochtend.",
             "forecast_tomorrow": "Optioneel. Gebruikt in de avond.",
-            "use_night_remainder": "Voor zonsopkomst mag dit apparaat draaien op wat er nog in de thuisbatterij zit (in te stellen bij de energiebronnen).",
-            "notify_services": "Notify-services, bijvoorbeeld notify.mobile_app_jouw_telefoon. Eén per regel.",
+            "use_night_remainder": "Voor zonsopkomst deze verbruiker alvast aanzetten, op wat er nog in de thuisbatterij zit (in te stellen bij de energiebronnen).",
+            "notify_services": "Eigen telefoons voor deze verbruiker, bijvoorbeeld notify.mobile_app_jouw_telefoon. Leeg: de standaardtelefoons.",
             "busy_sensor": "Optioneel. Een binary sensor die aan is zolang hij draait, of een vermogenssensor.",
             "run_hours": "Voor het ochtendadvies: het zonvenster moet minstens zo lang zijn.",
             "morning": "Elke ochtend het zonvenster van de dag.",
@@ -180,7 +180,7 @@
             "plug_sensor": "Auto aangesloten",
             "forecast_today": "Zonverwachting vandaag (kWh)",
             "forecast_tomorrow": "Zonverwachting morgen (kWh)",
-            "use_night_remainder": "Mag de nachtrest gebruiken",
+            "use_night_remainder": "Nachtrest: alvast aan",
             "notify_services": "Sturen naar",
             "busy_sensor": "Sensor 'draait'",
             "run_hours": "Hoe lang een keer draaien duurt",
@@ -206,8 +206,8 @@
             "plug_sensor": "Optioneel. Een binary sensor, of de statussensor van je laadpaal.",
             "forecast_today": "Optioneel. Gebruikt in de vroege ochtend.",
             "forecast_tomorrow": "Optioneel. Gebruikt in de avond.",
-            "use_night_remainder": "Voor zonsopkomst mag dit apparaat draaien op wat er nog in de thuisbatterij zit (in te stellen bij de energiebronnen).",
-            "notify_services": "Notify-services, bijvoorbeeld notify.mobile_app_jouw_telefoon. Eén per regel.",
+            "use_night_remainder": "Voor zonsopkomst deze verbruiker alvast aanzetten, op wat er nog in de thuisbatterij zit (in te stellen bij de energiebronnen).",
+            "notify_services": "Eigen telefoons voor deze verbruiker, bijvoorbeeld notify.mobile_app_jouw_telefoon. Leeg: de standaardtelefoons.",
             "busy_sensor": "Optioneel. Een binary sensor die aan is zolang hij draait, of een vermogenssensor.",
             "run_hours": "Voor het ochtendadvies: het zonvenster moet minstens zo lang zijn.",
             "morning": "Elke ochtend het zonvenster van de dag.",

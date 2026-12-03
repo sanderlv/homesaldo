@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.1
+
+- **Phones by name**: notifications are set by ticking the phones with the Home Assistant app, shown by the name of their device, instead of typing notify services.
+- **Per appliance**: Settings > Notifications shows who gets each notification, with **Change** to give an appliance its own phones; then only those get its notifications.
+- **Night remainder** explained better: your house runs on the battery at night anyway; this only switches on appliances that would otherwise wait for the sun, a little earlier, so the battery has room for the sun.
+
 ## 0.11.0
 
 - **Click a tile** on the dashboard and that appliance opens in a window: its numbers, simulation and modes, with **Change** for the rest. Changing or adding an appliance also happens in a window now, so the page stays in view.

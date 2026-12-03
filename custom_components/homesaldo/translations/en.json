@@ -31,9 +31,9 @@
           "battery_power_sensor": "Optional, in W or kW. Used for the dashboard and to calculate the house use.",
           "language": "The panel and the reasons. Entity names follow the language of Home Assistant.",
           "battery_first_soc": "Appliances only start once the home battery is this full. 0 turns this off.",
-          "night_remainder": "Before sunrise, what is left in the home battery may run appliances that allow it, when the sun fills the battery again today.",
+          "night_remainder": "Before sunrise, switch on appliances that otherwise wait for the sun (such as a boiler), on what is left in the home battery, when the sun fills it again today. Which appliances: tick it at each appliance.",
           "pause_entity": "Optional, for example your holiday mode. While it is on, HomeSaldo touches nothing.",
-          "notify_default": "Phones (notify services) for notifications, unless an appliance chooses its own."
+          "notify_default": "The standard phones for every notification. An appliance can have its own phones instead; then only those get its notifications."
         }
       }
     },
@@ -73,9 +73,9 @@
           "battery_power_sensor": "Optional, in W or kW. Used for the dashboard and to calculate the house use.",
           "language": "The panel and the reasons. Entity names follow the language of Home Assistant.",
           "battery_first_soc": "Appliances only start once the home battery is this full. 0 turns this off.",
-          "night_remainder": "Before sunrise, what is left in the home battery may run appliances that allow it, when the sun fills the battery again today.",
+          "night_remainder": "Before sunrise, switch on appliances that otherwise wait for the sun (such as a boiler), on what is left in the home battery, when the sun fills it again today. Which appliances: tick it at each appliance.",
           "pause_entity": "Optional, for example your holiday mode. While it is on, HomeSaldo touches nothing.",
-          "notify_default": "Phones (notify services) for notifications, unless an appliance chooses its own."
+          "notify_default": "The standard phones for every notification. An appliance can have its own phones instead; then only those get its notifications."
         }
       }
     }
@@ -122,7 +122,7 @@
             "plug_sensor": "Car connected",
             "forecast_today": "Solar forecast today (kWh)",
             "forecast_tomorrow": "Solar forecast tomorrow (kWh)",
-            "use_night_remainder": "May use the night remainder",
+            "use_night_remainder": "Night remainder: switch on early",
             "notify_services": "Send to",
             "busy_sensor": "Running sensor",
             "run_hours": "How long a run takes",
@@ -148,8 +148,8 @@
             "plug_sensor": "Optional. A binary sensor, or the state sensor of your charger.",
             "forecast_today": "Optional. Used in the morning hours of the night.",
             "forecast_tomorrow": "Optional. Used in the evening.",
-            "use_night_remainder": "Before sunrise this appliance may run on what is left in the home battery (set up under the energy sources).",
-            "notify_services": "Notify services, for example notify.mobile_app_your_phone. One per line.",
+            "use_night_remainder": "Before sunrise, switch this appliance on early, on what is left in the home battery (set up under the energy sources).",
+            "notify_services": "Own phones for this appliance, for example notify.mobile_app_your_phone. Empty: the standard phones.",
             "busy_sensor": "Optional. A binary sensor that is on while it runs, or a power sensor.",
             "run_hours": "Used for the morning advice: the window must be at least this long.",
             "morning": "Every morning the solar window of the day.",
@@ -180,7 +180,7 @@
             "plug_sensor": "Car connected",
             "forecast_today": "Solar forecast today (kWh)",
             "forecast_tomorrow": "Solar forecast tomorrow (kWh)",
-            "use_night_remainder": "May use the night remainder",
+            "use_night_remainder": "Night remainder: switch on early",
             "notify_services": "Send to",
             "busy_sensor": "Running sensor",
             "run_hours": "How long a run takes",
@@ -206,8 +206,8 @@
             "plug_sensor": "Optional. A binary sensor, or the state sensor of your charger.",
             "forecast_today": "Optional. Used in the morning hours of the night.",
             "forecast_tomorrow": "Optional. Used in the evening.",
-            "use_night_remainder": "Before sunrise this appliance may run on what is left in the home battery (set up under the energy sources).",
-            "notify_services": "Notify services, for example notify.mobile_app_your_phone. One per line.",
+            "use_night_remainder": "Before sunrise, switch this appliance on early, on what is left in the home battery (set up under the energy sources).",
+            "notify_services": "Own phones for this appliance, for example notify.mobile_app_your_phone. Empty: the standard phones.",
             "busy_sensor": "Optional. A binary sensor that is on while it runs, or a power sensor.",
             "run_hours": "Used for the morning advice: the window must be at least this long.",
             "morning": "Every morning the solar window of the day.",
