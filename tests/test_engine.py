@@ -182,6 +182,18 @@ def test_ev_follows_the_sun_by_day_and_stops_at_the_limit() -> None:
     assert ev(NOON, 405).action == "stop"
 
 
+def test_ev_until_full_never_stops_by_itself() -> None:
+    """The solar slider at the end means "until full": the car stops at its own limit."""
+    from dataclasses import replace
+
+    full = replace(EV_RULES, solar_max=450, level_max=450)
+    decision = engine.decide_ev(NOON, "auto", True, 452, None, full)
+    assert (decision.action, decision.reason) == ("solar", "ev_solar_full")
+    # Below the end it still stops at the limit.
+    limit = replace(EV_RULES, solar_max=420, level_max=450)
+    assert engine.decide_ev(NOON, "auto", True, 425, None, limit).action == "stop"
+
+
 def test_ev_manual_modes_and_unplugged() -> None:
     assert ev(NOON, 100, mode="full").action == "full"
     assert ev(NOON, 100, mode="off").action == "stop"

@@ -354,6 +354,13 @@ class EvRules:
     sunny_kwh: float
     night_start: time
     night_end: time
+    # The level of a full car. A solar limit at (or above) it means "until full":
+    # HomeSaldo then never stops the charger itself; the car stops at its own limit.
+    level_max: float | None = None
+
+    @property
+    def until_full(self) -> bool:
+        return self.level_max is not None and self.solar_max >= self.level_max
 
 
 @dataclass
@@ -416,13 +423,13 @@ def decide_ev(
         if sunny:
             return EvDecision(EV_FULL, "ev_night_sunny", {**whole, "forecast": float(forecast_kwh)})
         return EvDecision(EV_FULL, "ev_night_min", whole)
-    if level >= rules.solar_max:
+    if level >= rules.solar_max and not rules.until_full:
         return EvDecision(EV_STOP, "ev_solar_max", whole)
     if night:
         return EvDecision(EV_SOLAR, "ev_night_enough", whole)
     if level < rules.min_level:
         return EvDecision(EV_SOLAR, "ev_below_min_day", {**whole, **window})
-    return EvDecision(EV_SOLAR, "ev_solar", whole)
+    return EvDecision(EV_SOLAR, "ev_solar_full" if rules.until_full else "ev_solar", whole)
 
 
 # ---------- power profiles ----------

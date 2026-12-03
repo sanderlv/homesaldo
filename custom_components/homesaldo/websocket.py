@@ -59,6 +59,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_discover)
     websocket_api.async_register_command(hass, ws_discover_ignore)
     websocket_api.async_register_command(hass, ws_order)
+    websocket_api.async_register_command(hass, ws_visible)
     websocket_api.async_register_command(hass, ws_tip_hide)
     websocket_api.async_register_command(hass, ws_patch_appliance)
     websocket_api.async_register_command(hass, ws_patch_sources)
@@ -110,6 +111,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
                 "reason": component.reason,
                 "rules": component.rules,
                 "priority": component.priority,
+                "hidden": component.subentry_id in runtime.hidden,
                 "claimed_before_kw": component.claimed_before_kw,
                 "power_kw": component.power_kw,
                 "power_measured": component.power_measured,
@@ -324,6 +326,21 @@ async def ws_order(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
 
 
 @websocket_api.require_admin
+@websocket_api.websocket_command(
+    {vol.Required("type"): "homesaldo/appliance/visible", vol.Required("subentry_id"): str, vol.Required("visible"): bool}
+)
+@websocket_api.async_response
+async def ws_visible(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Show or hide an appliance on the dashboard (the eye in the order list)."""
+    entry = _loaded_entry(hass)
+    if entry is None:
+        connection.send_error(msg["id"], "not_loaded", "HomeSaldo is not loaded")
+        return
+    await entry.runtime_data.async_set_hidden(msg["subentry_id"], not msg["visible"])
+    connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.require_admin
 @websocket_api.websocket_command({vol.Required("type"): "homesaldo/tips/hide", vol.Required("tip"): str})
 @websocket_api.async_response
 async def ws_tip_hide(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
@@ -471,7 +488,8 @@ async def ws_import(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     new_ids = [subentry.subentry_id for subentry in subentries]
     # The order of the file, after the appliances that stay; saved first, so every reload finds it.
     keep = [] if msg["replace"] else [sid for sid in entry.runtime_data.order if sid in entry.subentries]
-    await shared_store(hass, "order").async_save({"order": [*keep, *new_ids]})
+    hidden = [] if msg["replace"] else sorted(entry.runtime_data.hidden)
+    await shared_store(hass, "order").async_save({"order": [*keep, *new_ids], "hidden": hidden})
     removed = 0
     if msg["replace"]:
         for subentry_id in list(entry.subentries):

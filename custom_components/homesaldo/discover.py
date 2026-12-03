@@ -20,7 +20,6 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_BUSY_SENSOR,
-    CONF_NOTIFY_SERVICES,
     TYPE_NOTIFY_LOAD,
     CONF_CHARGE_SWITCH,
     CONF_FORECAST_TODAY,
@@ -255,13 +254,14 @@ async def async_discover(hass: HomeAssistant, runtime: HomeSaldoRuntime) -> dict
         if _matches(label, NEVER_WORDS):
             continue
         if any(word in label for word in PROGRAMME_WORDS):
-            phones = sorted(f"notify.{service}" for service in hass.services.async_services().get("notify", {}) if service.startswith("mobile_app_"))
+            # No phones here: every phone in the house (watches, tablets, the children's) is too many.
+            # Empty means the phones under Settings > Notifications.
             candidates.append(
                 {
                     "key": state.entity_id,
                     "type": TYPE_NOTIFY_LOAD,
                     "name": name(state.entity_id),
-                    "data": {CONF_BUSY_SENSOR: power[0], CONF_POWER_SENSORS: power, CONF_NOTIFY_SERVICES: phones},
+                    "data": {CONF_BUSY_SENSOR: power[0], CONF_POWER_SENSORS: power},
                 }
             )
             continue

@@ -65,6 +65,24 @@ async def test_setup_creates_entities(hass: HomeAssistant) -> None:
     assert any(e.startswith("number.") for e in states)
 
 
+async def test_hide_an_appliance_from_the_dashboard(hass: HomeAssistant, hass_ws_client) -> None:
+    """The eye in the order list: hidden on the dashboard, still working, and remembered."""
+    entry = await _setup(hass)
+    runtime = entry.runtime_data
+    sid = next(iter(runtime.components))
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "homesaldo/appliance/visible", "subentry_id": sid, "visible": False})
+    assert (await client.receive_json())["success"]
+    await client.send_json({"id": 2, "type": "homesaldo/state"})
+    state = (await client.receive_json())["result"]
+    assert state["components"][0]["hidden"] is True
+    stored = await runtime._order_store.async_load()
+    assert stored["hidden"] == [sid]
+    await client.send_json({"id": 3, "type": "homesaldo/appliance/visible", "subentry_id": sid, "visible": True})
+    assert (await client.receive_json())["success"]
+    assert sid not in runtime.hidden
+
+
 async def test_simulation_does_not_switch(hass: HomeAssistant) -> None:
     calls: list = []
     hass.services.async_register("input_boolean", "turn_on", lambda call: calls.append(call))
@@ -373,6 +391,7 @@ async def test_discover_suggests_and_merges_shared_units(hass: HomeAssistant, ha
     assert all(c["type"] != "ev_load" for c in result["candidates"])
     dryer = next(c for c in result["candidates"] if c["name"] == "Dryer")
     assert dryer["type"] == "notify_load"  # never cut the power of a programme halfway
+    assert "notify_services" not in dryer["data"]  # the phones come from Settings, not every phone in the house
     aircos = next(c for c in result["candidates"] if c["type"] == "climate_load")
     assert aircos["shared_unit"] is True
     assert sorted(aircos["data"]["target_entities"]) == ["climate.attic", "climate.office"]

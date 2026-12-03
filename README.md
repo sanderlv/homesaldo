@@ -67,7 +67,7 @@ HomeSaldo never sets battery power or charge current. If HomeSaldo or Home Assis
 ## Getting started
 
 1. **Discover.** On the Appliances tab, press **Discover**. HomeSaldo looks through your devices and suggests the biggest users first. Add the ones you want, or press **Add appliance**.
-2. **Put them in order.** Who gets the sun first? The arrows on the Appliances tab set the order.
+2. **Put them in order.** Who gets the sun first? Drag the handles (≡) on the Appliances tab.
 3. **Watch the simulation.** For a few sunny days HomeSaldo decides and explains, without switching. The dashboard shows what it would do; the simulation report on **Now & next** shows how much more of your own sun it would have used.
 4. **Follow the points of attention.** Missing a power sensor, a forecast or a phone for notifications? The dashboard says so, with a button that fills it in.
 5. **Go live**, one appliance at a time.
@@ -78,13 +78,15 @@ HomeSaldo never sets battery power or charge current. If HomeSaldo or Home Assis
 
 The status of HomeSaldo at a glance: how much of the house runs on your own sun or battery right now, the battery, what is in simulation, and the **points of attention**. Below that, where your power goes: sun, battery and grid on the left, the house in the middle, every appliance on the right. Prefer circles? One click switches to the round view.
 
+Click a tile to open that appliance in a window: its numbers, simulation and modes, and **Change** for the rest. Click its state, a sensor value or an entity name to get the normal Home Assistant dialog of that entity.
+
 ![Status and points of attention](images/stills/status.png)
 
 ![Flows](images/stills/flows.png)
 
 ### Appliances
 
-Every appliance as one readable sentence with its numbers in it, the measured power, simulation and the mode. At the top, the order: the sun goes from top to bottom, and an appliance only sees what the ones above it leave. The reason says so: *"(Tesla first: 4.6 kW)"*.
+Every appliance as one readable sentence with its numbers in it, the measured power, simulation and the mode. **Change** opens the settings in a window on top of the page. At the top, the order, just like the lists in Home Assistant itself: drag the handle (≡) to change it (or use the arrow keys), and the eye shows or hides an appliance on the dashboard. The sun goes from top to bottom, and an appliance only sees what the ones above it leave. The reason says so: *"(Tesla first: 4.6 kW)"*.
 
 ![Order](images/stills/order.png)
 
@@ -126,7 +128,7 @@ Your charger already follows the sun by itself (for example the solar modes of a
 
 - **Always, at night**: below this level the car charges at night from the grid or the battery.
 - **Before a sunny day**: when the solar forecast says the coming day is sunny, this lower level is enough at night; the sun adds the rest.
-- **On sun up to**: the charger follows the sun up to this level, then stops.
+- **On sun up to**: the charger follows the sun up to this level, then stops. Slide it to the end for **full**: HomeSaldo then never stops the charger itself, and the car stops at its own charge limit.
 
 The level can be in % or in km (the range of your car). When the car is asleep and its level is unknown, HomeSaldo uses the last known level and says how old it is. Modes: Automatic, Full (whatever it costs), Sun only, Don't charge and Leave alone. A manual mode goes back to Automatic when the car is unplugged.
 
@@ -266,15 +268,15 @@ HomeSaldo stuurt nooit het vermogen van een batterij of de laadstroom. Stopt Hom
 ### Aan de slag
 
 1. **Ontdekken.** Druk op het tabblad Verbruikers op **Ontdekken**. HomeSaldo zoekt in je apparaten en stelt de grootste verbruikers eerst voor. Voeg toe wat je wilt, of druk op **Verbruiker toevoegen**.
-2. **Op volgorde zetten.** Wie krijgt de zon als eerste? De pijltjes op het tabblad Verbruikers bepalen de volgorde.
+2. **Op volgorde zetten.** Wie krijgt de zon als eerste? Sleep de handvatten (≡) op het tabblad Verbruikers.
 3. **Simulatie bekijken.** Een paar zonnige dagen beslist en verklaart HomeSaldo zonder te schakelen. Het simulatierapport op **Nu & straks** laat zien hoeveel meer eigen zon het had gebruikt.
 4. **Aandachtspunten volgen.** Mist er een vermogenssensor, een zonverwachting of een telefoon voor meldingen? Het dashboard zegt het, met een knop die het invult.
 5. **Live gaan**, één verbruiker tegelijk.
 
 ### Het paneel
 
-- **Dashboard**: de status van HomeSaldo, hoeveel van het huis nu op eigen zon of batterij draait, de aandachtspunten, en waar je stroom heen gaat (als **Stromen** of als **Bolletjes**).
-- **Verbruikers**: de volgorde, en elke verbruiker als één leesbare zin met de getallen erin.
+- **Dashboard**: de status van HomeSaldo, hoeveel van het huis nu op eigen zon of batterij draait, de aandachtspunten, en waar je stroom heen gaat (als **Stromen** of als **Bolletjes**). Klik op een tegel en die verbruiker opent in een venster; klik op een stand, sensorwaarde of entity-naam voor het gewone Home Assistant-venster van die entity.
+- **Verbruikers**: de volgorde, net als de lijsten in Home Assistant zelf: sleep het handvat (≡) om de volgorde te wijzigen, en het oogje toont of verbergt een verbruiker op het dashboard. Daaronder elke verbruiker als één leesbare zin met de getallen erin; **Wijzigen** opent een venster boven de pagina.
 - **Nu & straks**: vandaag op één lijn: zonverwachting, gemeten zon en huis, de nachtrest, en per verbruiker wanneer hij mag, wanneer hij waarschijnlijk draait en wanneer hij echt draaide. Met het simulatierapport en per verbruiker het deel eigen zon. De kWh-geschiedenis laat HomeSaldo aan het energiedashboard van Home Assistant.
 - **Instellingen**: energiebronnen, thuisbatterij, nachtrest (met in getallen wat er vannacht gebeurt), telefoons voor meldingen, pauze, taal en back-up.
 - **Logboek**: elke actie, echt of gesimuleerd, met de reden.
@@ -283,7 +285,7 @@ HomeSaldo stuurt nooit het vermogen van een batterij of de laadstroom. Stopt Hom
 
 - **Schakelaar**: alles op een schakelaar dat op zon mag draaien, zoals een keukenboiler op een slimme stekker.
 - **Klimaat**: airco's die op zon koelen of verwarmen en daarna teruggaan naar hoe ze stonden. Met de **zonnebuffer** gaan ze bij veel zon een of twee graden verder, en terug als de zon zakt: het huis slaat de zon op.
-- **Laadpunt**: één balk met drie schuifjes. **Altijd, 's nachts** (daaronder laadt de auto 's nachts uit net of batterij), **Voor een zonnige dag** (een lager nachtniveau als de zon de rest doet) en **Op zon tot** (daar stopt hij). In % of in km. Slaapt de auto, dan gebruikt HomeSaldo het laatst bekende niveau en zegt hoe oud dat is.
+- **Laadpunt**: één balk met drie schuifjes. **Altijd, 's nachts** (daaronder laadt de auto 's nachts uit net of batterij), **Voor een zonnige dag** (een lager nachtniveau als de zon de rest doet) en **Op zon tot** (daar stopt hij; helemaal naar rechts is **vol**: dan stopt alleen de auto zelf, op zijn eigen laadlimiet). In % of in km. Slaapt de auto, dan gebruikt HomeSaldo het laatst bekende niveau en zegt hoe oud dat is.
 - **Melding**: voor apparaten die je zelf start, zoals wasmachine en droger. 's Ochtends het zonvenster van de dag met de uitleg erbij, en live *"nu is een goed moment"*, één keer per dag. De telefoons stel je één keer in bij **Instellingen > Meldingen**.
 
 ### Slimme functies

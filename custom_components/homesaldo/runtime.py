@@ -262,6 +262,7 @@ class ComponentRuntime:
             sunny_kwh=float(self.rules[RULE_SUNNY_KWH]),
             night_start=_parse_time(self.config.get(CONF_WINDOW_START), DEFAULT_NIGHT_START),
             night_end=_parse_time(self.config.get(CONF_WINDOW_END), DEFAULT_NIGHT_END),
+            level_max=self.level_max,
         )
 
     @property
@@ -324,6 +325,8 @@ class HomeSaldoRuntime:
         self.learned_at: datetime | None = None
         self.components: dict[str, ComponentRuntime] = {}
         self.order: list[str] = []
+        # Appliances the user hid from the dashboard (the eye in the order list).
+        self.hidden: set[str] = set()
         self._order_store: Store = shared_store(hass, "order")
         # kWh per day, kept for two weeks.
         self.today = DayLedger(dt_util.now().date().isoformat())
@@ -369,13 +372,25 @@ class HomeSaldoRuntime:
     async def async_set_order(self, ids: list[str]) -> None:
         """Save a new order and decide again with it."""
         self.order = [subentry_id for subentry_id in ids if subentry_id in self.components]
-        await self._order_store.async_save({"order": self.order})
+        await self._save_order()
         await self.async_evaluate()
+
+    async def async_set_hidden(self, subentry_id: str, hidden: bool) -> None:
+        """Show or hide an appliance on the dashboard. It keeps working either way."""
+        if hidden:
+            self.hidden.add(subentry_id)
+        else:
+            self.hidden.discard(subentry_id)
+        await self._save_order()
+
+    async def _save_order(self) -> None:
+        await self._order_store.async_save({"order": self.order, "hidden": sorted(self.hidden)})
 
     async def async_start(self) -> None:
         """Start the evaluation loop and the midnight reset."""
         stored = await self._order_store.async_load() or {}
         self.order = list(stored.get("order", []))
+        self.hidden = set(stored.get("hidden", []))
         energy = await self._energy_store.async_load() or {}
         self.days = [DayLedger.from_store(day) for day in energy.get("days", [])][:14]
         samples = energy.get("samples") or {}

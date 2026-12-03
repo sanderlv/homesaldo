@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.0
+
+- **Click a tile** on the dashboard and that appliance opens in a window: its numbers, simulation and modes, with **Change** for the rest. Changing or adding an appliance also happens in a window now, so the page stays in view.
+- **Entities open in Home Assistant**: click a state, a sensor value or an entity name for the normal Home Assistant dialog of that entity.
+- **Order** works like the lists in Home Assistant: drag the handle (≡), or use the arrow keys. The **eye** shows or hides an appliance on the dashboard; it keeps working either way.
+- **EV charger "until full"**: slide *On sun up to* to the end and HomeSaldo never stops the charger itself; the car stops at its own charge limit.
+- The panel uses more of a wide screen, and the timeline on **Now & next** is taller and scaled to the sun, so a car charging at night no longer flattens the solar curve.
+- **Discover** no longer fills in every phone in the house for a washing machine or dryer; notifications go to the phones under Settings > Notifications.
+
 ## 0.10.0
 
 - **A new look**, in the style of the other energy panels: a header with tabs and icons, cards with section heads, and a status card with a ring for how much of the house runs on your own sun or battery right now.
