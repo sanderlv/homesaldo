@@ -771,11 +771,18 @@ class HomeSaldoPanel extends HTMLElement {
     // Appliances in a row under the house.
     const n = comps.length;
     const r = n > 5 ? 22 : 28;
-    const span = Math.min(340, (n - 1) * 120);
+    const span = Math.min(n > 5 ? 380 : 340, (n - 1) * 120);
     const xs = comps.map((_, i) => (n === 1 ? 220 : 220 - span / 2 + (i * span) / (n - 1)));
+    // When the names do not fit side by side, every other appliance sits lower (a zigzag),
+    // so each name has room under its own circle.
+    const gap = n > 1 ? xs[1] - xs[0] : 440;
+    const charW = 6.3;
+    const stagger = n > 1 && comps.some((c) => c.name.length * charW > gap - 8);
+    const drop = 62;
+    const ys = comps.map((_, i) => 350 + (stagger && i % 2 ? drop : 0));
     comps.forEach((c, i) => {
       const x = xs[i];
-      const d = `M220,244 C220,295 ${x},290 ${x},${350 - r}`;
+      const d = `M220,244 C220,295 ${x},290 ${x},${ys[i] - r}`;
       const color = c.mode !== "auto" ? COLORS.manual : COLORS.on;
       const kw = c.power_kw > 0.01 ? c.power_kw : 0;
       svg += line(d, kw, color, false);
@@ -797,17 +804,13 @@ class HomeSaldoPanel extends HTMLElement {
         socRing);
     }
 
-    // Names that do not fit side by side go high and low in turns, so they never run into each other.
-    const gap = n > 1 ? xs[1] - xs[0] : 440;
-    const charW = 6.1;
-    const stagger = n > 1 && comps.some((c) => c.name.length * charW > gap - 4);
-    const maxChars = Math.max(6, Math.floor(((stagger ? 2 * gap : gap) - 6) / charW));
+    const maxChars = Math.max(6, Math.floor(((stagger ? 2 * gap : gap) - 12) / charW));
     comps.forEach((c, i) => {
       const x = xs[i];
-      const y = 350;
+      const y = ys[i];
       const color = c.mode !== "auto" ? COLORS.manual : c.on ? COLORS.on : "var(--secondary-text-color)";
       const name = c.name.length > maxChars ? `${c.name.slice(0, maxChars - 1)}…` : c.name;
-      const labelY = r + 14 + (stagger && i % 2 ? 14 : 0);
+      const labelY = r + 14;
       svg += `<g transform="translate(${x},${y})" class="app" data-jump="${esc(c.id)}">
         <circle r="${r}" class="nd ${c.simulation ? "sim" : ""}" style="stroke:${color}"/>
         ${icon(c.type, color, r > 24 ? 20 : 16, r > 24 ? -16 : -13)}
@@ -816,7 +819,7 @@ class HomeSaldoPanel extends HTMLElement {
         ${c.simulation ? `<text x="${r * 0.72}" y="${-r * 0.72}" class="simtag">${t.sim}</text>` : ""}</g>`;
     });
 
-    const height = n ? 410 + (stagger ? 14 : 0) : 280;
+    const height = n ? 410 + (stagger ? drop : 0) : 280;
     return `<svg viewBox="0 0 440 ${height}" role="img" aria-label="${esc(t.sun)}, ${esc(t.grid)}, ${esc(t.home)}">${svg}</svg>`;
   }
 

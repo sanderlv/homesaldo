@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.3
+
+- **Round view**: with many appliances every other circle sits lower (a zigzag), so each name has room under its own circle.
+
 ## 0.11.2
 
 - **Home battery on Now & next**: the battery gets the sun first, so it is the first line of the timeline: when it probably charges on the sun, how many kWh of sun are left over today, and when it really charged.
