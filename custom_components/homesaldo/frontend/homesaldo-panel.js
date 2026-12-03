@@ -770,7 +770,7 @@ class HomeSaldoPanel extends HTMLElement {
 
     // Appliances in a row under the house.
     const n = comps.length;
-    const r = n > 5 ? 22 : 28;
+    const r = n > 5 ? 23 : 28;
     const span = Math.min(n > 5 ? 380 : 340, (n - 1) * 120);
     const xs = comps.map((_, i) => (n === 1 ? 220 : 220 - span / 2 + (i * span) / (n - 1)));
     // When the names do not fit side by side, every other appliance sits lower (a zigzag),
@@ -813,8 +813,8 @@ class HomeSaldoPanel extends HTMLElement {
       const labelY = r + 14;
       svg += `<g transform="translate(${x},${y})" class="app" data-jump="${esc(c.id)}">
         <circle r="${r}" class="nd ${c.simulation ? "sim" : ""}" style="stroke:${color}"/>
-        ${icon(c.type, color, r > 24 ? 20 : 16, r > 24 ? -16 : -13)}
-        <text y="${r > 24 ? 13 : 11}" class="val small">${c.power_kw > 0.01 ? `${this._fmt(c.power_kw)} kW` : c.on === null ? "–" : c.on ? t.on : t.off}</text>
+        ${icon(c.type, color, r > 24 ? 20 : 15, r > 24 ? -18 : -17)}
+        <text y="${r > 24 ? 15 : 13}" class="val small">${c.power_kw > 0.01 ? `${this._fmt(c.power_kw)} kW` : c.on === null ? "–" : c.on ? t.on : t.off}</text>
         <text y="${labelY}" class="lbl"><title>${esc(c.name)}</title>${esc(name)}</text>
         ${c.simulation ? `<text x="${r * 0.72}" y="${-r * 0.72}" class="simtag">${t.sim}</text>` : ""}</g>`;
     });

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.4
+
+- **Round view**: in the smaller appliance circles the icon and the state (On, Off, kW) no longer overlap.
+
 ## 0.11.3
 
 - **Round view**: with many appliances every other circle sits lower (a zigzag), so each name has room under its own circle.
