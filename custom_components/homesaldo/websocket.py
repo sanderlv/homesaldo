@@ -109,6 +109,7 @@ def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
                 },
                 "ev": {
                     "level": component.ev_level,
+                    "level_age_min": int(component.ev_level_age.total_seconds() // 60) if component.ev_level_age else None,
                     "unit": component.level_unit,
                     "max": component.level_max,
                     "plugged": component.ev_plugged,

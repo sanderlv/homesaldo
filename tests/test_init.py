@@ -335,16 +335,20 @@ async def test_discover_suggests_and_merges_shared_units(hass: HomeAssistant, ha
     other = MockConfigEntry(domain="test")
     other.add_to_hass(hass)
     devices, entities = dr.async_get(hass), er.async_get(hass)
-    for name in ("office", "attic", "kettle", "dryer"):
+    for name in ("office", "attic", "kettle", "dryer", "sewage_pump"):
         device = devices.async_get_or_create(config_entry_id=other.entry_id, identifiers={("test", name)})
-        domain = "switch" if name in ("kettle", "dryer") else "climate"
+        domain = "switch" if name in ("kettle", "dryer", "sewage_pump") else "climate"
         entities.async_get_or_create(domain, "test", name, device_id=device.id, suggested_object_id=name)
         entities.async_get_or_create("sensor", "test", f"{name}_power", device_id=device.id, suggested_object_id=f"{name}_power")
         hass.states.async_set(f"sensor.{name}_power", "0", {"unit_of_measurement": "W"})
     for name in ("office", "attic"):
-        hass.states.async_set(f"climate.{name}", "off", {"hvac_modes": ["off", "cool", "heat"], "friendly_name": name.title()})
+        hass.states.async_set(f"climate.{name}", "off", {"hvac_modes": ["off", "cool", "heat", "dry"], "friendly_name": name.title()})
     hass.states.async_set("switch.kettle", "off", {"friendly_name": "Kettle"})
     hass.states.async_set("switch.dryer", "on", {"friendly_name": "Dryer"})
+    hass.states.async_set("switch.sewage_pump", "off", {"friendly_name": "Sewage pump"})
+    # A boiler thermostat cannot dry or ventilate, and a select with a solar option is no charger on its own.
+    hass.states.async_set("climate.boiler_thermostat", "heat", {"hvac_modes": ["off", "heat", "cool"]})
+    hass.states.async_set("select.battery_priority", "automatic", {"options": ["automatic", "SolarFlow 1"]})
 
     runtime = entry.runtime_data
     end = dt_util.utcnow().timestamp()
@@ -356,6 +360,7 @@ async def test_discover_suggests_and_merges_shared_units(hass: HomeAssistant, ha
             "sensor.attic_power": run,
             "sensor.kettle_power": [(end - 7200, 2.0), (end - 3600, 0.0)],
             "sensor.dryer_power": [(end - 9000, 2.2), (end - 3600, 0.0)],
+            "sensor.sewage_pump_power": [(end - 9000, 0.8), (end - 3600, 0.0)],
         }
 
     runtime._async_history = fake_history
@@ -364,6 +369,8 @@ async def test_discover_suggests_and_merges_shared_units(hass: HomeAssistant, ha
     result = (await client.receive_json())["result"]
     names = [c["name"] for c in result["candidates"]]
     assert "Kettle" in names
+    assert "Sewage pump" not in names
+    assert all(c["type"] != "ev_load" for c in result["candidates"])
     dryer = next(c for c in result["candidates"] if c["name"] == "Dryer")
     assert dryer["type"] == "notify_load"  # never cut the power of a programme halfway
     aircos = next(c for c in result["candidates"] if c["type"] == "climate_load")
@@ -525,3 +532,30 @@ async def test_pause_by_holiday_mode_and_diagnostics(hass: HomeAssistant) -> Non
     assert runtime.paused_by == "switch"
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
     assert diagnostics["appliances"][0]["type"] == "switch_load"
+
+
+async def test_ev_uses_last_known_level_when_the_car_sleeps(hass: HomeAssistant) -> None:
+    hass.states.async_set("sensor.car_range", "180", {"unit_of_measurement": "km"})
+    hass.states.async_set("select.charger_mode", "default", {"options": ["default", "custom_solar"]})
+    entry = await _setup(hass)
+    hass.config_entries.async_add_subentry(
+        entry,
+        ConfigSubentry(
+            data=MappingProxyType({
+                "component_type": "ev_load", "level_sensor": "sensor.car_range", "level_unit": "km", "level_max": 450,
+                "mode_select": "select.charger_mode", "solar_option": "custom_solar", "full_option": "default",
+                "window_start": "00:00:00", "window_end": "00:00:00",
+            }),
+            subentry_type=SUBENTRY_COMPONENT, title="Tesla", unique_id=None,
+        ),
+    )
+    await hass.async_block_till_done()
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=5)
+    await runtime.async_evaluate()
+    car = next(c for c in runtime.components.values() if c.name == "Tesla")
+    assert car.ev_level == 180
+    hass.states.async_set("sensor.car_range", "unknown", {"unit_of_measurement": "km"})
+    await runtime.async_evaluate()
+    assert car.ev_level == 180
+    assert "the car is asleep; last known" in car.reason

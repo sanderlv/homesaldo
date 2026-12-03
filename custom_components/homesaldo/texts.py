@@ -64,6 +64,7 @@ REASONS: dict[str, dict[str, str]] = {
         "ev_below_min_day": "At {level} {unit}, below {min} {unit}: on sun now, and from {start} from the grid or battery if needed.",
         "ev_solar": "At {level} {unit}: the charger follows the sun, up to {limit} {unit}.",
         "ev_wait": "Waiting {minutes} more min before changing the charger again.",
+        "ev_last_known": " (the car is asleep; last known {age} ago)",
     },
     "nl": {
         "warmup": "Net opgestart: eerst twee minuten alleen kijken.",
@@ -119,6 +120,7 @@ REASONS: dict[str, dict[str, str]] = {
         "ev_below_min_day": "Op {level} {unit}, onder {min} {unit}: nu op zon, en vanaf {start} uit net of batterij als het nodig is.",
         "ev_solar": "Op {level} {unit}: de laadpaal volgt de zon, tot {limit} {unit}.",
         "ev_wait": "Nog {minutes} min wachten voor de laadpaal weer verandert.",
+        "ev_last_known": " (de auto slaapt; laatst bekend {age} geleden)",
     },
 }
 

@@ -823,7 +823,10 @@ class HomeSaldoPanel extends HTMLElement {
     const d = this._discover;
     const head = `<div class="comp-head"><span class="name">${t.discoverTitle}</span>
       <button class="link close" data-discover-close aria-label="close">×</button></div>`;
-    if (d.loading) return `<div class="card discover">${head}<p class="help">${t.discovering}</p></div>`;
+    if (d.loading) {
+      return `<div class="card discover">${head}<p class="help">${t.discovering}</p>
+        <div class="progress" role="progressbar" aria-label="${esc(t.discovering)}"><div></div></div></div>`;
+    }
     if (d.error) return `<div class="card discover">${head}<p class="help">⚠ ${esc(d.error)}</p></div>`;
     const items = d.candidates
       .map((c, i) => {
@@ -1529,6 +1532,9 @@ const STYLE = `
   .secondary ha-icon { --mdc-icon-size: 18px; }
   .primary.small { padding: 6px 12px; font-size: 13px; }
   .discover { display: flex; flex-direction: column; gap: 6px; border-color: var(--primary-color); }
+  .progress { height: 4px; border-radius: 2px; background: var(--divider-color); overflow: hidden; margin: 6px 0 2px; }
+  .progress > div { width: 35%; height: 100%; border-radius: 2px; background: var(--primary-color); animation: hsbusy 1.1s ease-in-out infinite; }
+  @keyframes hsbusy { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
   .discover .close { margin-left: auto; font-size: 20px; color: var(--secondary-text-color); }
   .discover .help { margin: 0; }
   .sug { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--divider-color); }

@@ -8,12 +8,13 @@ that use the most energy. Nothing is added by itself: the user picks.
 from __future__ import annotations
 
 from collections import defaultdict
+import re
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.const import UnitOfPower
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -50,6 +51,11 @@ POWER_UNITS = {UnitOfPower.WATT, UnitOfPower.KILO_WATT}
 # A switch is only worth suggesting when it really uses something and is not always on.
 MIN_HIGH_KW = 0.15
 MAX_ON_SHARE = 0.9
+# Never suggest these as something to switch: they must keep running, or use almost nothing.
+NEVER_WORDS = (
+    "pump", "pomp", "hydrofoor", "koelkast", "fridge", "vriezer", "freezer", "server", "proxmox", "nas",
+    "router", "modem", "aquarium", "alarm", "camera", "network", "netwerk", "ups",
+)
 # Appliances with a programme must never lose power halfway: suggest a notification instead.
 PROGRAMME_WORDS = (
     "dryer", "droger", "washer", "washing", "wasmachine", "dishwasher", "vaatwasser",
@@ -71,6 +77,13 @@ async def async_ignored(hass: HomeAssistant) -> list[str]:
 
 async def async_set_ignored(hass: HomeAssistant, keys: list[str]) -> None:
     await _store(hass).async_save({"ignore": sorted(set(keys))})
+
+
+def _matches(label: str, words: tuple[str, ...]) -> bool:
+    """Does a name contain one of the words? Long words also inside compounds
+    (Dutch: vuilwaterpomp), short ones (nas, ups) only as a whole word."""
+    tokens = set(re.split(r"[^a-z0-9äöüé]+", label))
+    return any((word in label) if len(word) > 3 else (word in tokens) for word in words)
 
 
 def _used_entities(runtime: HomeSaldoRuntime) -> set[str]:
@@ -101,6 +114,7 @@ def _same_profile(first: PowerProfile | None, second: PowerProfile | None) -> bo
 async def async_discover(hass: HomeAssistant, runtime: HomeSaldoRuntime) -> dict[str, Any]:
     """Return suggestions, the best first."""
     registry = er.async_get(hass)
+    devices = dr.async_get(hass)
     by_device: dict[str, list[er.RegistryEntry]] = defaultdict(list)
     for entry in registry.entities.values():
         if entry.device_id and not entry.disabled_by:
@@ -113,6 +127,10 @@ async def async_discover(hass: HomeAssistant, runtime: HomeSaldoRuntime) -> dict
     def name(entity_id: str) -> str:
         state = hass.states.get(entity_id)
         return str(state.attributes.get("friendly_name") or entity_id) if state else entity_id
+
+    def device_name(entry: er.RegistryEntry | None, fallback: str) -> str:
+        device = devices.async_get(entry.device_id) if entry and entry.device_id else None
+        return (device.name_by_user or device.name or fallback) if device else fallback
 
     def options_of(entity_id: str) -> list[str]:
         state = hass.states.get(entity_id)
@@ -128,6 +146,9 @@ async def async_discover(hass: HomeAssistant, runtime: HomeSaldoRuntime) -> dict
         )
 
     used = _used_entities(runtime)
+    used_devices = {
+        e.device_id for entity_id in used if (e := registry.async_get(entity_id)) is not None and e.device_id
+    }
     ignored = set(await async_ignored(hass))
     candidates: list[dict[str, Any]] = []
 
@@ -135,7 +156,14 @@ async def async_discover(hass: HomeAssistant, runtime: HomeSaldoRuntime) -> dict
     for state in hass.states.async_all("climate"):
         modes = state.attributes.get("hvac_modes") or []
         entry = registry.async_get(state.entity_id)
-        if "cool" not in modes or "heat" not in modes or entry is None or entry.platform == DOMAIN:
+        # Air conditioners can cool, heat and dry or ventilate; a boiler thermostat cannot.
+        if (
+            "cool" not in modes
+            or "heat" not in modes
+            or not {"dry", "fan_only"} & set(modes)
+            or entry is None
+            or entry.platform == DOMAIN
+        ):
             continue
         power = power_sensors(entry.device_id)
         if not power:
@@ -182,6 +210,9 @@ async def async_discover(hass: HomeAssistant, runtime: HomeSaldoRuntime) -> dict
             (e.entity_id for e in siblings if e.domain == "sensor" and "no_ev_connected" in options_of(e.entity_id)),
             None,
         )
+        # Only a real charger: it has a charge switch or tells whether a car is connected.
+        if switch is None and plug is None:
+            continue
         full = next((o for o in ("default", "fast", "normal", "now") if o in options), None) or next(
             (o for o in options if o != solar), "default"
         )
@@ -203,19 +234,26 @@ async def async_discover(hass: HomeAssistant, runtime: HomeSaldoRuntime) -> dict
             data[CONF_LEVEL_SENSOR] = car_level
             data[CONF_LEVEL_UNIT] = "km"
             data[CONF_LEVEL_MAX] = 450
-        device_name = name(state.entity_id)
-        candidates.append({"key": state.entity_id, "type": TYPE_EV_LOAD, "name": device_name, "data": data})
+        candidates.append(
+            {"key": state.entity_id, "type": TYPE_EV_LOAD, "name": device_name(entry, name(state.entity_id)), "data": data}
+        )
 
     # Switches with exactly one power meter on the same device.
     for state in hass.states.async_all("switch"):
         entry = registry.async_get(state.entity_id)
         if entry is None or entry.entity_category or entry.hidden_by or entry.platform == DOMAIN or not entry.device_id:
             continue
-        switches = [e for e in by_device[entry.device_id] if e.domain == "switch" and not e.entity_category]
+        siblings = by_device[entry.device_id]
+        # A switch on an air conditioner (such as "3D Auto") is a setting, not the appliance.
+        if any(e.domain in ("climate", "water_heater", "fan", "vacuum") for e in siblings):
+            continue
+        switches = [e for e in siblings if e.domain == "switch" and not e.entity_category]
         power = power_sensors(entry.device_id)
         if len(switches) != 1 or len(power) != 1:
             continue
-        label = f"{state.entity_id} {name(state.entity_id)}".lower()
+        label = f"{state.entity_id} {name(state.entity_id)} {device_name(entry, '')}".lower()
+        if _matches(label, NEVER_WORDS):
+            continue
         if any(word in label for word in PROGRAMME_WORDS):
             phones = sorted(f"notify.{service}" for service in hass.services.async_services().get("notify", {}) if service.startswith("mobile_app_"))
             candidates.append(
@@ -236,9 +274,13 @@ async def async_discover(hass: HomeAssistant, runtime: HomeSaldoRuntime) -> dict
             }
         )
 
+    def on_used_device(candidate: dict[str, Any]) -> bool:
+        entry = registry.async_get(candidate["key"])
+        return bool(entry and entry.device_id in used_devices)
+
     candidates = [
         c for c in candidates
-        if c["key"] not in ignored and c["key"] not in used
+        if c["key"] not in ignored and c["key"] not in used and not on_used_device(c)
         and not (set(c["data"].get(CONF_POWER_SENSORS, [])) & used and c["type"] != TYPE_EV_LOAD)
     ]
 

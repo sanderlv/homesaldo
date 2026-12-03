@@ -154,6 +154,14 @@ def shared_store(hass: HomeAssistant, key: str) -> Store:
     return stores[key]
 
 
+def _age_text(lang: str, age: timedelta) -> str:
+    minutes = int(age.total_seconds() // 60)
+    if minutes < 90:
+        return f"{minutes} min"
+    hours = round(minutes / 60)
+    return f"{hours} {'uur' if lang == 'nl' else 'hours'}"
+
+
 def _parse_time(value: str | None, default: str) -> time:
     parsed = dt_util.parse_time(value or default)
     return parsed or dt_util.parse_time(default)  # type: ignore[return-value]
@@ -189,6 +197,10 @@ class ComponentRuntime:
     ev_action: str | None = None
     ev_applied: str | None = None
     ev_applied_at: datetime | None = None
+    # A sleeping car reports 'unknown'; then HomeSaldo uses the last level it knew.
+    ev_known_level: float | None = None
+    ev_known_at: datetime | None = None
+    ev_level_age: timedelta | None = None
     # Priority: what appliances higher in the order already use this round.
     priority: int = 0
     night_on: bool = False
@@ -351,6 +363,8 @@ class HomeSaldoRuntime:
         self.entry.async_on_unload(
             async_track_time_change(self.hass, self._async_midnight, hour=0, minute=0, second=0)
         )
+        # A sleeping car: start from the last level the recorder knows.
+        self.entry.async_create_background_task(self.hass, self._async_restore_levels(), "homesaldo_levels")
         # Learn what the appliances use: shortly after starting, then every night.
         self.entry.async_on_unload(
             async_call_later(self.hass, PROFILE_FIRST_RUN, self._async_learn_job)
@@ -493,7 +507,14 @@ class HomeSaldoRuntime:
 
     def _read_ev(self, component: ComponentRuntime, now: datetime) -> None:
         """Level, plug and forecast; a manual mode reverts when the car leaves."""
-        component.ev_level = self._read_float(component.config.get(CONF_LEVEL_SENSOR))
+        level = self._read_float(component.config.get(CONF_LEVEL_SENSOR))
+        component.ev_level_age = None
+        if level is not None:
+            component.ev_known_level, component.ev_known_at = level, now
+        elif component.ev_known_at is not None and now - component.ev_known_at < timedelta(hours=24):
+            level = component.ev_known_level
+            component.ev_level_age = now - component.ev_known_at
+        component.ev_level = level
         plug = component.config.get(CONF_PLUG_SENSOR)
         state = self.hass.states.get(plug) if plug else None
         plugged = plugged_in(state.state) if state else None
@@ -848,6 +869,8 @@ class HomeSaldoRuntime:
     async def _async_apply_ev(self, component: ComponentRuntime, decision: EvDecision, now: datetime) -> None:
         """Simulate or really set the charger; only when the wanted action changes."""
         text = reason_text(self.lang, decision.reason, {**decision.args, "unit": component.level_unit})
+        if component.ev_level_age is not None and "level" in decision.args:
+            text += reason_text(self.lang, "ev_last_known", {"age": _age_text(self.lang, component.ev_level_age)})
         component.last_decision = Decision(None, decision.reason, decision.args, decision.manual)
         action = decision.action
         simulated = component.simulation and not decision.manual
@@ -1000,6 +1023,35 @@ class HomeSaldoRuntime:
             self.base_kw = base_load_kw(series[house], end_ts, at_night)
         self.learned_at = end
         self.notify()
+
+    async def _async_restore_levels(self) -> None:
+        if "recorder" not in self.hass.config.components:
+            return
+        from homeassistant.components.recorder import get_instance, history
+
+        end = dt_util.utcnow()
+        for component in self.components.values():
+            sensor = component.config.get(CONF_LEVEL_SENSOR)
+            if component.ctype != TYPE_EV_LOAD or not sensor or component.ev_known_at is not None:
+                continue
+            try:
+                states = await get_instance(self.hass).async_add_executor_job(
+                    partial(
+                        history.get_significant_states, self.hass, end - timedelta(days=2), end, [sensor],
+                        significant_changes_only=False, no_attributes=True,
+                    )
+                )
+            except Exception:  # noqa: BLE001 - only a better start, never required
+                _LOGGER.debug("Could not read the history of %s", sensor, exc_info=True)
+                continue
+            for state in reversed(states.get(sensor, [])):
+                try:
+                    value = float(state.state)
+                except (TypeError, ValueError):
+                    continue
+                component.ev_known_level = value
+                component.ev_known_at = dt_util.as_local(state.last_updated)
+                break
 
     async def _async_history(self, entity_ids: list[str], start: datetime, end: datetime) -> dict[str, Series]:
         """Power history from the recorder, in kW. Empty when there is no recorder."""
