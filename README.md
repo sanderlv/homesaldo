@@ -94,7 +94,7 @@ Every appliance as one readable sentence with its numbers in it, the measured po
 
 ### Now & next
 
-Today on one line: the solar forecast, the sun and the house as measured, the night remainder, and per appliance when it may run, when it will probably run and when it really ran (or would have, in simulation). Below that the simulation report, with a button to go live, and per appliance how much came from your own sun. This is about HomeSaldo's decisions; for kWh history, the Home Assistant energy dashboard does that job already.
+Today on one line: the solar forecast, the sun and the house as measured, the night remainder, the home battery (when it probably charges, and how much sun is left over for it), and per appliance when it may run, when it will probably run and when it really ran (or would have, in simulation). Below that the simulation report, with a button to go live, and per appliance how much came from your own sun. This is about HomeSaldo's decisions; for kWh history, the Home Assistant energy dashboard does that job already.
 
 ![Now & next](images/stills/now-next.png)
 
@@ -277,7 +277,7 @@ HomeSaldo stuurt nooit het vermogen van een batterij of de laadstroom. Stopt Hom
 
 - **Dashboard**: de status van HomeSaldo, hoeveel van het huis nu op eigen zon of batterij draait, de aandachtspunten, en waar je stroom heen gaat (als **Stromen** of als **Bolletjes**). Klik op een tegel en die verbruiker opent in een venster; klik op een stand, sensorwaarde of entity-naam voor het gewone Home Assistant-venster van die entity.
 - **Verbruikers**: de volgorde, net als de lijsten in Home Assistant zelf: sleep het handvat (≡) om de volgorde te wijzigen, en het oogje toont of verbergt een verbruiker op het dashboard. Daaronder elke verbruiker als één leesbare zin met de getallen erin; **Wijzigen** opent een venster boven de pagina.
-- **Nu & straks**: vandaag op één lijn: zonverwachting, gemeten zon en huis, de nachtrest, en per verbruiker wanneer hij mag, wanneer hij waarschijnlijk draait en wanneer hij echt draaide. Met het simulatierapport en per verbruiker het deel eigen zon. De kWh-geschiedenis laat HomeSaldo aan het energiedashboard van Home Assistant.
+- **Nu & straks**: vandaag op één lijn: zonverwachting, gemeten zon en huis, de nachtrest, de thuisbatterij (wanneer hij waarschijnlijk laadt en hoeveel zon er voor hem over is), en per verbruiker wanneer hij mag, wanneer hij waarschijnlijk draait en wanneer hij echt draaide. Met het simulatierapport en per verbruiker het deel eigen zon. De kWh-geschiedenis laat HomeSaldo aan het energiedashboard van Home Assistant.
 - **Instellingen**: energiebronnen, thuisbatterij, nachtrest (met in getallen wat er vannacht gebeurt), telefoons voor meldingen, pauze, taal en back-up.
 - **Logboek**: elke actie, echt of gesimuleerd, met de reden.
 

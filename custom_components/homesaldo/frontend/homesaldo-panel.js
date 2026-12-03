@@ -28,7 +28,7 @@ const TEXTS = {
     phonesOwnHelp: "Nothing chosen: the standard phones under Settings > Notifications.",
     nightHelp: "At night your house runs on the battery anyway. This is only about appliances that would otherwise wait for the sun: HomeSaldo switches them on a little earlier, on what is left in the battery, so the battery is empty enough when the sun comes up. Which appliances: tick it at Change of that appliance.",
     planHelp: "Today at a glance: what the sun did and will probably do, and when each appliance may run, ran or will probably run.",
-    leg: { forecast: "forecast", sun: "sun measured", house: "house", allowed: "may run", expected: "probably", ran: "ran",
+    leg: { forecast: "forecast", sun: "sun measured", house: "house", allowed: "may run", expected: "probably", ran: "ran", batt: "battery charged",
       sim: "would run (simulation)", night: "night remainder", now: "now" },
     expectedNext: (w) => `Probably: ${w}`, nothingExpected: "No sun window for this appliance today.",
     forecastSource: { energy: "Hourly forecast of your energy dashboard.", estimate: "Estimated from the day total of your solar forecast.", none: "No solar forecast found." },
@@ -40,7 +40,9 @@ const TEXTS = {
     simReport: "Simulation report",
     simLine: (sun, other) =>
       `Live, HomeSaldo would have used ${sun} kWh more of your own sun in the last 7 days; ${other} kWh would have come from the grid or the battery.`,
-    simNone: "Nothing to report yet: no appliance in simulation would have switched on.",
+    simNone: "Nothing to report yet: in simulation it has not switched on yet.",
+    batteryNext: (w, kwh, first) => `Probably charges on the sun ${w}; about ${kwh} kWh of sun left over today${first ? `. Appliances start from ${first}%` : ""}.`,
+    batteryNone: "Today the sun probably stays below what the house uses, so nothing is left over for the battery.",
     goLive: "Switch to live", goLiveConfirm: (n) => `Switch ${n} to live? From then on HomeSaldo really switches it.`,
     noData: "No measurements yet today.", legendUsed: "used yourself", legendExported: "exported",
     sun: "Sun", grid: "Grid", home: "Meter cupboard", homeSub: "house use", battery: "Battery",
@@ -176,7 +178,7 @@ const TEXTS = {
     phonesOwnHelp: "Niets gekozen: de standaardtelefoons bij Instellingen > Meldingen.",
     nightHelp: "'s Nachts draait je huis toch al op de batterij. Dit gaat alleen over verbruikers die anders op de zon wachten: HomeSaldo zet ze iets eerder aan, op wat er nog in de batterij zit, zodat de batterij leeg genoeg is als de zon opkomt. Welke verbruikers: vink het aan bij Wijzigen van die verbruiker.",
     planHelp: "Vandaag in één oogopslag: wat de zon deed en waarschijnlijk nog doet, en wanneer elke verbruiker mag, draaide of waarschijnlijk gaat draaien.",
-    leg: { forecast: "verwachting", sun: "zon gemeten", house: "huis", allowed: "mag draaien", expected: "waarschijnlijk", ran: "draaide",
+    leg: { forecast: "verwachting", sun: "zon gemeten", house: "huis", allowed: "mag draaien", expected: "waarschijnlijk", ran: "draaide", batt: "batterij laadde",
       sim: "zou draaien (simulatie)", night: "nachtrest", now: "nu" },
     expectedNext: (w) => `Waarschijnlijk: ${w}`, nothingExpected: "Vandaag geen zonvenster voor deze verbruiker.",
     forecastSource: { energy: "Verwachting per uur van je energiedashboard.", estimate: "Geschat uit het dagtotaal van je zonverwachting.", none: "Geen zonverwachting gevonden." },
@@ -188,7 +190,9 @@ const TEXTS = {
     simReport: "Simulatierapport",
     simLine: (sun, other) =>
       `Live had HomeSaldo de afgelopen 7 dagen ${sun} kWh meer van je eigen zon gebruikt; ${other} kWh was uit het net of de batterij gekomen.`,
-    simNone: "Nog niets te melden: geen verbruiker in simulatie zou zijn aangegaan.",
+    simNone: "Nog niets te melden: in simulatie is hij nog niet aangegaan.",
+    batteryNext: (w, kwh, first) => `Laadt waarschijnlijk op zon ${w}; vandaag nog ongeveer ${kwh} kWh zon over${first ? `. Verbruikers starten vanaf ${first}%` : ""}.`,
+    batteryNone: "Vandaag blijft de zon waarschijnlijk onder wat het huis gebruikt, dus er blijft niets over voor de batterij.",
     goLive: "Live zetten", goLiveConfirm: (n) => `${n} live zetten? Vanaf dan schakelt HomeSaldo hem echt.`,
     noData: "Vandaag nog geen metingen.", legendUsed: "zelf gebruikt", legendExported: "teruggeleverd",
     sun: "Zon", grid: "Net", home: "Meterkast", homeSub: "verbruik huis", battery: "Batterij",
@@ -638,7 +642,7 @@ class HomeSaldoPanel extends HTMLElement {
         <div class="zone night" style="width:${pct(r.min_level)}%"></div>
         <div class="zone sun" style="left:${pct(r.min_level)}%;width:${Math.max(0, pct(r.solar_max) - pct(r.min_level))}%"></div>
         <div class="zone stop" style="left:${pct(r.solar_max)}%;right:0"></div>
-        ${level !== null && level !== undefined ? `<div class="car ${ev.plugged === false ? "away" : ""}" style="left:${pct(level)}%">
+        ${level !== null && level !== undefined ? `<div class="car ${ev.plugged === false ? "away" : ""}" style="left:${pct(level)}%;--shift:${pct(level) > 85 ? 85 : pct(level) < 15 ? 15 : 50}%">
           <svg viewBox="0 0 24 24"><path d="${FLOW_ICONS.ev_load}"/></svg><span>${Math.round(level)} ${esc(unit)}</span></div>` : ""}
         ${range("min_level", "min")}${hasForecast ? range("sunny_night_level", "sunny") : ""}${range("solar_max", "max")}
       </div>
@@ -793,20 +797,26 @@ class HomeSaldoPanel extends HTMLElement {
         socRing);
     }
 
+    // Names that do not fit side by side go high and low in turns, so they never run into each other.
+    const gap = n > 1 ? xs[1] - xs[0] : 440;
+    const charW = 6.1;
+    const stagger = n > 1 && comps.some((c) => c.name.length * charW > gap - 4);
+    const maxChars = Math.max(6, Math.floor(((stagger ? 2 * gap : gap) - 6) / charW));
     comps.forEach((c, i) => {
       const x = xs[i];
       const y = 350;
       const color = c.mode !== "auto" ? COLORS.manual : c.on ? COLORS.on : "var(--secondary-text-color)";
-      const name = c.name.length > 14 ? `${c.name.slice(0, 13)}…` : c.name;
+      const name = c.name.length > maxChars ? `${c.name.slice(0, maxChars - 1)}…` : c.name;
+      const labelY = r + 14 + (stagger && i % 2 ? 14 : 0);
       svg += `<g transform="translate(${x},${y})" class="app" data-jump="${esc(c.id)}">
         <circle r="${r}" class="nd ${c.simulation ? "sim" : ""}" style="stroke:${color}"/>
         ${icon(c.type, color, r > 24 ? 20 : 16, r > 24 ? -16 : -13)}
         <text y="${r > 24 ? 13 : 11}" class="val small">${c.power_kw > 0.01 ? `${this._fmt(c.power_kw)} kW` : c.on === null ? "–" : c.on ? t.on : t.off}</text>
-        <text y="${r + 14}" class="lbl">${esc(name)}</text>
+        <text y="${labelY}" class="lbl"><title>${esc(c.name)}</title>${esc(name)}</text>
         ${c.simulation ? `<text x="${r * 0.72}" y="${-r * 0.72}" class="simtag">${t.sim}</text>` : ""}</g>`;
     });
 
-    const height = n ? 410 : 280;
+    const height = n ? 410 + (stagger ? 14 : 0) : 280;
     return `<svg viewBox="0 0 440 ${height}" role="img" aria-label="${esc(t.sun)}, ${esc(t.grid)}, ${esc(t.home)}">${svg}</svg>`;
   }
 
@@ -1135,12 +1145,21 @@ class HomeSaldoPanel extends HTMLElement {
     // does not squeeze the sun into a thin line.
     const peak = Math.max(1, ...plan.forecast.map((p) => p[1]), ...plan.samples.map((p) => p.s)) * 1.1;
     const y = (kw) => top + chartH - (chartH * kw) / peak;
+    // One line per row: the home battery first (it gets the sun first), then the appliances in order.
+    const lines = [
+      ...(plan.battery ? [{ name: t.st.battery, allowed: [], expected: plan.battery.expected, ran: (p) => (p.b || 0) > 0.05, sim: () => false, cls: "tl-batt" }] : []),
+      ...comps.map((c) => {
+        const a = plan.appliances[c.id] || { allowed: [], expected: [] };
+        return { name: c.name, allowed: a.allowed, expected: a.expected, ran: (p) => !!(p.a && p.a[c.id] > 0.05),
+          sim: (p) => (p.sim || []).includes(c.id), cls: "tl-ran" };
+      }),
+    ];
 
     // Hour grid and labels.
     let grid = "";
     for (let h = 0; h <= 24; h += W < 500 ? 6 : 3) {
-      grid += `<line x1="${f(x(h * 60))}" x2="${f(x(h * 60))}" y1="${top}" y2="${top + chartH + 8 + comps.length * rowH}" class="tl-grid"/>
-        <text x="${f(x(h * 60))}" y="${top + chartH + 4 + comps.length * rowH + 16}" class="tl-hour">${String(h).padStart(2, "0")}</text>`;
+      grid += `<line x1="${f(x(h * 60))}" x2="${f(x(h * 60))}" y1="${top}" y2="${top + chartH + 8 + lines.length * rowH}" class="tl-grid"/>
+        <text x="${f(x(h * 60))}" y="${top + chartH + 4 + lines.length * rowH + 16}" class="tl-hour">${String(h).padStart(2, "0")}</text>`;
     }
     // Night remainder band, sunrise and sunset.
     let marks = "";
@@ -1155,33 +1174,36 @@ class HomeSaldoPanel extends HTMLElement {
       ? `<path class="${cls}" d="${plan.samples.map((p, i) => `${i ? "L" : "M"}${f(x(p.m))},${f(y(Math.min(p[key], peak)))}`).join(" ")}"/>` : "";
     const now = minutes(plan.now);
     let rows = "";
-    comps.forEach((c, i) => {
+    lines.forEach((l, i) => {
       const yy = top + chartH + 10 + i * rowH;
-      const a = plan.appliances[c.id] || { allowed: [], expected: [] };
-      const name = c.name.length > (W < 500 ? 10 : 20) ? `${c.name.slice(0, W < 500 ? 9 : 19)}…` : c.name;
+      const name = l.name.length > (W < 500 ? 10 : 20) ? `${l.name.slice(0, W < 500 ? 9 : 19)}…` : l.name;
       rows += `<text x="${left - 8}" y="${yy + 15}" class="tl-name">${esc(name)}</text>`;
-      for (const [s0, e0] of a.allowed) rows += `<rect x="${f(x(minutes(s0)))}" y="${yy + 4}" width="${f(Math.max(1, x(minutes(e0)) - x(minutes(s0))))}" height="16" rx="4" class="tl-allowed"/>`;
-      for (const [s0, e0] of a.expected) rows += `<rect x="${f(x(minutes(s0)))}" y="${yy + 4}" width="${f(Math.max(1, x(minutes(e0)) - x(minutes(s0))))}" height="16" rx="4" class="tl-expected"/>`;
+      for (const [s0, e0] of l.allowed) rows += `<rect x="${f(x(minutes(s0)))}" y="${yy + 4}" width="${f(Math.max(1, x(minutes(e0)) - x(minutes(s0))))}" height="16" rx="4" class="tl-allowed"/>`;
+      for (const [s0, e0] of l.expected) rows += `<rect x="${f(x(minutes(s0)))}" y="${yy + 4}" width="${f(Math.max(1, x(minutes(e0)) - x(minutes(s0))))}" height="16" rx="4" class="tl-expected"/>`;
       // What it really used (or would have used, in simulation), per 5 minutes.
       let run = null;
-      const flush = (endMin) => { if (run) { rows += `<rect x="${f(x(run.start))}" y="${yy + 7}" width="${f(Math.max(2, x(endMin) - x(run.start)))}" height="10" rx="3" class="${run.sim ? "tl-sim" : "tl-ran"}"/>`; run = null; } };
+      const flush = (endMin) => { if (run) { rows += `<rect x="${f(x(run.start))}" y="${yy + 7}" width="${f(Math.max(2, x(endMin) - x(run.start)))}" height="10" rx="3" class="${run.sim ? "tl-sim" : l.cls}"/>`; run = null; } };
       for (const p of plan.samples) {
-        const ran = (p.a && p.a[c.id] > 0.05) ? "ran" : (p.sim || []).includes(c.id) ? "sim" : null;
+        const ran = l.ran(p) ? "ran" : l.sim(p) ? "sim" : null;
         if (ran && (!run || run.sim !== (ran === "sim"))) { flush(p.m); run = { start: p.m, sim: ran === "sim" }; }
         if (!ran) flush(p.m);
       }
       flush(now);
     });
-    const nowLine = now !== null ? `<line x1="${f(x(now))}" x2="${f(x(now))}" y1="${top - 6}" y2="${top + chartH + 8 + comps.length * rowH}" class="tl-now"/>
+    const nowLine = now !== null ? `<line x1="${f(x(now))}" x2="${f(x(now))}" y1="${top - 6}" y2="${top + chartH + 8 + lines.length * rowH}" class="tl-now"/>
       <text x="${f(x(now))}" y="${top - 8}" class="tl-nowl">${t.leg.now} ${esc(plan.now)}</text>` : "";
     const kwLabel = `<text x="${left - 8}" y="${top + 10}" class="tl-name">${this._fmt(peak)} kW</text><text x="${left - 8}" y="${top + chartH}" class="tl-name">0</text>`;
-    const H = top + chartH + 10 + comps.length * rowH + 26;
+    const H = top + chartH + 10 + lines.length * rowH + 26;
     const svg = `<svg class="timeline" viewBox="0 0 ${W} ${H}" style="max-width:${W}px">${grid}${marks}${area}${line("h", "tl-house")}${line("s", "tl-sun")}${rows}${nowLine}${kwLabel}</svg>`;
     const legend = `<div class="legend3"><span class="sw fc"></span>${t.leg.forecast}<span class="sw sun"></span>${t.leg.sun}<span class="sw house"></span>${t.leg.house}
-      <span class="sw allowed"></span>${t.leg.allowed}<span class="sw expected"></span>${t.leg.expected}<span class="sw ran"></span>${t.leg.ran}
+      <span class="sw allowed"></span>${t.leg.allowed}<span class="sw expected"></span>${t.leg.expected}<span class="sw ran"></span>${t.leg.ran}${plan.battery ? `<span class="sw batt"></span>${t.leg.batt}` : ""}
       <span class="sw sim"></span>${t.leg.sim}${plan.night ? `<span class="sw night"></span>${t.leg.night}` : ""}</div>`;
     const source = t.forecastSource[plan.forecast_source || "none"];
-    const next = comps.map((c) => {
+    const bat = plan.battery;
+    const batteryRow = bat ? `<div class="plan-row"><b>${esc(t.st.battery)}</b><span class="help">${esc(bat.expected.length && bat.left_kwh > 0.05
+      ? t.batteryNext(bat.expected.map(([s0, e0]) => `${s0}–${e0}`).join(", "), this._fmt(bat.left_kwh), bat.first_soc ? this._fmt(bat.first_soc, 0) : "")
+      : t.batteryNone)}</span></div>` : "";
+    const next = batteryRow + comps.map((c) => {
       const a = plan.appliances[c.id] || { expected: [] };
       const w = a.expected.map(([s0, e0]) => `${s0}–${e0}`).join(", ");
       return `<div class="plan-row"><b>${esc(c.name)}</b><span class="help">${esc(w ? t.expectedNext(w) : t.nothingExpected)}</span></div>`;
@@ -1868,9 +1890,9 @@ const STYLE = `
   .evbar .zone.night { left: 0; background: var(--hs-grid); border-radius: 6px 0 0 6px; }
   .evbar .zone.sun { background: var(--hs-sun); }
   .evbar .zone.stop { border-radius: 0 6px 6px 0; }
-  .evbar .car { position: absolute; top: -28px; transform: translateX(-50%); display: flex; align-items: center; gap: 3px;
+  .evbar .car { position: absolute; top: -28px; transform: translateX(calc(-1 * var(--shift, 50%))); display: flex; align-items: center; gap: 3px;
     font-size: 12px; white-space: nowrap; pointer-events: none; }
-  .evbar .car::after { content: ""; position: absolute; left: 50%; top: 22px; width: 2px; height: 18px; margin-left: -1px;
+  .evbar .car::after { content: ""; position: absolute; left: var(--shift, 50%); top: 22px; width: 2px; height: 18px; margin-left: -1px;
     background: var(--primary-text-color); border-radius: 1px; }
   .evbar .car svg { width: 18px; height: 18px; fill: var(--hs-on); }
   .evbar .car.away svg { fill: var(--secondary-text-color); }
@@ -1995,7 +2017,9 @@ const STYLE = `
 
   /* Section heads with an icon, like the cards in Omnibattery. */
   .ic { width: 18px; height: 18px; fill: currentColor; flex: none; }
-  .sect { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; margin: 0 0 12px; }
+  .sect { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; font-size: 16px; font-weight: 600; margin: 0 0 12px; }
+  .sect .segs { margin-left: auto; }
+  .sect > svg + span { white-space: nowrap; }
   .sect > svg.ic { width: 20px; height: 20px; padding: 7px; border-radius: 11px; box-sizing: content-box;
     fill: var(--primary-color); background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.12); }
   .sect .grow { flex: 1; }
@@ -2120,6 +2144,7 @@ const STYLE = `
   .tl-allowed { fill: var(--divider-color); opacity: 0.75; }
   .tl-expected { fill: none; stroke: var(--hs-on); stroke-width: 1.5; stroke-dasharray: 4 3; }
   .tl-ran { fill: var(--hs-on); }
+  .tl-batt { fill: var(--hs-sun); }
   .tl-sim { fill: var(--hs-on); fill-opacity: 0.35; stroke: var(--hs-on); stroke-width: 1; stroke-dasharray: 3 2; }
   .tl-now { stroke: var(--error-color, #db4437); stroke-width: 1.5; }
   .tl-nowl { fill: var(--error-color, #db4437); font-size: 11px; text-anchor: middle; }
@@ -2132,6 +2157,7 @@ const STYLE = `
   .sw.allowed { background: var(--divider-color); }
   .sw.expected { border: 1.5px dashed var(--hs-on); }
   .sw.ran { background: var(--hs-on); }
+  .sw.batt { background: var(--hs-sun); }
   .sw.sim { background: rgba(43, 176, 145, 0.35); border: 1px dashed var(--hs-on); }
   .sw.night { background: rgba(122, 162, 214, 0.25); }
   .plan-row { display: flex; gap: 4px 10px; flex-wrap: wrap; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--divider-color); font-size: 14px; }

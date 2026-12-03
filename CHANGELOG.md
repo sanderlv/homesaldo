@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.2
+
+- **Home battery on Now & next**: the battery gets the sun first, so it is the first line of the timeline: when it probably charges on the sun, how many kWh of sun are left over today, and when it really charged.
+- The night remainder band only shows when the night remainder really ran, or can still run.
+- Clearer simulation report line when an appliance has not switched on yet.
+- **Round view**: with many appliances the names go high and low in turns, so they no longer run into each other on a phone.
+- The car's level on the EV bar stays inside the card at both ends, and section titles keep their line on a phone.
+
 ## 0.11.1
 
 - **Phones by name**: notifications are set by ticking the phones with the Home Assistant app, shown by the name of their device, instead of typing notify services.

@@ -334,6 +334,8 @@ class HomeSaldoRuntime:
         self._energy_store: Store = shared_store(hass, "energy")
         self._last_account: datetime | None = None
         self.night: tuple[bool, str, dict[str, Any]] = (False, "night_off", {})
+        # Days on which the night remainder really ran, for the timeline.
+        self.night_days: set[Any] = set()
         # Today: the hourly solar forecast, and a sample every 5 minutes for the timeline.
         self.forecast_hours: Hours = []
         self.forecast_source: str | None = None
@@ -693,15 +695,30 @@ class HomeSaldoRuntime:
                 "expected": expected,
                 "night": bool(c.config.get(CONF_USE_NIGHT)),
             }
+        # The home battery gets the sun first: whatever the house does not use.
+        battery = None
+        if self.sources.get(CONF_BATTERY_POWER) or self.sources.get(CONF_BATTERY_SOC):
+            windows = windows_above(self.forecast_hours, base + 0.05)
+            left = sum(max(0.0, kw - base) for moment, kw in self.forecast_hours if moment + timedelta(hours=1) > now)
+            battery = {
+                "expected": [[hm(a), hm(b)] for a, b in windows],
+                "left_kwh": round(left, 1),
+                "first_soc": float(self.sources.get(CONF_BATTERY_FIRST_SOC) or 0),
+            }
+        # The night remainder band: only when it ran today, or may still run.
+        night = None
+        if night_start and night_end and (now.date() in self.night_days or now < night_end):
+            night = [hm(night_start), hm(night_end)]
         return {
             "now": hm(now),
             "sunrise": hm(sunrise),
             "sunset": hm(sunset),
             "forecast": [[hm(moment), round(kw, 2)] for moment, kw in self.forecast_hours],
             "forecast_source": self.forecast_source,
-            "night": [hm(night_start), hm(night_end)] if night_start else None,
+            "night": night,
             "samples": self.samples,
             "appliances": appliances,
+            "battery": battery,
         }
 
     def solar_plan(self, need_kw: float, min_hours: float = 0.5) -> tuple[datetime, datetime] | None:
@@ -734,6 +751,8 @@ class HomeSaldoRuntime:
             self._read_float(sources.get(CONF_NIGHT_FORECAST)),
             float(sources.get(CONF_NIGHT_REFILL_KWH) or 10),
         )
+        if self.night[0]:
+            self.night_days.add(now.date())
 
     def _decide_night(self, component: ComponentRuntime, is_on: bool | None) -> Decision | None:
         """Before sunrise, the battery remainder may run appliances that allow it."""
@@ -856,6 +875,7 @@ class HomeSaldoRuntime:
                 "m": minute - minute % 5,
                 "s": round(self.solar_kw or 0.0, 2),
                 "h": round(self.house_kw or 0.0, 2),
+                "b": round(self.battery_kw or 0.0, 2),
                 "a": {c.subentry_id: round(c.power_kw, 2) for c in self.components.values() if (c.power_kw or 0) > 0.01},
                 "sim": [c.subentry_id for c in self.components.values() if c.simulation and c.simulated_on],
             }
