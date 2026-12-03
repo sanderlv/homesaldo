@@ -49,6 +49,7 @@ from .const import (
     CONF_NIGHT_MINUTES,
     CONF_NIGHT_REFILL_KWH,
     CONF_USE_NIGHT,
+    CONF_BUFFER_DEGREES,
     CONF_FORECAST_TODAY,
     CONF_FORECAST_TOMORROW,
     CONF_FULL_OPTION,
@@ -253,6 +254,9 @@ def _climate_schema(defaults: dict[str, Any]) -> vol.Schema:
                 CONF_OUTSIDE_SENSOR, description={"suggested_value": outside} if outside else None
             ): EntitySelector(EntitySelectorConfig(domain="sensor")),
             vol.Optional(CONF_USE_NIGHT, default=defaults.get(CONF_USE_NIGHT, False)): BooleanSelector(),
+            vol.Optional(CONF_BUFFER_DEGREES, default=defaults.get(CONF_BUFFER_DEGREES, 0)): NumberSelector(
+                NumberSelectorConfig(min=0, max=3, step=0.5, unit_of_measurement="°C", mode=NumberSelectorMode.BOX)
+            ),
             **_common_fields({CONF_NOMINAL_POWER_KW: 1.0, **defaults}),
         }
     )

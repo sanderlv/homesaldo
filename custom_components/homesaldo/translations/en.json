@@ -19,7 +19,8 @@
           "night_forecast_sensor": "Night remainder: solar forecast today (kWh)",
           "night_refill_kwh": "Night remainder: only when the forecast is at least",
           "night_minutes": "Night remainder: minutes before sunrise",
-          "pause_entity": "Pause while this is on"
+          "pause_entity": "Pause while this is on",
+          "notify_default": "Notifications to"
         },
         "data_description": {
           "solar_sensors": "One or more sensors in W or kW; HomeSaldo adds them up.",
@@ -31,7 +32,8 @@
           "language": "The panel and the reasons. Entity names follow the language of Home Assistant.",
           "battery_first_soc": "Appliances only start once the home battery is this full. 0 turns this off.",
           "night_remainder": "Before sunrise, what is left in the home battery may run appliances that allow it, when the sun fills the battery again today.",
-          "pause_entity": "Optional, for example your holiday mode. While it is on, HomeSaldo touches nothing."
+          "pause_entity": "Optional, for example your holiday mode. While it is on, HomeSaldo touches nothing.",
+          "notify_default": "Phones (notify services) for notifications, unless an appliance chooses its own."
         }
       }
     },
@@ -59,7 +61,8 @@
           "night_forecast_sensor": "Night remainder: solar forecast today (kWh)",
           "night_refill_kwh": "Night remainder: only when the forecast is at least",
           "night_minutes": "Night remainder: minutes before sunrise",
-          "pause_entity": "Pause while this is on"
+          "pause_entity": "Pause while this is on",
+          "notify_default": "Notifications to"
         },
         "data_description": {
           "solar_sensors": "One or more sensors in W or kW; HomeSaldo adds them up.",
@@ -71,7 +74,8 @@
           "language": "The panel and the reasons. Entity names follow the language of Home Assistant.",
           "battery_first_soc": "Appliances only start once the home battery is this full. 0 turns this off.",
           "night_remainder": "Before sunrise, what is left in the home battery may run appliances that allow it, when the sun fills the battery again today.",
-          "pause_entity": "Optional, for example your holiday mode. While it is on, HomeSaldo touches nothing."
+          "pause_entity": "Optional, for example your holiday mode. While it is on, HomeSaldo touches nothing.",
+          "notify_default": "Phones (notify services) for notifications, unless an appliance chooses its own."
         }
       }
     }
@@ -123,7 +127,8 @@
             "busy_sensor": "Running sensor",
             "run_hours": "How long a run takes",
             "morning": "Morning advice",
-            "morning_time": "Morning advice at"
+            "morning_time": "Morning advice at",
+            "buffer_degrees": "Solar buffer (°C extra)"
           },
           "data_description": {
             "target_entity": "A switch, input boolean or light.",
@@ -147,7 +152,8 @@
             "notify_services": "Notify services, for example notify.mobile_app_your_phone. One per line.",
             "busy_sensor": "Optional. A binary sensor that is on while it runs, or a power sensor.",
             "run_hours": "Used for the morning advice: the window must be at least this long.",
-            "morning": "Every morning the solar window of the day."
+            "morning": "Every morning the solar window of the day.",
+            "buffer_degrees": "With a lot of sun, heat this much warmer (or cool this much cooler) and go back when the sun drops. 0 turns it off."
           }
         },
         "details": {
@@ -179,7 +185,8 @@
             "busy_sensor": "Running sensor",
             "run_hours": "How long a run takes",
             "morning": "Morning advice",
-            "morning_time": "Morning advice at"
+            "morning_time": "Morning advice at",
+            "buffer_degrees": "Solar buffer (°C extra)"
           },
           "data_description": {
             "target_entity": "A switch, input boolean or light.",
@@ -203,7 +210,8 @@
             "notify_services": "Notify services, for example notify.mobile_app_your_phone. One per line.",
             "busy_sensor": "Optional. A binary sensor that is on while it runs, or a power sensor.",
             "run_hours": "Used for the morning advice: the window must be at least this long.",
-            "morning": "Every morning the solar window of the day."
+            "morning": "Every morning the solar window of the day.",
+            "buffer_degrees": "With a lot of sun, heat this much warmer (or cool this much cooler) and go back when the sun drops. 0 turns it off."
           }
         }
       },
@@ -352,6 +360,9 @@
       },
       "steady_minutes": {
         "name": "Sun must last"
+      },
+      "buffer_above": {
+        "name": "Solar buffer from"
       }
     }
   }

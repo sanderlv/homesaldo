@@ -590,3 +590,68 @@ async def test_attention_points(hass: HomeAssistant, hass_ws_client) -> None:
     await client.send_json({"id": 4, "type": "homesaldo/state"})
     tips = (await client.receive_json())["result"]["tips"]
     assert not any(t["id"] in ("battery",) or t["id"].startswith("power:") for t in tips)
+
+
+async def test_solar_buffer_cools_one_degree_extra(hass: HomeAssistant) -> None:
+    calls: list = []
+    hass.services.async_register("climate", "set_temperature", lambda call: calls.append(dict(call.data)))
+    hass.states.async_set("sensor.solar", "6000", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.grid", "0", {"unit_of_measurement": "W"})
+    hass.states.async_set("climate.office", "off", {"temperature": 19})
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="HomeSaldo", unique_id=DOMAIN,
+        data={CONF_SOLAR_SENSORS: ["sensor.solar"], CONF_GRID_SENSOR: "sensor.grid", CONF_GRID_IMPORT_POSITIVE: True, CONF_CONTROL_SIGNAL: "solar_power"},
+        subentries_data=[ConfigSubentryData(
+            data={"component_type": "climate_load", "target_entities": ["climate.office"], "hvac_mode": "cool",
+                  "window_start": "00:00:00", "window_end": "00:00:00", "min_on_minutes": 0, "min_off_minutes": 0, "buffer_degrees": 1},
+            subentry_type=SUBENTRY_COMPONENT, title="Aircos", unique_id=None)],
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=5)
+    aircos = next(iter(runtime.components.values()))
+    aircos.simulation = False
+    await runtime.async_evaluate()
+    assert aircos.active and not aircos.buffer_on
+    aircos.buffer_since = dt_util.now() - timedelta(minutes=11)
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert aircos.buffer_on
+    assert calls[-1] == {"entity_id": "climate.office", "temperature": 20.0}
+    assert "Solar buffer: −1.0 °C, to 20.0 °C." in aircos.reason
+
+    hass.states.async_set("sensor.solar", "3500", {"unit_of_measurement": "W"})
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert not aircos.buffer_on
+    assert calls[-1] == {"entity_id": "climate.office", "temperature": 21.0}
+
+
+async def test_export_and_import(hass: HomeAssistant, hass_ws_client) -> None:
+    """The exported file brings the same appliances back, in simulation, with their numbers."""
+    entry = await _setup(hass)
+    runtime = entry.runtime_data
+    boiler = next(iter(runtime.components.values()))
+    boiler.rules["on_above"] = 2.2
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "homesaldo/config/export"})
+    exported = (await client.receive_json())["result"]
+    assert exported["format"] == "homesaldo-config"
+    assert exported["appliances"][0]["title"] == "Boiler"
+    assert exported["appliances"][0]["rules"]["on_above"] == 2.2
+
+    await client.send_json({"id": 2, "type": "homesaldo/config/import", "config": exported, "replace": True})
+    result = (await client.receive_json())["result"]
+    assert result == {"ok": True, "added": 1, "removed": 1, "sources": True}
+    await hass.async_block_till_done()
+    runtime = entry.runtime_data
+    imported = next(iter(runtime.components.values()))
+    assert imported.name == "Boiler"
+    assert imported.subentry_id != boiler.subentry_id
+    assert imported.rules["on_above"] == 2.2
+    assert imported.simulation is True
+
+    await client.send_json({"id": 3, "type": "homesaldo/config/import", "config": {"format": "something else"}})
+    assert (await client.receive_json())["success"] is False

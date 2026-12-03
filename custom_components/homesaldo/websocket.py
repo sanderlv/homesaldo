@@ -62,6 +62,8 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_tip_hide)
     websocket_api.async_register_command(hass, ws_patch_appliance)
     websocket_api.async_register_command(hass, ws_patch_sources)
+    websocket_api.async_register_command(hass, ws_export)
+    websocket_api.async_register_command(hass, ws_import)
 
 
 def _loaded_entry(hass: HomeAssistant) -> ConfigEntry | None:
@@ -376,3 +378,107 @@ async def ws_patch_sources(hass: HomeAssistant, connection: websocket_api.Active
         return
     hass.config_entries.async_update_entry(entry, options=cleaned)
     connection.send_result(msg["id"], {"ok": True})
+
+
+EXPORT_FORMAT = "homesaldo-config"
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "homesaldo/config/export"})
+@callback
+def ws_export(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The whole setup as plain JSON: energy sources and every appliance with its numbers.
+
+    Readable on purpose, so it can be shared, kept as a backup or edited by hand.
+    """
+    entry = _loaded_entry(hass)
+    if entry is None:
+        connection.send_error(msg["id"], "not_loaded", "HomeSaldo is not loaded")
+        return
+    runtime = entry.runtime_data
+    appliances = []
+    for component in runtime.ordered():
+        data = dict(component.config)
+        data.pop(CONF_INITIAL_RULES, None)
+        appliances.append(
+            {
+                "title": component.name,
+                "type": data.pop(CONF_COMPONENT_TYPE, component.ctype),
+                "settings": data,
+                "rules": dict(component.rules),
+            }
+        )
+    connection.send_result(
+        msg["id"],
+        {
+            "format": EXPORT_FORMAT,
+            "version": 1,
+            "exported": dt_util.now().isoformat(timespec="seconds"),
+            "sources": {**entry.data, **entry.options},
+            "appliances": appliances,
+            "note": "Appliances are listed in priority order. Imported appliances always start in simulation.",
+        },
+    )
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "homesaldo/config/import",
+        vol.Required("config"): dict,
+        vol.Optional("replace", default=False): bool,
+        vol.Optional("sources", default=True): bool,
+    }
+)
+@websocket_api.async_response
+async def ws_import(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Add (or replace) appliances and settings from an exported file. Everything starts in simulation."""
+    entry = _loaded_entry(hass)
+    config = msg["config"]
+    if entry is None:
+        connection.send_error(msg["id"], "not_loaded", "HomeSaldo is not loaded")
+        return
+    if config.get("format") != EXPORT_FORMAT:
+        connection.send_error(msg["id"], "invalid", "This is not a HomeSaldo configuration file")
+        return
+    # Check everything first: nothing changes when one part is wrong.
+    checked: list[tuple[str, dict[str, Any]]] = []
+    for index, appliance in enumerate(config.get("appliances") or []):
+        ctype = appliance.get("type", TYPE_SWITCH_LOAD)
+        if ctype not in SCHEMAS:
+            connection.send_error(msg["id"], "invalid", f"Appliance {index + 1}: unknown type {ctype}")
+            return
+        try:
+            data = SCHEMAS[ctype]({})(dict(appliance.get("settings") or {}))
+        except vol.Invalid as err:
+            connection.send_error(msg["id"], "invalid", f"{appliance.get('title') or index + 1}: {err}")
+            return
+        rules = {k: float(v) for k, v in (appliance.get("rules") or {}).items() if isinstance(v, (int, float))}
+        data = {CONF_COMPONENT_TYPE: ctype, **data, **({CONF_INITIAL_RULES: rules} if rules else {})}
+        checked.append((str(appliance.get("title") or ctype), data))
+    sources = None
+    if msg["sources"] and config.get("sources"):
+        try:
+            sources = _sources_schema({})(dict(config["sources"]))
+        except vol.Invalid as err:
+            connection.send_error(msg["id"], "invalid", f"Energy sources: {err}")
+            return
+
+    subentries = [
+        ConfigSubentry(data=MappingProxyType(data), subentry_type=SUBENTRY_COMPONENT, title=title, unique_id=None)
+        for title, data in checked
+    ]
+    new_ids = [subentry.subentry_id for subentry in subentries]
+    # The order of the file, after the appliances that stay; saved first, so every reload finds it.
+    keep = [] if msg["replace"] else [sid for sid in entry.runtime_data.order if sid in entry.subentries]
+    await shared_store(hass, "order").async_save({"order": [*keep, *new_ids]})
+    removed = 0
+    if msg["replace"]:
+        for subentry_id in list(entry.subentries):
+            hass.config_entries.async_remove_subentry(entry, subentry_id)
+            removed += 1
+    for subentry in subentries:
+        hass.config_entries.async_add_subentry(entry, subentry)
+    if sources is not None:
+        hass.config_entries.async_update_entry(entry, options=sources)
+    connection.send_result(msg["id"], {"ok": True, "added": len(new_ids), "removed": removed, "sources": sources is not None})

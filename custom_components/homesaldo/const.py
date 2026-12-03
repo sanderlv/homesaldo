@@ -27,6 +27,8 @@ CONF_NIGHT_FORECAST: Final = "night_forecast_sensor"
 CONF_NIGHT_REFILL_KWH: Final = "night_refill_kwh"
 CONF_NIGHT_MINUTES: Final = "night_minutes"
 CONF_USE_NIGHT: Final = "use_night_remainder"
+# Solar buffer: with a lot of sun, air conditioners go a little further and then back.
+CONF_BUFFER_DEGREES: Final = "buffer_degrees"
 LANGUAGE_AUTO: Final = "auto"
 LANGUAGES: Final = [LANGUAGE_AUTO, "en", "nl"]
 
@@ -107,6 +109,7 @@ RULE_SUNNY_LEVEL: Final = "sunny_night_level"
 RULE_SOLAR_MAX: Final = "solar_max"
 RULE_SUNNY_KWH: Final = "sunny_kwh"
 RULE_STEADY: Final = "steady_minutes"
+RULE_BUFFER_ABOVE: Final = "buffer_above"
 LEVEL_RULES: Final = (RULE_MIN_LEVEL, RULE_SUNNY_LEVEL, RULE_SOLAR_MAX)
 
 DEFAULT_RULES: Final = {
@@ -121,6 +124,7 @@ DEFAULT_RULES: Final = {
         RULE_OFF_DELAY: 15.0,
         RULE_OUTSIDE_LIMIT: 20.0,
         RULE_SETPOINT: 21.0,
+        RULE_BUFFER_ABOVE: 5.0,
     },
     # Levels as a share of the slider maximum; runtime turns them into % or km.
     TYPE_NOTIFY_LOAD: {

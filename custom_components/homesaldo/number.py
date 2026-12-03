@@ -20,6 +20,7 @@ from .const import (
     RULE_SETPOINT,
     RULE_SOLAR_MAX,
     RULE_STEADY,
+    RULE_BUFFER_ABOVE,
     RULE_SUNNY_KWH,
     RULE_SUNNY_LEVEL,
 )
@@ -71,6 +72,14 @@ RULES: tuple[RuleDescription, ...] = (
         native_max_value=30,
         native_step=0.5,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        mode=NumberMode.BOX,
+    ),
+    RuleDescription(
+        key=RULE_BUFFER_ABOVE,
+        native_min_value=0,
+        native_max_value=50,
+        native_step=0.1,
+        native_unit_of_measurement=UnitOfPower.KILO_WATT,
         mode=NumberMode.BOX,
     ),
     RuleDescription(

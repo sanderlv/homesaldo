@@ -19,7 +19,8 @@
           "night_forecast_sensor": "Nachtrest: zonverwachting vandaag (kWh)",
           "night_refill_kwh": "Nachtrest: alleen als de verwachting minstens is",
           "night_minutes": "Nachtrest: minuten voor zonsopkomst",
-          "pause_entity": "Pauze zolang deze aan staat"
+          "pause_entity": "Pauze zolang deze aan staat",
+          "notify_default": "Meldingen naar"
         },
         "data_description": {
           "solar_sensors": "Een of meer sensoren in W of kW; HomeSaldo telt ze op.",
@@ -31,7 +32,8 @@
           "language": "Het paneel en de uitleg. Namen van entiteiten volgen de taal van Home Assistant.",
           "battery_first_soc": "Verbruikers starten pas als de thuisbatterij zo vol is. 0 zet dit uit.",
           "night_remainder": "Voor zonsopkomst mag wat er nog in de thuisbatterij zit verbruikers laten draaien die dat mogen, als de zon de batterij die dag weer vult.",
-          "pause_entity": "Optioneel, bijvoorbeeld je vakantiestand. Zolang die aan staat, raakt HomeSaldo niets aan."
+          "pause_entity": "Optioneel, bijvoorbeeld je vakantiestand. Zolang die aan staat, raakt HomeSaldo niets aan.",
+          "notify_default": "Telefoons (notify-services) voor meldingen, tenzij een verbruiker zelf andere kiest."
         }
       }
     },
@@ -59,7 +61,8 @@
           "night_forecast_sensor": "Nachtrest: zonverwachting vandaag (kWh)",
           "night_refill_kwh": "Nachtrest: alleen als de verwachting minstens is",
           "night_minutes": "Nachtrest: minuten voor zonsopkomst",
-          "pause_entity": "Pauze zolang deze aan staat"
+          "pause_entity": "Pauze zolang deze aan staat",
+          "notify_default": "Meldingen naar"
         },
         "data_description": {
           "solar_sensors": "Een of meer sensoren in W of kW; HomeSaldo telt ze op.",
@@ -71,7 +74,8 @@
           "language": "Het paneel en de uitleg. Namen van entiteiten volgen de taal van Home Assistant.",
           "battery_first_soc": "Verbruikers starten pas als de thuisbatterij zo vol is. 0 zet dit uit.",
           "night_remainder": "Voor zonsopkomst mag wat er nog in de thuisbatterij zit verbruikers laten draaien die dat mogen, als de zon de batterij die dag weer vult.",
-          "pause_entity": "Optioneel, bijvoorbeeld je vakantiestand. Zolang die aan staat, raakt HomeSaldo niets aan."
+          "pause_entity": "Optioneel, bijvoorbeeld je vakantiestand. Zolang die aan staat, raakt HomeSaldo niets aan.",
+          "notify_default": "Telefoons (notify-services) voor meldingen, tenzij een verbruiker zelf andere kiest."
         }
       }
     }
@@ -123,7 +127,8 @@
             "busy_sensor": "Sensor 'draait'",
             "run_hours": "Hoe lang een keer draaien duurt",
             "morning": "Ochtendadvies",
-            "morning_time": "Ochtendadvies om"
+            "morning_time": "Ochtendadvies om",
+            "buffer_degrees": "Zonnebuffer (°C extra)"
           },
           "data_description": {
             "target_entity": "Een switch, input_boolean of lamp.",
@@ -147,7 +152,8 @@
             "notify_services": "Notify-services, bijvoorbeeld notify.mobile_app_jouw_telefoon. Eén per regel.",
             "busy_sensor": "Optioneel. Een binary sensor die aan is zolang hij draait, of een vermogenssensor.",
             "run_hours": "Voor het ochtendadvies: het zonvenster moet minstens zo lang zijn.",
-            "morning": "Elke ochtend het zonvenster van de dag."
+            "morning": "Elke ochtend het zonvenster van de dag.",
+            "buffer_degrees": "Bij veel zon zoveel warmer verwarmen (of kouder koelen) en terug als de zon zakt. 0 zet het uit."
           }
         },
         "details": {
@@ -179,7 +185,8 @@
             "busy_sensor": "Sensor 'draait'",
             "run_hours": "Hoe lang een keer draaien duurt",
             "morning": "Ochtendadvies",
-            "morning_time": "Ochtendadvies om"
+            "morning_time": "Ochtendadvies om",
+            "buffer_degrees": "Zonnebuffer (°C extra)"
           },
           "data_description": {
             "target_entity": "Een switch, input_boolean of lamp.",
@@ -203,7 +210,8 @@
             "notify_services": "Notify-services, bijvoorbeeld notify.mobile_app_jouw_telefoon. Eén per regel.",
             "busy_sensor": "Optioneel. Een binary sensor die aan is zolang hij draait, of een vermogenssensor.",
             "run_hours": "Voor het ochtendadvies: het zonvenster moet minstens zo lang zijn.",
-            "morning": "Elke ochtend het zonvenster van de dag."
+            "morning": "Elke ochtend het zonvenster van de dag.",
+            "buffer_degrees": "Bij veel zon zoveel warmer verwarmen (of kouder koelen) en terug als de zon zakt. 0 zet het uit."
           }
         }
       },
@@ -352,6 +360,9 @@
       },
       "steady_minutes": {
         "name": "Zon moet aanhouden"
+      },
+      "buffer_above": {
+        "name": "Zonnebuffer vanaf"
       }
     }
   }

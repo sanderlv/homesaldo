@@ -39,6 +39,8 @@ from .const import (
     CONF_NIGHT_MINUTES,
     CONF_NIGHT_REFILL_KWH,
     CONF_USE_NIGHT,
+    CONF_BUFFER_DEGREES,
+    RULE_BUFFER_ABOVE,
     TYPE_RANK,
     CONF_CHARGE_SWITCH,
     CONF_FORECAST_TODAY,
@@ -205,6 +207,9 @@ class ComponentRuntime:
     # Priority: what appliances higher in the order already use this round.
     priority: int = 0
     night_on: bool = False
+    # Solar buffer (climate): a degree further while there is a lot of sun.
+    buffer_on: bool = False
+    buffer_since: datetime | None = None
     # Notification only.
     notify_memory: NotifyMemory = field(default_factory=NotifyMemory)
     notify_busy: bool | None = None
@@ -885,6 +890,56 @@ class HomeSaldoRuntime:
             component.last_decision = Decision(None, "warmup")
             return
         await self._async_apply(component, decision, is_on, now)
+        if component.ctype == TYPE_CLIMATE_LOAD:
+            await self._async_buffer(component, signal, now)
+
+    async def _async_buffer(self, component: ComponentRuntime, signal: float | None, now: datetime) -> None:
+        """With a lot of sun, heat or cool a little further; back when the sun drops.
+
+        The house stores the extra warmth or cold, like a battery. Only while
+        HomeSaldo itself has the units running.
+        """
+        degrees = float(component.config.get(CONF_BUFFER_DEGREES) or 0)
+        running = component.active or (component.simulation and bool(component.simulated_on))
+        if degrees <= 0 or component.mode != MODE_AUTO or not running or signal is None:
+            component.buffer_on, component.buffer_since = False, None
+            return
+        above = float(component.rules.get(RULE_BUFFER_ABOVE, 5.0))
+        heat = component.config.get(CONF_HVAC_MODE) == "heat"
+        base = float(component.rules[RULE_SETPOINT])
+        target = base + degrees if heat else base - degrees
+        if signal >= above:
+            component.buffer_since = component.buffer_since or now
+            if not component.buffer_on and now - component.buffer_since >= timedelta(minutes=10):
+                await self._async_buffer_set(component, True, target, signal, now)
+        elif signal < above - 1.0:
+            component.buffer_since = None
+            if component.buffer_on:
+                await self._async_buffer_set(component, False, base, signal, now)
+        if component.buffer_on:
+            component.reason += reason_text(
+                self.lang, "buffer_on", {"sign": "+" if heat else "−", "degrees": degrees, "temp": target}
+            )
+
+    async def _async_buffer_set(
+        self, component: ComponentRuntime, on: bool, temperature: float, signal: float, now: datetime
+    ) -> None:
+        component.buffer_on = on
+        simulated = component.simulation
+        if not simulated:
+            for entity_id in component.target_entities:
+                try:
+                    await self.hass.services.async_call(
+                        "climate", "set_temperature", {"entity_id": entity_id, "temperature": temperature}, blocking=True
+                    )
+                except Exception:  # noqa: BLE001 - one unit failing must not stop the others
+                    _LOGGER.exception("Could not set %s", entity_id)
+        key = "buffer_start" if on else "buffer_stop"
+        text = reason_text(self.lang, key, {"signal": signal, "temp": temperature})
+        if simulated:
+            text = reason_text(self.lang, "sim_note") + text
+        component.history.appendleft({"time": now.isoformat(timespec="seconds"), "on": True, "simulated": simulated, "reason": text})
+        await self._async_logbook(component, text)
 
     async def _async_notify_one(
         self, component: ComponentRuntime, now: datetime, signal: float | None, warming_up: bool
@@ -1156,6 +1211,7 @@ class HomeSaldoRuntime:
                 )
         component.snapshot = {}
         component.active = False
+        component.buffer_on, component.buffer_since = False, None
 
     async def _async_learn_job(self, _now: datetime | None = None) -> None:
         try:
