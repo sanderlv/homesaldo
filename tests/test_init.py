@@ -547,6 +547,44 @@ async def test_priority_and_battery_first(hass: HomeAssistant) -> None:
     assert [c.name for c in runtime.ordered()] == ["Heater", "Boiler"]  # the order survives a reload
 
 
+async def test_battery_full_today(hass: HomeAssistant) -> None:
+    """Battery first steps aside when today's sun (at a margin) still fills the battery as well."""
+    entry = await _setup(hass, solar_w="2000")
+    hass.config_entries.async_update_entry(entry, options={
+        **entry.data, "battery_first_soc": 80, "battery_soc_sensor": "sensor.soc",
+        "battery_full_today": True, "battery_capacity_kwh": 5.0, "battery_full_margin": 70,
+    })
+    await hass.async_block_till_done()
+    hass.states.async_set("sensor.soc", "60", {"unit_of_measurement": "%"})
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=5)
+    boiler = next(iter(runtime.components.values()))
+    boiler.config["nominal_power_kw"] = 0.4
+    now = dt_util.now().replace(hour=10, minute=0, second=0, microsecond=0)
+    runtime.base_kw = 0.3
+    # A sunny day: 6 hours of 3.3 kW left, 3 kW above the house = 18 kWh, at 70% = 12.6 kWh.
+    runtime.forecast_hours = [(now + timedelta(hours=h), 3.3) for h in range(6)]
+    runtime._read_sources()
+    ok, args = runtime.battery_today(now, 0.4)
+    assert ok is True
+    assert args == {"left": 12.6, "need": 2.0, "extra": 0.4, "margin": 70}
+    assert runtime._battery_first_block(boiler, now) is None
+    assert "goes first" in boiler.extra_reason
+
+    # A grey day: 1 kWh above the house, at 70% = 0.7 kWh: the battery goes first.
+    runtime.forecast_hours = [(now + timedelta(hours=h), 0.8) for h in range(2)]
+    block = runtime._battery_first_block(boiler, now)
+    assert block.reason == "battery_first_today"
+    assert block.args["need"] == 2.0
+
+    # Without a capacity it cannot work it out: plain Battery first.
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "battery_capacity_kwh": 0})
+    await hass.async_block_till_done()
+    runtime = entry.runtime_data
+    runtime._read_sources()
+    assert runtime._battery_first_block(next(iter(runtime.components.values())), now).reason == "battery_first"
+
+
 async def test_energy_today(hass: HomeAssistant) -> None:
     """Every round adds kWh to today; the sensors and the panel state show them."""
     entry = await _setup(hass, solar_w="3000")
@@ -627,6 +665,41 @@ async def test_notification_for_the_dryer(hass: HomeAssistant) -> None:
     await runtime.async_evaluate()
     assert dryer.last_decision.reason == "notify_busy"
     assert runtime.effective_on(dryer) is True
+
+
+async def test_notification_waits_for_battery_first(hass: HomeAssistant) -> None:
+    """Battery first also holds back the "now is a good moment" message."""
+    sent: list = []
+    hass.services.async_register("notify", "phone", lambda call: sent.append(call.data["message"]))
+    hass.states.async_set("binary_sensor.dryer", "off")
+    hass.states.async_set("sensor.soc", "50", {"unit_of_measurement": "%"})
+    entry = await _setup(hass, solar_w="3000")
+    hass.config_entries.async_update_entry(entry, options={**entry.data, "battery_first_soc": 80, "battery_soc_sensor": "sensor.soc"})
+    await hass.async_block_till_done()
+    hass.config_entries.async_add_subentry(
+        entry,
+        ConfigSubentry(
+            data=MappingProxyType({
+                "component_type": "notify_load", "notify_services": ["notify.phone"], "busy_sensor": "binary_sensor.dryer",
+                "window_start": "00:00:00", "window_end": "00:00:00", "morning": False, "run_hours": 2,
+            }),
+            subentry_type=SUBENTRY_COMPONENT, title="Dryer", unique_id=None,
+        ),
+    )
+    await hass.async_block_till_done()
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=5)
+    dryer = next(c for c in runtime.components.values() if c.name == "Dryer")
+    dryer.rules["steady_minutes"] = 0
+    dryer.simulation = False
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert sent == []
+    assert dryer.last_decision.reason == "battery_first"
+    hass.states.async_set("sensor.soc", "85", {"unit_of_measurement": "%"})
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert len(sent) == 1
 
 
 async def test_pause_by_holiday_mode_and_diagnostics(hass: HomeAssistant) -> None:

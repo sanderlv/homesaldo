@@ -13,7 +13,7 @@ const TEXTS = {
     },
     st: {
       active: "Active", paused: "Paused", sim: "Simulation", sun: "Sun now", battery: "Home battery", batteryFirst: "Battery first",
-      night: "Room for the sun", today: "Used yourself today", off: "off", on: "on", upTo: (v) => `up to ${v}%`, none: "not set",
+      night: "Room for the sun", today: "Used yourself today", off: "off", on: "on", upTo: (v) => `up to ${v}%`, upToToday: (v) => `up to ${v}%, or earlier when it gets full today anyway`, none: "not set",
       ring: "own power now", simCount: (n, m) => `${n} of ${m} appliances`,
     },
     allGood: "All good: HomeSaldo has nothing to point out.", hide: "Hide",
@@ -43,6 +43,9 @@ const TEXTS = {
       `Live, HomeSaldo would have used ${sun} kWh more of your own sun in the last 7 days; ${other} kWh would have come from the grid or the battery.`,
     simNone: "Nothing to report yet: in simulation it has not switched on yet.",
     batteryNext: (w, kwh, first) => `Probably charges on the sun ${w}; about ${kwh} kWh of sun left over today${first ? `. Appliances start from ${first}%` : ""}.`,
+    batteryToday: (x) => x.ok ? ` Battery full today: it needs ${x.need} kWh and about ${x.left} kWh of sun is left (at ${x.margin}%), so appliances may go first.`
+      : ` Battery full today: it needs ${x.need} kWh and only about ${x.left} kWh of sun is left (at ${x.margin}%), so the battery goes first.`,
+    batteryTodayHelp: "Forecasts are often too sunny, so HomeSaldo only counts on part of it. It checks again all day: if the battery falls behind, it goes first again.",
     batteryNone: "Today the sun probably stays below what the house uses, so nothing is left over for the battery.",
     goLive: "Switch to live", goLiveConfirm: (n) => `Switch ${n} to live? From then on HomeSaldo really switches it.`,
     noData: "No measurements yet today.", legendUsed: "used yourself", legendExported: "exported",
@@ -99,6 +102,8 @@ const TEXTS = {
       battery_power_sensor: "Battery power (optional)", battery_charge_positive: "Charging the battery is positive",
       addEntity: "Add", language: "Language of HomeSaldo's texts", langAuto: "Follow Home Assistant",
       battery_first_soc: "Battery first: appliances start from this charge (%, 0 = off)",
+      battery_full_today: "Battery full today: an appliance may go first when today's sun still fills the battery as well",
+      battery_capacity_kwh: "Battery capacity (kWh)", battery_full_margin: "Count with this share of the forecast (%)",
       buffer_degrees: "Solar buffer: degrees further with a lot of sun (0 = off)", notify_default: "Phones for notifications",
       notify_services_own: "Send to (empty: the phones under Settings > Notifications)",
       pause_entity: "Pause while this is on (optional, for example your holiday mode)",
@@ -171,7 +176,7 @@ const TEXTS = {
     },
     st: {
       active: "Actief", paused: "Pauze", sim: "Simulatie", sun: "Zon nu", battery: "Thuisbatterij", batteryFirst: "Batterij eerst",
-      night: "Ruimte voor de zon", today: "Vandaag zelf gebruikt", off: "uit", on: "aan", upTo: (v) => `tot ${v}%`, none: "niet ingesteld",
+      night: "Ruimte voor de zon", today: "Vandaag zelf gebruikt", off: "uit", on: "aan", upTo: (v) => `tot ${v}%`, upToToday: (v) => `tot ${v}%, of eerder als hij vandaag toch vol wordt`, none: "niet ingesteld",
       ring: "eigen stroom nu", simCount: (n, m) => `${n} van ${m} verbruikers`,
     },
     allGood: "Alles in orde: HomeSaldo heeft niets op te merken.", hide: "Verbergen",
@@ -201,6 +206,9 @@ const TEXTS = {
       `Live had HomeSaldo de afgelopen 7 dagen ${sun} kWh meer van je eigen zon gebruikt; ${other} kWh was uit het net of de batterij gekomen.`,
     simNone: "Nog niets te melden: in simulatie is hij nog niet aangegaan.",
     batteryNext: (w, kwh, first) => `Laadt waarschijnlijk op zon ${w}; vandaag nog ongeveer ${kwh} kWh zon over${first ? `. Verbruikers starten vanaf ${first}%` : ""}.`,
+    batteryToday: (x) => x.ok ? ` Batterij vandaag vol: hij heeft ${x.need} kWh nodig en er is nog ongeveer ${x.left} kWh zon (gerekend met ${x.margin}%), dus verbruikers mogen eerst.`
+      : ` Batterij vandaag vol: hij heeft ${x.need} kWh nodig en er is nog maar ongeveer ${x.left} kWh zon (gerekend met ${x.margin}%), dus de batterij gaat voor.`,
+    batteryTodayHelp: "Zonverwachtingen zijn vaak te rooskleurig, dus HomeSaldo rekent maar met een deel ervan. Hij kijkt de hele dag opnieuw: loopt de batterij achter, dan gaat hij weer voor.",
     batteryNone: "Vandaag blijft de zon waarschijnlijk onder wat het huis gebruikt, dus er blijft niets over voor de batterij.",
     goLive: "Live zetten", goLiveConfirm: (n) => `${n} live zetten? Vanaf dan schakelt HomeSaldo hem echt.`,
     noData: "Vandaag nog geen metingen.", legendUsed: "zelf gebruikt", legendExported: "teruggeleverd",
@@ -257,6 +265,8 @@ const TEXTS = {
       battery_power_sensor: "Batterijvermogen (optioneel)", battery_charge_positive: "Laden van de batterij is positief",
       addEntity: "Toevoegen", language: "Taal van de HomeSaldo-teksten", langAuto: "Volg Home Assistant",
       battery_first_soc: "Batterij eerst: verbruikers starten vanaf deze lading (%, 0 = uit)",
+      battery_full_today: "Batterij vandaag vol: een verbruiker mag eerst als de zon van vandaag de batterij ook nog vol krijgt",
+      battery_capacity_kwh: "Capaciteit van de batterij (kWh)", battery_full_margin: "Reken met dit deel van de verwachting (%)",
       buffer_degrees: "Zonnebuffer: graden verder bij veel zon (0 = uit)", notify_default: "Telefoons voor meldingen",
       notify_services_own: "Sturen naar (leeg: de telefoons bij Instellingen > Meldingen)",
       pause_entity: "Pauze zolang deze aan staat (optioneel, bijvoorbeeld je vakantiestand)",
@@ -708,7 +718,8 @@ class HomeSaldoPanel extends HTMLElement {
       row(t.st.battery, hub.has_battery && soc !== null && soc !== undefined
         ? this._moreWrap(`${this._fmt(soc, 0)}% · ${B > 0.03 ? `${t.charging} ${this._fmt(B)} kW` : B < -0.03 ? `${t.discharging} ${this._fmt(-B)} kW` : t.idle}`,
           this._data.sources.battery_soc || this._data.sources.battery_power) : t.st.none),
-      row(t.st.batteryFirst, hub.battery_first_soc ? t.st.upTo(this._fmt(hub.battery_first_soc, 0)) : t.st.off),
+      row(t.st.batteryFirst, hub.battery_first_soc
+        ? (this._data.sources.battery_full_today ? t.st.upToToday : t.st.upTo)(this._fmt(hub.battery_first_soc, 0)) : t.st.off),
       row(t.st.night, hub.night?.enabled ? esc(this._short(hub.night.text) || t.st.on) : t.st.off),
       ...(today && today.self_consumption !== null && today.self_consumption !== undefined ? [row(t.st.today, `${today.self_consumption}%`)] : []),
     ].join("");
@@ -1235,7 +1246,7 @@ class HomeSaldoPanel extends HTMLElement {
     const bat = plan.battery;
     const batteryRow = bat ? `<div class="plan-row"><b>${esc(t.st.battery)}</b><span class="help">${esc(bat.expected.length && bat.left_kwh > 0.05
       ? t.batteryNext(bat.expected.map(([s0, e0]) => `${s0}–${e0}`).join(", "), this._fmt(bat.left_kwh), bat.first_soc ? this._fmt(bat.first_soc, 0) : "")
-      : t.batteryNone)}</span></div>` : "";
+      : t.batteryNone)}${bat.today ? esc(t.batteryToday(bat.today)) : ""}</span></div>` : "";
     const next = batteryRow + comps.map((c) => {
       const a = plan.appliances[c.id] || { expected: [] };
       const w = a.expected.map(([s0, e0]) => `${s0}–${e0}`).join(", ");
@@ -1274,7 +1285,8 @@ class HomeSaldoPanel extends HTMLElement {
         solar_sensors: [...s.solar], grid_sensor: s.grid, grid_import_positive: s.import_positive,
         control_signal: s.control_signal || "solar_power", battery_soc_sensor: s.battery_soc || "",
         battery_power_sensor: s.battery_power || "", battery_charge_positive: s.battery_charge_positive,
-        battery_first_soc: s.battery_first_soc ?? 0, pause_entity: s.pause_entity || "", notify_default: [...(s.notify_default || [])], night_remainder: !!s.night_remainder, night_keep_soc: s.night_keep_soc ?? 30,
+        battery_first_soc: s.battery_first_soc ?? 0, battery_full_today: !!s.battery_full_today,
+        battery_capacity_kwh: s.battery_capacity_kwh ?? 0, battery_full_margin: s.battery_full_margin ?? 70, pause_entity: s.pause_entity || "", notify_default: [...(s.notify_default || [])], night_remainder: !!s.night_remainder, night_keep_soc: s.night_keep_soc ?? 30,
         night_forecast_sensor: s.night_forecast_sensor || "", night_refill_kwh: s.night_refill_kwh ?? 10, night_minutes: s.night_minutes ?? 120,
         language: s.language || "auto",
       };
@@ -1491,7 +1503,11 @@ class HomeSaldoPanel extends HTMLElement {
         ${this._entityField("battery_soc_sensor", f.battery_soc_sensor, d.battery_soc_sensor, pct, false)}
         ${this._entityField("battery_power_sensor", f.battery_power_sensor, d.battery_power_sensor, power, false)}
         ${this._checkField("battery_charge_positive", f.battery_charge_positive, d.battery_charge_positive)}
-        ${this._textField("battery_first_soc", f.battery_first_soc, d.battery_first_soc ?? 0, "number", "5")}`)}
+        ${this._textField("battery_first_soc", f.battery_first_soc, d.battery_first_soc ?? 0, "number", "5")}
+        ${Number(d.battery_first_soc) > 0 ? `${this._checkField("battery_full_today", f.battery_full_today, d.battery_full_today)}
+          ${d.battery_full_today ? `<div class="two">${this._textField("battery_capacity_kwh", f.battery_capacity_kwh, d.battery_capacity_kwh ?? 0, "number", "0.1")}
+            ${this._textField("battery_full_margin", f.battery_full_margin, d.battery_full_margin ?? 70, "number", "5")}</div>
+            <p class="help">${t.batteryTodayHelp}${this._data.plan?.battery?.today ? esc(t.batteryToday(this._data.plan.battery.today)) : ""}</p>` : ""}` : ""}`)}
       ${card("night", t.sect.night, `
         ${this._checkField("night_remainder", f.night_remainder, d.night_remainder)}
         <p class="help">${t.nightHelp}</p>
@@ -1723,7 +1739,7 @@ class HomeSaldoPanel extends HTMLElement {
       if (el.type === "number") value = parseFloat(String(value).replace(",", "."));
       if (el.type === "time" && value) value = `${value}:00`;
       data[field] = value;
-      if (field === "night_remainder") this._render();
+      if (["night_remainder", "battery_full_today", "battery_first_soc"].includes(field)) this._render();
       if (field === "component_type") {
         const base = value === "ev_load" ? EV_DEFAULTS : value === "notify_load" ? NOTIFY_DEFAULTS
           : value === "heatpump_load" ? { window_start: "10:00:00", window_end: "16:00:00", revert: "midnight", nominal_power_kw: 1 }

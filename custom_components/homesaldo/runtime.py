@@ -30,6 +30,9 @@ from .const import (
     RULE_STEADY,
     TYPE_NOTIFY_LOAD,
     CONF_BATTERY_FIRST_SOC,
+    CONF_BATTERY_CAPACITY,
+    CONF_BATTERY_FULL_MARGIN,
+    CONF_BATTERY_FULL_TODAY,
     CONF_PAUSE_ENTITY,
     CONF_NOTIFY_DEFAULT,
     CONF_CONTROL_SIGNAL,
@@ -230,6 +233,8 @@ class ComponentRuntime:
     night_on: bool = False
     # Solar buffer (climate): a degree further while there is a lot of sun.
     buffer_on: bool = False
+    # A note to add to the reason, for example why Battery first stepped aside.
+    extra_reason: str = ""
     buffer_since: datetime | None = None
     # Notification only.
     notify_memory: NotifyMemory = field(default_factory=NotifyMemory)
@@ -714,6 +719,7 @@ class HomeSaldoRuntime:
                 "expected": [[hm(a), hm(b)] for a, b in windows],
                 "left_kwh": round(left, 1),
                 "first_soc": float(self.sources.get(CONF_BATTERY_FIRST_SOC) or 0),
+                "today": (lambda r: {"ok": r[0], **r[1]} if r else None)(self.battery_today(now)),
             }
         # The night remainder band: only when it ran today, or may still run.
         night = None
@@ -789,18 +795,61 @@ class HomeSaldoRuntime:
         if night is not None:
             return night
         decision = self._decide_rules(component, now, is_on, signal_kw)
-        # Battery first: appliances only start once the home battery is full enough.
-        limit = float(self.sources.get(CONF_BATTERY_FIRST_SOC) or 0)
-        if (
-            limit > 0
-            and decision.target_on is True
-            and not decision.manual
-            and not is_on
-            and self.battery_soc is not None
-            and self.battery_soc < limit
-        ):
-            return Decision(None, "battery_first", {"soc": round(self.battery_soc), "limit": round(limit)})
+        if decision.target_on is True and not decision.manual and not is_on:
+            block = self._battery_first_block(component, now)
+            if block is not None:
+                return block
         return decision
+
+    def _battery_first_block(self, component: ComponentRuntime, now: datetime) -> Decision | None:
+        """Battery first: appliances wait until the home battery is full enough.
+
+        With Battery full today, an appliance may go first when the sun that is
+        left today (with a safety margin) still fills the battery as well.
+        """
+        component.extra_reason = ""
+        limit = float(self.sources.get(CONF_BATTERY_FIRST_SOC) or 0)
+        if limit <= 0 or self.battery_soc is None or self.battery_soc >= limit:
+            return None
+        args: dict[str, Any] = {"soc": round(self.battery_soc), "limit": round(limit)}
+        today = self.battery_today(now, self._appliance_kwh(component))
+        if today is None:
+            return Decision(None, "battery_first", args)
+        ok, extra = today
+        if ok:
+            component.extra_reason = reason_text(self.lang, "battery_today_ok", extra)
+            return None
+        return Decision(None, "battery_first_today", {**args, **extra})
+
+    def _appliance_kwh(self, component: ComponentRuntime) -> float:
+        """Roughly what the appliance takes from the sun: an hour of use, or a whole programme."""
+        hours = float(component.config.get(CONF_RUN_HOURS) or 2) if component.ctype == TYPE_NOTIFY_LOAD else 1.0
+        return component.expected_kw * hours
+
+    def battery_today(self, now: datetime, extra_kwh: float = 0.0) -> tuple[bool, dict[str, Any]] | None:
+        """Battery full today: is there sun enough left today for the battery and this appliance?
+
+        None when it is switched off or cannot be worked out (no capacity, charge or forecast).
+        The forecast counts at a safety margin, because forecasts are often too sunny.
+        """
+        if not self.sources.get(CONF_BATTERY_FULL_TODAY):
+            return None
+        capacity = float(self.sources.get(CONF_BATTERY_CAPACITY) or 0)
+        if capacity <= 0 or self.battery_soc is None or not self.forecast_hours:
+            return None
+        margin = float(self.sources.get(CONF_BATTERY_FULL_MARGIN) or 70) / 100
+        base = self.base_kw or 0.3
+        left = 0.0
+        for moment, kw in self.forecast_hours:
+            end = moment + timedelta(hours=1)
+            if end <= now:
+                continue
+            share = min(1.0, (end - now).total_seconds() / 3600)
+            left += max(0.0, kw - base) * share
+        left *= margin
+        need = max(0.0, 100.0 - self.battery_soc) / 100 * capacity
+        args = {"left": round(left, 1), "need": round(need, 1), "extra": round(extra_kwh, 1), "margin": round(margin * 100)}
+        return left >= need + extra_kwh, args
 
     def _decide_rules(
         self, component: ComponentRuntime, now: datetime, is_on: bool | None, signal_kw: float | None
@@ -1056,6 +1105,7 @@ class HomeSaldoRuntime:
             text = reason_text(self.lang, "hp_changed")
             component.history.appendleft({"time": now.isoformat(timespec="seconds"), "on": False, "simulated": False, "reason": text})
             await self._async_logbook(component, text)
+        component.extra_reason = ""
         # In simulation the load does not really switch, so HomeSaldo
         # remembers what it would be and decides from there.
         is_on = self._effective_on(component)
@@ -1065,6 +1115,8 @@ class HomeSaldoRuntime:
             component.last_decision = Decision(None, "warmup")
             return
         await self._async_apply(component, decision, is_on, now)
+        if component.extra_reason and decision.target_on is True:
+            component.reason += " " + component.extra_reason
         if component.ctype == TYPE_CLIMATE_LOAD:
             await self._async_buffer(component, signal, now)
         if component.ctype == TYPE_HEATPUMP_LOAD and self._effective_on(component):
@@ -1147,6 +1199,14 @@ class HomeSaldoRuntime:
             memory.sent_live = False
             component.reason = reason_text(self.lang, "warmup")
             return
+        if send:
+            # Battery first also holds back the "now is a good moment" message.
+            block = self._battery_first_block(component, now)
+            if block is not None:
+                memory.sent_live = False
+                component.last_decision = block
+                component.reason = reason_text(self.lang, block.reason, block.args)
+                return
         component.reason = reason_text(self.lang, key, args) + self._priority_note(component, component.last_decision)
         if send:
             await self._async_send(component, notify_text(self.lang, "live", name=component.name, signal=signal or 0.0), now)

@@ -18,6 +18,10 @@ CONF_BATTERY_POWER: Final = "battery_power_sensor"
 CONF_BATTERY_CHARGE_POSITIVE: Final = "battery_charge_positive"
 CONF_LANGUAGE: Final = "language"
 CONF_BATTERY_FIRST_SOC: Final = "battery_first_soc"
+# Battery full today: Battery first steps aside when the sun still fills the battery today anyway.
+CONF_BATTERY_FULL_TODAY: Final = "battery_full_today"
+CONF_BATTERY_CAPACITY: Final = "battery_capacity_kwh"
+CONF_BATTERY_FULL_MARGIN: Final = "battery_full_margin"
 CONF_PAUSE_ENTITY: Final = "pause_entity"
 CONF_NOTIFY_DEFAULT: Final = "notify_default"
 # Room for the sun (internally "night remainder"): before sunrise, chosen appliances run on what is left in the battery.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.0
+
+- **Battery full today**: with Battery first on, an appliance may go first when the sun that is left today still fills the battery as well. HomeSaldo compares what the battery still needs (from its capacity) with the sun left above the house until sunset, counted at a safety margin (70% of the forecast by default), and checks again all day: if the battery falls behind, it goes first again. Set it under Settings > Home battery.
+- **Battery first also holds back notifications**: the "now is a good moment" message waits for the battery too, unless the battery gets full today anyway.
+
 ## 0.12.2
 
 - **"Night remainder" is now "Room for the sun"** (*Ruimte voor de zon*): before sunrise, chosen appliances switch on early on what is left in the battery, so the battery has room when the sun comes up. Only the name changed; settings stay as they are.

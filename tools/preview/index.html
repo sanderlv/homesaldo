@@ -107,7 +107,7 @@ for (let m = 0; m <= NOW; m += 5) {
   SAMPLES.push({ m, s, h: +house.toFixed(2), b, a, sim });
 }
 const PLAN = { now: hm(NOW), sunrise: "05:42", sunset: "21:58", forecast: FORECAST, forecast_source: "energy",
-  night: ["03:42", "05:42"], samples: SAMPLES, battery: { expected: [["06:30", "20:30"]], left_kwh: 21.4, first_soc: 80 }, appliances: {
+  night: ["03:42", "05:42"], samples: SAMPLES, battery: { expected: [["06:30", "20:30"]], left_kwh: 21.4, first_soc: 80, today: { ok: true, left: 15.0, need: 1.2, extra: 0, margin: 70 } }, appliances: {
     car: { allowed: [["00:00", "07:00"], ["23:00", "24:00"]], expected: [["09:00", "19:00"]], night: false },
     boiler: { allowed: [["08:00", "20:00"]], expected: [["09:00", "19:00"]], night: true },
     aircos: { allowed: [["10:00", "18:00"]], expected: [["11:00", "17:00"]], night: false },
@@ -142,7 +142,8 @@ const base = (scene) => tr(ordered({
     control_signal: "solar_power", battery_soc: "sensor.battery_soc", battery_power: "sensor.battery_net_power", battery_charge_positive: true,
     battery_first_soc: 80, night_remainder: true, night_keep_soc: 30, night_forecast_sensor: "sensor.energy_production_today",
     night_refill_kwh: 10, night_minutes: 120, pause_entity: "input_boolean.holiday",
-    notify_default: ["notify.mobile_app_my_phone", "notify.mobile_app_partner"], language: "auto" },
+    notify_default: ["notify.mobile_app_my_phone", "notify.mobile_app_partner"], language: "auto",
+    battery_full_today: true, battery_capacity_kwh: 5.5, battery_full_margin: 70 },
   components: [
     { id: "boiler", name: "Kitchen boiler", type: "switch_load", modes: ["auto", "on", "off"], rules, history: scene.history || [],
       power_kw: 0, power_measured: true, suggestion: { on_above: 0.8, off_below: 0.6 },
