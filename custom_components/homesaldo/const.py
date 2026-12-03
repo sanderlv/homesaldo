@@ -20,7 +20,7 @@ CONF_LANGUAGE: Final = "language"
 CONF_BATTERY_FIRST_SOC: Final = "battery_first_soc"
 CONF_PAUSE_ENTITY: Final = "pause_entity"
 CONF_NOTIFY_DEFAULT: Final = "notify_default"
-# Night remainder: what is left in the battery before sunrise may go to chosen appliances.
+# Room for the sun (internally "night remainder"): before sunrise, chosen appliances run on what is left in the battery.
 CONF_NIGHT_ENABLED: Final = "night_remainder"
 CONF_NIGHT_KEEP_SOC: Final = "night_keep_soc"
 CONF_NIGHT_FORECAST: Final = "night_forecast_sensor"

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.2
+
+- **"Night remainder" is now "Room for the sun"** (*Ruimte voor de zon*): before sunrise, chosen appliances switch on early on what is left in the battery, so the battery has room when the sun comes up. Only the name changed; settings stay as they are.
+- **Flows and circles are clickable**: an appliance opens its window, and sun, grid and battery open their sensor in Home Assistant.
+- **Notifications in the appliance itself**: in the window of a washing machine or dryer, tap the phones that get its notifications. Untouched, it follows the standard phones under Settings > Notifications.
+
 ## 0.12.1
 
 - **Round view**: a name is only shortened when it really does not fit; otherwise the circles zigzag so every name stays whole.

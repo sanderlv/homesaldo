@@ -8,12 +8,12 @@ const TEXTS = {
     sect: {
       status: "System status", attention: "Attention points", flow: "Where your power goes", appliances: "Appliances",
       order: "Order", today: "Today", report: "Simulation report", ownSun: "Own sun per appliance today",
-      sources: "Energy sources", battery: "Home battery", notifications: "Notifications", night: "Night remainder",
+      sources: "Energy sources", battery: "Home battery", notifications: "Notifications", night: "Room for the sun",
       behaviour: "Behaviour", backup: "Backup", explain: "Explained",
     },
     st: {
       active: "Active", paused: "Paused", sim: "Simulation", sun: "Sun now", battery: "Home battery", batteryFirst: "Battery first",
-      night: "Night remainder", today: "Used yourself today", off: "off", on: "on", upTo: (v) => `up to ${v}%`, none: "not set",
+      night: "Room for the sun", today: "Used yourself today", off: "off", on: "on", upTo: (v) => `up to ${v}%`, none: "not set",
       ring: "own power now", simCount: (n, m) => `${n} of ${m} appliances`,
     },
     allGood: "All good: HomeSaldo has nothing to point out.", hide: "Hide",
@@ -24,12 +24,13 @@ const TEXTS = {
     importAdd: "Add", importReplace: "Replace everything",
     importDone: (a, r) => `Imported: ${a} added${r ? `, ${r} removed` : ""}.`, importBad: "This file is not a HomeSaldo configuration.",
     notifyHelp: "The standard phones for every notification. An appliance can have its own phones instead (at Change); then only those get its notifications.",
-    notifyPer: "Per appliance", notifyStandard: "standard phones", noPhones: "No phones with the Home Assistant app found.",
+    notifyPer: "Per appliance", notifyStandard: "standard phones", notifyTo: "Notifications go to",
+    usingStandard: "The standard phones (Settings > Notifications). Tap a phone to choose for this appliance.", backToStandard: "Back to the standard phones", noPhones: "No phones with the Home Assistant app found.",
     phonesOwnHelp: "Nothing chosen: the standard phones under Settings > Notifications.",
     nightHelp: "At night your house runs on the battery anyway. This is only about appliances that would otherwise wait for the sun: HomeSaldo switches them on a little earlier, on what is left in the battery, so the battery is empty enough when the sun comes up. Which appliances: tick it at Change of that appliance.",
     planHelp: "Today at a glance: what the sun did and will probably do, and when each appliance may run, ran or will probably run.",
     leg: { forecast: "forecast", sun: "sun measured", house: "house", allowed: "may run", expected: "probably", ran: "ran", batt: "battery charged",
-      sim: "would run (simulation)", night: "night remainder", now: "now" },
+      sim: "would run (simulation)", night: "room for the sun", now: "now" },
     expectedNext: (w) => `Probably: ${w}`, nothingExpected: "No sun window for this appliance today.",
     forecastSource: { energy: "Hourly forecast of your energy dashboard.", estimate: "Estimated from the day total of your solar forecast.", none: "No solar forecast found." },
     bufferSentence: (deg, above) => ` With more than ${above} kW the units go ${deg} °C further, and back when the sun drops.`,
@@ -105,18 +106,18 @@ const TEXTS = {
       run_hours: "How long a run takes (hours)", morning: "Morning advice with the solar window of the day",
       morning_time: "Morning advice at", notify_start: "Notifications from", notify_end: "Notifications until",
       expected_kw: "Power while running (kW)",
-      night_remainder: "Night remainder: before sunrise, switch on appliances that otherwise wait for the sun, on what is left in the battery",
+      night_remainder: "Room for the sun: before sunrise, switch on appliances that otherwise wait for the sun, on what is left in the battery",
       night_keep_soc: "Battery to keep (%)", night_forecast_sensor: "Solar forecast today, kWh (optional)",
       night_refill_kwh: "Only when the forecast is at least (kWh)", night_minutes: "Minutes before sunrise",
-      use_night_remainder: "Night remainder: before sunrise, switch on early on what is left in the battery",
+      use_night_remainder: "Room for the sun: before sunrise, switch on early on what is left in the battery",
       level_sensor: "Charge level of the car (% or km)", level_max: "Full car (100 for %, or the range in km)",
       mode_select: "Charger mode (select)", solar_option: "Option for solar charging", full_option: "Option for full power",
       charge_switch: "Charge switch (optional; to stop at the solar limit)", plug_sensor: "Car connected (optional)",
       forecast_today: "Solar forecast today, kWh (optional)", forecast_tomorrow: "Solar forecast tomorrow, kWh (optional)",
       night_start: "Night charging from", night_end: "Night charging until", unplug: "When the car is unplugged",
     },
-    sourcesTitle: "Energy sources", nightTitle: "Night remainder",
-    nightSentence: "Before sunrise it also switches on early, on what is left in the home battery (night remainder).",
+    sourcesTitle: "Energy sources", nightTitle: "Room for the sun",
+    nightSentence: "Before sunrise it also switches on early, on what is left in the home battery, to make room for the sun.",
     orderHelp: "The sun goes from top to bottom: the appliance at the top gets it first, after the home battery. Drag ≡ to change the order; the eye shows or hides an appliance on the dashboard.",
     dragHint: "Drag to change the order (or use the arrow keys)", showOnDash: "Shown on the dashboard", hiddenOnDash: "Hidden on the dashboard",
     configure: "Settings of this appliance", openEntity: "Open in Home Assistant", close: "Close",
@@ -165,12 +166,12 @@ const TEXTS = {
     sect: {
       status: "Systeemstatus", attention: "Aandachtspunten", flow: "Waar je stroom heen gaat", appliances: "Verbruikers",
       order: "Volgorde", today: "Vandaag", report: "Simulatierapport", ownSun: "Eigen zon per verbruiker vandaag",
-      sources: "Energiebronnen", battery: "Thuisbatterij", notifications: "Meldingen", night: "Nachtrest",
+      sources: "Energiebronnen", battery: "Thuisbatterij", notifications: "Meldingen", night: "Ruimte voor de zon",
       behaviour: "Gedrag", backup: "Back-up", explain: "Uitleg",
     },
     st: {
       active: "Actief", paused: "Pauze", sim: "Simulatie", sun: "Zon nu", battery: "Thuisbatterij", batteryFirst: "Batterij eerst",
-      night: "Nachtrest", today: "Vandaag zelf gebruikt", off: "uit", on: "aan", upTo: (v) => `tot ${v}%`, none: "niet ingesteld",
+      night: "Ruimte voor de zon", today: "Vandaag zelf gebruikt", off: "uit", on: "aan", upTo: (v) => `tot ${v}%`, none: "niet ingesteld",
       ring: "eigen stroom nu", simCount: (n, m) => `${n} van ${m} verbruikers`,
     },
     allGood: "Alles in orde: HomeSaldo heeft niets op te merken.", hide: "Verbergen",
@@ -181,12 +182,13 @@ const TEXTS = {
     importAdd: "Toevoegen", importReplace: "Alles vervangen",
     importDone: (a, r) => `Geïmporteerd: ${a} toegevoegd${r ? `, ${r} verwijderd` : ""}.`, importBad: "Dit bestand is geen HomeSaldo-configuratie.",
     notifyHelp: "De standaardtelefoons voor alle meldingen. Een verbruiker kan eigen telefoons krijgen (bij Wijzigen); dan krijgen alleen die zijn meldingen.",
-    notifyPer: "Per verbruiker", notifyStandard: "standaardtelefoons", noPhones: "Geen telefoons met de Home Assistant-app gevonden.",
+    notifyPer: "Per verbruiker", notifyStandard: "standaardtelefoons", notifyTo: "Meldingen gaan naar",
+    usingStandard: "De standaardtelefoons (Instellingen > Meldingen). Tik op een telefoon om voor deze verbruiker te kiezen.", backToStandard: "Terug naar de standaardtelefoons", noPhones: "Geen telefoons met de Home Assistant-app gevonden.",
     phonesOwnHelp: "Niets gekozen: de standaardtelefoons bij Instellingen > Meldingen.",
     nightHelp: "'s Nachts draait je huis toch al op de batterij. Dit gaat alleen over verbruikers die anders op de zon wachten: HomeSaldo zet ze iets eerder aan, op wat er nog in de batterij zit, zodat de batterij leeg genoeg is als de zon opkomt. Welke verbruikers: vink het aan bij Wijzigen van die verbruiker.",
     planHelp: "Vandaag in één oogopslag: wat de zon deed en waarschijnlijk nog doet, en wanneer elke verbruiker mag, draaide of waarschijnlijk gaat draaien.",
     leg: { forecast: "verwachting", sun: "zon gemeten", house: "huis", allowed: "mag draaien", expected: "waarschijnlijk", ran: "draaide", batt: "batterij laadde",
-      sim: "zou draaien (simulatie)", night: "nachtrest", now: "nu" },
+      sim: "zou draaien (simulatie)", night: "ruimte voor de zon", now: "nu" },
     expectedNext: (w) => `Waarschijnlijk: ${w}`, nothingExpected: "Vandaag geen zonvenster voor deze verbruiker.",
     forecastSource: { energy: "Verwachting per uur van je energiedashboard.", estimate: "Geschat uit het dagtotaal van je zonverwachting.", none: "Geen zonverwachting gevonden." },
     bufferSentence: (deg, above) => ` Bij meer dan ${above} kW gaan de units ${deg} °C verder, en terug als de zon zakt.`,
@@ -262,18 +264,18 @@ const TEXTS = {
       run_hours: "Hoe lang een keer draaien duurt (uur)", morning: "Ochtendadvies met het zonvenster van de dag",
       morning_time: "Ochtendadvies om", notify_start: "Meldingen vanaf", notify_end: "Meldingen tot",
       expected_kw: "Vermogen tijdens draaien (kW)",
-      night_remainder: "Nachtrest: voor zonsopkomst alvast verbruikers aanzetten die anders op de zon wachten, op wat er nog in de batterij zit",
+      night_remainder: "Ruimte voor de zon: voor zonsopkomst alvast verbruikers aanzetten die anders op de zon wachten, op wat er nog in de batterij zit",
       night_keep_soc: "Batterij die overblijft (%)", night_forecast_sensor: "Zonverwachting vandaag, kWh (optioneel)",
       night_refill_kwh: "Alleen als de verwachting minstens is (kWh)", night_minutes: "Minuten voor zonsopkomst",
-      use_night_remainder: "Nachtrest: voor zonsopkomst alvast aan op wat er nog in de batterij zit",
+      use_night_remainder: "Ruimte voor de zon: voor zonsopkomst alvast aan op wat er nog in de batterij zit",
       level_sensor: "Lading van de auto (% of km)", level_max: "Volle auto (100 bij %, of de actieradius in km)",
       mode_select: "Stand van de laadpaal (select)", solar_option: "Optie voor zonneladen", full_option: "Optie voor vol vermogen",
       charge_switch: "Laadschakelaar (optioneel; om te stoppen bij de zongrens)", plug_sensor: "Auto aangesloten (optioneel)",
       forecast_today: "Zonverwachting vandaag, kWh (optioneel)", forecast_tomorrow: "Zonverwachting morgen, kWh (optioneel)",
       night_start: "Nachtladen vanaf", night_end: "Nachtladen tot", unplug: "Als de kabel eruit gaat",
     },
-    sourcesTitle: "Energiebronnen", nightTitle: "Nachtrest",
-    nightSentence: "Voor zonsopkomst gaat hij ook alvast aan op wat er nog in de thuisbatterij zit (nachtrest).",
+    sourcesTitle: "Energiebronnen", nightTitle: "Ruimte voor de zon",
+    nightSentence: "Voor zonsopkomst gaat hij ook alvast aan op wat er nog in de thuisbatterij zit, om ruimte te maken voor de zon.",
     orderHelp: "De zon gaat van boven naar beneden: de verbruiker bovenaan krijgt hem als eerste, na de thuisbatterij. Sleep ≡ om de volgorde te wijzigen; het oogje toont of verbergt een verbruiker op het dashboard.",
     dragHint: "Sleep om de volgorde te wijzigen (of gebruik de pijltjestoetsen)", showOnDash: "Zichtbaar op het dashboard", hiddenOnDash: "Verborgen op het dashboard",
     configure: "Instellingen van deze verbruiker", openEntity: "Openen in Home Assistant", close: "Sluiten",
@@ -518,6 +520,15 @@ class HomeSaldoPanel extends HTMLElement {
   }
 
   // The entity the appliance is about: what HomeSaldo switches, or what tells it the appliance runs.
+  // The sensor behind a source in the flow views, to open in Home Assistant.
+  _sourceEntity(kind) {
+    const src = this._data.sources || {};
+    if (kind === "sun") return (src.solar || [])[0] || "";
+    if (kind === "grid") return src.grid || "";
+    if (kind === "battery") return src.battery_soc || src.battery_power || "";
+    return "";
+  }
+
   _mainEntity(c) {
     const d = c.data || {};
     if (c.type === "ev_load") return d.charge_switch || d.mode_select || "";
@@ -577,9 +588,9 @@ class HomeSaldoPanel extends HTMLElement {
     return `<div class="sect">${svgIcon(icon)}<span>${esc(title)}</span><span class="grow"></span>${right}</div>`;
   }
 
-  // "Night remainder from 03:42 ..." next to the label "Night remainder" says it twice.
+  // "Room for the sun: from 03:42 ..." next to the label "Room for the sun" says it twice.
   _short(text) {
-    const rest = String(text || "").replace(/^(night remainder|nachtrest)[:,]?\s*/i, "").replace(/\.$/, "");
+    const rest = String(text || "").replace(/^(night remainder|nachtrest|room for the sun|ruimte voor de zon)[:,]?\s*/i, "").replace(/\.$/, "");
     return rest ? rest[0].toUpperCase() + rest.slice(1) : "";
   }
 
@@ -766,7 +777,8 @@ class HomeSaldoPanel extends HTMLElement {
     const node = (key, label, color, value, sub, extra = "", labelAt = "below") => {
       const [x, y] = nodes[key];
       const labelY = labelAt === "above" ? -R - 10 : R + 16;
-      return `<g transform="translate(${x},${y})">
+      const more = this._sourceEntity(key === "batt" ? "battery" : key);
+      return `<g transform="translate(${x},${y})"${more ? ` class="src" data-more="${esc(more)}"` : ""}>
         <circle r="${R}" class="nd" style="stroke:${color}"/>${extra}
         ${icon(key === "batt" ? "battery" : key, color, 22, -30)}
         <text y="6" class="val">${esc(value)}</text>
@@ -981,7 +993,8 @@ class HomeSaldoPanel extends HTMLElement {
       const icon = n.icon && FLOW_ICONS[n.icon]
         ? `<path d="${FLOW_ICONS[n.icon]}" transform="translate(${f(lx)},${f(n.cy - 16)}) scale(0.6)" style="fill:${n.color}"/>` : "";
       const name = n.label.length > 24 ? `${n.label.slice(0, 23)}…` : n.label;
-      const attrs = n.jump ? ` class="node app" data-jump="${esc(n.jump)}"` : ` class="node"`;
+      const more = !n.jump && n.icon ? this._sourceEntity(n.icon) : "";
+      const attrs = n.jump ? ` class="node app" data-jump="${esc(n.jump)}"` : more ? ` class="node src" data-more="${esc(more)}"` : ` class="node"`;
       labels += `<g${attrs}><rect x="${n.x}" y="${f(n.y)}" width="${nodeW}" height="${f(n.h)}" rx="3" class="${n.sim ? "sim" : ""}" style="fill:${n.color}"/>
         ${icon}<text class="nl" x="${f(lx + (icon ? 18 : 0))}" y="${f(n.cy - 3)}">${esc(name)}${n.sim ? ` <tspan class="simtag">${t.sim}</tspan>` : ""}</text>
         <text class="nv" x="${f(lx)}" y="${f(n.cy + 12)}">${esc(n.sub)}</text></g>`;
@@ -1030,6 +1043,7 @@ class HomeSaldoPanel extends HTMLElement {
       <p class="sentence">${sentence}${c.data.use_night_remainder ? ` ${t.nightSentence}` : ""}</p>
       ${c.ev ? this._evBar(c) : ""}
       ${c.notify?.explain ? `<div class="explain">${svgIcon("info")}<span>${esc(c.notify.explain)}</span></div>` : ""}
+      ${c.type === "notify_load" && this._isAdmin ? this._notifyPhones(c) : ""}
       <div class="power">${esc(this._powerLine(c))}
         ${c.suggestion && c.entities.rules.on_above && c.type !== "ev_load" ? `<button class="link" data-suggest="${esc(c.id)}">${t.suggest}</button>` : ""}</div>
       <div class="row">
@@ -1180,7 +1194,7 @@ class HomeSaldoPanel extends HTMLElement {
       grid += `<line x1="${f(x(h * 60))}" x2="${f(x(h * 60))}" y1="${top}" y2="${top + chartH + 8 + lines.length * rowH}" class="tl-grid"/>
         <text x="${f(x(h * 60))}" y="${top + chartH + 4 + lines.length * rowH + 16}" class="tl-hour">${String(h).padStart(2, "0")}</text>`;
     }
-    // Night remainder band, sunrise and sunset.
+    // The room-for-the-sun band, sunrise and sunset.
     let marks = "";
     if (plan.night && plan.night[0]) {
       marks += `<rect x="${f(x(minutes(plan.night[0])))}" y="${top}" width="${f(x(minutes(plan.night[1])) - x(minutes(plan.night[0])))}" height="${chartH}" class="tl-night"><title>${t.leg.night}</title></rect>`;
@@ -1337,6 +1351,30 @@ class HomeSaldoPanel extends HTMLElement {
 
   _phoneName(id) {
     return this._phones().find((p) => p.id === id)?.name || String(id).replace(/^notify\.(mobile_app_)?/, "").replace(/_/g, " ");
+  }
+
+  // Who gets the notifications of this appliance, right in the appliance: one tap per phone.
+  _notifyPhones(c) {
+    const t = this._t;
+    const own = c.data.notify_services || [];
+    const active = new Set(own.length ? own : this._data.sources.notify_default || []);
+    const chips = this._phones().map((p) => `<button type="button" class="pchip ${active.has(p.id) ? "on" : ""}" data-nphone="${esc(c.id)}"
+        data-value="${esc(p.id)}" title="${esc(p.id)}" aria-pressed="${active.has(p.id)}">${svgIcon(active.has(p.id) ? "check" : "phone")}${esc(p.name)}</button>`).join("");
+    const note = own.length ? `<button class="link" data-nphone-reset="${esc(c.id)}">${t.backToStandard}</button>`
+      : `<span class="help">${t.usingStandard}</span>`;
+    return `<div class="nphones"><span class="help">${t.notifyTo}</span><div class="chips">${chips || `<span class="help">${t.noPhones}</span>`}</div>${note}</div>`;
+  }
+
+  async _patchPhones(id, list) {
+    const c = this._data.components.find((x) => x.id === id);
+    if (c) c.data = { ...c.data, notify_services: list };
+    this._render();
+    try {
+      await this._hass.callWS({ type: "homesaldo/appliance/patch", subentry_id: id, data: { notify_services: list } });
+    } catch (err) {
+      this._notice = `⚠ ${err?.message || err}`;
+    }
+    setTimeout(() => this._load(), 800);
   }
 
   _phoneField(field, label, value, help = "") {
@@ -1646,8 +1684,8 @@ class HomeSaldoPanel extends HTMLElement {
       }
     });
     on("[data-jump]", "click", (el) => {
-      const card = root.querySelector(`[data-card="${el.dataset.jump}"]`);
-      if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+      this._dialog = el.dataset.jump;
+      this._render();
     });
     on("[data-all-auto]", "click", () => {
       for (const c of this._data.components) {
@@ -1730,6 +1768,17 @@ class HomeSaldoPanel extends HTMLElement {
       data[field] = [...(data[field] || []).filter((v) => v !== value), value];
       this._render();
     });
+    on("[data-nphone]", "click", (el) => {
+      const c = this._data.components.find((x) => x.id === el.dataset.nphone);
+      if (!c) return;
+      const own = c.data.notify_services || [];
+      const base = own.length ? own : this._data.sources.notify_default || [];
+      const list = base.includes(el.dataset.value) ? base.filter((v) => v !== el.dataset.value) : [...base, el.dataset.value];
+      const standard = [...(this._data.sources.notify_default || [])].sort().join("|");
+      // Back to exactly the standard phones: then it follows the standard again.
+      this._patchPhones(c.id, list.slice().sort().join("|") === standard ? [] : list);
+    });
+    on("[data-nphone-reset]", "click", (el) => this._patchPhones(el.dataset.nphoneReset, []));
     on("[data-phone]", "click", (el) => {
       const data = this._formData();
       const field = el.dataset.phone;
@@ -2124,11 +2173,16 @@ const STYLE = `
     border: 1px solid var(--divider-color); border-radius: 6px; padding: 2px 8px; cursor: pointer; }
   .ent:hover { color: var(--primary-color); border-color: var(--primary-color); }
   .hidden-note { margin: -4px 0 0; }
+  svg .app, svg .src { cursor: pointer; }
+  svg .src:hover circle.nd, svg .app:hover circle { stroke-width: 4; }
+  svg .node.src:hover rect, svg .node.app:hover rect { filter: brightness(1.25); }
   .pchip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--divider-color); background: none; cursor: pointer;
     color: var(--secondary-text-color); border-radius: 999px; padding: 5px 12px 5px 8px; font-size: 14px; }
   .pchip svg { width: 18px; height: 18px; fill: currentColor; }
   .pchip.on { color: var(--primary-color); border-color: var(--primary-color); background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.1); }
   .pchip:hover { border-color: var(--primary-color); }
+  .nphones { display: flex; flex-direction: column; gap: 6px; }
+  .nphones .link { align-self: flex-start; padding: 0; }
   .nrow { display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid var(--divider-color); font-size: 14px; }
   .nrow .grow { flex: 1; }
   .nrow .link { padding: 0 4px; }

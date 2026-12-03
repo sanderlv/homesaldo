@@ -48,7 +48,7 @@ const NL = {
  "Kitchen boiler is not measured, but sensor.wallswitch04_watt is on the same device. Use it, then HomeSaldo works with the real power and can suggest thresholds.": "Keukenboiler wordt niet gemeten, maar sensor.wallswitch04_watt zit op hetzelfde apparaat. Gebruik die, dan rekent HomeSaldo met het echte vermogen en kan hij drempels voorstellen.",
  "Left alone: back to how they were.": "Met rust laten: terug naar hoe ze stonden.",
  "Manually set to On.": "Handmatig op Aan.",
- "Night remainder from 03:42 until sunrise (05:42).": "Nachtrest vanaf 03:42 tot zonsopkomst (05:42).",
+ "Room for the sun: from 03:42 until sunrise (05:42).": "Ruimte voor de zon: vanaf 03:42 tot zonsopkomst (05:42).",
  "Off: sun at 0.8 kW, switches on from 1.5 kW.": "Uit: zon 0,8 kW, gaat aan vanaf 1,5 kW.",
  "On: sun at 4.6 kW, stays on above 0.8 kW.": "Aan: zon 4,6 kW, blijft aan boven 0,8 kW.",
  "On: sun at 7.9 kW, stays on above 0.8 kW.": "Aan: zon 7,9 kW, blijft aan boven 0,8 kW.",
@@ -61,7 +61,7 @@ const NL = {
  "Sun at 2.4 kW, above 2.0 kW: on. Thermostat +1.0 °C on the sun.": "Zon 2,4 kW, boven 2,0 kW: aan. Thermostaat +1,0 °C op de zon.",
  "Sun at 2.4 kW; a notification from 2.8 kW.": "Zon 2,4 kW; een melding vanaf 2,8 kW.",
  "Sun at 4.6 kW, above 3.0 kW: on.": "Zon 4,6 kW, boven 3,0 kW: aan.",
- "Tomorrow morning: sunrise 05:42, so the night remainder runs from 03:42 to 05:42.": "Morgenochtend: zonsopkomst 05:42, dus de nachtrest loopt van 03:42 tot 05:42."
+ "Tomorrow morning: sunrise 05:42, so room is made for the sun from 03:42 to 05:42.": "Morgenochtend: zonsopkomst 05:42, dus van 03:42 tot 05:42 wordt er ruimte gemaakt voor de zon."
 };
 const tr = (value) => {
   if (LANG !== "nl") return value;
@@ -114,7 +114,7 @@ const PLAN = { now: hm(NOW), sunrise: "05:42", sunset: "21:58", forecast: FORECA
     heatpump: { allowed: [["10:00", "16:00"]], expected: [["10:00", "16:00"]], night: false },
     dryer: { allowed: [["09:00", "17:00"]], expected: [["11:15", "15:45"]], night: false } } };
 const NIGHT_EXPLAIN = [
-  "Tomorrow morning: sunrise 05:42, so the night remainder runs from 03:42 to 05:42.",
+  "Tomorrow morning: sunrise 05:42, so room is made for the sun from 03:42 to 05:42.",
   "Battery now 64%; it stops at 30%.",
   "Forecast tomorrow 31.0 kWh, at least 10.0 kWh: the sun fills the battery again.",
   "How: HomeSaldo only switches on Kitchen boiler. Your home battery (zero export) then delivers that power by itself; HomeSaldo never drives the battery.",
@@ -136,7 +136,7 @@ const base = (scene) => tr(ordered({
   configured: true, entry_id: "demo", energy: ENERGY, plan: PLAN, night_explain: NIGHT_EXPLAIN,
   tips: scene.tips === undefined ? TIPS : scene.tips,
   hub: { lang: LANG, control_signal: "solar_power", warming_up: false, has_battery: true, base_kw: 0.35, battery_first_soc: 80,
-    night: { enabled: true, active: false, text: "Night remainder from 03:42 until sunrise (05:42)." },
+    night: { enabled: true, active: false, text: "Room for the sun: from 03:42 until sunrise (05:42)." },
     paused: null, active_entity: "switch.homesaldo_active", ...scene.hub },
   sources: { solar: ["sensor.inverter_power", "sensor.envoy_power"], grid: "sensor.p1_meter_power", import_positive: true,
     control_signal: "solar_power", battery_soc: "sensor.battery_soc", battery_power: "sensor.battery_net_power", battery_charge_positive: true,

@@ -95,13 +95,13 @@ Every appliance as one readable sentence with its numbers in it, the measured po
 
 ### Now & next
 
-Today on one line: the solar forecast, the sun and the house as measured, the night remainder, the home battery (when it probably charges, and how much sun is left over for it), and per appliance when it may run, when it will probably run and when it really ran (or would have, in simulation). Below that the simulation report, with a button to go live, and per appliance how much came from your own sun. This is about HomeSaldo's decisions; for kWh history, the Home Assistant energy dashboard does that job already.
+Today on one line: the solar forecast, the sun and the house as measured, room for the sun, the home battery (when it probably charges, and how much sun is left over for it), and per appliance when it may run, when it will probably run and when it really ran (or would have, in simulation). Below that the simulation report, with a button to go live, and per appliance how much came from your own sun. This is about HomeSaldo's decisions; for kWh history, the Home Assistant energy dashboard does that job already.
 
 ![Now & next](images/stills/now-next.png)
 
 ### Settings
 
-Energy sources, home battery, night remainder (with what it will do tonight, in numbers), the phones for notifications, pause, language, and backup.
+Energy sources, home battery, room for the sun (with what it will do tonight, in numbers), the phones for notifications, pause, language, and backup.
 
 ![Settings](images/stills/settings.png)
 
@@ -156,7 +156,7 @@ The phones are set once under **Settings > Notifications**; an appliance can cho
 
 - **Battery first.** Appliances only start once the home battery is full enough, for example 80%.
 - **Measured power.** Pick the power sensors of an appliance (for air conditioners: one per outdoor unit). HomeSaldo learns from the recorder what it usually uses, its range, its start-up peak and how often it runs, and **Suggest thresholds** fills in the numbers. No power sensor? HomeSaldo uses a fixed power you enter, and points you to a power sensor on the same device if there is one.
-- **Night remainder.** Your home battery keeps the grid at zero by itself, so whatever runs in the house at night comes from the battery anyway. HomeSaldo only decides *which extra appliances* may run in the last hours before sunrise: only above the charge you want to keep, and only when the forecast says the sun fills the battery again that day. Settings shows tonight's plan in numbers.
+- **Room for the sun.** Your home battery keeps the grid at zero by itself, so whatever runs in the house at night comes from the battery anyway. HomeSaldo only decides *which extra appliances* may run in the last hours before sunrise: only above the charge you want to keep, and only when the forecast says the sun fills the battery again that day. Settings shows tonight's plan in numbers.
 - **Solar forecast.** Taken from the forecast in your Home Assistant energy dashboard (hour by hour), or estimated from a day total such as Forecast.Solar.
 - **Discover.** Air conditioners, EV chargers with a solar mode and switches with a power meter, biggest users first. Washing machines and dryers become notifications, so they never lose power halfway. Pumps, fridges, servers, network gear and thermostats without a real cooling mode are left out. Say **Never** to a suggestion and it stays away.
 - **Pause.** One switch makes HomeSaldo step back. It also pauses by itself while a helper is on, such as your holiday mode.
@@ -190,9 +190,9 @@ This makes it easy to keep a backup, move to another Home Assistant, or get help
 | Grid power sensor | Usually your P1 meter. |
 | Import is positive | Turn off if your meter shows import as a negative number. |
 | What the rules look at | *Solar power* when a home battery keeps the grid at zero; *Export to the grid* without a home battery. |
-| Battery charge and power | Optional. For the dashboard, Battery first and the night remainder. |
+| Battery charge and power | Optional. For the dashboard, Battery first and Room for the sun. |
 | Battery first | Optional. Appliances start from this battery charge. |
-| Night remainder | Optional. Battery to keep, minutes before sunrise, and the forecast it needs. |
+| Room for the sun | Optional. Battery to keep, minutes before sunrise, and the forecast it needs. |
 | Phones for notifications | The notify services of your phones, used by every notification appliance unless it has its own. |
 | Pause while this is on | Optional, for example your holiday mode. |
 | Language | Follow Home Assistant, English or Dutch. |
@@ -287,8 +287,8 @@ HomeSaldo stuurt nooit het vermogen van een batterij of de laadstroom. Stopt Hom
 
 - **Dashboard**: de status van HomeSaldo, hoeveel van het huis nu op eigen zon of batterij draait, de aandachtspunten, en waar je stroom heen gaat (als **Stromen** of als **Bolletjes**). Klik op een tegel en die verbruiker opent in een venster; klik op een stand, sensorwaarde of entity-naam voor het gewone Home Assistant-venster van die entity.
 - **Verbruikers**: de volgorde, net als de lijsten in Home Assistant zelf: sleep het handvat (≡) om de volgorde te wijzigen, en het oogje toont of verbergt een verbruiker op het dashboard. Daaronder elke verbruiker als één leesbare zin met de getallen erin; **Wijzigen** opent een venster boven de pagina.
-- **Nu & straks**: vandaag op één lijn: zonverwachting, gemeten zon en huis, de nachtrest, de thuisbatterij (wanneer hij waarschijnlijk laadt en hoeveel zon er voor hem over is), en per verbruiker wanneer hij mag, wanneer hij waarschijnlijk draait en wanneer hij echt draaide. Met het simulatierapport en per verbruiker het deel eigen zon. De kWh-geschiedenis laat HomeSaldo aan het energiedashboard van Home Assistant.
-- **Instellingen**: energiebronnen, thuisbatterij, nachtrest (met in getallen wat er vannacht gebeurt), telefoons voor meldingen, pauze, taal en back-up.
+- **Nu & straks**: vandaag op één lijn: zonverwachting, gemeten zon en huis, ruimte voor de zon, de thuisbatterij (wanneer hij waarschijnlijk laadt en hoeveel zon er voor hem over is), en per verbruiker wanneer hij mag, wanneer hij waarschijnlijk draait en wanneer hij echt draaide. Met het simulatierapport en per verbruiker het deel eigen zon. De kWh-geschiedenis laat HomeSaldo aan het energiedashboard van Home Assistant.
+- **Instellingen**: energiebronnen, thuisbatterij, ruimte voor de zon (met in getallen wat er vannacht gebeurt), telefoons voor meldingen, pauze, taal en back-up.
 - **Logboek**: elke actie, echt of gesimuleerd, met de reden.
 
 ### Soorten verbruikers
@@ -303,7 +303,7 @@ HomeSaldo stuurt nooit het vermogen van een batterij of de laadstroom. Stopt Hom
 
 - **Batterij eerst**: verbruikers starten pas als de thuisbatterij vol genoeg is.
 - **Gemeten vermogen**: HomeSaldo leert uit de history wat een apparaat echt gebruikt, en **Stel drempels voor** vult de getallen in.
-- **Nachtrest**: je thuisbatterij houdt het net zelf op nul, dus wat er 's nachts aan staat komt toch al uit de batterij. HomeSaldo beslist alleen welke *extra* verbruikers in de laatste uren voor zonsopkomst mogen draaien: alleen boven de lading die je wilt houden, en alleen als de zon de batterij die dag weer vult.
+- **Ruimte voor de zon**: je thuisbatterij houdt het net zelf op nul, dus wat er 's nachts aan staat komt toch al uit de batterij. HomeSaldo beslist alleen welke *extra* verbruikers in de laatste uren voor zonsopkomst mogen draaien: alleen boven de lading die je wilt houden, en alleen als de zon de batterij die dag weer vult.
 - **Ontdekken**: airco's, laadpalen en schakelaars met een vermogensmeting, de grootste eerst. Pompen, koelkasten, servers, netwerkspullen en thermostaten zonder echte koelstand blijven erbuiten.
 - **Pauze**: één schakelaar en HomeSaldo doet een stap terug, ook vanzelf zolang bijvoorbeeld je vakantiestand aan staat.
 
