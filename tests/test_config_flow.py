@@ -102,4 +102,4 @@ async def test_climate_component(hass: HomeAssistant) -> None:
     component = next(iter(entry.runtime_data.components.values()))
     assert component.ctype == "climate_load"
     assert component.modes == ["auto", "leave"]
-    assert component.rules["setpoint"] == 21.0
+    assert component.rules["setpoint"] == 23.0

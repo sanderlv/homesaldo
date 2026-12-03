@@ -90,6 +90,7 @@ from .const import (
     DEFAULT_MIN_OFF_MINUTES,
     DEFAULT_MIN_ON_MINUTES,
     DEFAULT_NOMINAL_POWER_KW,
+    CLIMATE_HEAT_RULES,
     DEFAULT_RULES,
     DEFAULT_WINDOW_END,
     DEFAULT_WINDOW_START,
@@ -97,6 +98,7 @@ from .const import (
     EVALUATE_INTERVAL,
     HISTORY_LENGTH,
     HVAC_COOL,
+    HVAC_HEAT,
     LANGUAGE_AUTO,
     MODE_AUTO,
     MODE_LEAVE,
@@ -245,6 +247,8 @@ class ComponentRuntime:
 
     def __post_init__(self) -> None:
         defaults = dict(DEFAULT_RULES.get(self.ctype, DEFAULT_RULES[TYPE_SWITCH_LOAD]))
+        if self.ctype == TYPE_CLIMATE_LOAD and self.config.get(CONF_HVAC_MODE) == HVAC_HEAT:
+            defaults.update(CLIMATE_HEAT_RULES)
         if self.ctype == TYPE_EV_LOAD:
             for key in LEVEL_RULES:
                 defaults[key] = round(defaults[key] * self.level_max)

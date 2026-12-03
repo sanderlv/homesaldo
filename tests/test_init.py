@@ -160,7 +160,7 @@ async def test_climate_cools_and_restores(hass: HomeAssistant) -> None:
     await runtime.async_evaluate()
     await hass.async_block_till_done()
     assert component.active is True
-    assert calls[0] == ("set_temperature", {"entity_id": "climate.office", "temperature": 21.0, "hvac_mode": "cool"})
+    assert calls[0] == ("set_temperature", {"entity_id": "climate.office", "temperature": 23.0, "hvac_mode": "cool"})
 
     component.mode = "leave"
     await runtime.async_evaluate()
@@ -298,7 +298,18 @@ async def test_climate_waits_for_warm_weather(hass: HomeAssistant) -> None:
     await runtime.async_evaluate()
     component = next(iter(runtime.components.values()))
     assert component.last_decision.reason == "outside_too_cold"
+    assert component.rules["outside_limit"] == 23.0 and component.rules["setpoint"] == 23.0
     assert component.simulated_on is None
+
+
+def test_heating_starts_from_other_numbers() -> None:
+    """Cooling starts above 23 °C outside, to 23 °C; heating below 15 °C, to 20 °C."""
+    from custom_components.homesaldo.runtime import ComponentRuntime
+
+    cool = ComponentRuntime(subentry_id="a", name="A", config={"component_type": "climate_load", "hvac_mode": "cool"})
+    heat = ComponentRuntime(subentry_id="b", name="B", config={"component_type": "climate_load", "hvac_mode": "heat"})
+    assert (cool.rules["outside_limit"], cool.rules["setpoint"]) == (23.0, 23.0)
+    assert (heat.rules["outside_limit"], heat.rules["setpoint"]) == (15.0, 20.0)
 
 
 async def test_websocket_state(hass: HomeAssistant, hass_ws_client) -> None:
@@ -824,14 +835,14 @@ async def test_solar_buffer_cools_one_degree_extra(hass: HomeAssistant) -> None:
     await runtime.async_evaluate()
     await hass.async_block_till_done()
     assert aircos.buffer_on
-    assert calls[-1] == {"entity_id": "climate.office", "temperature": 20.0}
-    assert "Solar buffer: −1.0 °C, to 20.0 °C." in aircos.reason
+    assert calls[-1] == {"entity_id": "climate.office", "temperature": 22.0}
+    assert "Solar buffer: −1.0 °C, to 22.0 °C." in aircos.reason
 
     hass.states.async_set("sensor.solar", "3500", {"unit_of_measurement": "W"})
     await runtime.async_evaluate()
     await hass.async_block_till_done()
     assert not aircos.buffer_on
-    assert calls[-1] == {"entity_id": "climate.office", "temperature": 21.0}
+    assert calls[-1] == {"entity_id": "climate.office", "temperature": 23.0}
 
 
 async def test_export_and_import(hass: HomeAssistant, hass_ws_client) -> None:

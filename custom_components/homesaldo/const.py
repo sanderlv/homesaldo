@@ -126,12 +126,13 @@ DEFAULT_RULES: Final = {
         RULE_OFF_BELOW: 0.8,
         RULE_OFF_DELAY: 15.0,
     },
+    # Cooling: only on a warm day (above 23 °C outside), to a comfortable 23 °C.
     TYPE_CLIMATE_LOAD: {
         RULE_ON_ABOVE: 3.0,
         RULE_OFF_BELOW: 1.5,
         RULE_OFF_DELAY: 15.0,
-        RULE_OUTSIDE_LIMIT: 20.0,
-        RULE_SETPOINT: 21.0,
+        RULE_OUTSIDE_LIMIT: 23.0,
+        RULE_SETPOINT: 23.0,
         RULE_BUFFER_ABOVE: 5.0,
     },
     TYPE_HEATPUMP_LOAD: {
@@ -152,6 +153,12 @@ DEFAULT_RULES: Final = {
         RULE_SOLAR_MAX: 0.9,
         RULE_SUNNY_KWH: 10.0,
     },
+}
+
+# Heating with an air conditioner: below 15 °C outside, to 20 °C.
+CLIMATE_HEAT_RULES: Final = {
+    RULE_OUTSIDE_LIMIT: 15.0,
+    RULE_SETPOINT: 20.0,
 }
 
 # Modes (select entity)

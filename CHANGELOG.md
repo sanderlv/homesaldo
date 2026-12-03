@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.1
+
+- **No more flicker** in an open appliance window, on a phone in particular: the window only fades in when it opens, and every refresh only redraws what changed. The mode icons are drawn at once.
+- **Air conditioners start at sensible numbers**: cooling above 23 °C outside, to 23 °C (was 20 and 21); heating below 15 °C outside, to 20 °C. Existing appliances keep their numbers; change them in the sentence of the appliance.
+- **Room for the sun, clearer**: the 30% is where HomeSaldo stops switching on before sunrise, not where the battery stops. Below it the battery keeps delivering to the house, down to its own minimum. The setting is now called *Stop at battery charge*, with a short explanation.
+- Dutch numbers in "Battery full today" now use a decimal comma.
+
 ## 0.14.0
 
 - **Calmer dashboard tiles**: a tile shows the state, a short reason and one mode button that opens a short list of the other modes. Sliders, the full explanation and all modes are in the appliance's window.

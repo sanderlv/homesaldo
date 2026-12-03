@@ -15,7 +15,7 @@
           "language": "Taal van de HomeSaldo-teksten",
           "battery_first_soc": "Batterij eerst tot",
           "night_remainder": "Ruimte voor de zon",
-          "night_keep_soc": "Ruimte voor de zon: batterij die overblijft",
+          "night_keep_soc": "Ruimte voor de zon: stoppen bij batterijstand",
           "night_forecast_sensor": "Ruimte voor de zon: zonverwachting vandaag (kWh)",
           "night_refill_kwh": "Ruimte voor de zon: alleen als de verwachting minstens is",
           "night_minutes": "Ruimte voor de zon: minuten voor zonsopkomst",
@@ -39,7 +39,8 @@
           "notify_default": "De standaardtelefoons voor alle meldingen. Een verbruiker kan eigen telefoons krijgen; dan krijgen alleen die zijn meldingen.",
           "battery_full_today": "Bij Batterij eerst: een verbruiker mag eerst als de zon die vandaag nog komt de batterij ook nog vol krijgt.",
           "battery_capacity_kwh": "Hoeveel de thuisbatterij opslaat als hij vol is (kWh). Nodig voor Batterij vandaag vol.",
-          "battery_full_margin": "Zonverwachtingen zijn vaak te rooskleurig: HomeSaldo rekent maar met dit deel ervan."
+          "battery_full_margin": "Zonverwachtingen zijn vaak te rooskleurig: HomeSaldo rekent maar met dit deel ervan.",
+          "night_keep_soc": "Onder deze stand zet HomeSaldo voor zonsopkomst niets meer aan. De batterij zelf levert gewoon aan het huis, tot zijn eigen minimum."
         }
       }
     },
@@ -63,7 +64,7 @@
           "language": "Taal van de HomeSaldo-teksten",
           "battery_first_soc": "Batterij eerst tot",
           "night_remainder": "Ruimte voor de zon",
-          "night_keep_soc": "Ruimte voor de zon: batterij die overblijft",
+          "night_keep_soc": "Ruimte voor de zon: stoppen bij batterijstand",
           "night_forecast_sensor": "Ruimte voor de zon: zonverwachting vandaag (kWh)",
           "night_refill_kwh": "Ruimte voor de zon: alleen als de verwachting minstens is",
           "night_minutes": "Ruimte voor de zon: minuten voor zonsopkomst",
@@ -87,7 +88,8 @@
           "notify_default": "De standaardtelefoons voor alle meldingen. Een verbruiker kan eigen telefoons krijgen; dan krijgen alleen die zijn meldingen.",
           "battery_full_today": "Bij Batterij eerst: een verbruiker mag eerst als de zon die vandaag nog komt de batterij ook nog vol krijgt.",
           "battery_capacity_kwh": "Hoeveel de thuisbatterij opslaat als hij vol is (kWh). Nodig voor Batterij vandaag vol.",
-          "battery_full_margin": "Zonverwachtingen zijn vaak te rooskleurig: HomeSaldo rekent maar met dit deel ervan."
+          "battery_full_margin": "Zonverwachtingen zijn vaak te rooskleurig: HomeSaldo rekent maar met dit deel ervan.",
+          "night_keep_soc": "Onder deze stand zet HomeSaldo voor zonsopkomst niets meer aan. De batterij zelf levert gewoon aan het huis, tot zijn eigen minimum."
         }
       }
     }

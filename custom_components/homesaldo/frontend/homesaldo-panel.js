@@ -27,6 +27,7 @@ const TEXTS = {
     notifyPer: "Per appliance", notifyStandard: "standard phones", notifyTo: "Notifications go to",
     usingStandard: "The standard phones (Settings > Notifications). Tap a phone to choose for this appliance.", backToStandard: "Back to the standard phones", noPhones: "No phones with the Home Assistant app found.",
     phonesOwnHelp: "Nothing chosen: the standard phones under Settings > Notifications.",
+    nightKeepHelp: "Below this, HomeSaldo switches nothing on before sunrise. The battery itself keeps delivering to the house, down to its own minimum; keep this above it.",
     nightHelp: "At night your house runs on the battery anyway. This is only about appliances that would otherwise wait for the sun: HomeSaldo switches them on a little earlier, on what is left in the battery, so the battery is empty enough when the sun comes up. Which appliances: tick it at Change of that appliance.",
     planHelp: "Today at a glance: what the sun did and will probably do, and when each appliance may run, ran or will probably run.",
     leg: { forecast: "forecast", sun: "sun measured", house: "house", allowed: "may run", expected: "probably", ran: "ran", batt: "battery charged",
@@ -112,7 +113,7 @@ const TEXTS = {
       morning_time: "Morning advice at", notify_start: "Notifications from", notify_end: "Notifications until",
       expected_kw: "Power while running (kW)",
       night_remainder: "Room for the sun: before sunrise, switch on appliances that otherwise wait for the sun, on what is left in the battery",
-      night_keep_soc: "Battery to keep (%)", night_forecast_sensor: "Solar forecast today, kWh (optional)",
+      night_keep_soc: "Stop at battery charge (%)", night_forecast_sensor: "Solar forecast today, kWh (optional)",
       night_refill_kwh: "Only when the forecast is at least (kWh)", night_minutes: "Minutes before sunrise",
       use_night_remainder: "Room for the sun: before sunrise, switch on early on what is left in the battery",
       level_sensor: "Charge level of the car (% or km)", level_max: "Full car (100 for %, or the range in km)",
@@ -206,6 +207,7 @@ const TEXTS = {
     notifyPer: "Per verbruiker", notifyStandard: "standaardtelefoons", notifyTo: "Meldingen gaan naar",
     usingStandard: "De standaardtelefoons (Instellingen > Meldingen). Tik op een telefoon om voor deze verbruiker te kiezen.", backToStandard: "Terug naar de standaardtelefoons", noPhones: "Geen telefoons met de Home Assistant-app gevonden.",
     phonesOwnHelp: "Niets gekozen: de standaardtelefoons bij Instellingen > Meldingen.",
+    nightKeepHelp: "Daaronder zet HomeSaldo voor zonsopkomst niets meer aan. De batterij zelf levert gewoon door aan het huis, tot zijn eigen minimum; houd dit daarboven.",
     nightHelp: "'s Nachts draait je huis toch al op de batterij. Dit gaat alleen over verbruikers die anders op de zon wachten: HomeSaldo zet ze iets eerder aan, op wat er nog in de batterij zit, zodat de batterij leeg genoeg is als de zon opkomt. Welke verbruikers: vink het aan bij Wijzigen van die verbruiker.",
     planHelp: "Vandaag in één oogopslag: wat de zon deed en waarschijnlijk nog doet, en wanneer elke verbruiker mag, draaide of waarschijnlijk gaat draaien.",
     leg: { forecast: "verwachting", sun: "zon gemeten", house: "huis", allowed: "mag draaien", expected: "waarschijnlijk", ran: "draaide", batt: "batterij laadde",
@@ -291,7 +293,7 @@ const TEXTS = {
       morning_time: "Ochtendadvies om", notify_start: "Meldingen vanaf", notify_end: "Meldingen tot",
       expected_kw: "Vermogen tijdens draaien (kW)",
       night_remainder: "Ruimte voor de zon: voor zonsopkomst alvast verbruikers aanzetten die anders op de zon wachten, op wat er nog in de batterij zit",
-      night_keep_soc: "Batterij die overblijft (%)", night_forecast_sensor: "Zonverwachting vandaag, kWh (optioneel)",
+      night_keep_soc: "Stoppen bij batterijstand (%)", night_forecast_sensor: "Zonverwachting vandaag, kWh (optioneel)",
       night_refill_kwh: "Alleen als de verwachting minstens is (kWh)", night_minutes: "Minuten voor zonsopkomst",
       use_night_remainder: "Ruimte voor de zon: voor zonsopkomst alvast aan op wat er nog in de batterij zit",
       level_sensor: "Lading van de auto (% of km)", level_max: "Volle auto (100 bij %, of de actieradius in km)",
@@ -379,10 +381,9 @@ const VIEW_ICONS = { flows: "M22 5H4V2H2V22H22V20H4V9C8.09 9 10.13 11 12.29 13.2
 
 const COLORS = { sun: "#f2b134", grid: "#7aa2d6", battery: "#2bb091", on: "#2bb091", manual: "#a371f7" };
 
-const MODE_ICONS = {
-  auto: "mdi:alpha-a-circle-outline", on: "mdi:power", off: "mdi:power-off", leave: "mdi:pause-circle-outline",
-  full: "mdi:lightning-bolt", solar: "mdi:white-balance-sunny",
-};
+// Mode icons as inline SVG (Material Design Icons), drawn at once without waiting for Home Assistant's icon loader.
+const MODE_PATHS = {"auto": "M11,7H13A2,2 0 0,1 15,9V17H13V13H11V17H9V9A2,2 0 0,1 11,7M11,9V11H13V9H11M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2Z", "on": "M16.56,5.44L15.11,6.89C16.84,7.94 18,9.83 18,12A6,6 0 0,1 12,18A6,6 0 0,1 6,12C6,9.83 7.16,7.94 8.88,6.88L7.44,5.44C5.36,6.88 4,9.28 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,9.28 18.64,6.88 16.56,5.44M13,3H11V13H13", "off": "M12,3A9,9 0 0,0 3,12A9,9 0 0,0 12,21A9,9 0 0,0 21,12A9,9 0 0,0 12,3M12,19A7,7 0 0,1 5,12A7,7 0 0,1 12,5A7,7 0 0,1 19,12A7,7 0 0,1 12,19Z", "leave": "M13,16V8H15V16H13M9,16V8H11V16H9M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4Z", "full": "M11 15H6L13 1V9H18L11 23V15Z", "solar": "M3.55 19.09L4.96 20.5L6.76 18.71L5.34 17.29M12 6C8.69 6 6 8.69 6 12S8.69 18 12 18 18 15.31 18 12C18 8.68 15.31 6 12 6M20 13H23V11H20M17.24 18.71L19.04 20.5L20.45 19.09L18.66 17.29M20.45 5L19.04 3.6L17.24 5.39L18.66 6.81M13 1H11V4H13M6.76 5.39L4.96 3.6L3.55 5L5.34 6.81L6.76 5.39M1 13H4V11H1M13 20H11V23H13", "none": "M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"};
+const modeIcon = (mode) => `<svg class="ic mi" viewBox="0 0 24 24" aria-hidden="true"><path d="${MODE_PATHS[mode] || MODE_PATHS.none}"/></svg>`;
 
 const LEVEL_RULES = ["min_level", "sunny_night_level", "solar_max"];
 
@@ -504,7 +505,7 @@ class HomeSaldoPanel extends HTMLElement {
     // Leave the page alone while someone is typing or filling in a form.
     const active = this.shadowRoot.activeElement;
     if (this._form || this._dragging || (active && ["INPUT", "SELECT"].includes(active.tagName))) return;
-    this._render();
+    this._render(true);
   }
 
   _fmt(value, digits = 1) {
@@ -537,7 +538,8 @@ class HomeSaldoPanel extends HTMLElement {
 
   // ---------- rendering ----------
 
-  _render() {
+  // fromPoll: a refresh every few seconds; then parts that did not change are left alone.
+  _render(fromPoll = false) {
     const t = this._t;
     const tabs = Object.entries(t.tabs)
       .map(([key, label]) => `<button class="tab ${this._tab === key ? "active" : ""}" data-tab="${key}">${svgIcon(TAB_ICONS[key])}<span>${label}</span></button>`)
@@ -549,16 +551,33 @@ class HomeSaldoPanel extends HTMLElement {
     else body = this[`_render_${this._tab}`]();
     const notice = this._notice ? `<div class="notice">${esc(this._notice)}</div>` : "";
 
+    // The frame (styles, menu button) is made once; after that only the parts whose HTML
+    // changed are replaced, so an open window or the menu button does not flicker every refresh.
+    if (!this._frame) {
+      this.shadowRoot.innerHTML = `<style>${STYLE}</style>
+        <div class="toolbar"><ha-menu-button></ha-menu-button><div class="brandbox"></div><nav class="tabs"></nav></div>
+        <div class="content"></div><div class="overlaybox"></div>`;
+      const q = (selector) => this.shadowRoot.querySelector(selector);
+      this._frame = { brand: q(".brandbox"), tabs: q(".tabs"), content: q(".content"), overlay: q(".overlaybox") };
+    }
+    const put = (el, html) => {
+      if (fromPoll && el._html === html) return false;
+      el.innerHTML = html;
+      el._html = html;
+      return true;
+    };
     const dlgScroll = this.shadowRoot.querySelector(".dlg-body")?.scrollTop || 0;
     const dlgKey = this._dlgKey;
-    this.shadowRoot.innerHTML = `<style>${STYLE}</style>
-      <div class="toolbar"><ha-menu-button></ha-menu-button>
-        <div class="brand"><div class="logo">${svgIcon("logo")}</div>
-          <div><div class="title">HomeSaldo</div><div class="subtitle">${t.subtitle}</div></div></div>
-        <nav class="tabs">${tabs}</nav></div>
-      <div class="content">${notice}${body}</div>${this._data && this._data.configured ? this._overlay() : ""}`;
-    const dlgBody = this.shadowRoot.querySelector(".dlg-body");
-    if (dlgBody && dlgKey === this._dlgKey) dlgBody.scrollTop = dlgScroll;
+    this._dlgShown = dlgKey;
+    put(this._frame.brand, `<div class="brand"><div class="logo">${svgIcon("logo")}</div>
+      <div><div class="title">HomeSaldo</div><div class="subtitle">${t.subtitle}</div></div></div>`);
+    put(this._frame.tabs, tabs);
+    put(this._frame.content, `${notice}${body}`);
+    if (put(this._frame.overlay, this._data && this._data.configured ? this._overlay() : "")) {
+      const dlgBody = this.shadowRoot.querySelector(".dlg-body");
+      if (dlgBody && dlgKey === this._dlgKey) dlgBody.scrollTop = dlgScroll;
+    }
+    if (!this._dlgKey) this._dlgShown = null;
     const menu = this.shadowRoot.querySelector("ha-menu-button");
     if (menu) {
       menu.hass = this._hass;
@@ -621,7 +640,8 @@ class HomeSaldoPanel extends HTMLElement {
   }
 
   _dialogHtml(title, body, kind, actions = "") {
-    return `<div class="backdrop" data-backdrop="${kind}"><div class="dlg" role="dialog" aria-modal="true">
+    const enter = this._dlgKey !== this._dlgShown ? "enter" : "";
+    return `<div class="backdrop ${enter}" data-backdrop="${kind}"><div class="dlg" role="dialog" aria-modal="true">
       <div class="dlg-head"><div class="dlg-title">${title}</div><span class="grow"></span>${actions}
         <button class="dlg-x" data-close aria-label="${esc(this._t.close)}" title="${esc(this._t.close)}">${svgIcon("close")}</button></div>
       <div class="dlg-body">${body}</div></div></div>`;
@@ -665,7 +685,7 @@ class HomeSaldoPanel extends HTMLElement {
         const cls = active ? (mode === "auto" ? "mode active" : "mode active manual") : "mode";
         const long = (c.type === "ev_load" && t.evModesLong[mode]) || names[mode] || mode;
         return `<button class="${cls}" title="${esc(long)}" data-mode="${mode}" data-entity="${esc(c.entities.mode)}">
-          <ha-icon icon="${MODE_ICONS[mode] || "mdi:circle-outline"}"></ha-icon><span>${esc(names[mode] || mode)}</span></button>`;
+          ${modeIcon(mode)}<span>${esc(names[mode] || mode)}</span></button>`;
       })
       .join("")}</div>`;
   }
@@ -710,10 +730,10 @@ class HomeSaldoPanel extends HTMLElement {
     const name = (mode) => (c.type === "ev_load" && t.evModesLong[mode]) || names[mode] || mode;
     const open = this._modeMenu === c.id;
     const items = c.modes.map((mode) => `<button class="mitem ${c.mode === mode ? "active" : ""}" data-mode="${mode}" data-entity="${esc(c.entities.mode)}">
-        <ha-icon icon="${MODE_ICONS[mode] || "mdi:circle-outline"}"></ha-icon><span>${esc(name(mode))}</span></button>`).join("");
+        ${modeIcon(mode)}<span>${esc(name(mode))}</span></button>`).join("");
     return `<div class="modepick">
       <button class="mode active ${c.mode !== "auto" ? "manual" : ""}" data-modemenu="${esc(c.id)}" aria-expanded="${open}" title="${esc(t.changeMode)}">
-        <ha-icon icon="${MODE_ICONS[c.mode] || "mdi:circle-outline"}"></ha-icon><span>${esc(names[c.mode] || c.mode)}</span>${svgIcon("chevron")}</button>
+        ${modeIcon(c.mode)}<span>${esc(names[c.mode] || c.mode)}</span>${svgIcon("chevron")}</button>
       ${open ? `<div class="menu" role="menu">${items}</div>` : ""}</div>`;
   }
 
@@ -838,6 +858,11 @@ class HomeSaldoPanel extends HTMLElement {
     const ready = (this._data.tips || []).filter((tip) => tip.id.startsWith("live:")).length;
     return `<div class="simbar">${svgIcon("flask")}<span>${esc(t.simBar(sim, comps.length, ready))}</span>
       <button class="link" data-tab="plan">${esc(ready ? t.simBarReady : t.simBarView)}</button></div>`;
+  }
+
+  // Numbers in the reader's own notation (1,2 in Dutch).
+  _batteryToday(x) {
+    return this._t.batteryToday({ ...x, need: this._fmt(x.need), left: this._fmt(x.left, 0) });
   }
 
   _moreWrap(html, entityId) {
@@ -1351,7 +1376,7 @@ class HomeSaldoPanel extends HTMLElement {
     const bat = plan.battery;
     const batteryRow = bat ? `<div class="plan-row"><b>${esc(t.st.battery)}</b><span class="help">${esc(bat.expected.length && bat.left_kwh > 0.05
       ? t.batteryNext(bat.expected.map(([s0, e0]) => `${s0}–${e0}`).join(", "), this._fmt(bat.left_kwh), bat.first_soc ? this._fmt(bat.first_soc, 0) : "")
-      : t.batteryNone)}${bat.today ? esc(t.batteryToday(bat.today)) : ""}</span></div>` : "";
+      : t.batteryNone)}${bat.today ? esc(this._batteryToday(bat.today)) : ""}</span></div>` : "";
     const next = batteryRow + comps.map((c) => {
       const a = plan.appliances[c.id] || { expected: [] };
       const w = a.expected.map(([s0, e0]) => `${s0}–${e0}`).join(", ");
@@ -1731,11 +1756,12 @@ class HomeSaldoPanel extends HTMLElement {
         ${Number(d.battery_first_soc) > 0 ? `${this._checkField("battery_full_today", f.battery_full_today, d.battery_full_today)}
           ${d.battery_full_today ? `<div class="two">${this._textField("battery_capacity_kwh", f.battery_capacity_kwh, d.battery_capacity_kwh ?? 0, "number", "0.1")}
             ${this._textField("battery_full_margin", f.battery_full_margin, d.battery_full_margin ?? 70, "number", "5")}</div>
-            <p class="help">${t.batteryTodayHelp}${this._data.plan?.battery?.today ? esc(t.batteryToday(this._data.plan.battery.today)) : ""}</p>` : ""}` : ""}`)}
+            <p class="help">${t.batteryTodayHelp}${this._data.plan?.battery?.today ? esc(this._batteryToday(this._data.plan.battery.today)) : ""}</p>` : ""}` : ""}`)}
       ${card("night", t.sect.night, `
         ${this._checkField("night_remainder", f.night_remainder, d.night_remainder)}
         <p class="help">${t.nightHelp}</p>
-        ${d.night_remainder ? `<div class="two">${this._textField("night_keep_soc", f.night_keep_soc, d.night_keep_soc ?? 30, "number", "5")}
+        ${d.night_remainder ? `<div class="two"><div class="stack">${this._textField("night_keep_soc", f.night_keep_soc, d.night_keep_soc ?? 30, "number", "5")}
+            <p class="help">${t.nightKeepHelp}</p></div>
           ${this._textField("night_minutes", f.night_minutes, d.night_minutes ?? 120, "number", "15")}</div>
           <div class="two">${this._entityField("night_forecast_sensor", f.night_forecast_sensor, d.night_forecast_sensor, kwh, false)}
           ${this._textField("night_refill_kwh", f.night_refill_kwh, d.night_refill_kwh ?? 10, "number", "0.5")}</div>` : ""}
@@ -1772,8 +1798,15 @@ class HomeSaldoPanel extends HTMLElement {
 
   _bind() {
     const root = this.shadowRoot;
+    // Elements can stay between renders now, so each gets a listener only once.
     const on = (selector, event, handler) =>
-      root.querySelectorAll(selector).forEach((el) => el.addEventListener(event, (ev) => handler(el, ev)));
+      root.querySelectorAll(selector).forEach((el) => {
+        const key = `${selector}|${event}`;
+        el._hsOn = el._hsOn || new Set();
+        if (el._hsOn.has(key)) return;
+        el._hsOn.add(key);
+        el.addEventListener(event, (ev) => handler(el, ev));
+      });
 
     on("[data-tab]", "click", (el) => {
       this._tab = el.dataset.tab;
@@ -1887,13 +1920,14 @@ class HomeSaldoPanel extends HTMLElement {
       this._render();
     });
     const timeline = root.querySelector("svg.timeline");
-    if (timeline) {
+    if (timeline && !timeline._hsOn) {
+      timeline._hsOn = true;
       const point = (ev) => this._tlPoint(ev.clientX);
       timeline.addEventListener("pointermove", point);
       timeline.addEventListener("pointerdown", point);
       timeline.addEventListener("pointerleave", () => this._tlPoint(null));
-      this._tlShow();
     }
+    if (timeline) this._tlShow();
     on("[data-logf]", "click", (el) => {
       this._logFilter = el.dataset.logf || null;
       this._render();
@@ -2288,7 +2322,7 @@ const STYLE = `
   .modes { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; }
   .mode { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--divider-color); background: none;
     color: var(--secondary-text-color); border-radius: 999px; padding: 4px 10px 4px 6px; cursor: pointer; font-size: 13px; }
-  .mode ha-icon { --mdc-icon-size: 20px; }
+  .mode svg.mi { width: 20px; height: 20px; fill: currentColor; flex: none; }
   .mode.active { color: var(--primary-text-color); border-color: var(--primary-text-color); }
   .mode.active.manual { color: var(--hs-manual); border-color: var(--hs-manual); }
   .sentence { line-height: 2; margin: 0; }
@@ -2354,6 +2388,9 @@ const STYLE = `
 
 
   /* Header: brand plus tabs with icons. */
+  .brandbox { display: contents; }
+  .stack { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .stack .help { margin: 0; }
   .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; padding: 6px 12px 0;
     background: var(--app-header-background-color, var(--primary-color)); color: var(--app-header-text-color, #fff); }
   .brand { display: flex; align-items: center; gap: 10px; min-height: 48px; }
@@ -2480,7 +2517,7 @@ const STYLE = `
   @media (max-width: 700px) { .wsteps { grid-template-columns: 1fr; } }
   .simicon svg { width: 16px; height: 16px; fill: currentColor; }
   .modepick { position: relative; margin-top: auto; padding-top: 4px; align-self: flex-start; }
-  .modepick > .mode svg { width: 16px; height: 16px; fill: currentColor; margin-left: 2px; }
+  .modepick > .mode svg:not(.mi) { width: 16px; height: 16px; fill: currentColor; margin-left: 2px; }
   .modepick .menu { position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 5; min-width: 200px; padding: 6px;
     background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 12px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); display: flex; flex-direction: column; gap: 2px; }
@@ -2488,7 +2525,7 @@ const STYLE = `
     padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 14px; text-align: left; }
   .mitem:hover { background: rgba(127, 127, 127, 0.15); }
   .mitem.active { color: var(--primary-color); font-weight: 500; }
-  .mitem ha-icon { --mdc-icon-size: 18px; }
+  .mitem svg.mi { width: 18px; height: 18px; fill: currentColor; flex: none; }
   svg .app, svg .src { cursor: pointer; }
   svg .src:hover circle.nd, svg .app:hover circle { stroke-width: 4; }
   svg .node.src:hover rect, svg .node.app:hover rect { filter: brightness(1.25); }
@@ -2505,7 +2542,8 @@ const STYLE = `
 
   /* The window for one appliance. */
   .backdrop { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, 0.55); display: flex; align-items: flex-start;
-    justify-content: center; padding: 48px 16px; animation: hsfade 0.15s ease-out; }
+    justify-content: center; padding: 48px 16px; }
+  .backdrop.enter { animation: hsfade 0.15s ease-out; }
   @keyframes hsfade { from { opacity: 0; } }
   .dlg { width: min(860px, 100%); max-height: calc(100vh - 96px); display: flex; flex-direction: column; background: var(--card-background-color);
     border: 1px solid var(--divider-color); border-radius: 16px; box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45); }

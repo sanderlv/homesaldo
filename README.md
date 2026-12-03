@@ -127,7 +127,7 @@ Anything on a switch that may run when the sun shines, such as a kitchen boiler 
 
 ### Climate
 
-Air conditioners or air-to-air heat pumps that cool (or heat) on solar power, optionally only above (or below) an outside temperature, and then go back to how they were. Air conditioners on one outdoor unit are one appliance. Modes: Automatic, or Leave alone.
+Air conditioners or air-to-air heat pumps that cool (or heat) on solar power, optionally only above (or below) an outside temperature, and then go back to how they were. Air conditioners on one outdoor unit are one appliance. Modes: Automatic, or Leave alone. A new one starts at: cooling above 23 °C outside, to 23 °C; heating below 15 °C outside, to 20 °C. Change the numbers in its sentence.
 
 **Solar buffer.** With a lot of sun left over, the units go one or two degrees further (cooler in summer, warmer in winter), and back when the sun drops. The house itself stores the sun.
 
@@ -164,7 +164,7 @@ The phones are set once under **Settings > Notifications**; an appliance can cho
 
 - **Battery first.** Appliances only start once the home battery is full enough, for example 80%. With **Battery full today**, an appliance may still go first when the sun that is left today also fills the battery: HomeSaldo compares what the battery needs with the sun left above the house until sunset, counted at a safety margin, and checks again all day.
 - **Measured power.** Pick the power sensors of an appliance (for air conditioners: one per outdoor unit). HomeSaldo learns from the recorder what it usually uses, its range, its start-up peak and how often it runs, and **Suggest thresholds** fills in the numbers. No power sensor? HomeSaldo uses a fixed power you enter, and points you to a power sensor on the same device if there is one.
-- **Room for the sun.** Your home battery keeps the grid at zero by itself, so whatever runs in the house at night comes from the battery anyway. HomeSaldo only decides *which extra appliances* may run in the last hours before sunrise: only above the charge you want to keep, and only when the forecast says the sun fills the battery again that day. Settings shows tonight's plan in numbers.
+- **Room for the sun.** Your home battery keeps the grid at zero by itself, so whatever runs in the house at night comes from the battery anyway. HomeSaldo only decides *which extra appliances* may run in the last hours before sunrise: only above the charge you set (30% by default), and only when the forecast says the sun fills the battery again that day. That charge is where HomeSaldo stops switching on, not where the battery stops: below it the battery keeps delivering to the house, down to its own minimum. Settings shows tonight's plan in numbers.
 - **Solar forecast.** Taken from the forecast in your Home Assistant energy dashboard (hour by hour), or estimated from a day total such as Forecast.Solar.
 - **Discover.** Air conditioners, EV chargers with a solar mode and switches with a power meter, biggest users first. Washing machines and dryers become notifications, so they never lose power halfway. Pumps, fridges, servers, network gear and thermostats without a real cooling mode are left out. Say **Never** to a suggestion and it stays away.
 - **Pause.** One switch makes HomeSaldo step back. It also pauses by itself while a helper is on, such as your holiday mode.
@@ -201,7 +201,7 @@ This makes it easy to keep a backup, move to another Home Assistant, or get help
 | Battery charge and power | Optional. For the dashboard, Battery first and Room for the sun. |
 | Battery first | Optional. Appliances start from this battery charge. |
 | Battery full today | Optional, with Battery first. The battery's capacity (kWh) and how much of the forecast to count on (70% by default). |
-| Room for the sun | Optional. Battery to keep, minutes before sunrise, and the forecast it needs. |
+| Room for the sun | Optional. The battery charge where HomeSaldo stops, minutes before sunrise, and the forecast it needs. |
 | Phones for notifications | The notify services of your phones, used by every notification appliance unless it has its own. |
 | Pause while this is on | Optional, for example your holiday mode. |
 | Language | Follow Home Assistant, English or Dutch. |
