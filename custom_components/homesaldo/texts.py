@@ -148,6 +148,100 @@ NOTIFY: dict[str, dict[str, str]] = {
 }
 
 
+TIPS: dict[str, dict[str, str]] = {
+    "en": {
+        "discover_first": "No appliances yet. Press Discover: HomeSaldo looks for what could run on your sun.",
+        "power_available": "{name} is not measured, but {sensor} is on the same device. Use it, then HomeSaldo works with the real power and can suggest thresholds.",
+        "outside_available": "{name} could use the outside temperature of the unit itself ({sensor}), so it only cools when it is warm outside.",
+        "ev_level_unknown": "The charge of {name} is unknown: {sensor} says '{state}'. A sleeping car often does this; once it reports a value, HomeSaldo remembers it.",
+        "ev_forecast_available": "{name} has no solar forecast yet. With it, the car charges less at night before a sunny day.",
+        "notify_no_phones": "{name} has no phones to send to. Choose them under Settings > Notifications.",
+        "notify_forecast_available": "{name} has no solar forecast yet; the morning advice needs it.",
+        "ready_live": "Ready to go live? In simulation, {name} would have used {kwh} kWh more of your own sun in the last week.",
+        "no_battery": "No home battery set up. If you have one, choose its charge and power: then Battery first and the night remainder work too.",
+        "night_forecast_available": "The night remainder has no solar forecast. Use {sensor}, so the battery is only emptied when the sun fills it again.",
+        "night_no_forecast": "The night remainder has no solar forecast, so it also runs before a grey day.",
+        "night_no_appliance": "The night remainder is on, but no appliance may use it yet. Tick 'May use the night remainder' at an appliance.",
+        "action_discover": "Discover",
+        "action_patch_appliance": "Use it",
+        "action_patch_sources": "Use it",
+        "action_edit": "Change",
+        "action_settings": "Settings",
+        "action_go_live": "Go live",
+    },
+    "nl": {
+        "discover_first": "Nog geen verbruikers. Druk op Ontdekken: HomeSaldo zoekt wat op je zon kan draaien.",
+        "power_available": "{name} wordt niet gemeten, maar {sensor} zit op hetzelfde apparaat. Gebruik die, dan rekent HomeSaldo met het echte vermogen en kan hij drempels voorstellen.",
+        "outside_available": "{name} kan de buitentemperatuur van de unit zelf gebruiken ({sensor}), zodat hij alleen koelt als het buiten warm is.",
+        "ev_level_unknown": "De lading van {name} is onbekend: {sensor} zegt '{state}'. Een slapende auto doet dat vaak; zodra er een waarde is, onthoudt HomeSaldo die.",
+        "ev_forecast_available": "{name} heeft nog geen zonverwachting. Daarmee laadt de auto 's nachts minder voor een zonnige dag.",
+        "notify_no_phones": "{name} heeft geen telefoons om naar te sturen. Kies ze bij Instellingen > Meldingen.",
+        "notify_forecast_available": "{name} heeft nog geen zonverwachting; het ochtendadvies heeft die nodig.",
+        "ready_live": "Klaar om live te gaan? In simulatie had {name} de afgelopen week {kwh} kWh meer van je eigen zon gebruikt.",
+        "no_battery": "Geen thuisbatterij ingesteld. Heb je er een, kies dan de lading en het vermogen: dan werken Batterij eerst en de nachtrest ook.",
+        "night_forecast_available": "De nachtrest heeft geen zonverwachting. Gebruik {sensor}, dan wordt de batterij alleen leeggemaakt als de zon hem weer vult.",
+        "night_no_forecast": "De nachtrest heeft geen zonverwachting, dus hij draait ook voor een grijze dag.",
+        "night_no_appliance": "De nachtrest staat aan, maar nog geen verbruiker mag hem gebruiken. Vink bij een verbruiker 'Mag de nachtrest gebruiken' aan.",
+        "action_discover": "Ontdekken",
+        "action_patch_appliance": "Gebruiken",
+        "action_patch_sources": "Gebruiken",
+        "action_edit": "Wijzigen",
+        "action_settings": "Instellingen",
+        "action_go_live": "Live zetten",
+    },
+}
+
+
+EXPLAIN: dict[str, dict[str, str]] = {
+    "en": {
+        "morning_window": "Forecast today {forecast} kWh. {name} needs about {need} kW, your house {base} kW: the sun probably covers that between {start} and {end}.",
+        "morning_none": "Forecast today {forecast} kWh. {name} needs about {need} kW, your house {base} kW: the sun probably does not cover that for long enough today, so no advice.",
+        "morning_no_forecast": "No solar forecast found, so no morning advice. Add a forecast sensor at this appliance.",
+        "morning_source_energy": "(Hourly forecast of your energy dashboard.)",
+        "morning_source_estimate": "(Estimate: the day total spread over the day like the sun goes.)",
+        "night_window": "{when}: sunrise {sunrise}, so the night remainder runs from {start} to {sunrise}.",
+        "night_battery": "Battery now {soc}%; it stops at {keep}%.",
+        "night_forecast_ok": "Forecast {day} {forecast} kWh, at least {refill} kWh: the sun fills the battery again.",
+        "night_forecast_low": "Forecast {day} {forecast} kWh, less than {refill} kWh: the battery keeps its charge, so no night remainder.",
+        "night_forecast_none": "No solar forecast: the night remainder also runs before a grey day.",
+        "night_how": "How: HomeSaldo only switches on {names}. Your home battery (zero export) then delivers that power by itself; HomeSaldo never drives the battery.",
+        "night_nobody": "No appliance may use the night remainder yet.",
+        "today": "This morning",
+        "tomorrow": "Tomorrow morning",
+        "day_today": "today",
+        "day_tomorrow": "tomorrow",
+    },
+    "nl": {
+        "morning_window": "Verwachting vandaag {forecast} kWh. {name} heeft ongeveer {need} kW nodig, je huis {base} kW: de zon dekt dat waarschijnlijk tussen {start} en {end}.",
+        "morning_none": "Verwachting vandaag {forecast} kWh. {name} heeft ongeveer {need} kW nodig, je huis {base} kW: de zon dekt dat vandaag waarschijnlijk niet lang genoeg, dus geen advies.",
+        "morning_no_forecast": "Geen zonverwachting gevonden, dus geen ochtendadvies. Voeg bij deze verbruiker een verwachting toe.",
+        "morning_source_energy": "(Verwachting per uur van je energiedashboard.)",
+        "morning_source_estimate": "(Schatting: het dagtotaal verdeeld over de dag, zoals de zon loopt.)",
+        "night_window": "{when}: zonsopkomst {sunrise}, dus de nachtrest loopt van {start} tot {sunrise}.",
+        "night_battery": "Batterij nu {soc}%; hij stopt bij {keep}%.",
+        "night_forecast_ok": "Verwachting {day} {forecast} kWh, minstens {refill} kWh: de zon vult de batterij weer.",
+        "night_forecast_low": "Verwachting {day} {forecast} kWh, minder dan {refill} kWh: de batterij houdt zijn lading, dus geen nachtrest.",
+        "night_forecast_none": "Geen zonverwachting: de nachtrest draait ook voor een grijze dag.",
+        "night_how": "Zo werkt het: HomeSaldo zet alleen {names} aan. Je thuisbatterij (nul op de meter) levert die stroom dan vanzelf; HomeSaldo stuurt de batterij nooit aan.",
+        "night_nobody": "Nog geen verbruiker mag de nachtrest gebruiken.",
+        "today": "Vanochtend",
+        "tomorrow": "Morgenochtend",
+        "day_today": "vandaag",
+        "day_tomorrow": "morgen",
+    },
+}
+
+
+def explain_text(lang: str, key: str, **values: Any) -> str:
+    template = EXPLAIN.get(lang, EXPLAIN["en"]).get(key, key)
+    return template.format(**{name: _format_value(value, lang) for name, value in values.items()})
+
+
+def tip_text(lang: str, key: str, **values: Any) -> str:
+    template = TIPS.get(lang, TIPS["en"]).get(key, key)
+    return template.format(**{name: _format_value(value, lang) for name, value in values.items()})
+
+
 def notify_text(lang: str, key: str, **values: Any) -> str:
     """A notification for the phone, in the user's language."""
     template = NOTIFY.get(lang, NOTIFY["en"])[key]

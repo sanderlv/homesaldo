@@ -31,6 +31,8 @@ from .const import (
     TYPE_NOTIFY_LOAD,
     CONF_BATTERY_FIRST_SOC,
     CONF_PAUSE_ENTITY,
+    CONF_NOTIFY_DEFAULT,
+    CONF_CONTROL_SIGNAL,
     CONF_NIGHT_ENABLED,
     CONF_NIGHT_FORECAST,
     CONF_NIGHT_KEEP_SOC,
@@ -64,7 +66,6 @@ from .const import (
     CONF_BATTERY_POWER,
     CONF_BATTERY_SOC,
     CONF_COMPONENT_TYPE,
-    CONF_CONTROL_SIGNAL,
     CONF_GRID_IMPORT_POSITIVE,
     CONF_GRID_SENSOR,
     CONF_HVAC_MODE,
@@ -114,7 +115,6 @@ from .engine import (
     NotifyMemory,
     busy_from,
     decide_notify,
-    solar_window,
     DayLedger,
     night_remainder,
     Decision,
@@ -135,7 +135,8 @@ from .engine import (
     learn_profile,
     suggest_thresholds,
 )
-from .texts import ev_simulation_prefix, language, notify_text, reason_text, simulation_prefix
+from .forecast import Hours, async_hourly_forecast, longest, sine_hours, windows_above
+from .texts import ev_simulation_prefix, explain_text, language, notify_text, reason_text, simulation_prefix
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -309,6 +310,11 @@ class HomeSaldoRuntime:
         self._energy_store: Store = shared_store(hass, "energy")
         self._last_account: datetime | None = None
         self.night: tuple[bool, str, dict[str, Any]] = (False, "night_off", {})
+        # Today: the hourly solar forecast, and a sample every 5 minutes for the timeline.
+        self.forecast_hours: Hours = []
+        self.forecast_source: str | None = None
+        self._forecast_at: datetime | None = None
+        self.samples: list[dict[str, Any]] = []
         # Paused: by the switch, or by an entity such as a holiday mode.
         self.active = True
         for subentry in entry.subentries.values():
@@ -351,6 +357,9 @@ class HomeSaldoRuntime:
         self.order = list(stored.get("order", []))
         energy = await self._energy_store.async_load() or {}
         self.days = [DayLedger.from_store(day) for day in energy.get("days", [])][:14]
+        samples = energy.get("samples") or {}
+        if samples.get("day") == self.today.day:
+            self.samples = list(samples.get("rows", []))
         if energy.get("today"):
             stored_today = DayLedger.from_store(energy["today"])
             if stored_today.day == self.today.day:
@@ -540,6 +549,129 @@ class HomeSaldoRuntime:
         """Public access for the status sensor and the panel."""
         return self._effective_on(component)
 
+    def _sun_times(self, day: Any) -> tuple[datetime | None, datetime | None]:
+        try:
+            sunrise = get_astral_event_date(self.hass, "sunrise", day)
+            sunset = get_astral_event_date(self.hass, "sunset", day)
+        except (ValueError, AttributeError):
+            return None, None
+        return (dt_util.as_local(sunrise) if sunrise else None, dt_util.as_local(sunset) if sunset else None)
+
+    def _forecast_total(self, tomorrow: bool = False) -> float | None:
+        """The day total of a forecast sensor, from the settings or found by its name."""
+        suffix = "energy_production_tomorrow" if tomorrow else "energy_production_today"
+        configured = [self.sources.get(CONF_NIGHT_FORECAST)] if not tomorrow else []
+        configured += [c.config.get(CONF_FORECAST_TOMORROW if tomorrow else CONF_FORECAST_TODAY) for c in self.components.values()]
+        for entity_id in [*configured, *(s.entity_id for s in self.hass.states.async_all("sensor") if s.entity_id.endswith(suffix))]:
+            value = self._read_float(entity_id) if entity_id else None
+            if value is not None:
+                return value
+        return None
+
+    async def _async_refresh_forecast(self, now: datetime) -> None:
+        """The hourly forecast for today, every 30 minutes."""
+        if self._forecast_at is not None and now - self._forecast_at < timedelta(minutes=30):
+            return
+        self._forecast_at = now
+        hours = await async_hourly_forecast(self.hass)
+        if hours:
+            self.forecast_hours = [(moment, kw) for moment, kw in hours if moment.date() == now.date()]
+            self.forecast_source = "energy"
+            return
+        sunrise, sunset = self._sun_times(now.date())
+        total = self._forecast_total()
+        if sunrise and sunset and total is not None:
+            self.forecast_hours = sine_hours(sunrise, sunset, total)
+            self.forecast_source = "estimate"
+        else:
+            self.forecast_hours, self.forecast_source = [], None
+
+    def night_explain(self, now: datetime) -> list[str]:
+        """The night remainder in concrete numbers: when, how full, which forecast, and how it works."""
+        sources = self.sources
+        minutes = float(sources.get(CONF_NIGHT_MINUTES) or 120)
+        sunrise = self._next_sunrise(now)
+        lines: list[str] = []
+        tomorrow = sunrise is not None and sunrise.date() != now.date()
+        if sunrise is not None:
+            lines.append(explain_text(
+                self.lang, "night_window", when=explain_text(self.lang, "tomorrow" if tomorrow else "today"),
+                sunrise=sunrise.time(), start=(sunrise - timedelta(minutes=minutes)).time(),
+            ))
+        if self.battery_soc is not None:
+            lines.append(explain_text(self.lang, "night_battery", soc=round(self.battery_soc),
+                                      keep=round(float(sources.get(CONF_NIGHT_KEEP_SOC) or 30))))
+        # Before midnight the coming morning belongs to tomorrow's forecast.
+        forecast = self._forecast_total(tomorrow=True) if tomorrow else self._read_float(sources.get(CONF_NIGHT_FORECAST))
+        if forecast is None and not tomorrow:
+            forecast = self._forecast_total()
+        refill = float(sources.get(CONF_NIGHT_REFILL_KWH) or 10)
+        day = explain_text(self.lang, "day_tomorrow" if tomorrow else "day_today")
+        if forecast is None:
+            lines.append(explain_text(self.lang, "night_forecast_none"))
+        else:
+            key = "night_forecast_ok" if forecast >= refill else "night_forecast_low"
+            lines.append(explain_text(self.lang, key, day=day, forecast=forecast, refill=refill))
+        names = [c.name for c in self.ordered() if c.config.get(CONF_USE_NIGHT)]
+        lines.append(explain_text(self.lang, "night_how", names=", ".join(names)) if names else explain_text(self.lang, "night_nobody"))
+        return lines
+
+    def plan_today(self, now: datetime) -> dict[str, Any]:
+        """For the timeline: forecast, samples so far, and per appliance when it may and probably will run."""
+        sunrise, sunset = self._sun_times(now.date())
+        night_start = night_end = None
+        if self.sources.get(CONF_NIGHT_ENABLED) and sunrise is not None:
+            night_end = sunrise
+            night_start = sunrise - timedelta(minutes=float(self.sources.get(CONF_NIGHT_MINUTES) or 120))
+
+        def hm(moment: datetime | None) -> str | None:
+            return f"{moment:%H:%M}" if moment else None
+
+        def span(start: time, end: time) -> list[list[str]]:
+            if start == end:
+                return [["00:00", "24:00"]]
+            if start < end:
+                return [[f"{start:%H:%M}", f"{end:%H:%M}"]]
+            return [["00:00", f"{end:%H:%M}"], [f"{start:%H:%M}", "24:00"]]
+
+        base = self.base_kw or 0.3
+        appliances: dict[str, Any] = {}
+        for c in self.ordered():
+            start = _parse_time(c.config.get(CONF_WINDOW_START), DEFAULT_WINDOW_START)
+            end = _parse_time(c.config.get(CONF_WINDOW_END), DEFAULT_WINDOW_END)
+            expected: list[list[str]] = []
+            if c.ctype in (TYPE_SWITCH_LOAD, TYPE_CLIMATE_LOAD):
+                need = float(c.rules.get(RULE_ON_ABOVE, 1.5))
+                if self.sources.get(CONF_CONTROL_SIGNAL) == "grid_export":
+                    need += base
+                windows = windows_above(self.forecast_hours, need)
+                expected = [[hm(a), hm(b)] for a, b in windows]
+            elif c.ctype == TYPE_EV_LOAD:
+                windows = windows_above(self.forecast_hours, 1.4 + base)
+                expected = [[hm(a), hm(b)] for a, b in windows]
+            elif c.ctype == TYPE_NOTIFY_LOAD:
+                window = self.notify_explain(c)["window"]
+                expected = [[hm(window[0]), hm(window[1])]] if window else []
+            appliances[c.subentry_id] = {
+                "allowed": span(start, end),
+                "expected": expected,
+                "night": bool(c.config.get(CONF_USE_NIGHT)),
+            }
+        return {
+            "now": hm(now),
+            "sunrise": hm(sunrise),
+            "sunset": hm(sunset),
+            "forecast": [[hm(moment), round(kw, 2)] for moment, kw in self.forecast_hours],
+            "forecast_source": self.forecast_source,
+            "night": [hm(night_start), hm(night_end)] if night_start else None,
+            "samples": self.samples,
+            "appliances": appliances,
+        }
+
+    def solar_plan(self, need_kw: float, min_hours: float = 0.5) -> tuple[datetime, datetime] | None:
+        """The longest stretch today where the forecast covers need_kw plus the house."""
+        return longest(windows_above(self.forecast_hours, need_kw + (self.base_kw or 0.3), min_hours))
+
     def _next_sunrise(self, now: datetime) -> datetime | None:
         """The coming sunrise, in local time."""
         for days in (0, 1):
@@ -636,6 +768,7 @@ class HomeSaldoRuntime:
         """One round: read the sources and decide for every component."""
         self._read_sources()
         now = dt_util.now()
+        await self._async_refresh_forecast(now)
         self._read_night(now)
         warming_up = dt_util.utcnow() - self.started < WARMUP
 
@@ -665,6 +798,8 @@ class HomeSaldoRuntime:
         if day != self.today.day:
             self.days = [self.today, *self.days][:14]
             self.today = DayLedger(day)
+            self.samples = []
+        self._sample(now)
         flows = split_flows(self.solar_kw or 0.0, self.grid_kw or 0.0, self.battery_kw or 0.0)
         appliances = [(c.subentry_id, c.power_kw) for c in self.components.values() if (c.power_kw or 0.0) > 0.01]
         simulated = [
@@ -675,8 +810,27 @@ class HomeSaldoRuntime:
         self.today.add(hours, flows, appliances, simulated)
         self._energy_store.async_delay_save(self._energy_data, 120)
 
+    def _sample(self, now: datetime) -> None:
+        """Every 5 minutes: sun, house and what each appliance used (or would use)."""
+        minute = now.hour * 60 + now.minute
+        if self.samples and minute - self.samples[-1]["m"] < 5:
+            return
+        self.samples.append(
+            {
+                "m": minute - minute % 5,
+                "s": round(self.solar_kw or 0.0, 2),
+                "h": round(self.house_kw or 0.0, 2),
+                "a": {c.subentry_id: round(c.power_kw, 2) for c in self.components.values() if (c.power_kw or 0) > 0.01},
+                "sim": [c.subentry_id for c in self.components.values() if c.simulation and c.simulated_on],
+            }
+        )
+
     def _energy_data(self) -> dict[str, Any]:
-        return {"today": self.today.to_store(), "days": [day.to_store() for day in self.days]}
+        return {
+            "today": self.today.to_store(),
+            "days": [day.to_store() for day in self.days],
+            "samples": {"day": self.today.day, "rows": self.samples},
+        }
 
     async def async_save_energy(self) -> None:
         await self._energy_store.async_save(self._energy_data())
@@ -775,21 +929,13 @@ class HomeSaldoRuntime:
         ):
             return
         memory.sent_morning = True
-        forecast = self._read_float(component.config.get(CONF_FORECAST_TODAY))
-        try:
-            sunrise = get_astral_event_date(self.hass, "sunrise", now.date())
-            sunset = get_astral_event_date(self.hass, "sunset", now.date())
-        except (ValueError, AttributeError):
-            sunrise = sunset = None
-        if forecast is None or sunrise is None or sunset is None:
+        explain = self.notify_explain(component)
+        forecast = explain["forecast"]
+        window = explain["window"]
+        if forecast is None:
             component.notify_window = None
             return
-        need = component.profile.high_kw if component.profile is not None else component.nominal_kw
-        window = solar_window(
-            dt_util.as_local(sunrise), dt_util.as_local(sunset), forecast, need, self.base_kw or 0.3
-        )
-        run = timedelta(hours=float(component.config.get(CONF_RUN_HOURS) or 2))
-        if window is None or window[1] - window[0] < run * 0.75:
+        if window is None:
             component.notify_window = None
             text = notify_text(self.lang, "no_window", name=component.name, forecast=forecast)
             component.history.appendleft(
@@ -804,6 +950,27 @@ class HomeSaldoRuntime:
             now,
         )
 
+    def notify_explain(self, component: ComponentRuntime) -> dict[str, Any]:
+        """How the morning advice is worked out, in numbers and in one sentence."""
+        need = component.profile.high_kw if component.profile is not None else component.nominal_kw
+        base = self.base_kw or 0.3
+        run = float(component.config.get(CONF_RUN_HOURS) or 2)
+        forecast = self._read_float(component.config.get(CONF_FORECAST_TODAY))
+        if forecast is None:
+            forecast = self._forecast_total()
+        window = self.solar_plan(need, run * 0.75) if self.forecast_hours else None
+        args = {"name": component.name, "forecast": forecast if forecast is not None else 0.0, "need": need, "base": base}
+        if forecast is None and not self.forecast_hours:
+            key = "morning_no_forecast"
+        elif window is None:
+            key = "morning_none"
+        else:
+            key = "morning_window"
+            args.update(start=window[0].time(), end=window[1].time())
+        source = "morning_source_energy" if self.forecast_source == "energy" else "morning_source_estimate"
+        text = explain_text(self.lang, key, **args) + " " + explain_text(self.lang, source)
+        return {"forecast": forecast, "window": window, "text": text}
+
     async def _async_send(self, component: ComponentRuntime, message: str, now: datetime) -> None:
         """Send to the chosen phones; in simulation only write down what would be sent."""
         simulated = component.simulation
@@ -811,7 +978,8 @@ class HomeSaldoRuntime:
             text = notify_text(self.lang, "simulated") + message
         else:
             text = notify_text(self.lang, "sent") + message
-            for service in component.config.get(CONF_NOTIFY_SERVICES) or []:
+            services = component.config.get(CONF_NOTIFY_SERVICES) or self.sources.get(CONF_NOTIFY_DEFAULT) or []
+            for service in services:
                 domain, _, name = str(service).partition(".")
                 if domain != "notify" or not name or not self.hass.services.has_service("notify", name):
                     _LOGGER.warning("Notify service %s not found for %s", service, component.name)

@@ -1,0 +1,96 @@
+"""The solar forecast per hour, and what it means for today.
+
+HomeSaldo reads the hourly forecast that the Home Assistant energy dashboard
+uses (for example Forecast.Solar). Without it, it draws the day as half a sine
+from sunrise to sunset, scaled to the forecast total of the day.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+import logging
+import math
+
+from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
+
+_LOGGER = logging.getLogger(__name__)
+
+Hours = list[tuple[datetime, float]]
+
+
+async def async_hourly_forecast(hass: HomeAssistant) -> Hours | None:
+    """kW per hour (the average of that hour) from the energy dashboard, or None."""
+    try:
+        from homeassistant.components.energy.data import async_get_manager
+        from homeassistant.components.energy.websocket_api import async_get_energy_platforms
+    except ImportError:
+        return None
+    try:
+        manager = await async_get_manager(hass)
+        prefs = manager.data or {}
+        entry_ids = {
+            entry_id
+            for source in prefs.get("energy_sources", [])
+            if source.get("type") == "solar"
+            for entry_id in source.get("config_entry_solar_forecast") or []
+        }
+        if not entry_ids:
+            return None
+        platforms = await async_get_energy_platforms(hass)
+        totals: dict[str, float] = {}
+        for entry_id in entry_ids:
+            entry = hass.config_entries.async_get_entry(entry_id)
+            if entry is None or entry.domain not in platforms:
+                continue
+            forecast = await platforms[entry.domain](hass, entry_id)
+            for timestamp, wh in ((forecast or {}).get("wh_hours") or {}).items():
+                totals[timestamp] = totals.get(timestamp, 0.0) + float(wh)
+    except Exception:  # noqa: BLE001 - the forecast is a nice-to-have
+        _LOGGER.debug("No hourly solar forecast", exc_info=True)
+        return None
+    hours = []
+    for timestamp, wh in totals.items():
+        moment = dt_util.parse_datetime(timestamp)
+        if moment is not None:
+            hours.append((dt_util.as_local(moment), wh / 1000))
+    return sorted(hours) or None
+
+
+def sine_hours(sunrise: datetime, sunset: datetime, forecast_kwh: float) -> Hours:
+    """The day as half a sine, per hour, when there is no hourly forecast."""
+    length = (sunset - sunrise).total_seconds() / 3600
+    if length <= 0 or forecast_kwh <= 0:
+        return []
+    peak = forecast_kwh * math.pi / (2 * length)
+    start = sunrise.replace(minute=0, second=0, microsecond=0)
+    hours: Hours = []
+    moment = start
+    while moment < sunset:
+        middle = moment + timedelta(minutes=30)
+        x = (middle - sunrise).total_seconds() / 3600 / length
+        hours.append((moment, round(max(0.0, peak * math.sin(math.pi * x)) if 0 <= x <= 1 else 0.0, 3)))
+        moment += timedelta(hours=1)
+    return hours
+
+
+def windows_above(hours: Hours, need_kw: float, min_hours: float = 0.5) -> list[tuple[datetime, datetime]]:
+    """Stretches where the forecast covers at least need_kw."""
+    windows: list[tuple[datetime, datetime]] = []
+    start: datetime | None = None
+    end: datetime | None = None
+    for moment, kw in hours:
+        if kw >= need_kw:
+            if start is None:
+                start = moment
+            end = moment + timedelta(hours=1)
+        elif start is not None and end is not None:
+            windows.append((start, end))
+            start = end = None
+    if start is not None and end is not None:
+        windows.append((start, end))
+    return [w for w in windows if (w[1] - w[0]).total_seconds() / 3600 >= min_hours]
+
+
+def longest(windows: list[tuple[datetime, datetime]]) -> tuple[datetime, datetime] | None:
+    return max(windows, key=lambda w: w[1] - w[0]) if windows else None

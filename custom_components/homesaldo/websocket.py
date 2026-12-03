@@ -11,13 +11,17 @@ from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigSubentry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 
 from .config_flow import SCHEMAS, _sources_schema
 from .discover import async_discover, async_ignored, async_set_ignored
+from .runtime import shared_store
+from .tips import collect_tips
 from .const import (
     CONF_BATTERY_CHARGE_POSITIVE,
     CONF_BATTERY_FIRST_SOC,
     CONF_PAUSE_ENTITY,
+    CONF_NOTIFY_DEFAULT,
     CONF_NIGHT_ENABLED,
     CONF_NIGHT_FORECAST,
     CONF_NIGHT_KEEP_SOC,
@@ -55,6 +59,9 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_discover)
     websocket_api.async_register_command(hass, ws_discover_ignore)
     websocket_api.async_register_command(hass, ws_order)
+    websocket_api.async_register_command(hass, ws_tip_hide)
+    websocket_api.async_register_command(hass, ws_patch_appliance)
+    websocket_api.async_register_command(hass, ws_patch_sources)
 
 
 def _loaded_entry(hass: HomeAssistant) -> ConfigEntry | None:
@@ -62,9 +69,17 @@ def _loaded_entry(hass: HomeAssistant) -> ConfigEntry | None:
     return entries[0] if entries else None
 
 
+async def _hidden_tips(hass: HomeAssistant) -> set[str]:
+    """Hidden attention points, read from disk once and then kept in memory."""
+    key = f"{DOMAIN}_hidden_tips"
+    if key not in hass.data:
+        hass.data[key] = set((await shared_store(hass, "tips").async_load() or {}).get("hidden", []))
+    return hass.data[key]
+
+
 @websocket_api.websocket_command({vol.Required("type"): "homesaldo/state"})
-@callback
-def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+@websocket_api.async_response
+async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Return the current state of HomeSaldo."""
     entries = [e for e in hass.config_entries.async_entries(DOMAIN) if e.state is ConfigEntryState.LOADED]
     if not entries:
@@ -124,6 +139,7 @@ def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
                     "sent_live": component.notify_memory.sent_live,
                     "sent_morning": component.notify_memory.sent_morning,
                     "ran_today": component.notify_memory.ran_today,
+                    "explain": runtime.notify_explain(component)["text"],
                 }
                 if component.ctype == TYPE_NOTIFY_LOAD
                 else None,
@@ -145,6 +161,9 @@ def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
             "entry_id": entry.entry_id,
             "hub": {**runtime.as_dict(), "active_entity": entity_id("switch", f"{entry.entry_id}_active")},
             "energy": runtime.energy_dict(),
+            "plan": runtime.plan_today(dt_util.now()),
+            "night_explain": runtime.night_explain(dt_util.now()),
+            "tips": collect_tips(hass, runtime, await _hidden_tips(hass)),
             "sources": {
                 "solar": sources.get(CONF_SOLAR_SENSORS, []),
                 "grid": sources.get(CONF_GRID_SENSOR),
@@ -155,6 +174,7 @@ def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
                 "battery_charge_positive": sources.get(CONF_BATTERY_CHARGE_POSITIVE, True),
                 "battery_first_soc": sources.get(CONF_BATTERY_FIRST_SOC, 0),
                 "pause_entity": sources.get(CONF_PAUSE_ENTITY),
+                "notify_default": sources.get(CONF_NOTIFY_DEFAULT, []),
                 "night_remainder": sources.get(CONF_NIGHT_ENABLED, False),
                 "night_keep_soc": sources.get(CONF_NIGHT_KEEP_SOC, 30),
                 "night_forecast_sensor": sources.get(CONF_NIGHT_FORECAST),
@@ -298,4 +318,61 @@ async def ws_order(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
         connection.send_error(msg["id"], "not_loaded", "HomeSaldo is not loaded")
         return
     await entry.runtime_data.async_set_order(msg["ids"])
+    connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "homesaldo/tips/hide", vol.Required("tip"): str})
+@websocket_api.async_response
+async def ws_tip_hide(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Never show this attention point again."""
+    hidden = await _hidden_tips(hass)
+    hidden.add(msg["tip"])
+    await shared_store(hass, "tips").async_save({"hidden": sorted(hidden)})
+    connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {vol.Required("type"): "homesaldo/appliance/patch", vol.Required("subentry_id"): str, vol.Required("data"): dict}
+)
+@websocket_api.async_response
+async def ws_patch_appliance(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Change a few settings of an appliance, for example from an attention point."""
+    entry = _loaded_entry(hass)
+    subentry = entry.subentries.get(msg["subentry_id"]) if entry else None
+    if entry is None or subentry is None:
+        connection.send_error(msg["id"], "not_found", "Appliance not found")
+        return
+    data = {**subentry.data, **msg["data"]}
+    ctype = data.pop(CONF_COMPONENT_TYPE, TYPE_SWITCH_LOAD)
+    initial = data.pop(CONF_INITIAL_RULES, None)
+    try:
+        cleaned = SCHEMAS[ctype]({})(data)
+    except (vol.Invalid, KeyError) as err:
+        connection.send_error(msg["id"], "invalid", str(err))
+        return
+    cleaned = {CONF_COMPONENT_TYPE: ctype, **cleaned, **({CONF_INITIAL_RULES: initial} if initial else {})}
+    hass.config_entries.async_update_subentry(entry, subentry, data=cleaned)
+    connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "homesaldo/sources/patch", vol.Required("data"): dict})
+@websocket_api.async_response
+async def ws_patch_sources(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Change a few energy-source settings."""
+    entry = _loaded_entry(hass)
+    if entry is None:
+        connection.send_error(msg["id"], "not_loaded", "HomeSaldo is not loaded")
+        return
+    current = {**entry.data, **entry.options}
+    try:
+        cleaned = _sources_schema({})({**current, **msg["data"]})
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], "invalid", str(err))
+        return
+    hass.config_entries.async_update_entry(entry, options=cleaned)
     connection.send_result(msg["id"], {"ok": True})

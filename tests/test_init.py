@@ -559,3 +559,34 @@ async def test_ev_uses_last_known_level_when_the_car_sleeps(hass: HomeAssistant)
     await runtime.async_evaluate()
     assert car.ev_level == 180
     assert "the car is asleep; last known" in car.reason
+
+
+async def test_attention_points(hass: HomeAssistant, hass_ws_client) -> None:
+    """A power meter on the boiler's own device is pointed out, and one click uses it."""
+    from homeassistant.helpers import device_registry as dr, entity_registry as er
+
+    other = MockConfigEntry(domain="test")
+    other.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(config_entry_id=other.entry_id, identifiers={("test", "plug")})
+    entities = er.async_get(hass)
+    entities.async_get_or_create("input_boolean", "test", "boiler", device_id=device.id, suggested_object_id="boiler")
+    entities.async_get_or_create("sensor", "test", "plug_watt", device_id=device.id, suggested_object_id="plug_watt")
+    hass.states.async_set("sensor.plug_watt", "0", {"unit_of_measurement": "W"})
+    entry = await _setup(hass)
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "homesaldo/state"})
+    tips = (await client.receive_json())["result"]["tips"]
+    tip = next(t for t in tips if t["id"].startswith("power:"))
+    assert "sensor.plug_watt" in tip["text"]
+    assert tip["action"]["type"] == "patch_appliance"
+
+    await client.send_json({"id": 2, "type": "homesaldo/appliance/patch", "subentry_id": tip["action"]["id"], "data": tip["action"]["data"]})
+    assert (await client.receive_json())["success"]
+    await hass.async_block_till_done()
+    assert next(iter(entry.subentries.values())).data["power_sensors"] == ["sensor.plug_watt"]
+
+    await client.send_json({"id": 3, "type": "homesaldo/tips/hide", "tip": "battery"})
+    assert (await client.receive_json())["success"]
+    await client.send_json({"id": 4, "type": "homesaldo/state"})
+    tips = (await client.receive_json())["result"]["tips"]
+    assert not any(t["id"] in ("battery",) or t["id"].startswith("power:") for t in tips)

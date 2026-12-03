@@ -34,6 +34,7 @@ from .const import (
     COMPONENT_TYPES,
     CONF_BATTERY_FIRST_SOC,
     CONF_PAUSE_ENTITY,
+    CONF_NOTIFY_DEFAULT,
     CONF_BUSY_SENSOR,
     CONF_MORNING,
     CONF_MORNING_TIME,
@@ -142,6 +143,9 @@ def _sources_schema(defaults: dict[str, Any]) -> vol.Schema:
             ),
             _optional_entity(CONF_PAUSE_ENTITY, defaults): EntitySelector(
                 EntitySelectorConfig(domain=["input_boolean", "binary_sensor", "switch"])
+            ),
+            vol.Optional(CONF_NOTIFY_DEFAULT, default=defaults.get(CONF_NOTIFY_DEFAULT, [])): TextSelector(
+                TextSelectorConfig(multiple=True)
             ),
             vol.Optional(CONF_NIGHT_ENABLED, default=defaults.get(CONF_NIGHT_ENABLED, False)): BooleanSelector(),
             vol.Optional(CONF_NIGHT_KEEP_SOC, default=defaults.get(CONF_NIGHT_KEEP_SOC, 30)): NumberSelector(
@@ -288,7 +292,7 @@ def _notify_schema(defaults: dict[str, Any]) -> vol.Schema:
     """Notification: for appliances you start yourself, such as a washing machine or dryer."""
     return vol.Schema(
         {
-            vol.Required(CONF_NOTIFY_SERVICES, default=defaults.get(CONF_NOTIFY_SERVICES, [])): TextSelector(
+            vol.Optional(CONF_NOTIFY_SERVICES, default=defaults.get(CONF_NOTIFY_SERVICES, [])): TextSelector(
                 TextSelectorConfig(multiple=True)
             ),
             _optional_entity(CONF_BUSY_SENSOR, defaults): EntitySelector(

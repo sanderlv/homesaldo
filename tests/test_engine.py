@@ -262,3 +262,19 @@ def test_busy_from_states() -> None:
     assert engine.busy_from("850", "W") is True
     assert engine.busy_from("3", "W") is False
     assert engine.busy_from("unavailable", "W") is None
+
+
+def test_forecast_windows() -> None:
+    import importlib.util, sys
+    from pathlib import Path
+
+    path = Path(__file__).parents[1] / "custom_components" / "homesaldo" / "forecast.py"
+    spec = importlib.util.spec_from_file_location("hs_forecast", path)
+    forecast = importlib.util.module_from_spec(spec)
+    sys.modules["hs_forecast"] = forecast
+    spec.loader.exec_module(forecast)
+    sunrise, sunset = datetime(2027, 6, 1, 5, 30), datetime(2027, 6, 1, 21, 30)
+    hours = forecast.sine_hours(sunrise, sunset, 30)
+    assert round(sum(kw for _, kw in hours)) == 30
+    best = forecast.longest(forecast.windows_above(hours, 2.4))
+    assert best is not None and best[0].hour == 10 and best[1].hour == 17
