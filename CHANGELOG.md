@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.1
+
+- **Round view**: a name is only shortened when it really does not fit; otherwise the circles zigzag so every name stays whole.
+- The preview GIF shows the whole dashboard again, and there is a Dutch one too.
+
 ## 0.12.0
 
 - New appliance type **Heat pump**: its thermostat goes a little further on the sun (0.5 °C steps, usually 0.5 to 1.5 °C, up to 5 °C), warmer when it heats and cooler when it cools, and back when the sun drops. The house stores the sun as warmth. HomeSaldo never changes the thermostat's mode.

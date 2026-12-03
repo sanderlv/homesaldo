@@ -23,6 +23,53 @@ customElements.define("ha-menu-button", class extends HTMLElement {
 });
 </script>
 <script type="module">
+// ?lang=nl records the Dutch preview: the panel in Dutch and the demo data translated.
+const LANG = new URLSearchParams(location.search).get("lang") === "nl" ? "nl" : "en";
+const NL = {
+ "Tesla": "Tesla",
+ "Kitchen boiler": "Keukenboiler",
+ "Air conditioners": "Airco's",
+ "Heat pump": "Warmtepomp",
+ "Dryer": "Droger",
+ "My phone": "Mijn telefoon",
+ "Partner": "Partner",
+ "EV charger": "Laadpaal",
+ "Attic + Bedroom": "Zolder + Slaapkamer",
+ "Office": "Kantoor",
+ "Holiday": "Vakantie",
+ "Use it": "Gebruiken",
+ "Go live": "Live zetten",
+ "At 236 km, below 250 km: on sun now, and from 23:00 from the grid or battery if needed.": "Op 236 km, onder 250 km: nu op zon, en vanaf 23:00 uit net of batterij als het nodig is.",
+ "At 312 km: the charger follows the sun, up to 400 km.": "Op 312 km: de laadpaal volgt de zon, tot 400 km.",
+ "Battery now 64%; it stops at 30%.": "Batterij nu 64%; hij stopt bij 30%.",
+ "Forecast today 31.0 kWh. Dryer needs about 2.1 kW, your house 0.35 kW: the sun probably covers that between 11:15 and 15:45. (Hourly forecast of your energy dashboard.)": "Verwachting vandaag 31,0 kWh. Droger heeft ongeveer 2,1 kW nodig, je huis 0,35 kW: de zon dekt dat waarschijnlijk tussen 11:15 en 15:45. (Verwachting per uur van je energiedashboard.)",
+ "Forecast tomorrow 31.0 kWh, at least 10.0 kWh: the sun fills the battery again.": "Verwachting morgen 31,0 kWh, minstens 10,0 kWh: de zon vult de batterij weer.",
+ "How: HomeSaldo only switches on Kitchen boiler. Your home battery (zero export) then delivers that power by itself; HomeSaldo never drives the battery.": "Zo werkt het: HomeSaldo zet alleen Keukenboiler aan. Je thuisbatterij (nul op de meter) levert die stroom dan vanzelf; HomeSaldo stuurt de batterij nooit aan.",
+ "Kitchen boiler is not measured, but sensor.wallswitch04_watt is on the same device. Use it, then HomeSaldo works with the real power and can suggest thresholds.": "Keukenboiler wordt niet gemeten, maar sensor.wallswitch04_watt zit op hetzelfde apparaat. Gebruik die, dan rekent HomeSaldo met het echte vermogen en kan hij drempels voorstellen.",
+ "Left alone: back to how they were.": "Met rust laten: terug naar hoe ze stonden.",
+ "Manually set to On.": "Handmatig op Aan.",
+ "Night remainder from 03:42 until sunrise (05:42).": "Nachtrest vanaf 03:42 tot zonsopkomst (05:42).",
+ "Off: sun at 0.8 kW, switches on from 1.5 kW.": "Uit: zon 0,8 kW, gaat aan vanaf 1,5 kW.",
+ "On: sun at 4.6 kW, stays on above 0.8 kW.": "Aan: zon 4,6 kW, blijft aan boven 0,8 kW.",
+ "On: sun at 7.9 kW, stays on above 0.8 kW.": "Aan: zon 7,9 kW, blijft aan boven 0,8 kW.",
+ "On: sun at 7.9 kW, stays on above 1.5 kW.": "Aan: zon 7,9 kW, blijft aan boven 1,5 kW.",
+ "Outside 18.5 °C; cooling only above 20 °C.": "Buiten 18,5 °C; koelen pas boven 20 °C.",
+ "Outside 19.5 °C; cooling only above 20 °C.": "Buiten 19,5 °C; koelen pas boven 20 °C.",
+ "Ready to go live? In simulation, Kitchen boiler would have used 6.1 kWh more of your own sun in the last week.": "Klaar om live te gaan? In simulatie had Keukenboiler de afgelopen week 6,1 kWh meer van je eigen zon gebruikt.",
+ "Simulation, would turn off. Outside the time window 08:00–20:00: off.": "Simulatie, zou uitgaan. Buiten het tijdvenster 08:00–20:00: uit.",
+ "Simulation, would turn on. Sun at 2.4 kW, above 1.5 kW: on.": "Simulatie, zou aangaan. Zon 2,4 kW, boven 1,5 kW: aan.",
+ "Sun at 2.4 kW, above 2.0 kW: on. Thermostat +1.0 °C on the sun.": "Zon 2,4 kW, boven 2,0 kW: aan. Thermostaat +1,0 °C op de zon.",
+ "Sun at 2.4 kW; a notification from 2.8 kW.": "Zon 2,4 kW; een melding vanaf 2,8 kW.",
+ "Sun at 4.6 kW, above 3.0 kW: on.": "Zon 4,6 kW, boven 3,0 kW: aan.",
+ "Tomorrow morning: sunrise 05:42, so the night remainder runs from 03:42 to 05:42.": "Morgenochtend: zonsopkomst 05:42, dus de nachtrest loopt van 03:42 tot 05:42."
+};
+const tr = (value) => {
+  if (LANG !== "nl") return value;
+  if (typeof value === "string") return NL[value] ?? value;
+  if (Array.isArray(value)) return value.map(tr);
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, k === "id" || k === "type" ? v : tr(v)]));
+  return value;
+};
 import "../../custom_components/homesaldo/frontend/homesaldo-panel.js";
 
 const rules = { on_above: 1.5, off_below: 0.8, off_delay: 15 };
@@ -85,10 +132,10 @@ const ordered = (data) => {
   data.components = order.map((id) => data.components.find((c) => c.id === id)).map((c, i) => ({ ...c, priority: i + 1 }));
   return data;
 };
-const base = (scene) => ordered({
+const base = (scene) => tr(ordered({
   configured: true, entry_id: "demo", energy: ENERGY, plan: PLAN, night_explain: NIGHT_EXPLAIN,
   tips: scene.tips === undefined ? TIPS : scene.tips,
-  hub: { lang: "en", control_signal: "solar_power", warming_up: false, has_battery: true, base_kw: 0.35, battery_first_soc: 80,
+  hub: { lang: LANG, control_signal: "solar_power", warming_up: false, has_battery: true, base_kw: 0.35, battery_first_soc: 80,
     night: { enabled: true, active: false, text: "Night remainder from 03:42 until sunrise (05:42)." },
     paused: null, active_entity: "switch.homesaldo_active", ...scene.hub },
   sources: { solar: ["sensor.inverter_power", "sensor.envoy_power"], grid: "sensor.p1_meter_power", import_positive: true,
@@ -146,7 +193,7 @@ const base = (scene) => ordered({
       entities: { mode: "select.dryer_mode", simulation: "switch.dryer_sim", rules: { on_above: "d1", steady_minutes: "d2" } },
       ...scene.dryer },
   ],
-});
+}));
 
 const DISCOVER = { ignored: 1, candidates: [
   { key: "select.charger_mode", keys: ["select.charger_mode"], type: "ev_load", name: "EV charger", shared_unit: false, profile: null,
@@ -214,16 +261,16 @@ for (const id of ["sensor.inverter_power", "sensor.envoy_power", "sensor.p1_mete
 }
 states["input_boolean.holiday"] = { state: "off", attributes: { friendly_name: "Holiday" } };
 states["sensor.battery_soc"] = { attributes: { unit_of_measurement: "%", friendly_name: "Battery" } };
-panel.hass = { language: "en", user: { is_admin: true }, states,
+panel.hass = { language: LANG, user: { is_admin: true }, states,
   devices: { d1: { name: "My phone", name_by_user: null }, d2: { name: "Partner", name_by_user: null } },
   services: { notify: { mobile_app_my_phone: {}, mobile_app_partner: {}, persistent_notification: {} } },
-  callWS: async (msg) => (msg.type === "homesaldo/discover" ? DISCOVER : msg.type === "homesaldo/state" ? base(current) : { ok: true, ignored: 1 }),
+  callWS: async (msg) => (msg.type === "homesaldo/discover" ? tr(DISCOVER) : msg.type === "homesaldo/state" ? base(current) : { ok: true, ignored: 1 }),
   callService: async () => {} };
 window.showScene = async (i) => {
   current = window.SCENES[i];
   panel._tab = current.tab;
   panel._form = null;
-  panel._discover = current.discover ? DISCOVER : null;
+  panel._discover = current.discover ? tr(DISCOVER) : null;
   panel._view = current.view || "flows";
   await panel._load();
   panel._render();

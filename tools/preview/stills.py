@@ -30,20 +30,21 @@ STILLS = [
 ]
 
 
-def main(executable: str | None = None) -> None:
-    OUT.mkdir(parents=True, exist_ok=True)
+def main(executable: str | None = None, lang: str = "en") -> None:
+    out = OUT if lang == "en" else OUT / lang
+    out.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=executable, args=["--allow-file-access-from-files"])
         page = browser.new_page(viewport={"width": 1100, "height": 900}, device_scale_factor=2)
-        page.goto(PAGE.as_uri())
+        page.goto(PAGE.as_uri() + ("?lang=nl" if lang == "nl" else ""))
         page.wait_for_timeout(800)
         for name, scene, view, selector in STILLS:
             page.evaluate(f"window.showScene({scene})")
             page.evaluate(f"(() => {{ const p = document.querySelector('homesaldo-panel'); p._view = '{view}'; p._render(); }})()")
             page.wait_for_timeout(400)
-            page.locator(selector).first.screenshot(path=str(OUT / name))
+            page.locator(selector).first.screenshot(path=str(out / name))
         browser.close()
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else None)
+    main(sys.argv[1] if len(sys.argv) > 1 else None, sys.argv[2] if len(sys.argv) > 2 else "en")

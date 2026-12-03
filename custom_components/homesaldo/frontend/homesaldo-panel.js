@@ -791,7 +791,8 @@ class HomeSaldoPanel extends HTMLElement {
     // so each name has room under its own circle.
     const gap = n > 1 ? xs[1] - xs[0] : 440;
     const charW = 6.3;
-    const stagger = n > 1 && comps.some((c) => c.name.length * charW > gap - 8);
+    const singleMax = Math.floor((gap - 12) / charW);
+    const stagger = n > 1 && comps.some((c) => c.name.length > singleMax);
     const drop = 62;
     const ys = comps.map((_, i) => 350 + (stagger && i % 2 ? drop : 0));
     comps.forEach((c, i) => {
@@ -818,7 +819,7 @@ class HomeSaldoPanel extends HTMLElement {
         socRing);
     }
 
-    const maxChars = Math.max(6, Math.floor(((stagger ? 2 * gap : gap) - 12) / charW));
+    const maxChars = Math.max(6, stagger ? Math.floor((2 * gap - 12) / charW) : singleMax);
     comps.forEach((c, i) => {
       const x = xs[i];
       const y = ys[i];
