@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.19.1
+
+- **No more negative sun in a reason.** When an appliance higher in the order uses more than the sun, the one below sees 0 kW instead of, say, *Sun -1.3 kW*.
+- **Dutch: "Wasmachine gaat voor"** for one appliance, "gaan voor" only for more.
+
 ## 0.19.0
 
 - **Solar surplus, in plain words.** The Appliances list is now called *Order on solar surplus*: surplus is sun the house does not use itself, and HomeSaldo switches appliances on with it from the top down. The home battery on Now & next: *Probably charges on solar surplus 09:00–15:00, about 1.4 kWh more today. Appliances wait until it is at 80% (Battery first).*

@@ -592,6 +592,12 @@ async def test_priority_and_battery_first(hass: HomeAssistant) -> None:
     assert heater.simulated_on is None
     assert "(Boiler first: 1.0 kW)" in heater.reason
 
+    # When the boiler takes more than the sun, the heater sees 0 kW, never less than nothing.
+    boiler.config["nominal_power_kw"] = 3.0
+    await runtime.async_evaluate()
+    assert heater.claimed_before_kw == 3.0
+    assert heater.last_decision.args["signal"] == 0.0
+
     await runtime.async_set_order([heater.subentry_id, boiler.subentry_id])
     assert [c.name for c in runtime.ordered()] == ["Heater", "Boiler"]
 

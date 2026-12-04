@@ -1247,6 +1247,9 @@ class HomeSaldoRuntime:
                 component.notify_busy = self._notify_busy(component)
             return
         signal = round(self.signal_kw - component.claimed_before_kw, 3) if self.signal_kw is not None else None
+        # What the appliances above take can use up the sun, but never make it less than nothing.
+        if signal is not None and component.claimed_before_kw > 0:
+            signal = max(signal, min(self.signal_kw, 0.0))
         if component.ctype == TYPE_NOTIFY_LOAD:
             await self._async_notify_one(component, now, signal, warming_up)
             return
@@ -1471,9 +1474,8 @@ class HomeSaldoRuntime:
     def _priority_note(self, component: ComponentRuntime, decision: Decision) -> str:
         if decision.manual or component.claimed_before_kw < 0.05 or "signal" not in decision.args:
             return ""
-        return reason_text(
-            self.lang, "after_higher", {"names": ", ".join(component.claimed_by), "used": component.claimed_before_kw}
-        )
+        key = "after_higher" if len(component.claimed_by) > 1 else "after_higher_one"
+        return reason_text(self.lang, key, {"names": ", ".join(component.claimed_by), "used": component.claimed_before_kw})
 
     async def _async_apply(
         self, component: ComponentRuntime, decision: Decision, is_on: bool | None, now: datetime
