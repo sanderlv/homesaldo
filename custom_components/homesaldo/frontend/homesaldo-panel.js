@@ -12,7 +12,7 @@ const TEXTS = {
       behaviour: "Language", holiday: "Holiday", backup: "Backup", explain: "Explained",
     },
     st: {
-      active: "On", paused: "Off: HomeSaldo touches nothing", holiday: "Holiday", sim: "Simulation", sun: "Sun now", battery: "Home battery", batteryFirst: "Battery first",
+      active: "On", paused: "Off: HomeSaldo touches nothing", holiday: "Holiday", touchesNothing: "off, touches nothing", sim: "Simulation", sun: "Sun now", battery: "Home battery", batteryFirst: "Battery first",
       night: "Room for the sun", today: "Used yourself today", off: "off", on: "on", upTo: (v) => `up to ${v}%`, upToToday: (v) => `up to ${v}%, or earlier when it gets full today anyway`, none: "not set",
       ring: "own power now", simCount: (n, m) => `${n} of ${m} appliances`,
     },
@@ -208,7 +208,7 @@ const TEXTS = {
       behaviour: "Taal", holiday: "Vakantie", backup: "Back-up", explain: "Uitleg",
     },
     st: {
-      active: "Aan", paused: "Uit: HomeSaldo raakt niets aan", holiday: "Vakantie", sim: "Simulatie", sun: "Zon nu", battery: "Thuisbatterij", batteryFirst: "Batterij eerst",
+      active: "Aan", paused: "Uit: HomeSaldo raakt niets aan", holiday: "Vakantie", touchesNothing: "uit, raakt niets aan", sim: "Simulatie", sun: "Zon nu", battery: "Thuisbatterij", batteryFirst: "Batterij eerst",
       night: "Ruimte voor de zon", today: "Vandaag zelf gebruikt", off: "uit", on: "aan", upTo: (v) => `tot ${v}%`, upToToday: (v) => `tot ${v}%, of eerder als hij vandaag toch vol wordt`, none: "niet ingesteld",
       ring: "eigen stroom nu", simCount: (n, m) => `${n} van ${m} verbruikers`,
     },
@@ -891,10 +891,9 @@ class HomeSaldoPanel extends HTMLElement {
     const today = this._data.energy?.today;
     const soc = hub.battery_soc;
     const row = (label, value, cls = "") => `<div class="st-row"><span>${esc(label)}</span><b class="${cls}">${value}</b></div>`;
-    const pauseBtn = hub.active_entity && this._isAdmin
-      ? `<button class="link" data-active="${hub.paused === "switch" ? "on" : "off"}">${hub.paused === "switch" ? t.resume : t.pause}</button>` : "";
+    const onOff = this._switch(!hub.paused, "data-active", hub.paused ? "on" : "off", hub.paused ? t.resume : t.pause, !hub.active_entity);
     const statusRows = [
-      row("HomeSaldo", `${hub.paused ? `<span class="dot warn"></span>${esc(hub.paused === "switch" ? t.st.paused : t.pausedBy(hub.paused))}` : `<span class="dot ok"></span>${t.st.active}`} ${pauseBtn}`),
+      row("HomeSaldo", `${hub.paused ? `<span class="swnote">${esc(t.st.touchesNothing)}</span>` : ""}${onOff}`),
       row(t.st.sun, this._moreWrap(`${this._fmt(S)} kW`, (this._data.sources.solar || [])[0]), "sun"),
       row(t.st.battery, hub.has_battery && soc !== null && soc !== undefined
         ? this._moreWrap(`${this._fmt(soc, 0)}% · ${B > 0.03 ? `${t.charging} ${this._fmt(B)} kW` : B < -0.03 ? `${t.discharging} ${this._fmt(-B)} kW` : t.idle}`,
@@ -952,13 +951,21 @@ class HomeSaldoPanel extends HTMLElement {
   _holidayStatus() {
     const t = this._t;
     const hub = this._data.hub;
-    const button = (on) => hub.holiday_entity && this._isAdmin && (on ? hub.holiday_switch : true)
-      ? ` <button class="link" data-holiday="${on ? "off" : "on"}">${on ? t.holidayStop : t.holidayStart}</button>` : "";
-    if (!hub.holiday) return `${esc(t.st.off)}${button(false)}`;
+    // Started by your own holiday mode: the switch shows it, but you turn that one off where it lives.
+    const own = hub.holiday && hub.holiday !== "switch";
+    const toggle = this._switch(!!hub.holiday, "data-holiday", hub.holiday ? "off" : "on", hub.holiday ? t.holidayStop : t.holidayStart,
+      !hub.holiday_entity || own, own ? t.holidayBy(hub.holiday) : "");
+    if (!hub.holiday) return toggle;
     const keep = this._data.components.filter((c) => c.data.holiday_keep)
       .map((c) => (c.holiday_temp !== null && c.holiday_temp !== undefined ? `${c.name} (${this._fmt(c.holiday_temp, 0)} °C)` : c.name));
-    const by = hub.holiday === "switch" ? "" : ` · ${t.holidayBy(hub.holiday)}`;
-    return `<span class="dot hol"></span>${esc(keep.length ? t.holidayKeeps(keep.join(", ")) : t.holidayAllAlone)}${esc(by)}${button(true)}`;
+    return `<span class="swnote">${esc(keep.length ? t.holidayKeeps(keep.join(", ")) : t.holidayAllAlone)}${own ? esc(` · ${t.holidayBy(hub.holiday)}`) : ""}</span>${toggle}`;
+  }
+
+  // A switch like Home Assistant's own; read-only for non-admins, or when something else is in charge.
+  _switch(on, attr, value, label, disabled = false, title = "") {
+    const off = disabled || !this._isAdmin;
+    return `<button class="hsw ${on ? "on" : ""}" role="switch" aria-checked="${on}" aria-label="${esc(label)}" title="${esc(title || label)}"
+      ${off ? "disabled" : `${attr}="${value}"`}><span class="knob"></span></button>`;
   }
 
   // Holiday: one place. What starts it, and per appliance one tick: keep going.
@@ -2063,6 +2070,7 @@ class HomeSaldoPanel extends HTMLElement {
       const entity = this._data.hub.holiday_entity;
       if (!entity) return;
       this._data.hub.holiday_switch = el.dataset.holiday === "on";
+      this._data.hub.holiday = el.dataset.holiday === "on" ? "switch" : null;
       this._call("switch", el.dataset.holiday === "on" ? "turn_on" : "turn_off", { entity_id: entity });
       this._render();
     });
@@ -2073,7 +2081,10 @@ class HomeSaldoPanel extends HTMLElement {
     });
     on("[data-active]", "click", (el) => {
       const entity = this._data.hub.active_entity;
-      if (entity) this._call("switch", el.dataset.active === "on" ? "turn_on" : "turn_off", { entity_id: entity });
+      if (!entity) return;
+      this._data.hub.paused = el.dataset.active === "on" ? null : "switch";
+      this._call("switch", el.dataset.active === "on" ? "turn_on" : "turn_off", { entity_id: entity });
+      this._render();
     });
     on("[data-tip]", "click", (el) => this._tipAction((this._data.tips || []).find((tip) => tip.id === el.dataset.tip)));
     on("[data-welcome]", "click", (el) => {
@@ -2608,6 +2619,12 @@ const STYLE = `
     background: var(--card-background-color); transition: left 0.15s; }
   .toggle.on .knob { background: var(--primary-color); }
   .toggle.on .knob::after { left: 18px; }
+  .hsw { background: none; border: none; padding: 4px 0 4px 4px; cursor: pointer; display: inline-flex; vertical-align: middle; margin-left: 10px; }
+  .hsw .knob { display: block; }
+  .hsw.on .knob { background: var(--primary-color); }
+  .hsw.on .knob::after { left: 18px; }
+  .hsw:disabled { cursor: default; opacity: 0.6; }
+  .swnote { font-weight: 400; color: var(--secondary-text-color); }
   code { font-size: 12px; }
   .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .primary { display: inline-flex; align-items: center; gap: 6px; background: var(--primary-color); color: var(--text-primary-color, #fff);

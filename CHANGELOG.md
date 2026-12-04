@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.4
+
+- **Switches in the status** for HomeSaldo On/Off and Holiday, like Home Assistant's own, instead of text with a link. A holiday started by your own holiday mode shows the switch read-only, with the reason as its tooltip.
+
 ## 0.16.3
 
 - **Today's numbers say what they are a share of**: *100% of your sun used yourself* (sun that did not go to the grid) and, new, *38% of your use from own sun or battery* (what the house used without the grid).
