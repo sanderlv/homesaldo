@@ -149,6 +149,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
                     "max": component.level_max,
                     "plugged": component.ev_plugged,
                     "forecast_kwh": component.ev_forecast,
+                    "min_kw": round(runtime.ev_min_kw(component), 1),
                     "action": component.ev_action,
                 }
                 if component.ctype == TYPE_EV_LOAD

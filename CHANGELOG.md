@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.0
+
+- **Appliances: one list, from the sun down.** *Who gets your sun* shows the whole chain: the sun (first for what the house itself uses), the home battery when it goes first, your appliances in their order, and at the bottom what is left over. Each appliance has one line with its main numbers (*on from 1.5 kW · 08:00–20:00*), whether it is in simulation and its manual mode if set. Drag and the eye work as before. Tap an appliance and the same window opens as from the dashboard; the separate cards are gone.
+- **Rules as short lines instead of one long sentence**: **When**, **On**, **Off** (and **Extra**, **Night**, **Notification**, **To**, **Morning** where they apply), with the numbers in the lines.
+- **EV charger in plain lines**: what the car has in the morning on a **Sunny day**, a **Normal day** and a **Day without sun**, and how far it charges on the sun by day. The labels under the bar are gone: the lines carry the same dot as each slider, and dragging a slider changes the number in its line.
+- **Change and Remove** sit at the bottom of the window, also when you open it from the Appliances tab.
+
 ## 0.17.0
 
 - **EV charger: before a grey day.** A fourth slider on the car's bar: when the coming day probably has no hour with enough sun for the car, it charges up to this higher level at night (for example 75%), on top of the normal night level. It starts at the same level as *Always, at night*, so nothing changes until you raise it. "Enough sun for the car" means the sun above the house plus the least the car charges with, learned from its power (about 1.4 kW on one phase, 4.2 kW on three).

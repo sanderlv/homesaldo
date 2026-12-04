@@ -23,7 +23,7 @@ STILLS = [
     ("circles.png", 3, "circles", "homesaldo-panel .flowsvg"),
     ("ev-charger.png", 3, "dialog:car", "homesaldo-panel .dlg"),
     ("order.png", 5, "flows", "homesaldo-panel .content > .card >> nth=0"),
-    ("appliance.png", 5, "flows", "homesaldo-panel .card.comp >> nth=2"),
+    ("appliance.png", 5, "dialog:aircos", "homesaldo-panel .dlg"),
     ("discover.png", 6, "flows", "homesaldo-panel .discover"),
     ("now-next.png", 7, "flows", "homesaldo-panel .content > .card >> nth=0"),
     ("settings.png", 8, "flows", "homesaldo-panel .settings"),

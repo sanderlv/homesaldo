@@ -7,7 +7,7 @@ const TEXTS = {
     subtitle: "Net metering, settled at home",
     sect: {
       status: "System status", attention: "Attention points", flow: "Where your power goes", appliances: "Appliances",
-      order: "Order", today: "Today", tomorrow: "Tomorrow", report: "Simulation report", ownSun: "Own sun per appliance today",
+      order: "Who gets your sun", today: "Today", tomorrow: "Tomorrow", report: "Simulation report", ownSun: "Own sun per appliance today",
       sources: "Energy sources", battery: "Home battery", notifications: "Notifications", night: "Room for the sun",
       behaviour: "Language", holiday: "Holiday", backup: "Backup", explain: "Explained",
     },
@@ -37,7 +37,6 @@ const TEXTS = {
     batteryTomorrow: (w, kwh, first) => `Probably charges on the sun ${w}, with all the sun the house does not use itself; about ${kwh} kWh is expected tomorrow.${first ? ` With Battery first, appliances wait until ${first}%.` : ""}`,
     batteryNoneTomorrow: "Tomorrow the house probably uses all the sun itself, so the battery hardly charges.",
     forecastSource: { energy: "Hourly forecast of your energy dashboard.", estimate: "Estimated from the day total of your solar forecast.", none: "No solar forecast found." },
-    bufferSentence: (deg, above) => ` With more than ${above} kW the units go ${deg} °C further, and back when the sun drops.`,
     today: "Today", generated: "Generated", usedOwn: "Used yourself", exportedT: "Exported", importedT: "From the grid",
     selfSufficient: "self-sufficient", simExtra: "Simulation: extra own sun", lastDays: "Last 7 days",
     weekLine: (solar, pct) => `${solar} kWh of sun, ${pct}% used yourself`,
@@ -81,8 +80,7 @@ const TEXTS = {
     pause: "Turn off", resume: "Turn on", paused: "Off: HomeSaldo touches nothing",
     ev: {
       charging: (kw) => `Charging ${kw}`, notCharging: "Not charging", unplugged: "No car connected",
-      always: "Always, at night", sunnyNight: "Before a sunny day", greyNight: "Before a grey day", sunUpTo: "On sun up to", full: "full", now: "Now",
-      zoneNight: "night: grid or battery", zoneSun: "on sun", zoneStop: "stops",
+      fullNote: "full: the car stops at its own charge limit", stopNote: "charging stops there",
     },
     simulation: "Simulation", simulationHelp: "On: decide and explain, but switch nothing. Off: switch for real.",
     add: "Add appliance", edit: "Change", remove: "Remove", save: "Save", cancel: "Cancel",
@@ -125,8 +123,15 @@ const TEXTS = {
       night_start: "Night charging from", night_end: "Night charging until", unplug: "When the car is unplugged",
     },
     sourcesTitle: "Energy sources", nightTitle: "Room for the sun",
-    nightSentence: "Before sunrise it also switches on early, on what is left in the home battery, to make room for the sun.",
-    orderHelp: "The sun goes from top to bottom: the appliance at the top gets it first, after the home battery. Drag ≡ to change the order; the eye shows or hides an appliance on the dashboard.",
+    orderHelp: "The sun goes from top to bottom: the appliance at the top gets it first. Tap an appliance for its rules. Drag ≡ to change the order; the eye shows or hides an appliance on the dashboard.",
+    chain: {
+      sun: (kw) => `now ${kw} kW; first for what the house itself uses, then from the top down`,
+      batteryFirst: (upto) => `first, ${upto}`, batteryBefore: "first: the appliances get what goes to the grid",
+      batteryAfter: "gets what the appliances leave", grid: "what is left over",
+      switch: (kw, h) => `on from ${kw} kW · ${h}`, climate: (heat, sp, kw, h) => `${heat ? "heat" : "cool"} to ${sp} °C from ${kw} kW · ${h}`,
+      heatpump: (b, kw, h) => `thermostat ${b} °C further from ${kw} kW · ${h}`, notify: (kw, h) => `notification from ${kw} kW · ${h}`,
+      ev: (night, sun) => `at night up to ${night} · on sun up to ${sun}`, full: "full",
+    },
     dragHint: "Drag to change the order (or use the arrow keys)", showOnDash: "Shown on the dashboard", hiddenOnDash: "Hidden on the dashboard",
     configure: "Settings of this appliance", openEntity: "Open in Home Assistant", close: "Close",
     simTitle: "In simulation: HomeSaldo decides and explains, but switches nothing", changeMode: "Change the mode",
@@ -168,34 +173,54 @@ const TEXTS = {
     sharedUnit: "These share an outdoor unit, so they become one appliance with one power sensor.",
     evFound: (solar) => `Charger with a solar mode (${solar}).`,
     discoverLine: (typ, share, kwh) => `usually ${typ} kW · runs ${share}% of the time · ${kwh} kWh a day`,
-    above: { solar_power: (x) => `the solar panels deliver more than ${x} kW`, grid_export: (x) => `more than ${x} kW goes to the grid` },
-    below: {
-      solar_power: (y, z) => `When they deliver less than ${y} kW for ${z} minutes`,
-      grid_export: (y, z) => `When less than ${y} kW goes to the grid for ${z} minutes`,
+    above: { solar_power: (x) => `the sun delivers more than ${x} kW`, grid_export: (x) => `more than ${x} kW goes to the grid` },
+    aboveFor: {
+      solar_power: (x, z) => `the sun delivers more than ${x} kW for ${z} min`,
+      grid_export: (x, z) => `more than ${x} kW goes to the grid for ${z} min`,
     },
+    below: {
+      solar_power: (y, z) => `the sun delivers less than ${y} kW for ${z} min`,
+      grid_export: (y, z) => `less than ${y} kW goes to the grid for ${z} min`,
+    },
+    // The rule of an appliance as short lines: a word on the left, the numbers in the line.
+    rl: { when: "When", on: "On", off: "Off", extra: "Extra", night: "Night", notify: "Notification", to: "To", morning: "Morning",
+      sunnyDay: "Sunny day", normalDay: "Normal day", everyNight: "Every night", greyDay: "Day without sun", sunUpTo: "Charge up to" },
     rules: {
-      switch_load: (c, i, s) =>
-        `Between ${c.start} and ${c.end}, ${c.name} turns on when ${s.above(i("on_above"))}. ` +
-        `${s.below(i("off_below"), i("off_delay"))}, it turns off again.`,
-      climate_load: (c, i, s) =>
-        `Between ${c.start} and ${c.end}, when ${s.above(i("on_above"))}` +
-        (c.outside ? ` and it is ${c.heat ? "colder" : "warmer"} than ${i("outside_limit")} °C outside` : "") +
-        `, the units ${c.heat ? "heat" : "cool"} at ${i("setpoint")} °C. ` +
-        `${s.below(i("off_below"), i("off_delay"))}, they go back to how they were.`,
-      heatpump_load: (c, i, s) =>
-        `Between ${c.start} and ${c.end}, when ${s.above(i("on_above"))}, the thermostat goes ${i("boost")} °C further: ` +
-        `warmer when it heats, cooler when it cools. ` +
-        (c.hpMeasured ? `Only while the heat pump itself uses at least ${i("hp_min_kw")} kW, so a boiler stays off. ` : "") +
-        `${s.below(i("off_below"), i("off_delay"))}, it goes back to where it was.`,
-      notify_load: (c, i, s) =>
-        `Between ${c.start} and ${c.end}, when ${s.above(i("on_above"))} for ${i("steady_minutes")} minutes, ` +
-        `${c.who} gets "${c.name}: now is a good moment". Once a day, and not when it already ran.` +
-        (c.morning ? ` Every morning at ${c.morning} a message with the best time of the day.` : ""),
-      ev_load: (c, i) =>
-        `At night (${c.start}–${c.end}) ${c.name} always charges to ${i("min_level")} ${c.unit}, from the grid or the battery. ` +
-        (c.forecast ? `If the coming day looks sunny (more than ${i("sunny_kwh")} kWh, and enough sun for the car), ${i("sunny_night_level")} ${c.unit} is enough at night. ` : "") +
-        (c.grey ? `If the coming day probably has no sun for the car, it charges up to ${i("grey_night_level")} ${c.unit} at night. ` : "") +
-        `After that the charger follows the sun, up to ${i("solar_max")} ${c.unit}${c.full ? " (full: HomeSaldo does not stop it, the car stops at its own limit)" : ""}.`,
+      switch_load: (c, i, s) => [
+        ["when", `between ${c.start} and ${c.end}`],
+        ["on", `when ${s.above(i("on_above"))}`],
+        ["off", `when ${s.below(i("off_below"), i("off_delay"))}`],
+        c.night && ["night", "before sunrise already on, on what is left in the home battery, to make room for the sun"],
+      ],
+      climate_load: (c, i, s) => [
+        ["when", `between ${c.start} and ${c.end}` + (c.outside ? `, when it is ${c.heat ? "colder" : "warmer"} than ${i("outside_limit")} °C outside` : "")],
+        ["on", `${c.heat ? "heat" : "cool"} to ${i("setpoint")} °C when ${s.above(i("on_above"))}`],
+        c.buffer && ["extra", `${c.buffer} °C ${c.heat ? "warmer" : "cooler"} when ${s.above(i("buffer_above"))}`],
+        ["off", `back to how they were when ${s.below(i("off_below"), i("off_delay"))}`],
+        c.night && ["night", "before sunrise already on, on what is left in the home battery, to make room for the sun"],
+      ],
+      heatpump_load: (c, i, s) => [
+        ["when", `between ${c.start} and ${c.end}` +
+          (c.hpMeasured ? `, only while the heat pump itself runs (at least ${i("hp_min_kw")} kW), so a boiler stays off` : "")],
+        ["on", `thermostat ${i("boost")} °C higher (when cooling: lower) when ${s.above(i("on_above"))}`],
+        ["off", `back to where it was when ${s.below(i("off_below"), i("off_delay"))}`],
+      ],
+      notify_load: (c, i, s) => [
+        ["when", `between ${c.start} and ${c.end}, once a day, not when it already ran`],
+        ["notify", `"${c.name}: now is a good moment" when ${s.aboveFor(i("on_above"), i("steady_minutes"))}`],
+        c.who && ["to", c.who],
+        c.morning && ["morning", `at ${c.morning} the best time of the day`],
+      ],
+      ev_load: (c, i) => [
+        { head: `Charging at night (${c.start}–${c.end}), from the grid or the home battery. In the morning ${c.name} has at least:` },
+        c.forecast && { icon: "sunny", key: "sunnyDay", v: `${i("sunny_night_level")} ${c.unit}`,
+          note: `when more than ${i("sunny_kwh")} kWh of sun is expected tomorrow, and enough to charge on` },
+        { icon: "min", key: c.forecast || c.grey ? "normalDay" : "everyNight", v: `${i("min_level")} ${c.unit}` },
+        c.grey && { icon: "grey", key: "greyDay", v: `${i("grey_night_level")} ${c.unit}`,
+          note: `when tomorrow has too little sun to charge on: no hour with ${c.minKw} kW of sun above what the house uses` },
+        { head: "By day on your own sun:" },
+        { icon: "max", key: "sunUpTo", v: `${i("solar_max")} ${c.unit}`, note: c.maxNote, live: true },
+      ],
     },
   },
   nl: {
@@ -203,7 +228,7 @@ const TEXTS = {
     subtitle: "Salderen doen we voortaan zelf",
     sect: {
       status: "Systeemstatus", attention: "Aandachtspunten", flow: "Waar je stroom heen gaat", appliances: "Verbruikers",
-      order: "Volgorde", today: "Vandaag", tomorrow: "Morgen", report: "Simulatierapport", ownSun: "Eigen zon per verbruiker vandaag",
+      order: "Wie krijgt je zon", today: "Vandaag", tomorrow: "Morgen", report: "Simulatierapport", ownSun: "Eigen zon per verbruiker vandaag",
       sources: "Energiebronnen", battery: "Thuisbatterij", notifications: "Meldingen", night: "Ruimte voor de zon",
       behaviour: "Taal", holiday: "Vakantie", backup: "Back-up", explain: "Uitleg",
     },
@@ -233,7 +258,6 @@ const TEXTS = {
     batteryTomorrow: (w, kwh, first) => `Laadt waarschijnlijk op zon ${w}, met alle zon die het huis niet zelf gebruikt; morgen komt er naar verwachting ongeveer ${kwh} kWh bij.${first ? ` Met Batterij eerst wachten de verbruikers tot ${first}%.` : ""}`,
     batteryNoneTomorrow: "Morgen gebruikt het huis waarschijnlijk alle zon zelf, dus de batterij laadt nauwelijks.",
     forecastSource: { energy: "Verwachting per uur van je energiedashboard.", estimate: "Geschat uit het dagtotaal van je zonverwachting.", none: "Geen zonverwachting gevonden." },
-    bufferSentence: (deg, above) => ` Bij meer dan ${above} kW gaan de units ${deg} °C verder, en terug als de zon zakt.`,
     today: "Vandaag", generated: "Opgewekt", usedOwn: "Zelf gebruikt", exportedT: "Teruggeleverd", importedT: "Uit het net",
     selfSufficient: "zelfvoorzienend", simExtra: "Simulatie: extra eigen zon", lastDays: "Afgelopen 7 dagen",
     weekLine: (solar, pct) => `${solar} kWh zon, ${pct}% zelf gebruikt`,
@@ -277,8 +301,7 @@ const TEXTS = {
     pause: "Uitzetten", resume: "Aanzetten", paused: "Uit: HomeSaldo raakt niets aan",
     ev: {
       charging: (kw) => `Laadt ${kw}`, notCharging: "Laadt niet", unplugged: "Geen auto aangesloten",
-      always: "Altijd, 's nachts", sunnyNight: "Voor een zonnige dag", greyNight: "Voor een grijze dag", sunUpTo: "Op zon tot", full: "vol", now: "Nu",
-      zoneNight: "nacht: net of batterij", zoneSun: "op zon", zoneStop: "stopt",
+      fullNote: "vol: de auto stopt zelf op zijn laadlimiet", stopNote: "daar stopt het laden",
     },
     simulation: "Simulatie", simulationHelp: "Aan: beslissen en uitleggen, maar niets schakelen. Uit: echt schakelen.",
     add: "Verbruiker toevoegen", edit: "Wijzigen", remove: "Verwijderen", save: "Opslaan", cancel: "Annuleren",
@@ -321,8 +344,15 @@ const TEXTS = {
       night_start: "Nachtladen vanaf", night_end: "Nachtladen tot", unplug: "Als de kabel eruit gaat",
     },
     sourcesTitle: "Energiebronnen", nightTitle: "Ruimte voor de zon",
-    nightSentence: "Voor zonsopkomst gaat hij ook alvast aan op wat er nog in de thuisbatterij zit, om ruimte te maken voor de zon.",
-    orderHelp: "De zon gaat van boven naar beneden: de verbruiker bovenaan krijgt hem als eerste, na de thuisbatterij. Sleep ≡ om de volgorde te wijzigen; het oogje toont of verbergt een verbruiker op het dashboard.",
+    orderHelp: "De zon gaat van boven naar beneden: de verbruiker bovenaan krijgt hem als eerste. Tik op een verbruiker voor zijn regels. Sleep ≡ om de volgorde te wijzigen; het oogje toont of verbergt een verbruiker op het dashboard.",
+    chain: {
+      sun: (kw) => `nu ${kw} kW; eerst voor wat het huis zelf gebruikt, dan van boven naar beneden`,
+      batteryFirst: (upto) => `eerst, ${upto}`, batteryBefore: "eerst: de verbruikers krijgen wat naar het net gaat",
+      batteryAfter: "krijgt wat de verbruikers overlaten", grid: "wat er dan nog over is",
+      switch: (kw, h) => `aan vanaf ${kw} kW · ${h}`, climate: (heat, sp, kw, h) => `${heat ? "verwarmen" : "koelen"} op ${sp} °C vanaf ${kw} kW · ${h}`,
+      heatpump: (b, kw, h) => `thermostaat ${b} °C verder vanaf ${kw} kW · ${h}`, notify: (kw, h) => `melding vanaf ${kw} kW · ${h}`,
+      ev: (night, sun) => `'s nachts tot ${night} · op zon tot ${sun}`, full: "vol",
+    },
     dragHint: "Sleep om de volgorde te wijzigen (of gebruik de pijltjestoetsen)", showOnDash: "Zichtbaar op het dashboard", hiddenOnDash: "Verborgen op het dashboard",
     configure: "Instellingen van deze verbruiker", openEntity: "Openen in Home Assistant", close: "Sluiten",
     simTitle: "In simulatie: HomeSaldo beslist en legt uit, maar schakelt niets", changeMode: "Stand wijzigen",
@@ -364,34 +394,53 @@ const TEXTS = {
     sharedUnit: "Deze delen een buitenunit en worden daarom één verbruiker met één vermogenssensor.",
     evFound: (solar) => `Laadpaal met een zonnestand (${solar}).`,
     discoverLine: (typ, share, kwh) => `meestal ${typ} kW · draait ${share}% van de tijd · ${kwh} kWh per dag`,
-    above: { solar_power: (x) => `de zonnepanelen meer dan ${x} kW leveren`, grid_export: (x) => `er meer dan ${x} kW naar het net gaat` },
-    below: {
-      solar_power: (y, z) => `Leveren ze ${z} minuten lang minder dan ${y} kW`,
-      grid_export: (y, z) => `Gaat er ${z} minuten lang minder dan ${y} kW naar het net`,
+    above: { solar_power: (x) => `de zon meer dan ${x} kW levert`, grid_export: (x) => `er meer dan ${x} kW naar het net gaat` },
+    aboveFor: {
+      solar_power: (x, z) => `de zon ${z} min lang meer dan ${x} kW levert`,
+      grid_export: (x, z) => `er ${z} min lang meer dan ${x} kW naar het net gaat`,
     },
+    below: {
+      solar_power: (y, z) => `de zon ${z} min lang minder dan ${y} kW levert`,
+      grid_export: (y, z) => `er ${z} min lang minder dan ${y} kW naar het net gaat`,
+    },
+    rl: { when: "Wanneer", on: "Aan", off: "Uit", extra: "Extra", night: "Nacht", notify: "Melding", to: "Naar", morning: "Ochtend",
+      sunnyDay: "Zonnige dag", normalDay: "Gewone dag", everyNight: "Elke nacht", greyDay: "Dag zonder zon", sunUpTo: "Laden tot" },
     rules: {
-      switch_load: (c, i, s) =>
-        `Tussen ${c.start} en ${c.end} gaat ${c.name} aan als ${s.above(i("on_above"))}. ` +
-        `${s.below(i("off_below"), i("off_delay"))}, dan gaat hij weer uit.`,
-      climate_load: (c, i, s) =>
-        `Tussen ${c.start} en ${c.end}: als ${s.above(i("on_above"))}` +
-        (c.outside ? ` en het buiten ${c.heat ? "kouder" : "warmer"} is dan ${i("outside_limit")} °C` : "") +
-        `, dan ${c.heat ? "verwarmen" : "koelen"} de units op ${i("setpoint")} °C. ` +
-        `${s.below(i("off_below"), i("off_delay"))}, dan gaan ze terug naar hoe ze stonden.`,
-      heatpump_load: (c, i, s) =>
-        `Tussen ${c.start} en ${c.end}, als ${s.above(i("on_above"))}, gaat de thermostaat ${i("boost")} °C verder: ` +
-        `warmer als hij verwarmt, koeler als hij koelt. ` +
-        (c.hpMeasured ? `Alleen als de warmtepomp zelf minstens ${i("hp_min_kw")} kW gebruikt, zodat een ketel uit blijft. ` : "") +
-        `${s.below(i("off_below"), i("off_delay"))}, gaat hij terug naar waar hij stond.`,
-      notify_load: (c, i, s) =>
-        `Tussen ${c.start} en ${c.end}: als ${s.above(i("on_above"))}, ${i("steady_minutes")} minuten lang, ` +
-        `dan krijgt ${c.who} "${c.name}: nu is een goed moment". Eén keer per dag, en niet als hij al gedraaid heeft.` +
-        (c.morning ? ` Elke ochtend om ${c.morning} een bericht met het beste moment van de dag.` : ""),
-      ev_load: (c, i) =>
-        `'s Nachts (${c.start}–${c.end}) laadt ${c.name} altijd tot ${i("min_level")} ${c.unit}, uit net of batterij. ` +
-        (c.forecast ? `Wordt de komende dag zonnig (meer dan ${i("sunny_kwh")} kWh, en genoeg zon voor de auto), dan is 's nachts ${i("sunny_night_level")} ${c.unit} genoeg. ` : "") +
-        (c.grey ? `Komt er de komende dag waarschijnlijk geen zon voor de auto, dan laadt hij 's nachts tot ${i("grey_night_level")} ${c.unit}. ` : "") +
-        `Daarna volgt de laadpaal de zon, tot ${i("solar_max")} ${c.unit}${c.full ? " (vol: HomeSaldo stopt hem niet, de auto stopt op zijn eigen limiet)" : ""}.`,
+      switch_load: (c, i, s) => [
+        ["when", `tussen ${c.start} en ${c.end}`],
+        ["on", `als ${s.above(i("on_above"))}`],
+        ["off", `als ${s.below(i("off_below"), i("off_delay"))}`],
+        c.night && ["night", "voor zonsopkomst alvast aan op wat er nog in de thuisbatterij zit, om ruimte te maken voor de zon"],
+      ],
+      climate_load: (c, i, s) => [
+        ["when", `tussen ${c.start} en ${c.end}` + (c.outside ? `, als het buiten ${c.heat ? "kouder" : "warmer"} is dan ${i("outside_limit")} °C` : "")],
+        ["on", `${c.heat ? "verwarmen" : "koelen"} op ${i("setpoint")} °C als ${s.above(i("on_above"))}`],
+        c.buffer && ["extra", `${c.buffer} °C ${c.heat ? "warmer" : "koeler"} als ${s.above(i("buffer_above"))}`],
+        ["off", `terug naar hoe ze stonden als ${s.below(i("off_below"), i("off_delay"))}`],
+        c.night && ["night", "voor zonsopkomst alvast aan op wat er nog in de thuisbatterij zit, om ruimte te maken voor de zon"],
+      ],
+      heatpump_load: (c, i, s) => [
+        ["when", `tussen ${c.start} en ${c.end}` +
+          (c.hpMeasured ? `, alleen als de warmtepomp zelf draait (minstens ${i("hp_min_kw")} kW), zodat een ketel uit blijft` : "")],
+        ["on", `thermostaat ${i("boost")} °C hoger (bij koelen: lager) als ${s.above(i("on_above"))}`],
+        ["off", `terug naar waar hij stond als ${s.below(i("off_below"), i("off_delay"))}`],
+      ],
+      notify_load: (c, i, s) => [
+        ["when", `tussen ${c.start} en ${c.end}, één keer per dag, niet als hij al gedraaid heeft`],
+        ["notify", `"${c.name}: nu is een goed moment" als ${s.aboveFor(i("on_above"), i("steady_minutes"))}`],
+        c.who && ["to", c.who],
+        c.morning && ["morning", `om ${c.morning} het beste moment van de dag`],
+      ],
+      ev_load: (c, i) => [
+        { head: `'s Nachts laden (${c.start}–${c.end}), uit net of thuisbatterij. ${c.name} heeft 's ochtends minstens:` },
+        c.forecast && { icon: "sunny", key: "sunnyDay", v: `${i("sunny_night_level")} ${c.unit}`,
+          note: `als morgen meer dan ${i("sunny_kwh")} kWh zon verwacht wordt, en genoeg om op te laden` },
+        { icon: "min", key: c.forecast || c.grey ? "normalDay" : "everyNight", v: `${i("min_level")} ${c.unit}` },
+        c.grey && { icon: "grey", key: "greyDay", v: `${i("grey_night_level")} ${c.unit}`,
+          note: `als er morgen te weinig zon is om op te laden: geen uur met ${c.minKw} kW zon boven het huisverbruik` },
+        { head: "Overdag op eigen zon:" },
+        { icon: "max", key: "sunUpTo", v: `${i("solar_max")} ${c.unit}`, note: c.maxNote, live: true },
+      ],
     },
   },
 };
@@ -670,11 +719,16 @@ class HomeSaldoPanel extends HTMLElement {
       return "";
     }
     this._dlgKey = `card:${c.id}`;
-    // Change and Remove sit at the bottom, away from the close button; Remove asks first.
-    const foot = !this._isAdmin ? "" : this._confirmRemove === c.id ? this._removeAsk(c)
-      : `<button class="link danger" data-remove="${esc(c.id)}">${t.remove}</button><span class="grow"></span>
-        <button class="primary" data-edit="${esc(c.id)}">${t.edit}</button>`;
-    return this._dialogHtml(`${esc(c.name)} <span class="type">${esc(t.types[c.type] || c.type)}</span>`, this._configCard(c, true), "card", foot);
+    return this._dialogHtml(`${esc(c.name)} <span class="type">${esc(t.types[c.type] || c.type)}</span>`, this._configCard(c), "card", this._manageFoot(c));
+  }
+
+  // Change and Remove sit at the bottom, away from the close button and the name; Remove asks first.
+  _manageFoot(c) {
+    const t = this._t;
+    if (!this._isAdmin) return "";
+    if (this._confirmRemove === c.id) return this._removeAsk(c);
+    return `<button class="link danger" data-remove="${esc(c.id)}">${t.remove}</button><span class="grow"></span>
+      <button class="primary" data-edit="${esc(c.id)}">${t.edit}</button>`;
   }
 
   _dialogHtml(title, body, kind, foot = "") {
@@ -720,7 +774,20 @@ class HomeSaldoPanel extends HTMLElement {
   _signalTexts() {
     const t = this._t;
     const signal = this._data.hub.control_signal === "grid_export" ? "grid_export" : "solar_power";
-    return { above: t.above[signal], below: t.below[signal] };
+    return { above: t.above[signal], aboveFor: t.aboveFor[signal], below: t.below[signal] };
+  }
+
+  // The rule of an appliance as short lines: a word on the left, then the line with its numbers.
+  // A row is [key, html] or { key, v, note, icon, live }; { head } is a line across.
+  _ruleList(rows) {
+    const t = this._t;
+    return `<div class="sentence rulelist">${rows.filter(Boolean).map((r) => {
+      if (r.head) return `<div class="rl-head">${r.head}</div>`;
+      const { key, v, note, icon, live } = Array.isArray(r) ? { key: r[0], v: r[1] } : r;
+      return `<div class="rl-k">${icon ? `<i class="knob-i ${icon}"></i>` : ""}${esc(t.rl[key] || key)}</div>
+        <div class="rl-v${note === undefined ? " wide" : ""}">${v}</div>${note === undefined ? ""
+        : `<div class="rl-n"${live ? " data-evnote" : ""}>${note}</div>`}`;
+    }).join("")}</div>`;
   }
 
   _modeRow(c) {
@@ -858,10 +925,6 @@ class HomeSaldoPanel extends HTMLElement {
     const range = (key, cls) => c.entities.rules[key]
       ? `<input type="range" class="r ${cls}" min="0" max="${max}" step="${step}" value="${Number(r[key])}"
           data-level-rule="${key}" data-entity="${esc(c.entities.rules[key])}" data-card-ev="${esc(c.id)}" aria-label="${esc(key)}">` : "";
-    const tag = (key, cls, label) => {
-      const full = key === "solar_max" && Number(r[key]) >= max;
-      return `<span class="tag" data-tag="${key}"><i class="knob-i ${cls}"></i>${esc(label)} <b>${full ? esc(t.ev.full) : Math.round(r[key])}</b> <span class="u">${full ? "" : esc(unit)}</span></span>`;
-    };
     return `<div class="evbar" data-ev="${esc(c.id)}" data-max="${max}" data-unit="${esc(unit)}">
       <div class="track">
         <div class="zone night" style="width:${pct(r.min_level)}%"></div>
@@ -871,7 +934,6 @@ class HomeSaldoPanel extends HTMLElement {
           <svg viewBox="0 0 24 24"><path d="${FLOW_ICONS.ev_load}"/></svg><span>${Math.round(level)} ${esc(unit)}</span></div>` : ""}
         ${compact ? "" : `${range("min_level", "min")}${hasForecast ? range("sunny_night_level", "sunny") : ""}${range("grey_night_level", "grey")}${range("solar_max", "max")}`}
       </div>
-      ${compact ? "" : `<div class="tags">${tag("min_level", "min", t.ev.always)}${hasForecast ? tag("sunny_night_level", "sunny", t.ev.sunnyNight) : ""}${c.entities.rules.grey_night_level ? tag("grey_night_level", "grey", t.ev.greyNight) : ""}${tag("solar_max", "max", t.ev.sunUpTo)}</div>`}
     </div>`;
   }
 
@@ -1355,7 +1417,7 @@ class HomeSaldoPanel extends HTMLElement {
   }
 
   // An appliance with its rule as a sentence, its numbers, simulation and modes.
-  _configCard(c, inDialog = false) {
+  _configCard(c) {
     const t = this._t;
     const signal = this._signalTexts();
 
@@ -1369,27 +1431,22 @@ class HomeSaldoPanel extends HTMLElement {
       outside: !!c.config.outside_sensor,
       heat: c.config.hvac_mode === "heat",
       unit: esc(c.ev?.unit || "%"),
-      who: esc(((c.data.notify_services || []).length ? c.data.notify_services : this._data.sources.notify_default || [])
+      // An admin sees the phones as buttons under the lines, so the line is left out.
+      who: this._isAdmin && c.type === "notify_load" ? "" : esc(((c.data.notify_services || []).length ? c.data.notify_services : this._data.sources.notify_default || [])
         .map((x) => this._phoneName(x)).join(", ") || "–"),
       morning: c.data.morning === false ? "" : esc((c.data.morning_time || "08:30").slice(0, 5)),
       forecast: !!(c.data.forecast_today || c.data.forecast_tomorrow),
-      full: c.type === "ev_load" && Number(c.rules.solar_max) >= Number(c.ev?.max || 100),
       grey: c.type === "ev_load" && !!c.entities.rules.grey_night_level,
+      minKw: this._fmt(Number(c.ev?.min_kw) || 1.4),
+      maxNote: Number(c.rules.solar_max) >= Number(c.ev?.max || 100) ? t.ev.fullNote : t.ev.stopNote,
       hpMeasured: (c.data.power_sensors || []).length > 0,
+      night: !!c.data.use_night_remainder && ["switch_load", "climate_load"].includes(c.type),
+      buffer: c.type === "climate_load" && Number(c.data.buffer_degrees) > 0 && c.entities.rules.buffer_above
+        ? this._fmt(Number(c.data.buffer_degrees)) : "",
     };
-    let sentence = (t.rules[c.type] || t.rules.switch_load)(ctx, input, signal);
-    if (c.type === "climate_load" && Number(c.data.buffer_degrees) > 0 && c.entities.rules.buffer_above) {
-      sentence += t.bufferSentence(this._fmt(Number(c.data.buffer_degrees)), input("buffer_above"));
-    }
-    const manage = this._isAdmin
-      ? `<div class="manage"><button class="link" data-edit="${esc(c.id)}">${t.edit}</button>
-         <button class="link danger" data-remove="${esc(c.id)}">${t.remove}</button></div>`
-      : "";
-    return `<div class="${inDialog ? "dlg-card" : "card comp"}" data-card-cfg="${esc(c.id)}">
-      ${inDialog ? "" : `<div class="comp-head"><span class="prio" title="${esc(t.orderHelp)}">${c.priority || ""}</span>
-        <button class="oname" data-open="${esc(c.id)}"><span class="name">${esc(c.name)}</span></button><span class="type">${esc(t.types[c.type] || c.type)}</span>${manage}</div>
-        ${this._confirmRemove === c.id ? this._removeAsk(c) : ""}`}
-      <p class="sentence">${sentence}${c.data.use_night_remainder ? ` ${t.nightSentence}` : ""}</p>
+    const rule = this._ruleList((t.rules[c.type] || t.rules.switch_load)(ctx, input, signal));
+    return `<div class="dlg-card" data-card-cfg="${esc(c.id)}">
+      ${rule}
       ${c.ev ? this._evBar(c) : ""}
       ${c.notify?.explain ? `<div class="explain">${svgIcon("info")}<span>${esc(c.notify.explain)}</span></div>` : ""}
       ${c.type === "notify_load" && this._isAdmin ? this._notifyPhones(c) : ""}
@@ -1408,29 +1465,70 @@ class HomeSaldoPanel extends HTMLElement {
 
   _render_appliances() {
     const t = this._t;
-    const cards = this._data.components.map((c) => this._configCard(c)).join("");
     const add = this._isAdmin
       ? `<div class="actions"><button class="primary" data-add>${svgIcon("plus")}${t.add}</button>
           <button class="secondary" data-discover>${svgIcon("magnify")}${t.discover}</button></div>`
       : "";
     const discover = this._discover && this._isAdmin ? this._discoverCard() : "";
-    return `${add}${discover}${this._orderCard()}${cards || `<div class="card">${t.noAppliances}</div>`}`;
+    return `${add}${discover}${this._data.components.length ? this._orderCard() : `<div class="card">${t.noAppliances}</div>`}`;
   }
 
   // Who gets the sun first: drag the handle to change the order; the eye shows or hides a tile on the dashboard.
+  // Who gets the sun: one list from the sun down. The house itself first, then (perhaps) the home battery, then the
+  // appliances in their order, and what is left goes to the grid (or to the battery). A row opens the appliance's window.
   _orderCard() {
     const t = this._t;
+    const hub = this._data.hub;
     const comps = this._data.components;
-    if (!comps.length) return "";
-    const rows = comps.map((c, i) => `<div class="order-row ${c.hidden ? "is-hidden" : ""}" data-order-id="${esc(c.id)}">
-        <span class="prio">${i + 1}</span><svg class="ic type" viewBox="0 0 24 24"><path d="${FLOW_ICONS[c.type] || FLOW_ICONS.switch_load}"/></svg>
-        <button class="oname" data-open="${esc(c.id)}"><span class="name">${esc(c.name)}</span><span class="type">${esc(t.types[c.type] || c.type)}</span></button>
-        <span class="grow"></span>
+    const first = Number(hub.battery_first_soc) || 0;
+    // With "Battery first", or when the rules look at export, the battery comes before the appliances.
+    const batteryFirst = hub.has_battery && (first > 0 || hub.control_signal === "grid_export");
+    const node = (icon, cls = "") => `<span class="cnode ${cls}"><svg viewBox="0 0 24 24"><path d="${FLOW_ICONS[icon]}"/></svg></span>`;
+    const fixed = (icon, name, sum, cls = "") => `<div class="chain-row fixed">${node(icon, cls)}
+      <div class="ctext"><span class="name">${esc(name)}</span><span class="csum">${esc(sum)}</span></div></div>`;
+    const battery = hub.has_battery ? fixed("battery", t.sect.battery, batteryFirst
+      ? (first > 0 ? t.chain.batteryFirst((this._data.sources.battery_full_today ? t.st.upToToday : t.st.upTo)(this._fmt(first, 0)))
+        : t.chain.batteryBefore)
+      : t.chain.batteryAfter, "batt") : "";
+    const rows = comps.map((c, i) => `<div class="order-row chain-row ${c.hidden ? "is-hidden" : ""}" data-order-id="${esc(c.id)}">
+        <span class="cnode num">${i + 1}</span>
+        <button class="ctext copen" data-open="${esc(c.id)}">
+          <span class="cname"><svg class="ic type" viewBox="0 0 24 24"><path d="${FLOW_ICONS[c.type] || FLOW_ICONS.switch_load}"/></svg>
+            <span class="name">${esc(c.name)}</span><span class="type">${esc(t.types[c.type] || c.type)}</span>
+            ${c.simulation ? `<span class="simicon" title="${esc(t.simTitle)}">${svgIcon("flask")}</span>` : ""}
+            ${c.mode !== "auto" ? `<span class="chip manual">${esc(this._modeNames(c)[c.mode] || c.mode)}</span>` : ""}</span>
+          <span class="csum">${esc(this._summary(c))}</span></button>
         ${this._isAdmin ? `<button class="eye" data-eye="${esc(c.id)}" data-visible="${c.hidden ? "0" : "1"}" title="${esc(c.hidden ? t.hiddenOnDash : t.showOnDash)}"
             aria-label="${esc(c.hidden ? t.hiddenOnDash : t.showOnDash)}" aria-pressed="${c.hidden ? "false" : "true"}">${svgIcon(c.hidden ? "eyeOff" : "eye")}</button>
           ${comps.length > 1 ? `<span class="handle" data-handle="${esc(c.id)}" tabindex="0" role="button" title="${esc(t.dragHint)}" aria-label="${esc(t.dragHint)}">${svgIcon("drag")}</span>` : ""}` : ""}
       </div>`).join("");
-    return `<div class="card">${this._sect("order", t.sect.order)}<p class="help">${t.orderHelp}</p><div class="order-list">${rows}</div></div>`;
+    return `<div class="card">${this._sect("order", t.sect.order)}<p class="help">${t.orderHelp}</p>
+      <div class="chain">
+        ${fixed("sun", t.sun, t.chain.sun(this._fmt(Math.max(0, Number(hub.solar_kw) || 0))), "sun")}
+        ${batteryFirst ? battery : ""}
+        <div class="order-list">${rows}</div>
+        ${batteryFirst ? "" : battery}
+        ${fixed("grid", t.export, t.chain.grid, "grid")}
+      </div></div>`;
+  }
+
+  // One line with the main numbers of an appliance, for the list.
+  _summary(c) {
+    const t = this._t;
+    const r = c.rules || {};
+    const kw = (key) => this._fmt(Number(r[key]));
+    // Whole degrees without ",0".
+    const deg = (key) => this._fmt(Number(r[key]), Number.isInteger(Number(r[key])) ? 0 : 1);
+    const hours = `${(c.config.window_start || "08:00").slice(0, 5)}–${(c.config.window_end || "20:00").slice(0, 5)}`;
+    if (c.type === "ev_load") {
+      const unit = c.ev?.unit || "%";
+      const full = Number(r.solar_max) >= Number(c.ev?.max || 100);
+      return t.chain.ev(`${Math.round(Number(r.min_level))} ${unit}`, full ? t.chain.full : `${Math.round(Number(r.solar_max))} ${unit}`);
+    }
+    if (c.type === "climate_load") return t.chain.climate(c.config.hvac_mode === "heat", deg("setpoint"), kw("on_above"), hours);
+    if (c.type === "heatpump_load") return t.chain.heatpump(deg("boost"), kw("on_above"), hours);
+    if (c.type === "notify_load") return t.chain.notify(kw("on_above"), hours);
+    return t.chain.switch(kw("on_above"), hours);
   }
 
   _saveOrder(ids) {
@@ -2495,14 +2593,15 @@ class HomeSaldoPanel extends HTMLElement {
     sun.style.left = pct(min);
     sun.style.width = `${Math.max(0, ((top - min) / max) * 100)}%`;
     bar.querySelector(".zone.stop").style.left = pct(top);
-    bar.querySelectorAll("[data-tag]").forEach((tag) => {
-      const v = values[tag.dataset.tag];
-      if (v === undefined) return;
-      const full = tag.dataset.tag === "solar_max" && v >= max;
-      tag.querySelector("b").textContent = full ? this._t.ev.full : Math.round(v);
-      const u = tag.querySelector(".u");
-      if (u) u.textContent = full ? "" : bar.dataset.unit || "";
-    });
+    // The numbers in the lines above follow the slider.
+    const card = bar.closest("[data-card-cfg]");
+    if (!card) return;
+    for (const [key, v] of Object.entries(values)) {
+      const input = card.querySelector(`input[data-rule="${key}"]`);
+      if (input && input !== this.shadowRoot.activeElement) input.value = this._fmt(v, 0);
+    }
+    const note = card.querySelector("[data-evnote]");
+    if (note) note.textContent = top >= max ? this._t.ev.fullNote : this._t.ev.stopNote;
   }
 
   _cleanAppliance(d) {
@@ -2599,16 +2698,13 @@ const STYLE = `
   .evbar input.r.max::-moz-range-thumb { background: var(--hs-sun); }
   .evbar input.r.sunny::-webkit-slider-thumb { background: var(--card-background-color); border: 2px dashed var(--hs-grid); width: 16px; height: 16px; margin-top: 4px; }
   .evbar input.r.sunny::-moz-range-thumb { background: var(--card-background-color); border: 2px dashed var(--hs-grid); }
-  .evbar .tags { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; }
-  .evbar .tag { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--secondary-text-color); white-space: nowrap; }
-  .evbar .tag b { color: var(--primary-text-color); font-weight: 600; }
-  .evbar .knob-i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
-  .evbar .knob-i.min { background: var(--hs-grid); }
-  .evbar .knob-i.max { background: var(--hs-sun); }
-  .evbar .knob-i.sunny { border: 2px dashed var(--hs-grid); width: 9px; height: 9px; }
+  .knob-i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .knob-i.min { background: var(--hs-grid); }
+  .knob-i.max { background: var(--hs-sun); }
+  .knob-i.sunny { border: 2px dashed var(--hs-grid); width: 9px; height: 9px; }
   .evbar input.r.grey::-webkit-slider-thumb { background: var(--secondary-text-color); border: 2px solid var(--hs-grid); }
   .evbar input.r.grey::-moz-range-thumb { background: var(--secondary-text-color); border: 2px solid var(--hs-grid); }
-  .evbar .knob-i.grey { background: var(--secondary-text-color); border: 2px solid var(--hs-grid); width: 9px; height: 9px; }
+  .knob-i.grey { background: var(--secondary-text-color); border: 2px solid var(--hs-grid); width: 9px; height: 9px; }
   .power { color: var(--secondary-text-color); font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
   .power .link { font-size: 13px; padding: 0; }
   .statusline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -2619,13 +2715,11 @@ const STYLE = `
   .comp.simulated { border-style: dashed; }
   .comp.override { border-color: var(--hs-manual); border-style: solid; }
   .comp-head { display: flex; align-items: baseline; gap: 2px 8px; flex-wrap: wrap; }
-  .comp-head > .oname { min-width: auto; max-width: 100%; }
   .name { font-weight: 600; font-size: 16px; }
   .type { color: var(--secondary-text-color); font-size: 13px; }
   .badge { margin-left: auto; border: 1px dashed var(--secondary-text-color); color: var(--secondary-text-color);
     border-radius: 6px; padding: 0 6px; font-size: 11px; }
   td .badge { margin-left: 0; }
-  .manage { margin-left: auto; display: flex; gap: 4px; }
   .state { font-size: 22px; color: var(--secondary-text-color); }
   .state.on { color: var(--hs-on-text); }
   .reason { color: var(--secondary-text-color); font-size: 14px; min-height: 20px; }
@@ -2636,6 +2730,17 @@ const STYLE = `
   .mode.active { color: var(--primary-text-color); border-color: var(--primary-text-color); }
   .mode.active.manual { color: var(--hs-manual); border-color: var(--hs-manual); }
   .sentence { line-height: 2; margin: 0; }
+  .rulelist { display: grid; grid-template-columns: max-content max-content 1fr; gap: 0 14px; align-items: baseline; line-height: 1.9; }
+  .rl-head { grid-column: 1 / -1; color: var(--secondary-text-color); font-size: 14px; margin-top: 6px; }
+  .rl-head:first-child { margin-top: 0; }
+  .rl-k { font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; }
+  .rl-v { white-space: nowrap; }
+  .rl-v.wide { grid-column: 2 / -1; white-space: normal; }
+  .rl-n { color: var(--secondary-text-color); font-size: 14px; line-height: 1.5; }
+  @media (max-width: 600px) {
+    .rulelist { grid-template-columns: max-content 1fr; gap: 0 10px; }
+    .rl-n { grid-column: 2 / -1; margin-bottom: 4px; }
+  }
   .sentence input { width: 4.2em; font-size: 15px; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--divider-color);
     background: var(--primary-background-color); color: var(--primary-text-color); text-align: right; }
   .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -2672,8 +2777,6 @@ const STYLE = `
   .sug-i { width: 28px; height: 28px; fill: var(--hs-on); flex: none; }
   .sug-t { flex: 1 1 200px; min-width: 0; }
   .sug-a { margin-left: auto; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
-  .prio { min-width: 20px; height: 20px; border-radius: 50%; background: var(--divider-color); color: var(--primary-text-color);
-    font-size: 12px; display: inline-flex; align-items: center; justify-content: center; align-self: center; }
   .link { background: none; border: none; color: var(--primary-color); cursor: pointer; font-size: 14px; padding: 4px 6px; }
   .link.danger { color: var(--error-color, #db4437); }
   .form { display: flex; flex-direction: column; gap: 14px; max-width: 720px; }
@@ -2793,10 +2896,28 @@ const STYLE = `
   .order-row .grow { flex: 1; }
   .order-row { position: relative; background: var(--card-background-color); transition: transform 0.15s ease; }
   .order-row.dragging { transition: none; z-index: 2; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); border-radius: 10px; }
-  .order-row.is-hidden .oname, .order-row.is-hidden .ic.type { opacity: 0.45; }
-  .oname { display: inline-flex; align-items: baseline; gap: 8px; background: none; border: none; padding: 0; color: inherit;
-    cursor: pointer; font: inherit; text-align: left; min-width: 0; }
-  .oname:hover .name { color: var(--primary-color); }
+  .order-row.is-hidden .copen, .order-row.is-hidden .cnode { opacity: 0.45; }
+  /* The list from the sun down: a line through round nodes. */
+  .chain { margin-top: 8px; }
+  .chain-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; position: relative; }
+  .chain-row::before { content: ""; position: absolute; left: 15px; top: 0; bottom: 0; width: 2px; background: var(--divider-color); }
+  .chain > .chain-row:first-child::before { top: 50%; }
+  .chain > .chain-row:last-child::before { bottom: 50%; }
+  .chain .order-row { border-top: none; }
+  .cnode { width: 32px; height: 32px; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    background: var(--card-background-color); border: 2px solid var(--divider-color); position: relative; z-index: 1; box-sizing: border-box; }
+  .cnode svg { width: 18px; height: 18px; fill: currentColor; }
+  .cnode.sun { color: ${COLORS.sun}; border-color: ${COLORS.sun}; }
+  .cnode.batt { color: ${COLORS.battery}; border-color: ${COLORS.battery}; }
+  .cnode.grid { color: ${COLORS.grid}; border-color: ${COLORS.grid}; }
+  .cnode.num { font-size: 13px; font-weight: 600; color: var(--primary-text-color); }
+  .ctext { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .copen { background: none; border: none; padding: 2px 0; color: inherit; cursor: pointer; font: inherit; text-align: left; }
+  .copen:hover .name { color: var(--primary-color); }
+  .cname { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .cname .ic.type { width: 20px; height: 20px; fill: var(--hs-on); flex: none; }
+  .chain-row.fixed .name { font-size: 15px; }
+  .csum { color: var(--secondary-text-color); font-size: 13px; }
   .eye, .handle { width: 40px; height: 40px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
     color: var(--secondary-text-color); background: none; border: none; padding: 0; flex: none; }
   .eye { cursor: pointer; }

@@ -623,10 +623,10 @@ class HomeSaldoRuntime:
         # Sun for the car: at least one hour where the sun is above the house plus the least the car charges with,
         # the same test as the timeline uses.
         hours = self.forecast_hours if now.hour < 12 else self.forecast_tomorrow
-        need = self._ev_min_kw(component) + (self.base_kw or 0.3)
+        need = self.ev_min_kw(component) + (self.base_kw or 0.3)
         component.ev_car_sun = bool(windows_above(hours, need)) if hours else None
 
-    def _ev_min_kw(self, component: ComponentRuntime) -> float:
+    def ev_min_kw(self, component: ComponentRuntime) -> float:
         """The least the car charges with: 1.4 kW (6 A on one phase) up to 4.2 kW (6 A on three phases).
 
         Learned from its measured power. Capped at 4.2 kW: a car that mostly charges at full power
@@ -758,7 +758,7 @@ class HomeSaldoRuntime:
                 windows = _clip_windows(windows_above(hours, need), start, end)
                 expected = [[hm(a), hm(b)] for a, b in windows]
             elif c.ctype == TYPE_EV_LOAD:
-                windows = windows_above(hours, self._ev_min_kw(c) + base)
+                windows = windows_above(hours, self.ev_min_kw(c) + base)
                 expected = [[hm(a), hm(b)] for a, b in windows]
             elif c.ctype == TYPE_NOTIFY_LOAD:
                 if tomorrow:

@@ -1006,7 +1006,7 @@ def test_ev_least_charge_power() -> None:
 
     from custom_components.homesaldo.runtime import HomeSaldoRuntime
 
-    least = HomeSaldoRuntime._ev_min_kw
+    least = HomeSaldoRuntime.ev_min_kw
     assert least(None, SimpleNamespace(profile=None)) == 1.4
     assert least(None, SimpleNamespace(profile=SimpleNamespace(low_kw=0.9))) == 1.4
     assert least(None, SimpleNamespace(profile=SimpleNamespace(low_kw=3.1))) == 3.1

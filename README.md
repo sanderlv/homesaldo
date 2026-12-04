@@ -93,9 +93,11 @@ The panel follows your Home Assistant theme, light or dark.
 
 ### Appliances
 
-Every appliance as one readable sentence with its numbers in it, the measured power, simulation and the mode. **Change** opens the settings in a window on top of the page: what everyone needs at the top, the rest (delays, measured power, Room for the sun, phones) under **Advanced**. At the top, the order, just like the lists in Home Assistant itself: drag the handle (≡) to change it (or use the arrow keys), and the eye shows or hides an appliance on the dashboard. The sun goes from top to bottom, and an appliance only sees what the ones above it leave. The reason says so: *"(Tesla first: 4.6 kW)"*.
+**Who gets your sun**, as one list from the sun down: first what the house itself uses, then the home battery when it goes first, then your appliances in their order, and at the bottom what is left over (to the grid, or to the battery when it does not go first). Each appliance has one line with its main numbers, for example *on from 1.5 kW · 08:00–20:00*. Drag the handle (≡) to change the order (or use the arrow keys), and the eye shows or hides an appliance on the dashboard. An appliance only sees what the ones above it leave, and the reason says so: *"(Tesla first: 4.6 kW)"*.
 
-![Order](images/stills/order.png)
+Tap an appliance and its window opens, the same as from the dashboard: its rule as a few short lines with the numbers in them (**When**, **On**, **Off**; for a car the level in the morning on a sunny, normal or grey day, and how far it charges on the sun), the measured power, simulation and the mode, and at the bottom **Remove** and **Change**. **Change** opens the settings: what everyone needs at the top, the rest (delays, measured power, Room for the sun, phones) under **Advanced**.
+
+![Who gets your sun](images/stills/order.png)
 
 ![An appliance with its rule](images/stills/appliance.png)
 
@@ -127,7 +129,7 @@ Anything on a switch that may run when the sun shines, such as a kitchen boiler 
 
 ### Climate
 
-Air conditioners or air-to-air heat pumps that cool (or heat) on solar power, optionally only above (or below) an outside temperature, and then go back to how they were. Air conditioners on one outdoor unit are one appliance. Modes: Automatic, or Leave alone. A new one starts at: cooling above 23 °C outside, to 23 °C; heating below 15 °C outside, to 20 °C. Change the numbers in its sentence.
+Air conditioners or air-to-air heat pumps that cool (or heat) on solar power, optionally only above (or below) an outside temperature, and then go back to how they were. Air conditioners on one outdoor unit are one appliance. Modes: Automatic, or Leave alone. A new one starts at: cooling above 23 °C outside, to 23 °C; heating below 15 °C outside, to 20 °C. Change the numbers in its lines.
 
 **Solar buffer.** With a lot of sun left over, the units go one or two degrees further (cooler in summer, warmer in winter), and back when the sun drops. The house itself stores the sun.
 
@@ -141,12 +143,12 @@ The thermostat of a heat pump that heats (or cools) anyway. With enough sun it g
 
 ### EV charger
 
-Your charger already follows the sun by itself (for example the solar modes of a Peblar). HomeSaldo chooses the charger's mode and whether it may charge, with one bar and four sliders:
+Your charger already follows the sun by itself (for example the solar modes of a Peblar). HomeSaldo chooses the charger's mode and whether it may charge. Its lines say what the car has in the morning, with one bar and four sliders that move the same numbers:
 
-- **Always, at night**: below this level the car charges at night from the grid or the battery.
-- **Before a sunny day**: when the solar forecast says the coming day is sunny, this lower level is enough at night; the sun adds the rest.
-- **Before a grey day**: when the coming day probably has no hour with enough sun for the car (the sun above the house plus the least the car charges with), the car charges up to this higher level at night. The least it charges with is learned from its power: about 1.4 kW on one phase, 4.2 kW on three. At the same level as **Always, at night** it does nothing.
-- **On sun up to**: the charger follows the sun up to this level, then stops. Slide it to the end for **full**: HomeSaldo then never stops the charger itself, and the car stops at its own charge limit.
+- **Sunny day**: when the solar forecast says the coming day is sunny (and strong enough for the car to charge on), this lower level is enough at night; the sun adds the rest.
+- **Normal day**: below this level the car charges at night from the grid or the battery.
+- **Day without sun**: when the coming day probably has no hour with enough sun for the car (the sun above the house plus the least the car charges with), the car charges up to this higher level at night. The least it charges with is learned from its power: about 1.4 kW on one phase, 4.2 kW on three. At the same level as **Normal day** it does nothing.
+- **Charge up to**: by day the charger follows the sun up to this level, then stops. Slide it to the end for **full**: HomeSaldo then never stops the charger itself, and the car stops at its own charge limit.
 
 The level can be in % or in km (the range of your car). When the car is asleep and its level is unknown, HomeSaldo uses the last known level and says how old it is. Modes: Automatic, Full (whatever it costs), Sun only, Don't charge and Leave alone. A manual mode goes back to Automatic when the car is unplugged.
 
@@ -299,7 +301,7 @@ Een nieuwe installatie begint met een korte kaart **Aan de slag** op het dashboa
 ### Het paneel
 
 - **Dashboard**: de status van HomeSaldo, hoeveel van het huis nu op eigen zon of batterij draait, de aandachtspunten, en waar je stroom heen gaat (als **Stromen** of als **Bolletjes**). Eén regel bovenaan zegt hoeveel verbruikers nog in simulatie staan en hoeveel er klaar zijn om live te gaan, en de status laat zien hoeveel eigen zon er vandaag in je verbruikers ging. De tegels blijven rustig: de stand, een korte reden en één knop met de modus. Een handmatige stand vraagt hoe lang: 1 uur, 3 uur of tot middernacht (bij een auto: tot afkoppelen); daarna gaat hij vanzelf terug naar Automatisch. In simulatie laat het venster zien wat hij de afgelopen 7 dagen aan eigen zon had gebruikt, met een knop om live te gaan. Klik op een tegel en die verbruiker opent in een venster met schuifjes, simulatie en alle modi; klik op een stand, sensorwaarde of entity-naam voor het gewone Home Assistant-venster van die entity. Het paneel volgt je Home Assistant-thema, licht of donker.
-- **Verbruikers**: de volgorde, net als de lijsten in Home Assistant zelf: sleep het handvat (≡) om de volgorde te wijzigen, en het oogje toont of verbergt een verbruiker op het dashboard. Daaronder elke verbruiker als één leesbare zin met de getallen erin; **Wijzigen** opent een venster boven de pagina, met bovenaan wat iedereen nodig heeft en de rest onder **Geavanceerd**.
+- **Verbruikers**: **Wie krijgt je zon**, als één lijst van de zon naar beneden: eerst wat het huis zelf gebruikt, dan de thuisbatterij als die voorgaat, dan je verbruikers op volgorde, en onderaan wat er over is. Per verbruiker één regel met de belangrijkste getallen. Sleep het handvat (≡) om de volgorde te wijzigen; het oogje toont of verbergt een verbruiker op het dashboard. Tik op een verbruiker en zijn venster opent, net als vanaf het dashboard: de regels in een paar korte zinnen met de getallen erin (**Wanneer**, **Aan**, **Uit**; bij een auto het niveau in de ochtend op een zonnige, gewone of grijze dag, en hoe ver hij op zon laadt), en onderaan **Verwijderen** en **Wijzigen**.
 - **Nu & straks**: vandaag op één lijn (of morgen, met de knop **Vandaag / Morgen**): zonverwachting, gemeten zon en huis, ruimte voor de zon, de thuisbatterij (wanneer hij waarschijnlijk laadt en hoeveel zon er voor hem over is), en per verbruiker wanneer hij mag, wanneer hij waarschijnlijk draait en wanneer hij echt draaide. Wijs (of tik) op de tijdlijn voor dat moment: tijd, zon, huis, batterij, verwachting en wat er aan stond; klik op een rij om die verbruiker te openen. Met het simulatierapport en per verbruiker het deel eigen zon. De kWh-geschiedenis laat HomeSaldo aan het energiedashboard van Home Assistant.
 - **Instellingen**: energiebronnen, thuisbatterij, ruimte voor de zon (met in getallen wat er vannacht gebeurt), telefoons voor meldingen (met **Stuur testmelding**), vakantie, taal en back-up. Op de telefoon klappen de kaarten open en dicht.
 - **Logboek**: elke actie, echt of gesimuleerd, met de reden, per dag. Met de knopjes bovenaan zie je één verbruiker tegelijk.
@@ -309,7 +311,7 @@ Een nieuwe installatie begint met een korte kaart **Aan de slag** op het dashboa
 - **Schakelaar**: alles op een schakelaar dat op zon mag draaien, zoals een keukenboiler op een slimme stekker.
 - **Klimaat**: airco's die op zon koelen of verwarmen en daarna teruggaan naar hoe ze stonden. Met de **zonnebuffer** gaan ze bij veel zon een of twee graden verder, en terug als de zon zakt: het huis slaat de zon op.
 - **Warmtepomp**: de thermostaat gaat bij zon iets verder, meestal 0,5 tot 1,5 °C (tot 5 °C kan), en daarna terug: het huis slaat de zon op als warmte. HomeSaldo verandert nooit de stand. Met de vermogenssensor van de warmtepomp hoogt hij alleen op als de warmtepomp zelf draait, zodat bij een hybride de ketel niet aanslaat. Verandert iemand de thermostaat, dan gaat dat voor; na een herstart zet HomeSaldo hem terug.
-- **Laadpunt**: één balk met vier schuifjes. **Altijd, 's nachts** (daaronder laadt de auto 's nachts uit net of batterij), **Voor een zonnige dag** (een lager nachtniveau als de zon de rest doet), **Voor een grijze dag** (een hoger nachtniveau als er de komende dag waarschijnlijk geen uur genoeg zon voor de auto komt) en **Op zon tot** (daar stopt hij; helemaal naar rechts is **vol**: dan stopt alleen de auto zelf, op zijn eigen laadlimiet). In % of in km. Slaapt de auto, dan gebruikt HomeSaldo het laatst bekende niveau en zegt hoe oud dat is.
+- **Laadpunt**: één balk met vier schuifjes. **Zonnige dag** (een lager nachtniveau als de zon de rest doet), **Gewone dag** (daaronder laadt de auto 's nachts uit net of batterij), **Dag zonder zon** (een hoger nachtniveau als er de komende dag waarschijnlijk geen uur genoeg zon voor de auto komt) en **Laden tot** (overdag op zon; daar stopt hij; helemaal naar rechts is **vol**: dan stopt alleen de auto zelf, op zijn eigen laadlimiet). In % of in km. Slaapt de auto, dan gebruikt HomeSaldo het laatst bekende niveau en zegt hoe oud dat is.
 - **Melding**: voor apparaten die je zelf start, zoals wasmachine en droger. 's Ochtends het beste moment van de dag met de uitleg erbij, en live *"nu is een goed moment"*, één keer per dag. De telefoons stel je één keer in bij **Instellingen > Meldingen**.
 
 ### Slimme functies
