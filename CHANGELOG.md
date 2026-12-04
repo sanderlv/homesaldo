@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.1
+
+- **Safer appliance window**: Change and Remove moved from next to the close button to the bottom of the window. Remove now asks in the window itself (*Remove Tesla? …* with Cancel and Remove) instead of a browser pop-up, also on the Appliances tab.
+- **Home battery on Now & next, in plain words**: it charges with all the sun the house does not use itself, and how much more is expected today; no more "sun left over", which sounded like a condition.
+
 ## 0.16.0
 
 - **Holiday**, all in one place: a Holiday card in Settings. On holiday HomeSaldo puts back what it switched on itself and then leaves your appliances alone, except the ones you tick (**Keep going on holiday**). An air conditioner that keeps going cools only on the sun, to its holiday temperature (27 °C when cooling unless you change it; when heating, its own temperature), without solar buffer. The holiday starts with HomeSaldo's new **Holiday** switch or with your own holiday mode (the entity that used to pause HomeSaldo). The status says what keeps going.

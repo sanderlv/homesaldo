@@ -34,8 +34,8 @@ const TEXTS = {
       sim: "would run (simulation)", night: "room for the sun", now: "now" },
     expectedNext: (w) => `Probably enough sun: ${w}`, nothingExpected: "Today there is probably not enough sun for this appliance.", nothingTomorrow: "Tomorrow there is probably not enough sun for this appliance.",
     planHelpTomorrow: "Tomorrow, from the forecast: when each appliance may run and will probably run.", planNoTomorrow: "No forecast for tomorrow yet.",
-    batteryTomorrow: (w, kwh, first) => `Probably charges on the sun ${w}; about ${kwh} kWh of sun left over tomorrow${first ? `. Appliances start from ${first}%` : ""}.`,
-    batteryNoneTomorrow: "Tomorrow the sun probably stays below what the house uses, so nothing is left over for the battery.",
+    batteryTomorrow: (w, kwh, first) => `Probably charges on the sun ${w}, with all the sun the house does not use itself; about ${kwh} kWh is expected tomorrow.${first ? ` With Battery first, appliances wait until ${first}%.` : ""}`,
+    batteryNoneTomorrow: "Tomorrow the house probably uses all the sun itself, so the battery hardly charges.",
     forecastSource: { energy: "Hourly forecast of your energy dashboard.", estimate: "Estimated from the day total of your solar forecast.", none: "No solar forecast found." },
     bufferSentence: (deg, above) => ` With more than ${above} kW the units go ${deg} °C further, and back when the sun drops.`,
     today: "Today", generated: "Generated", usedOwn: "Used yourself", exportedT: "Exported", importedT: "From the grid",
@@ -46,11 +46,11 @@ const TEXTS = {
     simLine: (sun, other) =>
       `Live, HomeSaldo would have used ${sun} kWh more of your own sun in the last 7 days; ${other} kWh would have come from the grid or the battery.`,
     simNone: "Nothing to report yet: in simulation it has not switched on yet.",
-    batteryNext: (w, kwh, first) => `Probably charges on the sun ${w}; about ${kwh} kWh of sun left over today${first ? `. Appliances start from ${first}%` : ""}.`,
+    batteryNext: (w, kwh, first) => `Probably charges on the sun ${w}, with all the sun the house does not use itself; about ${kwh} kWh more is expected today.${first ? ` With Battery first, appliances wait until ${first}%.` : ""}`,
     batteryToday: (x) => x.ok ? ` Battery full today: it needs ${x.need} kWh and about ${x.left} kWh of sun is left (at ${x.margin}%), so appliances may go first.`
       : ` Battery full today: it needs ${x.need} kWh and only about ${x.left} kWh of sun is left (at ${x.margin}%), so the battery goes first.`,
     batteryTodayHelp: "Forecasts are often too sunny, so HomeSaldo only counts on part of it. It checks again all day: if the battery falls behind, it goes first again.",
-    batteryNone: "Today the sun probably stays below what the house uses, so nothing is left over for the battery.",
+    batteryNone: "Today the house probably uses all the sun itself, so the battery hardly charges.",
     goLive: "Switch to live", goLiveConfirm: (n) => `Switch ${n} to live? From then on HomeSaldo really switches it.`,
     noData: "No measurements yet today.", legendUsed: "used yourself", legendExported: "exported",
     sun: "Sun", grid: "Grid", home: "Meter cupboard", homeSub: "house use", battery: "Battery",
@@ -230,8 +230,8 @@ const TEXTS = {
       sim: "zou draaien (simulatie)", night: "ruimte voor de zon", now: "nu" },
     expectedNext: (w) => `Waarschijnlijk genoeg zon: ${w}`, nothingExpected: "Vandaag komt er waarschijnlijk niet genoeg zon voor deze verbruiker.", nothingTomorrow: "Morgen komt er waarschijnlijk niet genoeg zon voor deze verbruiker.",
     planHelpTomorrow: "Morgen, uit de verwachting: wanneer elke verbruiker mag en waarschijnlijk gaat draaien.", planNoTomorrow: "Nog geen verwachting voor morgen.",
-    batteryTomorrow: (w, kwh, first) => `Laadt waarschijnlijk op zon ${w}; morgen ongeveer ${kwh} kWh zon over${first ? `. Verbruikers starten vanaf ${first}%` : ""}.`,
-    batteryNoneTomorrow: "Morgen blijft de zon waarschijnlijk onder wat het huis gebruikt, dus er blijft niets over voor de batterij.",
+    batteryTomorrow: (w, kwh, first) => `Laadt waarschijnlijk op zon ${w}, met alle zon die het huis niet zelf gebruikt; morgen komt er naar verwachting ongeveer ${kwh} kWh bij.${first ? ` Met Batterij eerst wachten de verbruikers tot ${first}%.` : ""}`,
+    batteryNoneTomorrow: "Morgen gebruikt het huis waarschijnlijk alle zon zelf, dus de batterij laadt nauwelijks.",
     forecastSource: { energy: "Verwachting per uur van je energiedashboard.", estimate: "Geschat uit het dagtotaal van je zonverwachting.", none: "Geen zonverwachting gevonden." },
     bufferSentence: (deg, above) => ` Bij meer dan ${above} kW gaan de units ${deg} °C verder, en terug als de zon zakt.`,
     today: "Vandaag", generated: "Opgewekt", usedOwn: "Zelf gebruikt", exportedT: "Teruggeleverd", importedT: "Uit het net",
@@ -242,11 +242,11 @@ const TEXTS = {
     simLine: (sun, other) =>
       `Live had HomeSaldo de afgelopen 7 dagen ${sun} kWh meer van je eigen zon gebruikt; ${other} kWh was uit het net of de batterij gekomen.`,
     simNone: "Nog niets te melden: in simulatie is hij nog niet aangegaan.",
-    batteryNext: (w, kwh, first) => `Laadt waarschijnlijk op zon ${w}; vandaag nog ongeveer ${kwh} kWh zon over${first ? `. Verbruikers starten vanaf ${first}%` : ""}.`,
+    batteryNext: (w, kwh, first) => `Laadt waarschijnlijk op zon ${w}, met alle zon die het huis niet zelf gebruikt; vandaag komt er naar verwachting nog ongeveer ${kwh} kWh bij.${first ? ` Met Batterij eerst wachten de verbruikers tot ${first}%.` : ""}`,
     batteryToday: (x) => x.ok ? ` Batterij vandaag vol: hij heeft ${x.need} kWh nodig en er is nog ongeveer ${x.left} kWh zon (gerekend met ${x.margin}%), dus verbruikers mogen eerst.`
       : ` Batterij vandaag vol: hij heeft ${x.need} kWh nodig en er is nog maar ongeveer ${x.left} kWh zon (gerekend met ${x.margin}%), dus de batterij gaat voor.`,
     batteryTodayHelp: "Zonverwachtingen zijn vaak te rooskleurig, dus HomeSaldo rekent maar met een deel ervan. Hij kijkt de hele dag opnieuw: loopt de batterij achter, dan gaat hij weer voor.",
-    batteryNone: "Vandaag blijft de zon waarschijnlijk onder wat het huis gebruikt, dus er blijft niets over voor de batterij.",
+    batteryNone: "Vandaag gebruikt het huis waarschijnlijk alle zon zelf, dus de batterij laadt nauwelijks.",
     goLive: "Live zetten", goLiveConfirm: (n) => `${n} live zetten? Vanaf dan schakelt HomeSaldo hem echt.`,
     noData: "Vandaag nog geen metingen.", legendUsed: "zelf gebruikt", legendExported: "teruggeleverd",
     sun: "Zon", grid: "Net", home: "Meterkast", homeSub: "verbruik huis", battery: "Batterij",
@@ -670,21 +670,32 @@ class HomeSaldoPanel extends HTMLElement {
       return "";
     }
     this._dlgKey = `card:${c.id}`;
-    const manage = this._isAdmin ? `<button class="link" data-edit="${esc(c.id)}">${t.edit}</button>
-      <button class="link danger" data-remove="${esc(c.id)}">${t.remove}</button>` : "";
-    return this._dialogHtml(`${esc(c.name)} <span class="type">${esc(t.types[c.type] || c.type)}</span>`, this._configCard(c, true), "card", manage);
+    // Change and Remove sit at the bottom, away from the close button; Remove asks first.
+    const foot = !this._isAdmin ? "" : this._confirmRemove === c.id ? this._removeAsk(c)
+      : `<button class="link danger" data-remove="${esc(c.id)}">${t.remove}</button><span class="grow"></span>
+        <button class="primary" data-edit="${esc(c.id)}">${t.edit}</button>`;
+    return this._dialogHtml(`${esc(c.name)} <span class="type">${esc(t.types[c.type] || c.type)}</span>`, this._configCard(c, true), "card", foot);
   }
 
-  _dialogHtml(title, body, kind, actions = "") {
+  _dialogHtml(title, body, kind, foot = "") {
     const enter = this._dlgKey !== this._dlgShown ? "enter" : "";
     return `<div class="backdrop ${enter}" data-backdrop="${kind}"><div class="dlg" role="dialog" aria-modal="true">
-      <div class="dlg-head"><div class="dlg-title">${title}</div><span class="grow"></span>${actions}
+      <div class="dlg-head"><div class="dlg-title">${title}</div><span class="grow"></span>
         <button class="dlg-x" data-close aria-label="${esc(this._t.close)}" title="${esc(this._t.close)}">${svgIcon("close")}</button></div>
-      <div class="dlg-body">${body}</div></div></div>`;
+      <div class="dlg-body">${body}</div>${foot ? `<div class="dlg-foot">${foot}</div>` : ""}</div></div>`;
+  }
+
+  // "Remove Tesla? ..." with Cancel and Remove, instead of a browser pop-up.
+  _removeAsk(c) {
+    const t = this._t;
+    return `<div class="removeask"><span>${esc(t.confirmRemove(c.name))}</span><span class="grow"></span>
+      <button class="secondary" data-remove-cancel>${t.cancel}</button>
+      <button class="dangerbtn" data-remove-yes="${esc(c.id)}">${t.remove}</button></div>`;
   }
 
   _closeDialog() {
     this._testMsg = null;
+    this._confirmRemove = null;
     if (this._form?.kind === "appliance") this._endApplianceForm();
     else this._dialog = null;
     this._render();
@@ -1347,7 +1358,8 @@ class HomeSaldoPanel extends HTMLElement {
       : "";
     return `<div class="${inDialog ? "dlg-card" : "card comp"}" data-card-cfg="${esc(c.id)}">
       ${inDialog ? "" : `<div class="comp-head"><span class="prio" title="${esc(t.orderHelp)}">${c.priority || ""}</span>
-        <button class="oname" data-open="${esc(c.id)}"><span class="name">${esc(c.name)}</span></button><span class="type">${esc(t.types[c.type] || c.type)}</span>${manage}</div>`}
+        <button class="oname" data-open="${esc(c.id)}"><span class="name">${esc(c.name)}</span></button><span class="type">${esc(t.types[c.type] || c.type)}</span>${manage}</div>
+        ${this._confirmRemove === c.id ? this._removeAsk(c) : ""}`}
       <p class="sentence">${sentence}${c.data.use_night_remainder ? ` ${t.nightSentence}` : ""}</p>
       ${c.ev ? this._evBar(c) : ""}
       ${c.notify?.explain ? `<div class="explain">${svgIcon("info")}<span>${esc(c.notify.explain)}</span></div>` : ""}
@@ -2015,6 +2027,7 @@ class HomeSaldoPanel extends HTMLElement {
       this._tab = el.dataset.tab;
       this._form = null;
       this._testMsg = null;
+      this._confirmRemove = null;
       this._render();
     });
     on("[data-mode]", "click", (el, ev) => {
@@ -2258,8 +2271,18 @@ class HomeSaldoPanel extends HTMLElement {
       this._render();
     });
     on("[data-remove]", "click", (el) => {
-      const c = this._data.components.find((x) => x.id === el.dataset.remove);
-      if (window.confirm(this._t.confirmRemove(c.name))) this._ws({ type: "homesaldo/appliance/remove", subentry_id: c.id });
+      this._confirmRemove = el.dataset.remove;
+      this._render();
+    });
+    on("[data-remove-cancel]", "click", () => {
+      this._confirmRemove = null;
+      this._render();
+    });
+    on("[data-remove-yes]", "click", (el) => {
+      const id = el.dataset.removeYes;
+      this._confirmRemove = null;
+      if (this._dialog === id) this._dialog = null;
+      this._ws({ type: "homesaldo/appliance/remove", subentry_id: id });
     });
     on("[data-cancel]", "click", () => {
       this._endApplianceForm();
@@ -2840,6 +2863,12 @@ const STYLE = `
   .dlg-x svg { width: 22px; height: 22px; fill: currentColor; }
   .dlg-x:hover { background: rgba(127, 127, 127, 0.15); color: var(--primary-text-color); }
   .dlg-body { overflow-y: auto; padding: 16px 20px 20px; overscroll-behavior: contain; }
+  .dlg-foot { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-top: 1px solid var(--divider-color); flex-wrap: wrap; }
+  .dlg-foot > .grow, .removeask > .grow { flex: 1; }
+  .removeask { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; width: 100%; font-size: 14px; }
+  .card .removeask { margin: 4px 0 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--error-color, #db4437); }
+  .dangerbtn { display: inline-flex; align-items: center; gap: 6px; background: var(--error-color, #db4437); color: #fff; border: none;
+    border-radius: 10px; padding: 8px 16px; font: inherit; font-weight: 500; cursor: pointer; }
   .dlg-body .form { max-width: none; }
   .dlg-card { display: flex; flex-direction: column; gap: 10px; }
   @media (max-width: 700px) {
@@ -2847,6 +2876,7 @@ const STYLE = `
     .dlg { max-height: none; height: 100%; border-radius: 0; border: none; }
     .dlg-head { padding-left: 14px; }
     .dlg-body { padding: 14px; }
+    .dlg-foot { padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); }
   }
 
   /* Now & next: one day as a timeline. */
