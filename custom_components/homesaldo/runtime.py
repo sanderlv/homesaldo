@@ -70,6 +70,7 @@ from .const import (
     RULE_SOLAR_MAX,
     RULE_SUNNY_KWH,
     RULE_SUNNY_LEVEL,
+    RULE_GREY_LEVEL,
     TYPE_EV_LOAD,
     CONF_BATTERY_POWER,
     CONF_BATTERY_SOC,
@@ -234,6 +235,8 @@ class ComponentRuntime:
     ev_level: float | None = None
     ev_plugged: bool | None = None
     ev_forecast: float | None = None
+    # The coming day probably has (True) or has no (False) sun for the car; None without a forecast.
+    ev_car_sun: bool | None = None
     ev_action: str | None = None
     ev_applied: str | None = None
     ev_applied_at: datetime | None = None
@@ -285,6 +288,7 @@ class ComponentRuntime:
             sunny_night_level=float(self.rules[RULE_SUNNY_LEVEL]),
             solar_max=float(self.rules[RULE_SOLAR_MAX]),
             sunny_kwh=float(self.rules[RULE_SUNNY_KWH]),
+            grey_night_level=float(self.rules[RULE_GREY_LEVEL]) if RULE_GREY_LEVEL in self.rules else None,
             night_start=_parse_time(self.config.get(CONF_WINDOW_START), DEFAULT_NIGHT_START),
             night_end=_parse_time(self.config.get(CONF_WINDOW_END), DEFAULT_NIGHT_END),
             level_max=self.level_max,
@@ -616,6 +620,20 @@ class HomeSaldoRuntime:
         # Before noon "the coming day" is today; in the evening it is tomorrow.
         key = CONF_FORECAST_TODAY if now.hour < 12 else CONF_FORECAST_TOMORROW
         component.ev_forecast = self._read_float(component.config.get(key))
+        # Sun for the car: at least one hour where the sun is above the house plus the least the car charges with,
+        # the same test as the timeline uses.
+        hours = self.forecast_hours if now.hour < 12 else self.forecast_tomorrow
+        need = self._ev_min_kw(component) + (self.base_kw or 0.3)
+        component.ev_car_sun = bool(windows_above(hours, need)) if hours else None
+
+    def _ev_min_kw(self, component: ComponentRuntime) -> float:
+        """The least the car charges with: 1.4 kW (6 A on one phase) up to 4.2 kW (6 A on three phases).
+
+        Learned from its measured power. Capped at 4.2 kW: a car that mostly charges at full power
+        at night would otherwise look as if it needs 11 kW of sun.
+        """
+        low = component.profile.low_kw if component.profile is not None else None
+        return min(4.2, max(1.4, float(low))) if low else 1.4
 
     def _effective_on(self, component: ComponentRuntime) -> bool | None:
         """The real state, or in simulation the state HomeSaldo pretends."""
@@ -740,7 +758,7 @@ class HomeSaldoRuntime:
                 windows = _clip_windows(windows_above(hours, need), start, end)
                 expected = [[hm(a), hm(b)] for a, b in windows]
             elif c.ctype == TYPE_EV_LOAD:
-                windows = windows_above(hours, 1.4 + base)
+                windows = windows_above(hours, self._ev_min_kw(c) + base)
                 expected = [[hm(a), hm(b)] for a, b in windows]
             elif c.ctype == TYPE_NOTIFY_LOAD:
                 if tomorrow:
@@ -1228,7 +1246,7 @@ class HomeSaldoRuntime:
             self._read_ev(component, now)
             ev_decision = decide_ev(
                 now, component.mode, component.ev_plugged, component.ev_level,
-                component.ev_forecast, component.ev_rules(),
+                component.ev_forecast, component.ev_rules(), component.ev_car_sun,
             )
             if warming_up and not ev_decision.manual:
                 component.reason = reason_text(self.lang, "warmup")
@@ -1262,7 +1280,11 @@ class HomeSaldoRuntime:
             await self._async_climate_target(component)
         if component.holiday:
             component.reason += (
-                reason_text(self.lang, "holiday_temp", {"temp": self.holiday_temp(component)})
+                reason_text(
+                    self.lang,
+                    "holiday_temp_buffer" if float(component.config.get(CONF_BUFFER_DEGREES) or 0) > 0 else "holiday_temp",
+                    {"temp": self.holiday_temp(component)},
+                )
                 if component.ctype == TYPE_CLIMATE_LOAD
                 else reason_text(self.lang, "holiday_keep")
             )

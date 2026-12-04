@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.17.0
+
+- **EV charger: before a grey day.** A fourth slider on the car's bar: when the coming day probably has no hour with enough sun for the car, it charges up to this higher level at night (for example 75%), on top of the normal night level. It starts at the same level as *Always, at night*, so nothing changes until you raise it. "Enough sun for the car" means the sun above the house plus the least the car charges with, learned from its power (about 1.4 kW on one phase, 4.2 kW on three).
+- **A sunny day only counts when the car can use it**: a lot of kWh spread over weak hours no longer lowers the night level.
+- **Fix: changing an appliance kept its holiday settings.** Saving an appliance from its form dropped *Keep going on holiday* and the holiday temperature.
+- **On holiday, a notification appliance says *No notifications*** instead of *Waiting for sun*, without a best time.
+- **Phone layout**: the flow diagram no longer hides a middle label behind a bar on the right (the battery shows its charge, export says *To grid*), appliance headers wrap instead of overlapping, suggestions put their buttons under the text, and the floating Save button no longer blocks taps next to it.
+- **Plain words**: *on/off sensor* instead of *binary sensor*, *without solar buffer* only for a unit that has one, and a translated close button.
+
 ## 0.16.5
 
 - **Timeline legend**: the grey line is now called *house use*, and the line samples in the legend are bigger, so you see which line is which.

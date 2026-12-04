@@ -354,6 +354,8 @@ class EvRules:
     sunny_kwh: float
     night_start: time
     night_end: time
+    # Higher at night when the coming day probably has no sun for the car (only above the minimum).
+    grey_night_level: float | None = None
     # The level of a full car. A solar limit at (or above) it means "until full":
     # HomeSaldo then never stops the charger itself; the car stops at its own limit.
     level_max: float | None = None
@@ -391,13 +393,15 @@ def decide_ev(
     level: float | None,
     forecast_kwh: float | None,
     rules: EvRules,
+    car_sun: bool | None = None,
 ) -> EvDecision:
     """Decide what the charger should do.
 
     Below the minimum, the car charges at night from the grid or the battery.
     When the forecast says the coming day is sunny, a lower night level is
-    enough because the sun will add the rest. Above that, the charger follows
-    the sun on its own, up to the solar maximum.
+    enough because the sun will add the rest. When the coming day probably has
+    no sun for the car at all (car_sun False), a higher night level can be set.
+    Above that, the charger follows the sun on its own, up to the solar maximum.
     """
     if mode == MODE_LEAVE:
         return EvDecision(None, "ev_leave", manual=True)
@@ -414,14 +418,28 @@ def decide_ev(
         return EvDecision(None, "ev_level_unavailable")
 
     night = in_window(now.time(), rules.night_start, rules.night_end)
-    sunny = forecast_kwh is not None and forecast_kwh >= rules.sunny_kwh
-    target_value = min(rules.sunny_night_level, rules.min_level) if sunny else rules.min_level
+    # A sunny day only counts when the sun is also strong enough for the car to charge on.
+    sunny = forecast_kwh is not None and forecast_kwh >= rules.sunny_kwh and car_sun is not False
+    grey = (
+        not sunny
+        and car_sun is False
+        and rules.grey_night_level is not None
+        and rules.grey_night_level > rules.min_level
+    )
+    if sunny:
+        target_value = min(rules.sunny_night_level, rules.min_level)
+    elif grey:
+        target_value = min(float(rules.grey_night_level or 0), rules.solar_max)
+    else:
+        target_value = rules.min_level
     window = {"start": rules.night_start, "end": rules.night_end}
     whole = {"level": round(level), "target": round(target_value), "min": round(rules.min_level), "limit": round(rules.solar_max)}
 
     if night and level < target_value:
         if sunny:
             return EvDecision(EV_FULL, "ev_night_sunny", {**whole, "forecast": float(forecast_kwh)})
+        if grey:
+            return EvDecision(EV_FULL, "ev_night_grey", whole)
         return EvDecision(EV_FULL, "ev_night_min", whole)
     if level >= rules.solar_max and not rules.until_full:
         return EvDecision(EV_STOP, "ev_solar_max", whole)

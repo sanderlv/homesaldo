@@ -25,6 +25,7 @@ from .const import (
     RULE_HP_MIN,
     RULE_SUNNY_KWH,
     RULE_SUNNY_LEVEL,
+    RULE_GREY_LEVEL,
 )
 from .entity import HomeSaldoComponentEntity
 from .runtime import ComponentRuntime, HomeSaldoRuntime
@@ -113,6 +114,7 @@ RULES: tuple[RuleDescription, ...] = (
     # EV charger levels: unit (% or km) and maximum come from the appliance.
     RuleDescription(key=RULE_MIN_LEVEL, native_min_value=0, native_max_value=100, native_step=1, mode=NumberMode.SLIDER),
     RuleDescription(key=RULE_SUNNY_LEVEL, native_min_value=0, native_max_value=100, native_step=1, mode=NumberMode.SLIDER),
+    RuleDescription(key=RULE_GREY_LEVEL, native_min_value=0, native_max_value=100, native_step=1, mode=NumberMode.SLIDER),
     RuleDescription(key=RULE_SOLAR_MAX, native_min_value=0, native_max_value=100, native_step=1, mode=NumberMode.SLIDER),
     RuleDescription(
         key=RULE_SUNNY_KWH,

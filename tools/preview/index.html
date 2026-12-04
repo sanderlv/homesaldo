@@ -180,7 +180,7 @@ const base = (scene) => tr(ordered({
       entities: { mode: "select.aircos_mode", simulation: "switch.aircos_sim", rules: { on_above: "c1", off_below: "c2", off_delay: "c3", outside_limit: "c4", setpoint: "c5", buffer_above: "c6" } },
       ...scene.aircos },
     { id: "car", name: "Tesla", type: "ev_load", modes: ["auto", "full", "solar", "off", "leave"], history: [],
-      rules: { min_level: 250, sunny_night_level: 200, solar_max: 400, sunny_kwh: 10 },
+      rules: { min_level: 250, sunny_night_level: 200, grey_night_level: 330, solar_max: 400, sunny_kwh: 10 },
       power_kw: 0, power_measured: true, suggestion: null, profile: null,
       ev: { level: 236, unit: "km", max: 450, plugged: true, forecast_kwh: 18.5, action: "solar" },
       data: { component_type: "ev_load", level_sensor: "sensor.car_range", level_unit: "km", level_max: 450,
@@ -190,7 +190,7 @@ const base = (scene) => tr(ordered({
         power_sensors: ["sensor.charger_power"] },
       config: { window_start: "23:00:00", window_end: "07:00:00", targets: [] },
       entities: { mode: "select.car_mode", simulation: "switch.car_sim",
-        rules: { min_level: "e1", sunny_night_level: "e2", solar_max: "e3", sunny_kwh: "e4" } },
+        rules: { min_level: "e1", sunny_night_level: "e2", grey_night_level: "e5", solar_max: "e3", sunny_kwh: "e4" } },
       mode: "auto", simulation: true, on: false, reason: "At 236 km, below 250 km: on sun now, and from 23:00 from the grid or battery if needed.",
       ...scene.car },
     { id: "heatpump", name: "Heat pump", type: "heatpump_load", modes: ["auto", "leave"], history: [], mode: "auto", simulation: true, on: false,
@@ -302,10 +302,10 @@ const state = (scene) => {
     st.components.forEach((c) => {
       if (c.id === "aircos") {
         c.data = { ...c.data, holiday_keep: true };
-        c.reason = "Sun at 4.6 kW, above 3.0 kW: on. On holiday: to 27 °C, without solar buffer.";
+        c.reason = tr("Sun at 4.6 kW, above 3.0 kW: on. On holiday: to 27 °C, without solar buffer.");
         c.on = true;
       } else {
-        c.reason = "On holiday: HomeSaldo leaves it alone.";
+        c.reason = tr("On holiday: HomeSaldo leaves it alone.");
         c.on = false;
         c.power_kw = 0;
       }

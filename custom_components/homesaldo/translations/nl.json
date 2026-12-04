@@ -159,12 +159,12 @@
             "solar_option": "Bijvoorbeeld custom_solar bij een Peblar.",
             "full_option": "Bijvoorbeeld default bij een Peblar.",
             "charge_switch": "Optioneel. Hiermee stopt HomeSaldo het laden bij de zongrens.",
-            "plug_sensor": "Optioneel. Een binary sensor, of de statussensor van je laadpaal.",
+            "plug_sensor": "Optioneel. Een aan/uit-sensor, of de statussensor van je laadpaal.",
             "forecast_today": "Optioneel. Gebruikt in de vroege ochtend.",
             "forecast_tomorrow": "Optioneel. Gebruikt in de avond.",
             "use_night_remainder": "Voor zonsopkomst deze verbruiker alvast aanzetten, op wat er nog in de thuisbatterij zit (in te stellen bij de energiebronnen).",
             "notify_services": "Eigen telefoons voor deze verbruiker, bijvoorbeeld notify.mobile_app_jouw_telefoon. Leeg: de standaardtelefoons.",
-            "busy_sensor": "Optioneel. Een binary sensor die aan is zolang hij draait, of een vermogenssensor.",
+            "busy_sensor": "Optioneel. Een aan/uit-sensor die aan is zolang hij draait, of een vermogenssensor.",
             "run_hours": "Voor het ochtendbericht: zo lang moet er minstens genoeg zon zijn.",
             "morning": "Elke ochtend een bericht met het beste moment van de dag.",
             "buffer_degrees": "Bij veel zon zoveel warmer verwarmen (of kouder koelen) en terug als de zon zakt. 0 zet het uit."
@@ -217,12 +217,12 @@
             "solar_option": "Bijvoorbeeld custom_solar bij een Peblar.",
             "full_option": "Bijvoorbeeld default bij een Peblar.",
             "charge_switch": "Optioneel. Hiermee stopt HomeSaldo het laden bij de zongrens.",
-            "plug_sensor": "Optioneel. Een binary sensor, of de statussensor van je laadpaal.",
+            "plug_sensor": "Optioneel. Een aan/uit-sensor, of de statussensor van je laadpaal.",
             "forecast_today": "Optioneel. Gebruikt in de vroege ochtend.",
             "forecast_tomorrow": "Optioneel. Gebruikt in de avond.",
             "use_night_remainder": "Voor zonsopkomst deze verbruiker alvast aanzetten, op wat er nog in de thuisbatterij zit (in te stellen bij de energiebronnen).",
             "notify_services": "Eigen telefoons voor deze verbruiker, bijvoorbeeld notify.mobile_app_jouw_telefoon. Leeg: de standaardtelefoons.",
-            "busy_sensor": "Optioneel. Een binary sensor die aan is zolang hij draait, of een vermogenssensor.",
+            "busy_sensor": "Optioneel. Een aan/uit-sensor die aan is zolang hij draait, of een vermogenssensor.",
             "run_hours": "Voor het ochtendbericht: zo lang moet er minstens genoeg zon zijn.",
             "morning": "Elke ochtend een bericht met het beste moment van de dag.",
             "buffer_degrees": "Bij veel zon zoveel warmer verwarmen (of kouder koelen) en terug als de zon zakt. 0 zet het uit."
@@ -387,6 +387,9 @@
       },
       "hp_min_kw": {
         "name": "Warmtepomp draait vanaf"
+      },
+      "grey_night_level": {
+        "name": "Nachtniveau voor een grijze dag"
       }
     }
   }

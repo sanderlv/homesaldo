@@ -57,7 +57,7 @@ const TEXTS = {
     noBattery: "Not set up", importing: "importing", exporting: "exporting", balanced: "no import or export",
     charging: "charging", discharging: "discharging", idle: "idle",
     views: { flows: "Flows", circles: "Circles" },
-    house: "House", export: "Export", restOfHouse: "Rest of the house", sunWord: "sun", simWouldRun: "would run",
+    house: "House", export: "Export", exportShort: "To grid", restOfHouse: "Rest of the house", sunWord: "sun", simWouldRun: "would run",
     flowAria: "Where the power comes from and where it goes",
     powerFixed: (x) => `Not measured: HomeSaldo counts ${x} kW when it runs.`,
     powerLearning: (now) => `Now ${now}. Still learning what it usually uses; that needs some history.`,
@@ -79,10 +79,9 @@ const TEXTS = {
     notifyState: { running: "Running", ranToday: "Ran today", sent: "Notification sent", waiting: "Waiting for sun" },
     windowToday: (w) => `Best time today: ${w}`,
     pause: "Turn off", resume: "Turn on", paused: "Off: HomeSaldo touches nothing",
-    pausedBy: (n) => `Paused while ${n} is on`,
     ev: {
       charging: (kw) => `Charging ${kw}`, notCharging: "Not charging", unplugged: "No car connected",
-      always: "Always, at night", sunnyNight: "Before a sunny day", sunUpTo: "On sun up to", full: "full", now: "Now",
+      always: "Always, at night", sunnyNight: "Before a sunny day", greyNight: "Before a grey day", sunUpTo: "On sun up to", full: "full", now: "Now",
       zoneNight: "night: grid or battery", zoneSun: "on sun", zoneStop: "stops",
     },
     simulation: "Simulation", simulationHelp: "On: decide and explain, but switch nothing. Off: switch for real.",
@@ -111,7 +110,7 @@ const TEXTS = {
       buffer_degrees: "Solar buffer: degrees further with a lot of sun (0 = off)", notify_default: "Phones for notifications",
       notify_services_own: "Send to (empty: the phones under Settings > Notifications)",
       pause_entity: "On holiday when this is on (optional, for example your own holiday mode)",
-      notify_services: "Send to (notify services)", busy_sensor: "Running sensor (optional; binary or power sensor)",
+      busy_sensor: "Running sensor (optional; an on/off sensor or a power sensor)",
       run_hours: "How long a run takes (hours)", morning: "Every morning a message with the best time of the day",
       morning_time: "Morning advice at", notify_start: "Notifications from", notify_end: "Notifications until",
       expected_kw: "Power while running (kW)",
@@ -141,7 +140,7 @@ const TEXTS = {
     holidayStart: "Turn on", holidayStop: "Turn off", holidayNow: "On holiday now", holidayBy: (n) => `because ${n} is on`,
     holidayKeeps: (list) => `On · keeps going: ${list}`, holidayAllAlone: "On · everything left alone",
     holidayHelp: "On holiday HomeSaldo puts back what it switched on itself, and then leaves your appliances alone. Tick what should keep going, for example an air conditioner, so the empty house does not get too warm.",
-    holidayList: "Keep going on holiday", holidayTo: "to", holidayAlone: "left alone", holidayGoes: "keeps going", holidayGuard: "keeps going, only on sun, without solar buffer",
+    holidayList: "Keep going on holiday", holidayTo: "to", holidayAlone: "left alone", holidayGoes: "keeps going", holidayGuard: (buffer) => `keeps going, only on sun${buffer ? ", without solar buffer" : ""}`,
     yieldLive: "of your own sun went into your appliances today", yieldSim: "of your own sun would have gone into your appliances today, in simulation",
     yieldNone: "No sun in your appliances yet today.", yieldSun: (v) => `${v} kWh of sun today`, yieldUsed: (p) => `${p}% of your sun used yourself`, yieldOwn: (p) => `${p}% of your use from own sun or battery`,
     yieldPlusSim: (v) => `${v} kWh more in simulation`,
@@ -194,7 +193,8 @@ const TEXTS = {
         (c.morning ? ` Every morning at ${c.morning} a message with the best time of the day.` : ""),
       ev_load: (c, i) =>
         `At night (${c.start}–${c.end}) ${c.name} always charges to ${i("min_level")} ${c.unit}, from the grid or the battery. ` +
-        (c.forecast ? `If the coming day looks sunny (more than ${i("sunny_kwh")} kWh), ${i("sunny_night_level")} ${c.unit} is enough at night. ` : "") +
+        (c.forecast ? `If the coming day looks sunny (more than ${i("sunny_kwh")} kWh, and enough sun for the car), ${i("sunny_night_level")} ${c.unit} is enough at night. ` : "") +
+        (c.grey ? `If the coming day probably has no sun for the car, it charges up to ${i("grey_night_level")} ${c.unit} at night. ` : "") +
         `After that the charger follows the sun, up to ${i("solar_max")} ${c.unit}${c.full ? " (full: HomeSaldo does not stop it, the car stops at its own limit)" : ""}.`,
     },
   },
@@ -253,10 +253,10 @@ const TEXTS = {
     noBattery: "Niet ingesteld", importing: "afnemen", exporting: "terugleveren", balanced: "geen afname of teruglevering",
     charging: "laadt", discharging: "levert", idle: "staat stil",
     views: { flows: "Stromen", circles: "Bolletjes" },
-    house: "Huis", export: "Teruglevering", restOfHouse: "Rest van het huis", sunWord: "zon", simWouldRun: "zou aan staan",
+    house: "Huis", export: "Teruglevering", exportShort: "Naar net", restOfHouse: "Rest van het huis", sunWord: "zon", simWouldRun: "zou aan staan",
     flowAria: "Waar de stroom vandaan komt en waar hij heen gaat",
     powerFixed: (x) => `Niet gemeten: HomeSaldo rekent met ${x} kW als hij draait.`,
-    powerLearning: (now) => `Nu ${now}. HomeSaldo leert nog wat hij meestal gebruikt; daar is wat history voor nodig.`,
+    powerLearning: (now) => `Nu ${now}. HomeSaldo leert nog wat hij meestal gebruikt; daar is wat geschiedenis voor nodig.`,
     powerProfile: (now, typ, lo, hi, start, share, kwh) =>
       `Nu ${now} · meestal ${typ} kW` + (lo !== hi ? ` (${lo}–${hi})` : "") + (start ? ` · bij opstarten tot ${start} kW` : "") +
       ` · draait ${share}% van de tijd, ${kwh} kWh per dag`,
@@ -275,10 +275,9 @@ const TEXTS = {
     notifyState: { running: "Draait", ranToday: "Heeft vandaag gedraaid", sent: "Melding verstuurd", waiting: "Wacht op zon" },
     windowToday: (w) => `Beste moment vandaag: ${w}`,
     pause: "Uitzetten", resume: "Aanzetten", paused: "Uit: HomeSaldo raakt niets aan",
-    pausedBy: (n) => `Pauze zolang ${n} aan staat`,
     ev: {
       charging: (kw) => `Laadt ${kw}`, notCharging: "Laadt niet", unplugged: "Geen auto aangesloten",
-      always: "Altijd, 's nachts", sunnyNight: "Voor een zonnige dag", sunUpTo: "Op zon tot", full: "vol", now: "Nu",
+      always: "Altijd, 's nachts", sunnyNight: "Voor een zonnige dag", greyNight: "Voor een grijze dag", sunUpTo: "Op zon tot", full: "vol", now: "Nu",
       zoneNight: "nacht: net of batterij", zoneSun: "op zon", zoneStop: "stopt",
     },
     simulation: "Simulatie", simulationHelp: "Aan: beslissen en uitleggen, maar niets schakelen. Uit: echt schakelen.",
@@ -307,7 +306,7 @@ const TEXTS = {
       buffer_degrees: "Zonnebuffer: graden verder bij veel zon (0 = uit)", notify_default: "Telefoons voor meldingen",
       notify_services_own: "Sturen naar (leeg: de telefoons bij Instellingen > Meldingen)",
       pause_entity: "Op vakantie als dit aan staat (optioneel, bijvoorbeeld je eigen vakantiestand)",
-      notify_services: "Sturen naar (notify-services)", busy_sensor: "Sensor 'draait' (optioneel; binary of vermogenssensor)",
+      busy_sensor: "Sensor 'draait' (optioneel; een aan/uit-sensor of een vermogenssensor)",
       run_hours: "Hoe lang een keer draaien duurt (uur)", morning: "Elke ochtend een bericht met het beste moment van de dag",
       morning_time: "Ochtendadvies om", notify_start: "Meldingen vanaf", notify_end: "Meldingen tot",
       expected_kw: "Vermogen tijdens draaien (kW)",
@@ -337,7 +336,7 @@ const TEXTS = {
     holidayStart: "Aanzetten", holidayStop: "Uitzetten", holidayNow: "Nu op vakantie", holidayBy: (n) => `omdat ${n} aan staat`,
     holidayKeeps: (list) => `Aan · gaat door: ${list}`, holidayAllAlone: "Aan · alles met rust gelaten",
     holidayHelp: "Op vakantie zet HomeSaldo terug wat hij zelf aanzette, en laat daarna je verbruikers met rust. Vink aan wat moet doorgaan, bijvoorbeeld een airco, zodat het lege huis niet te warm wordt.",
-    holidayList: "Doorgaan op vakantie", holidayTo: "naar", holidayAlone: "met rust gelaten", holidayGoes: "gaat door", holidayGuard: "gaat door, alleen op zon, zonder zonnebuffer",
+    holidayList: "Doorgaan op vakantie", holidayTo: "naar", holidayAlone: "met rust gelaten", holidayGoes: "gaat door", holidayGuard: (buffer) => `gaat door, alleen op zon${buffer ? ", zonder zonnebuffer" : ""}`,
     yieldLive: "eigen zon ging vandaag in je verbruikers", yieldSim: "eigen zon was vandaag in je verbruikers gegaan, in simulatie",
     yieldNone: "Vandaag nog geen zon in je verbruikers.", yieldSun: (v) => `${v} kWh zon vandaag`, yieldUsed: (p) => `${p}% van je zon zelf gebruikt`, yieldOwn: (p) => `${p}% van je verbruik uit eigen zon of batterij`,
     yieldPlusSim: (v) => `${v} kWh meer in simulatie`,
@@ -390,7 +389,8 @@ const TEXTS = {
         (c.morning ? ` Elke ochtend om ${c.morning} een bericht met het beste moment van de dag.` : ""),
       ev_load: (c, i) =>
         `'s Nachts (${c.start}–${c.end}) laadt ${c.name} altijd tot ${i("min_level")} ${c.unit}, uit net of batterij. ` +
-        (c.forecast ? `Wordt de komende dag zonnig (meer dan ${i("sunny_kwh")} kWh), dan is 's nachts ${i("sunny_night_level")} ${c.unit} genoeg. ` : "") +
+        (c.forecast ? `Wordt de komende dag zonnig (meer dan ${i("sunny_kwh")} kWh, en genoeg zon voor de auto), dan is 's nachts ${i("sunny_night_level")} ${c.unit} genoeg. ` : "") +
+        (c.grey ? `Komt er de komende dag waarschijnlijk geen zon voor de auto, dan laadt hij 's nachts tot ${i("grey_night_level")} ${c.unit}. ` : "") +
         `Daarna volgt de laadpaal de zon, tot ${i("solar_max")} ${c.unit}${c.full ? " (vol: HomeSaldo stopt hem niet, de auto stopt op zijn eigen limiet)" : ""}.`,
     },
   },
@@ -419,7 +419,7 @@ const COLORS = { sun: "#f2b134", grid: "#7aa2d6", battery: "#2bb091", on: "#2bb0
 const MODE_PATHS = {"auto": "M11,7H13A2,2 0 0,1 15,9V17H13V13H11V17H9V9A2,2 0 0,1 11,7M11,9V11H13V9H11M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2Z", "on": "M16.56,5.44L15.11,6.89C16.84,7.94 18,9.83 18,12A6,6 0 0,1 12,18A6,6 0 0,1 6,12C6,9.83 7.16,7.94 8.88,6.88L7.44,5.44C5.36,6.88 4,9.28 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,9.28 18.64,6.88 16.56,5.44M13,3H11V13H13", "off": "M12,3A9,9 0 0,0 3,12A9,9 0 0,0 12,21A9,9 0 0,0 21,12A9,9 0 0,0 12,3M12,19A7,7 0 0,1 5,12A7,7 0 0,1 12,5A7,7 0 0,1 19,12A7,7 0 0,1 12,19Z", "leave": "M13,16V8H15V16H13M9,16V8H11V16H9M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4Z", "full": "M11 15H6L13 1V9H18L11 23V15Z", "solar": "M3.55 19.09L4.96 20.5L6.76 18.71L5.34 17.29M12 6C8.69 6 6 8.69 6 12S8.69 18 12 18 18 15.31 18 12C18 8.68 15.31 6 12 6M20 13H23V11H20M17.24 18.71L19.04 20.5L20.45 19.09L18.66 17.29M20.45 5L19.04 3.6L17.24 5.39L18.66 6.81M13 1H11V4H13M6.76 5.39L4.96 3.6L3.55 5L5.34 6.81L6.76 5.39M1 13H4V11H1M13 20H11V23H13", "none": "M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"};
 const modeIcon = (mode) => `<svg class="ic mi" viewBox="0 0 24 24" aria-hidden="true"><path d="${MODE_PATHS[mode] || MODE_PATHS.none}"/></svg>`;
 
-const LEVEL_RULES = ["min_level", "sunny_night_level", "solar_max"];
+const LEVEL_RULES = ["min_level", "sunny_night_level", "grey_night_level", "solar_max"];
 
 const NOTIFY_DEFAULTS = {
   window_start: "09:00:00", window_end: "17:00:00", nominal_power_kw: 2, morning: true, morning_time: "08:30:00", run_hours: 2,
@@ -782,6 +782,12 @@ class HomeSaldoPanel extends HTMLElement {
     await this._load();
   }
 
+  // No notifications for this appliance now: HomeSaldo is off, it is left alone on holiday, or set to no notifications.
+  _quiet(c) {
+    const hub = this._data.hub;
+    return !!hub.paused || (!!hub.holiday && !c.data.holiday_keep) || c.mode === "off";
+  }
+
   _modeNames(c) {
     const t = this._t;
     return c.type === "ev_load" ? t.evModes : c.type === "notify_load" ? t.notifyModes : t.modes;
@@ -791,9 +797,11 @@ class HomeSaldoPanel extends HTMLElement {
     const t = this._t;
     const hub = this._data.hub;
     let state = c.on === null ? t.unavailable : c.on ? t.on : t.off;
+    const quiet = this._quiet(c);
     if (c.notify) {
       const n = c.notify;
-      state = n.busy ? t.notifyState.running : n.ran_today ? t.notifyState.ranToday : n.sent_live ? t.notifyState.sent : t.notifyState.waiting;
+      state = n.busy ? t.notifyState.running : n.ran_today ? t.notifyState.ranToday : quiet ? t.notifyModes.off
+        : n.sent_live ? t.notifyState.sent : t.notifyState.waiting;
     }
     if (c.ev) {
       state = c.ev.plugged === false ? t.ev.unplugged
@@ -808,7 +816,7 @@ class HomeSaldoPanel extends HTMLElement {
         <button class="cfg" data-goto="${esc(c.id)}" title="${esc(t.configure)}" aria-label="${esc(t.configure)}">${svgIcon("cog")}</button></div>
       <div class="state ${c.on ? "on" : ""} ${main ? "more" : ""}" ${main ? `data-more="${esc(main)}" title="${esc(t.openEntity)}"` : ""}>${state}</div>
       <div class="reason clamp" title="${esc(reason)}">${esc(reason)}</div>
-      ${c.notify?.window ? `<div class="help">${esc(t.windowToday(c.notify.window))}</div>` : ""}
+      ${c.notify?.window && !quiet ? `<div class="help">${esc(t.windowToday(c.notify.window))}</div>` : ""}
       ${c.ev ? this._evBar(c, true) : ""}
       ${this._modePick(c)}
     </div>`;
@@ -861,9 +869,9 @@ class HomeSaldoPanel extends HTMLElement {
         <div class="zone stop" style="left:${pct(r.solar_max)}%;right:0"></div>
         ${level !== null && level !== undefined ? `<div class="car ${ev.plugged === false ? "away" : ""}" style="left:${pct(level)}%;--shift:${pct(level) > 85 ? 85 : pct(level) < 15 ? 15 : 50}%">
           <svg viewBox="0 0 24 24"><path d="${FLOW_ICONS.ev_load}"/></svg><span>${Math.round(level)} ${esc(unit)}</span></div>` : ""}
-        ${compact ? "" : `${range("min_level", "min")}${hasForecast ? range("sunny_night_level", "sunny") : ""}${range("solar_max", "max")}`}
+        ${compact ? "" : `${range("min_level", "min")}${hasForecast ? range("sunny_night_level", "sunny") : ""}${range("grey_night_level", "grey")}${range("solar_max", "max")}`}
       </div>
-      ${compact ? "" : `<div class="tags">${tag("min_level", "min", t.ev.always)}${hasForecast ? tag("sunny_night_level", "sunny", t.ev.sunnyNight) : ""}${tag("solar_max", "max", t.ev.sunUpTo)}</div>`}
+      ${compact ? "" : `<div class="tags">${tag("min_level", "min", t.ev.always)}${hasForecast ? tag("sunny_night_level", "sunny", t.ev.sunnyNight) : ""}${c.entities.rules.grey_night_level ? tag("grey_night_level", "grey", t.ev.greyNight) : ""}${tag("solar_max", "max", t.ev.sunUpTo)}</div>`}
     </div>`;
   }
 
@@ -978,7 +986,7 @@ class HomeSaldoPanel extends HTMLElement {
         ? `<label class="htemp">${t.holidayTo}<input type="number" step="0.5" min="10" max="35" data-htemp="${esc(c.id)}"
             value="${esc(String(c.data.holiday_temp ?? c.holiday_temp ?? ""))}"> °C</label>` : "";
       return `<div class="hrow"><label class="hcheck"><input type="checkbox" data-hkeep="${esc(c.id)}" ${keep ? "checked" : ""}>
-        <span><b>${esc(c.name)}</b> <span class="help">${esc(keep ? (c.type === "climate_load" ? t.holidayGuard : t.holidayGoes) : t.holidayAlone)}</span></span></label>${temp}</div>`;
+        <span><b>${esc(c.name)}</b> <span class="help">${esc(keep ? (c.type === "climate_load" ? t.holidayGuard(Number(c.data.buffer_degrees) > 0) : t.holidayGoes) : t.holidayAlone)}</span></span></label>${temp}</div>`;
     }).join("");
     const toggle = hub.holiday_entity
       ? `<div class="row"><button class="toggle ${hub.holiday_switch ? "on" : ""}" data-holiday="${hub.holiday_switch ? "off" : "on"}"><span class="knob"></span>${t.holidayNow}</button>
@@ -1216,7 +1224,8 @@ class HomeSaldoPanel extends HTMLElement {
     const restH = Math.max(0, H - used.reduce((a, v) => a + v, 0));
 
     const soc = hub.battery_soc;
-    const battLabel = soc !== null && soc !== undefined ? `${t.battery} ${this._fmt(soc, 0)}%` : t.battery;
+    // On a narrow screen the battery icon says "battery", so the label is just its charge.
+    const battLabel = soc !== null && soc !== undefined ? `${narrow ? "" : `${t.battery} `}${this._fmt(soc, 0)}%` : t.battery;
     const kw = (v) => `${this._fmt(v)} kW`;
     const nodes = [];
     nodes.push({ id: "sun", col: 0, value: S, color: COLORS.sun, icon: "sun", label: t.sun, sub: kw(S) });
@@ -1228,12 +1237,13 @@ class HomeSaldoPanel extends HTMLElement {
     nodes.push({ id: "house", col: 1, value: H, color: "var(--primary-text-color)", icon: "home", label: t.house, sub: kw(H) });
     if (hub.has_battery && (bc > EPS || bd <= EPS))
       nodes.push({ id: "bin", col: 1, value: bc, color: COLORS.battery, icon: "battery", label: battLabel, sub: bc > EPS ? `${t.charging} ${kw(bc)}` : t.idle });
-    if (sG + bG > EPS) nodes.push({ id: "gout", col: 1, value: sG + bG, color: COLORS.grid, icon: "grid", label: t.export, sub: kw(sG + bG) });
+    if (sG + bG > EPS) nodes.push({ id: "gout", col: 1, value: sG + bG, color: COLORS.grid, icon: "grid", label: narrow ? t.exportShort : t.export, sub: kw(sG + bG) });
     comps.forEach((c, i) => {
       const value = used[i];
       const color = c.mode !== "auto" ? COLORS.manual : value > EPS || c.on ? COLORS.on : "var(--secondary-text-color)";
       const n = c.notify;
-      const idle = n ? (n.ran_today ? t.notifyState.ranToday : n.sent_live ? t.notifyState.sent : t.notifyState.waiting)
+      const idle = n ? (n.ran_today ? t.notifyState.ranToday : this._quiet(c) ? t.notifyModes.off
+        : n.sent_live ? t.notifyState.sent : t.notifyState.waiting)
         : c.on && c.simulation ? t.simWouldRun : c.on ? t.on : t.off;
       const sub = value > EPS ? `${kw(value)} · ${this._fmt(sunShare * 100, 0)}% ${t.sunWord}` : idle;
       nodes.push({ id: `c${i}`, col: 2, value, color, icon: c.type, label: c.name, sub, jump: c.id, sim: c.simulation });
@@ -1314,18 +1324,28 @@ class HomeSaldoPanel extends HTMLElement {
       }
     }
 
+    // The bars first and all labels on top, so a label in the middle never disappears behind a bar on the right.
+    // A label in the middle is shortened to the room before the right-hand bars (narrow screens).
+    const cut = (text, room, charW) => {
+      const max = Math.max(4, Math.floor(room / charW));
+      return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+    };
+    let rects = "";
     let labels = "";
     for (const n of nodes) {
       const lx = n.x + nodeW + 6;
       const icon = n.icon && FLOW_ICONS[n.icon]
         ? `<path d="${FLOW_ICONS[n.icon]}" transform="translate(${f(lx)},${f(n.cy - 16)}) scale(0.6)" style="fill:${n.color}"/>` : "";
-      const name = n.label.length > 24 ? `${n.label.slice(0, 23)}…` : n.label;
+      const room = n.col === 1 ? x2 - lx - 4 : 24 * 7.2;
+      const name = cut(n.label, room - (icon ? 18 : 0), 7.2);
+      const sub = cut(n.sub, room, 6.2);
       const more = !n.jump && n.icon ? this._sourceEntity(n.icon) : "";
       const attrs = n.jump ? ` class="node app" data-jump="${esc(n.jump)}"` : more ? ` class="node src" data-more="${esc(more)}"` : ` class="node"`;
-      labels += `<g${attrs}><rect x="${n.x}" y="${f(n.y)}" width="${nodeW}" height="${f(n.h)}" rx="3" class="${n.sim ? "sim" : ""}" style="fill:${n.color}"/>
-        ${icon}<text class="nl" x="${f(lx + (icon ? 18 : 0))}" y="${f(n.cy - 3)}">${esc(name)}${n.sim ? ` <tspan class="simtag">${t.sim}</tspan>` : ""}</text>
-        <text class="nv" x="${f(lx)}" y="${f(n.cy + 12)}">${esc(n.sub)}</text></g>`;
+      rects += `<g${attrs}><rect x="${n.x}" y="${f(n.y)}" width="${nodeW}" height="${f(n.h)}" rx="3" class="${n.sim ? "sim" : ""}" style="fill:${n.color}"/></g>`;
+      labels += `<g${attrs}>${icon}<text class="nl" x="${f(lx + (icon ? 18 : 0))}" y="${f(n.cy - 3)}"><title>${esc(n.label)}</title>${esc(name)}${n.sim ? ` <tspan class="simtag">${t.sim}</tspan>` : ""}</text>
+        <text class="nv" x="${f(lx)}" y="${f(n.cy + 12)}">${esc(sub)}</text></g>`;
     }
+    labels = rects + labels;
     const defs = [...grads]
       .map(([color, id]) => `<linearGradient id="${id}" x1="0" x2="1" y1="0" y2="0">
         <stop offset="0" style="stop-color:${color};stop-opacity:0.62"/><stop offset="1" style="stop-color:${color};stop-opacity:0.3"/></linearGradient>`)
@@ -1354,6 +1374,7 @@ class HomeSaldoPanel extends HTMLElement {
       morning: c.data.morning === false ? "" : esc((c.data.morning_time || "08:30").slice(0, 5)),
       forecast: !!(c.data.forecast_today || c.data.forecast_tomorrow),
       full: c.type === "ev_load" && Number(c.rules.solar_max) >= Number(c.ev?.max || 100),
+      grey: c.type === "ev_load" && !!c.entities.rules.grey_night_level,
       hpMeasured: (c.data.power_sensors || []).length > 0,
     };
     let sentence = (t.rules[c.type] || t.rules.switch_load)(ctx, input, signal);
@@ -1461,7 +1482,7 @@ class HomeSaldoPanel extends HTMLElement {
     const t = this._t;
     const d = this._discover;
     const head = `<div class="comp-head"><span class="name">${t.discoverTitle}</span>
-      <button class="link close" data-discover-close aria-label="close">×</button></div>`;
+      <button class="link close" data-discover-close aria-label="${esc(t.close)}" title="${esc(t.close)}">×</button></div>`;
     if (d.loading) {
       return `<div class="card discover">${head}<p class="help">${t.discovering}</p>
         <div class="progress" role="progressbar" aria-label="${esc(t.discovering)}"><div></div></div></div>`;
@@ -2343,6 +2364,9 @@ class HomeSaldoPanel extends HTMLElement {
       if (key === "min_level" && v > value("solar_max")) v = value("solar_max");
       if (key === "solar_max" && v < value("min_level")) v = value("min_level");
       if (key === "sunny_night_level" && v > value("min_level")) v = value("min_level");
+      // A grey day: from the minimum up to the sun limit.
+      if (key === "grey_night_level" && v < value("min_level")) v = value("min_level");
+      if (key === "grey_night_level" && v > value("solar_max")) v = value("solar_max");
       el.value = v;
       this._evDrag(el);
       el.blur();
@@ -2483,7 +2507,7 @@ class HomeSaldoPanel extends HTMLElement {
 
   _cleanAppliance(d) {
     const keep = ["component_type", "window_start", "window_end", "min_on_minutes", "min_off_minutes", "nominal_power_kw", "revert",
-      "power_sensors", "initial_rules"];
+      "power_sensors", "initial_rules", "holiday_keep", "holiday_temp"];
     if (["switch_load", "climate_load"].includes(d.component_type)) keep.push("use_night_remainder");
     const typeKeys = {
       climate_load: ["target_entities", "hvac_mode", "outside_sensor", "buffer_degrees"],
@@ -2582,6 +2606,9 @@ const STYLE = `
   .evbar .knob-i.min { background: var(--hs-grid); }
   .evbar .knob-i.max { background: var(--hs-sun); }
   .evbar .knob-i.sunny { border: 2px dashed var(--hs-grid); width: 9px; height: 9px; }
+  .evbar input.r.grey::-webkit-slider-thumb { background: var(--secondary-text-color); border: 2px solid var(--hs-grid); }
+  .evbar input.r.grey::-moz-range-thumb { background: var(--secondary-text-color); border: 2px solid var(--hs-grid); }
+  .evbar .knob-i.grey { background: var(--secondary-text-color); border: 2px solid var(--hs-grid); width: 9px; height: 9px; }
   .power { color: var(--secondary-text-color); font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
   .power .link { font-size: 13px; padding: 0; }
   .statusline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -2591,7 +2618,8 @@ const STYLE = `
   .comp { display: flex; flex-direction: column; gap: 8px; }
   .comp.simulated { border-style: dashed; }
   .comp.override { border-color: var(--hs-manual); border-style: solid; }
-  .comp-head { display: flex; align-items: baseline; gap: 8px; }
+  .comp-head { display: flex; align-items: baseline; gap: 2px 8px; flex-wrap: wrap; }
+  .comp-head > .oname { min-width: auto; max-width: 100%; }
   .name { font-weight: 600; font-size: 16px; }
   .type { color: var(--secondary-text-color); font-size: 13px; }
   .badge { margin-left: auto; border: 1px dashed var(--secondary-text-color); color: var(--secondary-text-color);
@@ -2640,10 +2668,10 @@ const STYLE = `
   @keyframes hsbusy { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
   .discover .close { margin-left: auto; font-size: 20px; color: var(--secondary-text-color); }
   .discover .help { margin: 0; }
-  .sug { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--divider-color); }
+  .sug { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--divider-color); }
   .sug-i { width: 28px; height: 28px; fill: var(--hs-on); flex: none; }
-  .sug-t { flex: 1; min-width: 0; }
-  .sug-a { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .sug-t { flex: 1 1 200px; min-width: 0; }
+  .sug-a { margin-left: auto; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
   .prio { min-width: 20px; height: 20px; border-radius: 50%; background: var(--divider-color); color: var(--primary-text-color);
     font-size: 12px; display: inline-flex; align-items: center; justify-content: center; align-self: center; }
   .link { background: none; border: none; color: var(--primary-color); cursor: pointer; font-size: 14px; padding: 4px 6px; }
@@ -2949,7 +2977,8 @@ const STYLE = `
   .settings > .card { break-inside: avoid; margin: 0 0 16px; }
   .settings .card.form { max-width: none; }
   .settings .help { margin: 0; }
-  .savebar { display: flex; justify-content: flex-end; position: sticky; bottom: 12px; z-index: 2; }
+  .savebar { display: flex; justify-content: flex-end; position: sticky; bottom: 12px; z-index: 2; pointer-events: none; }
+  .savebar > * { pointer-events: auto; }
   .savebar .primary { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
   .filebtn { cursor: pointer; }
   .import-ask { border: 1px solid var(--primary-color); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }

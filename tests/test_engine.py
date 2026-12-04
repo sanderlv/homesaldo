@@ -176,6 +176,30 @@ def test_ev_sunny_day_means_less_at_night() -> None:
     assert (decision.action, decision.reason, decision.args["target"]) == ("full", "ev_night_sunny", 200)
 
 
+def test_ev_grey_day_means_more_at_night() -> None:
+    """No sun for the car on the coming day: up to the grey-day level at night."""
+    from dataclasses import replace
+
+    grey = replace(EV_RULES, grey_night_level=340)
+    decision = engine.decide_ev(NIGHT, "auto", True, 280, 3, grey, car_sun=False)
+    assert (decision.action, decision.reason, decision.args["target"]) == ("full", "ev_night_grey", 340)
+    # With sun for the car, or without a forecast, the normal minimum.
+    assert engine.decide_ev(NIGHT, "auto", True, 280, 3, grey, car_sun=True).reason == "ev_night_enough"
+    assert engine.decide_ev(NIGHT, "auto", True, 280, 3, grey, car_sun=None).reason == "ev_night_enough"
+    # A sunny day wins, but only with sun the car can charge on; a grey level at or below the minimum
+    # does nothing; never above the sun limit.
+    assert engine.decide_ev(NIGHT, "auto", True, 180, 25, grey, car_sun=True).reason == "ev_night_sunny"
+    assert engine.decide_ev(NIGHT, "auto", True, 180, 25, grey, car_sun=None).reason == "ev_night_sunny"
+    many_weak = engine.decide_ev(NIGHT, "auto", True, 280, 25, grey, car_sun=False)
+    assert (many_weak.reason, many_weak.args["target"]) == ("ev_night_grey", 340)
+    assert engine.decide_ev(NIGHT, "auto", True, 220, 25, EV_RULES, car_sun=False).reason == "ev_night_min"
+    assert engine.decide_ev(NIGHT, "auto", True, 280, 3, replace(EV_RULES, grey_night_level=250), car_sun=False).reason == "ev_night_enough"
+    high = engine.decide_ev(NIGHT, "auto", True, 300, 3, replace(EV_RULES, grey_night_level=450), car_sun=False)
+    assert high.args["target"] == 400
+    # By day nothing changes.
+    assert engine.decide_ev(NOON, "auto", True, 280, 3, grey, car_sun=False).reason == "ev_solar"
+
+
 def test_ev_follows_the_sun_by_day_and_stops_at_the_limit() -> None:
     assert ev(NOON, 300).reason == "ev_solar"
     assert ev(NOON, 200).reason == "ev_below_min_day"

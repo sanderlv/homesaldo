@@ -118,13 +118,15 @@ RULE_OUTSIDE_LIMIT: Final = "outside_limit"
 RULE_SETPOINT: Final = "setpoint"
 RULE_MIN_LEVEL: Final = "min_level"
 RULE_SUNNY_LEVEL: Final = "sunny_night_level"
+# Higher at night when the coming day probably has no sun for the car.
+RULE_GREY_LEVEL: Final = "grey_night_level"
 RULE_SOLAR_MAX: Final = "solar_max"
 RULE_SUNNY_KWH: Final = "sunny_kwh"
 RULE_STEADY: Final = "steady_minutes"
 RULE_BUFFER_ABOVE: Final = "buffer_above"
 RULE_BOOST: Final = "boost"
 RULE_HP_MIN: Final = "hp_min_kw"
-LEVEL_RULES: Final = (RULE_MIN_LEVEL, RULE_SUNNY_LEVEL, RULE_SOLAR_MAX)
+LEVEL_RULES: Final = (RULE_MIN_LEVEL, RULE_SUNNY_LEVEL, RULE_GREY_LEVEL, RULE_SOLAR_MAX)
 
 DEFAULT_RULES: Final = {
     TYPE_SWITCH_LOAD: {
@@ -156,6 +158,8 @@ DEFAULT_RULES: Final = {
     TYPE_EV_LOAD: {
         RULE_MIN_LEVEL: 0.5,
         RULE_SUNNY_LEVEL: 0.4,
+        # Same as the minimum: it only does something once you raise it.
+        RULE_GREY_LEVEL: 0.5,
         RULE_SOLAR_MAX: 0.9,
         RULE_SUNNY_KWH: 10.0,
     },

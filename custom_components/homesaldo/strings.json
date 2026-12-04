@@ -159,12 +159,12 @@
             "solar_option": "For example custom_solar on a Peblar.",
             "full_option": "For example default on a Peblar.",
             "charge_switch": "Optional. Lets HomeSaldo stop charging at the solar limit.",
-            "plug_sensor": "Optional. A binary sensor, or the state sensor of your charger.",
+            "plug_sensor": "Optional. An on/off sensor, or the state sensor of your charger.",
             "forecast_today": "Optional. Used in the morning hours of the night.",
             "forecast_tomorrow": "Optional. Used in the evening.",
             "use_night_remainder": "Before sunrise, switch this appliance on early, on what is left in the home battery (set up under the energy sources).",
             "notify_services": "Own phones for this appliance, for example notify.mobile_app_your_phone. Empty: the standard phones.",
-            "busy_sensor": "Optional. A binary sensor that is on while it runs, or a power sensor.",
+            "busy_sensor": "Optional. An on/off sensor that is on while it runs, or a power sensor.",
             "run_hours": "For the morning message: there must be enough sun for at least this long.",
             "morning": "Every morning a message with the best time of the day.",
             "buffer_degrees": "With a lot of sun, heat this much warmer (or cool this much cooler) and go back when the sun drops. 0 turns it off."
@@ -217,12 +217,12 @@
             "solar_option": "For example custom_solar on a Peblar.",
             "full_option": "For example default on a Peblar.",
             "charge_switch": "Optional. Lets HomeSaldo stop charging at the solar limit.",
-            "plug_sensor": "Optional. A binary sensor, or the state sensor of your charger.",
+            "plug_sensor": "Optional. An on/off sensor, or the state sensor of your charger.",
             "forecast_today": "Optional. Used in the morning hours of the night.",
             "forecast_tomorrow": "Optional. Used in the evening.",
             "use_night_remainder": "Before sunrise, switch this appliance on early, on what is left in the home battery (set up under the energy sources).",
             "notify_services": "Own phones for this appliance, for example notify.mobile_app_your_phone. Empty: the standard phones.",
-            "busy_sensor": "Optional. A binary sensor that is on while it runs, or a power sensor.",
+            "busy_sensor": "Optional. An on/off sensor that is on while it runs, or a power sensor.",
             "run_hours": "For the morning message: there must be enough sun for at least this long.",
             "morning": "Every morning a message with the best time of the day.",
             "buffer_degrees": "With a lot of sun, heat this much warmer (or cool this much cooler) and go back when the sun drops. 0 turns it off."
@@ -387,6 +387,9 @@
       },
       "hp_min_kw": {
         "name": "Heat pump runs from"
+      },
+      "grey_night_level": {
+        "name": "Night level before a grey day"
       }
     }
   }

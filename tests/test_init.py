@@ -493,6 +493,17 @@ async def test_ev_charger(hass: HomeAssistant) -> None:
     assert ("switch", "on") in calls
     assert car.ev_applied == "full"
 
+    # A grey coming day: no hour where the sun gets above the house plus the smallest charge.
+    car.rules["grey_night_level"] = 340
+    morning = dt_util.now().replace(hour=9, minute=0, second=0, microsecond=0)
+    runtime.forecast_hours = [(morning + timedelta(hours=h), 0.8) for h in range(6)]
+    runtime.forecast_tomorrow = list(runtime.forecast_hours)
+    runtime._read_ev(car, dt_util.now())
+    assert car.ev_car_sun is False and car.ev_rules().grey_night_level == 340
+    runtime.forecast_hours = runtime.forecast_tomorrow = [(morning + timedelta(hours=h), 4.0) for h in range(6)]
+    runtime._read_ev(car, dt_util.now())
+    assert car.ev_car_sun is True
+
 
 async def test_discover_suggests_and_merges_shared_units(hass: HomeAssistant, hass_ws_client) -> None:
     """Two air conditioners on one outdoor unit become one suggestion; ignored ones stay away."""
@@ -987,3 +998,17 @@ async def test_export_and_import(hass: HomeAssistant, hass_ws_client) -> None:
 
     await client.send_json({"id": 3, "type": "homesaldo/config/import", "config": {"format": "something else"}})
     assert (await client.receive_json())["success"] is False
+
+
+def test_ev_least_charge_power() -> None:
+    """The least the car charges with: learned, between one phase (1.4 kW) and three phases (4.2 kW)."""
+    from types import SimpleNamespace
+
+    from custom_components.homesaldo.runtime import HomeSaldoRuntime
+
+    least = HomeSaldoRuntime._ev_min_kw
+    assert least(None, SimpleNamespace(profile=None)) == 1.4
+    assert least(None, SimpleNamespace(profile=SimpleNamespace(low_kw=0.9))) == 1.4
+    assert least(None, SimpleNamespace(profile=SimpleNamespace(low_kw=3.1))) == 3.1
+    # Mostly charged at full power at night: still only the three-phase minimum.
+    assert least(None, SimpleNamespace(profile=SimpleNamespace(low_kw=11.0))) == 4.2
