@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.19.2
+
+- **The home battery has a number in the order on solar surplus**: 1 when it charges first, otherwise after the last appliance. The appliances count on from there, so the numbers follow the list.
+- **Icons on a phone**: the appliance icons in that list now also show on a narrow screen.
+
 ## 0.19.1
 
 - **No more negative sun in a reason.** When an appliance higher in the order uses more than the sun, the one below sees 0 kW instead of, say, *Sun -1.3 kW*.

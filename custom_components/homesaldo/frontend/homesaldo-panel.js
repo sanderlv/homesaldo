@@ -1538,12 +1538,17 @@ class HomeSaldoPanel extends HTMLElement {
     const node = (icon, cls = "") => `<span class="cnode ${cls}"><svg viewBox="0 0 24 24"><path d="${FLOW_ICONS[icon]}"/></svg></span>`;
     const fixed = (icon, name, sum, cls = "") => `<div class="chain-row fixed">${node(icon, cls)}
       <div class="ctext"><span class="name">${esc(name)}</span><span class="csum">${esc(sum)}</span></div></div>`;
-    const battery = hub.has_battery ? fixed("battery", t.sect.battery, batteryFirst
+    // The battery takes surplus too, so it gets a number in the row: first, or after the appliances.
+    const offset = batteryFirst ? 1 : 0;
+    const batterySum = batteryFirst
       ? (first > 0 ? t.chain.batteryFirst((this._data.sources.battery_full_today ? t.st.upToToday : t.st.upTo)(this._fmt(first, 0)))
         : t.chain.batteryBefore)
-      : t.chain.batteryAfter, "batt") : "";
+      : t.chain.batteryAfter;
+    const battery = hub.has_battery ? `<div class="chain-row fixed"><span class="cnode num">${batteryFirst ? 1 : comps.length + 1}</span>
+      <div class="ctext"><span class="cname"><svg class="ic type" viewBox="0 0 24 24"><path d="${FLOW_ICONS.battery}"/></svg>
+        <span class="name">${esc(t.sect.battery)}</span></span><span class="csum">${esc(batterySum)}</span></div></div>` : "";
     const rows = comps.map((c, i) => `<div class="order-row chain-row ${c.hidden ? "is-hidden" : ""}" data-order-id="${esc(c.id)}">
-        <span class="cnode num">${i + 1}</span>
+        <span class="cnode num">${i + 1 + offset}</span>
         <button class="ctext copen" data-open="${esc(c.id)}">
           <span class="cname"><svg class="ic type" viewBox="0 0 24 24"><path d="${FLOW_ICONS[c.type] || FLOW_ICONS.switch_load}"/></svg>
             <span class="name">${esc(c.name)}</span><span class="type">${esc(t.types[c.type] || c.type)}</span>
@@ -3180,7 +3185,7 @@ const STYLE = `
     .tab { flex: 1; flex-direction: column; gap: 2px; padding: 6px 4px 5px; font-size: 11px; }
     .tab svg { width: 20px; height: 20px; }
     .two { grid-template-columns: 1fr; }
-    .order-row .type { display: none; }
+    .order-row span.type { display: none; }
     svg.ring { width: 112px; height: 112px; }
     .card { padding: 14px; }
   }
