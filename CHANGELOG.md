@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.3
+
+- **Today's numbers say what they are a share of**: *100% of your sun used yourself* (sun that did not go to the grid) and, new, *38% of your use from own sun or battery* (what the house used without the grid).
+
 ## 0.16.2
 
 - **Fix: the Holiday card now saves.** Ticking *Keep going on holiday* or changing the holiday temperature was refused by the appliance check. The holiday settings are now checked on their own, are accepted in an import file, and are kept when you change an appliance through Home Assistant's own settings.

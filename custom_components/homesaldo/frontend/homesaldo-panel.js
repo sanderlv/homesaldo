@@ -143,7 +143,7 @@ const TEXTS = {
     holidayHelp: "On holiday HomeSaldo puts back what it switched on itself, and then leaves your appliances alone. Tick what should keep going, for example an air conditioner, so the empty house does not get too warm.",
     holidayList: "Keep going on holiday", holidayTo: "to", holidayAlone: "left alone", holidayGoes: "keeps going", holidayGuard: "keeps going, only on sun, without solar buffer",
     yieldLive: "of your own sun went into your appliances today", yieldSim: "of your own sun would have gone into your appliances today, in simulation",
-    yieldNone: "No sun in your appliances yet today.", yieldSun: (v) => `${v} kWh of sun today`, yieldUsed: (p) => `${p}% used yourself`,
+    yieldNone: "No sun in your appliances yet today.", yieldSun: (v) => `${v} kWh of sun today`, yieldUsed: (p) => `${p}% of your sun used yourself`, yieldOwn: (p) => `${p}% of your use from own sun or battery`,
     yieldPlusSim: (v) => `${v} kWh more in simulation`,
     untilTime: (hm) => `until ${hm}`, untilTomorrow: (hm) => `until tomorrow ${hm}`, untilMidnight: "until midnight", untilUnplug: "until unplugged",
     howLong: "for how long?", oneHour: "1 hour", threeHours: "3 hours", keepMidnight: "Until midnight", keepUnplug: "Until unplugged", keepNever: "Until I change it",
@@ -339,7 +339,7 @@ const TEXTS = {
     holidayHelp: "Op vakantie zet HomeSaldo terug wat hij zelf aanzette, en laat daarna je verbruikers met rust. Vink aan wat moet doorgaan, bijvoorbeeld een airco, zodat het lege huis niet te warm wordt.",
     holidayList: "Doorgaan op vakantie", holidayTo: "naar", holidayAlone: "met rust gelaten", holidayGoes: "gaat door", holidayGuard: "gaat door, alleen op zon, zonder zonnebuffer",
     yieldLive: "eigen zon ging vandaag in je verbruikers", yieldSim: "eigen zon was vandaag in je verbruikers gegaan, in simulatie",
-    yieldNone: "Vandaag nog geen zon in je verbruikers.", yieldSun: (v) => `${v} kWh zon vandaag`, yieldUsed: (p) => `${p}% zelf gebruikt`,
+    yieldNone: "Vandaag nog geen zon in je verbruikers.", yieldSun: (v) => `${v} kWh zon vandaag`, yieldUsed: (p) => `${p}% van je zon zelf gebruikt`, yieldOwn: (p) => `${p}% van je verbruik uit eigen zon of batterij`,
     yieldPlusSim: (v) => `${v} kWh meer in simulatie`,
     untilTime: (hm) => `tot ${hm}`, untilTomorrow: (hm) => `tot morgen ${hm}`, untilMidnight: "tot middernacht", untilUnplug: "tot afkoppelen",
     howLong: "hoe lang?", oneHour: "1 uur", threeHours: "3 uur", keepMidnight: "Tot middernacht", keepUnplug: "Tot afkoppelen", keepNever: "Tot ik het wijzig",
@@ -1006,6 +1006,7 @@ class HomeSaldoPanel extends HTMLElement {
     const sub = [
       today.solar > 0.05 ? t.yieldSun(this._fmt(today.solar)) : "",
       today.self_consumption !== null && today.self_consumption !== undefined ? t.yieldUsed(today.self_consumption) : "",
+      today.self_sufficiency !== null && today.self_sufficiency !== undefined ? t.yieldOwn(today.self_sufficiency) : "",
       live >= 0.05 && sim >= 0.05 ? t.yieldPlusSim(this._fmt(sim)) : "",
     ].filter(Boolean).join(" · ");
     return `<div class="yield">${svgIcon("leaf")}<div><div class="ymain">${big ? `<b>${esc(big)}</b> ` : ""}${esc(text)}</div>
