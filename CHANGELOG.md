@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.15.0
+
+- **Manual mode for a while**: picking a manual mode on a tile asks for how long: 1 hour, 3 hours, or until midnight (for a car: until unplugged). The tile shows it (*On · until 14:30*), the window offers the same choices, and afterwards the appliance goes back to Automatic by itself, with a line in the logbook. The end time survives a restart and is also an attribute (`until`) of the mode entity.
+- **Today's yield** in the status: how much of your own sun went into your appliances today, and how much more would have in simulation.
+- **Simulation result in the appliance window**: what it would have used of your own sun in the last 7 days, with a button to go live.
+- **Tomorrow on Now & next**: a Today / Tomorrow switch shows tomorrow's forecast and when each appliance will probably run.
+- **Shorter appliance forms**: what everyone needs at the top; delays, measured power, Room for the sun, phones and when a manual mode ends under **Advanced**.
+- **Settings fold on a phone**, so the long page becomes a short list of headings.
+
 ## 0.14.1
 
 - **No more flicker** in an open appliance window, on a phone in particular: the window only fades in when it opens, and every refresh only redraws what changed. The mode icons are drawn at once.

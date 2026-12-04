@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
@@ -35,11 +36,19 @@ class ModeSelect(HomeSaldoComponentEntity, SelectEntity, RestoreEntity):
         last = await self.async_get_last_state()
         if last is not None and last.state in self.component.modes:
             self.component.mode = last.state
+            until = dt_util.parse_datetime(str(last.attributes.get("until") or ""))
+            if until is not None and last.state != MODE_AUTO:
+                self.component.mode_until = until
+
+    @property
+    def extra_state_attributes(self) -> dict[str, str | None]:
+        """When a manual mode goes back to automatic by itself, if it has its own end time."""
+        until = self.component.mode_until
+        return {"until": until.isoformat(timespec="minutes") if until else None}
 
     @property
     def current_option(self) -> str:
         return self.component.mode
 
     async def async_select_option(self, option: str) -> None:
-        self.component.mode = option if option in self.component.modes else MODE_AUTO
-        await self.runtime.async_evaluate()
+        await self.runtime.async_set_mode(self.component, option)

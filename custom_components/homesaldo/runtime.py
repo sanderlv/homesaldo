@@ -204,6 +204,8 @@ class ComponentRuntime:
     name: str
     config: dict[str, Any]
     mode: str = MODE_AUTO
+    # A manual mode with an end time goes back to automatic by itself at that time.
+    mode_until: datetime | None = None
     simulation: bool = True
     rules: dict[str, float] = field(default_factory=dict)
     memory: SwitchLoadMemory = field(default_factory=SwitchLoadMemory)
@@ -356,6 +358,9 @@ class HomeSaldoRuntime:
         # Today: the hourly solar forecast, and a sample every 5 minutes for the timeline.
         self.forecast_hours: Hours = []
         self.forecast_source: str | None = None
+        # Tomorrow, for the Today/Tomorrow switch on Now & next.
+        self.forecast_tomorrow: Hours = []
+        self.forecast_tomorrow_source: str | None = None
         self._forecast_at: datetime | None = None
         self.samples: list[dict[str, Any]] = []
         # Paused: by the switch, or by an entity such as a holiday mode.
@@ -444,10 +449,14 @@ class HomeSaldoRuntime:
         await self.async_evaluate()
 
     async def _async_midnight(self, _now: datetime) -> None:
-        """Manual modes that revert at midnight go back to automatic."""
+        """Manual modes that revert at midnight go back to automatic (unless they have their own end time)."""
         changed = False
         for component in self.components.values():
-            if component.mode != MODE_AUTO and component.config.get(CONF_REVERT, REVERT_MIDNIGHT) == REVERT_MIDNIGHT:
+            if (
+                component.mode != MODE_AUTO
+                and component.mode_until is None
+                and component.config.get(CONF_REVERT, REVERT_MIDNIGHT) == REVERT_MIDNIGHT
+            ):
                 component.mode = MODE_AUTO
                 changed = True
         if changed:
@@ -591,6 +600,7 @@ class HomeSaldoRuntime:
             and component.config.get(CONF_REVERT, REVERT_UNPLUG) == REVERT_UNPLUG
         ):
             component.mode = MODE_AUTO
+            component.mode_until = None
         component.ev_plugged = plugged
         # Before noon "the coming day" is today; in the evening it is tomorrow.
         key = CONF_FORECAST_TODAY if now.hour < 12 else CONF_FORECAST_TOMORROW
@@ -631,17 +641,28 @@ class HomeSaldoRuntime:
             return
         self._forecast_at = now
         hours = await async_hourly_forecast(self.hass)
+        tomorrow = now.date() + timedelta(days=1)
+        self.forecast_tomorrow, self.forecast_tomorrow_source = [], None
         if hours:
             self.forecast_hours = [(moment, kw) for moment, kw in hours if moment.date() == now.date()]
             self.forecast_source = "energy"
-            return
-        sunrise, sunset = self._sun_times(now.date())
-        total = self._forecast_total()
-        if sunrise and sunset and total is not None:
-            self.forecast_hours = sine_hours(sunrise, sunset, total)
-            self.forecast_source = "estimate"
+            self.forecast_tomorrow = [(moment, kw) for moment, kw in hours if moment.date() == tomorrow]
+            if self.forecast_tomorrow:
+                self.forecast_tomorrow_source = "energy"
         else:
-            self.forecast_hours, self.forecast_source = [], None
+            sunrise, sunset = self._sun_times(now.date())
+            total = self._forecast_total()
+            if sunrise and sunset and total is not None:
+                self.forecast_hours = sine_hours(sunrise, sunset, total)
+                self.forecast_source = "estimate"
+            else:
+                self.forecast_hours, self.forecast_source = [], None
+        if not self.forecast_tomorrow:
+            sunrise, sunset = self._sun_times(tomorrow)
+            total = self._forecast_total(tomorrow=True)
+            if sunrise and sunset and total is not None:
+                self.forecast_tomorrow = sine_hours(sunrise, sunset, total)
+                self.forecast_tomorrow_source = "estimate"
 
     def night_explain(self, now: datetime) -> list[str]:
         """The night remainder in concrete numbers: when, how full, which forecast, and how it works."""
@@ -673,9 +694,13 @@ class HomeSaldoRuntime:
         lines.append(explain_text(self.lang, "night_how", names=", ".join(names)) if names else explain_text(self.lang, "night_nobody"))
         return lines
 
-    def plan_today(self, now: datetime) -> dict[str, Any]:
-        """For the timeline: forecast, samples so far, and per appliance when it may and probably will run."""
-        sunrise, sunset = self._sun_times(now.date())
+    def plan_today(self, now: datetime, tomorrow: bool = False) -> dict[str, Any]:
+        """For the timeline: forecast, samples so far, and per appliance when it may and probably will run.
+
+        With tomorrow: the same for tomorrow, from tomorrow's forecast (no measurements yet).
+        """
+        hours = self.forecast_tomorrow if tomorrow else self.forecast_hours
+        sunrise, sunset = self._sun_times(now.date() + timedelta(days=1) if tomorrow else now.date())
         night_start = night_end = None
         if self.sources.get(CONF_NIGHT_ENABLED) and sunrise is not None:
             night_end = sunrise
@@ -701,13 +726,18 @@ class HomeSaldoRuntime:
                 need = float(c.rules.get(RULE_ON_ABOVE, 1.5))
                 if self.sources.get(CONF_CONTROL_SIGNAL) == "grid_export":
                     need += base
-                windows = _clip_windows(windows_above(self.forecast_hours, need), start, end)
+                windows = _clip_windows(windows_above(hours, need), start, end)
                 expected = [[hm(a), hm(b)] for a, b in windows]
             elif c.ctype == TYPE_EV_LOAD:
-                windows = windows_above(self.forecast_hours, 1.4 + base)
+                windows = windows_above(hours, 1.4 + base)
                 expected = [[hm(a), hm(b)] for a, b in windows]
             elif c.ctype == TYPE_NOTIFY_LOAD:
-                window = self.notify_explain(c)["window"]
+                if tomorrow:
+                    need = c.profile.high_kw if c.profile is not None else c.nominal_kw
+                    run = float(c.config.get(CONF_RUN_HOURS) or 2)
+                    window = longest(windows_above(hours, need + base, run * 0.75))
+                else:
+                    window = self.notify_explain(c)["window"]
                 expected = [[hm(window[0]), hm(window[1])]] if window else []
             appliances[c.subentry_id] = {
                 "allowed": span(start, end),
@@ -717,26 +747,27 @@ class HomeSaldoRuntime:
         # The home battery gets the sun first: whatever the house does not use.
         battery = None
         if self.sources.get(CONF_BATTERY_POWER) or self.sources.get(CONF_BATTERY_SOC):
-            windows = windows_above(self.forecast_hours, base + 0.05)
-            left = sum(max(0.0, kw - base) for moment, kw in self.forecast_hours if moment + timedelta(hours=1) > now)
+            windows = windows_above(hours, base + 0.05)
+            left = sum(max(0.0, kw - base) for moment, kw in hours if tomorrow or moment + timedelta(hours=1) > now)
             battery = {
                 "expected": [[hm(a), hm(b)] for a, b in windows],
                 "left_kwh": round(left, 1),
                 "first_soc": float(self.sources.get(CONF_BATTERY_FIRST_SOC) or 0),
-                "today": (lambda r: {"ok": r[0], **r[1]} if r else None)(self.battery_today(now)),
+                "today": None if tomorrow else (lambda r: {"ok": r[0], **r[1]} if r else None)(self.battery_today(now)),
             }
-        # The night remainder band: only when it ran today, or may still run.
+        # The night remainder band: only when it ran today, or may still run (tomorrow it may).
         night = None
-        if night_start and night_end and (now.date() in self.night_days or now < night_end):
+        if night_start and night_end and (tomorrow or now.date() in self.night_days or now < night_end):
             night = [hm(night_start), hm(night_end)]
         return {
-            "now": hm(now),
+            "day": "tomorrow" if tomorrow else "today",
+            "now": None if tomorrow else hm(now),
             "sunrise": hm(sunrise),
             "sunset": hm(sunset),
-            "forecast": [[hm(moment), round(kw, 2)] for moment, kw in self.forecast_hours],
-            "forecast_source": self.forecast_source,
+            "forecast": [[hm(moment), round(kw, 2)] for moment, kw in hours],
+            "forecast_source": self.forecast_tomorrow_source if tomorrow else self.forecast_source,
             "night": night,
-            "samples": self.samples,
+            "samples": [] if tomorrow else self.samples,
             "appliances": appliances,
             "battery": battery,
         }
@@ -986,10 +1017,39 @@ class HomeSaldoRuntime:
             return component.expected_kw
         return 0.0
 
+    async def async_set_mode(self, component: ComponentRuntime, mode: str, minutes: int | None = None) -> None:
+        """Set a mode; with minutes it goes back to automatic by itself after that time."""
+        component.mode = mode if mode in component.modes else MODE_AUTO
+        component.mode_until = (
+            dt_util.now() + timedelta(minutes=minutes) if minutes and component.mode != MODE_AUTO else None
+        )
+        await self.async_evaluate()
+
+    def revert_rule(self, component: ComponentRuntime) -> str:
+        """When a manual mode without its own end time goes back to automatic."""
+        default = REVERT_UNPLUG if component.ctype == TYPE_EV_LOAD else REVERT_MIDNIGHT
+        return str(component.config.get(CONF_REVERT) or default)
+
+    async def _async_expire_modes(self, now: datetime) -> None:
+        """Manual modes whose time is up go back to automatic, with a line in the logbook."""
+        for component in self.components.values():
+            if component.mode_until is None or now < component.mode_until:
+                continue
+            component.mode_until = None
+            if component.mode == MODE_AUTO:
+                continue
+            component.mode = MODE_AUTO
+            text = reason_text(self.lang, "mode_back")
+            component.history.appendleft(
+                {"time": now.isoformat(timespec="seconds"), "on": bool(self.effective_on(component)), "simulated": False, "reason": text}
+            )
+            await self._async_logbook(component, text)
+
     async def async_evaluate(self) -> None:
         """One round: read the sources and decide for every component."""
         self._read_sources()
         now = dt_util.now()
+        await self._async_expire_modes(now)
         await self._async_undo_boosts()
         await self._async_refresh_forecast(now)
         self._read_night(now)

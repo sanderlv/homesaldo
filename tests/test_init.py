@@ -65,6 +65,32 @@ async def test_setup_creates_entities(hass: HomeAssistant) -> None:
     assert any(e.startswith("number.") for e in states)
 
 
+async def test_manual_mode_for_a_while(hass: HomeAssistant, hass_ws_client) -> None:
+    """On for an hour: the select shows the end time, and after it the mode goes back to automatic."""
+    from datetime import timedelta
+
+    from homeassistant.util import dt as dt_util
+
+    entry = await _setup(hass)
+    runtime = entry.runtime_data
+    component = next(iter(runtime.components.values()))
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "homesaldo/appliance/mode", "subentry_id": component.subentry_id, "mode": "on", "minutes": 60})
+    assert (await client.receive_json())["success"]
+    await hass.async_block_till_done()
+    assert component.mode == "on" and component.mode_until is not None
+    select = next(s for s in hass.states.async_all("select") if s.entity_id.startswith("select.homesaldo"))
+    assert select.state == "on" and select.attributes["until"]
+    # The hour is over.
+    component.mode_until = dt_util.now() - timedelta(minutes=1)
+    await runtime.async_evaluate()
+    assert component.mode == "auto" and component.mode_until is None
+    assert component.history[0]["reason"].startswith("The manual time is over")
+    # Picking a mode in Home Assistant itself has no end time of its own.
+    await hass.services.async_call("select", "select_option", {"entity_id": select.entity_id, "option": "off"}, blocking=True)
+    assert component.mode == "off" and component.mode_until is None
+
+
 async def test_hide_an_appliance_from_the_dashboard(hass: HomeAssistant, hass_ws_client) -> None:
     """The eye in the order list: hidden on the dashboard, still working, and remembered."""
     entry = await _setup(hass)
@@ -594,6 +620,26 @@ async def test_battery_full_today(hass: HomeAssistant) -> None:
     runtime = entry.runtime_data
     runtime._read_sources()
     assert runtime._battery_first_block(next(iter(runtime.components.values())), now).reason == "battery_first"
+
+
+async def test_plan_for_tomorrow(hass: HomeAssistant) -> None:
+    """Tomorrow: from tomorrow's forecast, when the boiler will probably run; no measurements yet."""
+    from datetime import timedelta
+
+    from homeassistant.util import dt as dt_util
+
+    entry = await _setup(hass)
+    runtime = entry.runtime_data
+    now = dt_util.now().replace(hour=20, minute=0, second=0, microsecond=0)
+    morning = (now + timedelta(days=1)).replace(hour=10)
+    runtime.forecast_tomorrow = [(morning + timedelta(hours=h), 3.0) for h in range(4)]
+    runtime.forecast_tomorrow_source = "energy"
+    plan = runtime.plan_today(now, tomorrow=True)
+    boiler = next(iter(runtime.components.values()))
+    assert plan["day"] == "tomorrow" and plan["now"] is None and plan["samples"] == []
+    assert plan["forecast_source"] == "energy" and len(plan["forecast"]) == 4
+    assert plan["appliances"][boiler.subentry_id]["expected"] == [["10:00", "14:00"]]
+    assert runtime.plan_today(now)["day"] == "today"
 
 
 async def test_energy_today(hass: HomeAssistant) -> None:

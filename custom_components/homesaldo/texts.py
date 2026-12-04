@@ -13,6 +13,7 @@ REASONS: dict[str, dict[str, str]] = {
     "en": {
         "warmup": "Just started: watching for two minutes before deciding.",
         "manual_on": "Manually set to On.",
+        "mode_back": "The manual time is over: back to Automatic.",
         "manual_off": "Manually set to Off.",
         "target_unavailable": "The device cannot be reached.",
         "signal_unavailable": "No solar measurement available, so nothing changes.",
@@ -80,6 +81,7 @@ REASONS: dict[str, dict[str, str]] = {
     "nl": {
         "warmup": "Net opgestart: eerst twee minuten alleen kijken.",
         "manual_on": "Handmatig op Aan.",
+        "mode_back": "De handmatige tijd is voorbij: weer op Automatisch.",
         "manual_off": "Handmatig op Uit.",
         "target_unavailable": "Het apparaat is niet bereikbaar.",
         "signal_unavailable": "Geen zonmeting beschikbaar, dus er verandert niets.",

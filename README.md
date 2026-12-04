@@ -81,9 +81,9 @@ A new installation opens with a short **Getting started** card on the dashboard:
 
 ### Dashboard
 
-The status of HomeSaldo at a glance: how much of the house runs on your own sun or battery right now, the battery, and the **points of attention**. One line at the top says how many appliances are still in simulation and how many are ready to go live. Below that, where your power goes: sun, battery and grid on the left, the house in the middle, every appliance on the right. Prefer circles? One click switches to the round view.
+The status of HomeSaldo at a glance: how much of the house runs on your own sun or battery right now, the battery, and the **points of attention**. Below it, what it brought today: how much of your own sun went into your appliances (and how much more would have, in simulation). One line at the top says how many appliances are still in simulation and how many are ready to go live. Below that, where your power goes: sun, battery and grid on the left, the house in the middle, every appliance on the right. Prefer circles? One click switches to the round view.
 
-The tiles stay calm: the state, a short reason and one button with the mode, which opens a short list of the other modes. A small flask marks an appliance in simulation. Click a tile to open that appliance in a window: its numbers, sliders, simulation and all modes, and **Change** for the rest. Click its state, a sensor value or an entity name to get the normal Home Assistant dialog of that entity.
+The tiles stay calm: the state, a short reason and one button with the mode, which opens a short list of the other modes. A manual mode asks for how long: 1 hour, 3 hours, or until midnight (for a car: until unplugged). The tile then says so, for example *On · until 14:30*, and afterwards it goes back to Automatic by itself. A small flask marks an appliance in simulation. Click a tile to open that appliance in a window: its numbers, sliders, simulation and all modes, and **Change** for the rest. In simulation the window also shows what it would have used of your own sun in the last 7 days, with a button to go live. Click its state, a sensor value or an entity name to get the normal Home Assistant dialog of that entity.
 
 The panel follows your Home Assistant theme, light or dark.
 
@@ -93,7 +93,7 @@ The panel follows your Home Assistant theme, light or dark.
 
 ### Appliances
 
-Every appliance as one readable sentence with its numbers in it, the measured power, simulation and the mode. **Change** opens the settings in a window on top of the page. At the top, the order, just like the lists in Home Assistant itself: drag the handle (≡) to change it (or use the arrow keys), and the eye shows or hides an appliance on the dashboard. The sun goes from top to bottom, and an appliance only sees what the ones above it leave. The reason says so: *"(Tesla first: 4.6 kW)"*.
+Every appliance as one readable sentence with its numbers in it, the measured power, simulation and the mode. **Change** opens the settings in a window on top of the page: what everyone needs at the top, the rest (delays, measured power, Room for the sun, phones) under **Advanced**. At the top, the order, just like the lists in Home Assistant itself: drag the handle (≡) to change it (or use the arrow keys), and the eye shows or hides an appliance on the dashboard. The sun goes from top to bottom, and an appliance only sees what the ones above it leave. The reason says so: *"(Tesla first: 4.6 kW)"*.
 
 ![Order](images/stills/order.png)
 
@@ -101,13 +101,13 @@ Every appliance as one readable sentence with its numbers in it, the measured po
 
 ### Now & next
 
-Today on one line: the solar forecast, the sun and the house as measured, room for the sun, the home battery (when it probably charges, and how much sun is left over for it), and per appliance when it may run, when it will probably run and when it really ran (or would have, in simulation). Point at the timeline (or touch it) for that moment: the time, the sun, the house, the battery, the forecast and what was on. Click a row to open that appliance. Below that the simulation report, with a button to go live, and per appliance how much came from your own sun. This is about HomeSaldo's decisions; for kWh history, the Home Assistant energy dashboard does that job already.
+Today on one line, or tomorrow with the **Today / Tomorrow** switch: the solar forecast, the sun and the house as measured, room for the sun, the home battery (when it probably charges, and how much sun is left over for it), and per appliance when it may run, when it will probably run and when it really ran (or would have, in simulation). Point at the timeline (or touch it) for that moment: the time, the sun, the house, the battery, the forecast and what was on. Click a row to open that appliance. Below that the simulation report, with a button to go live, and per appliance how much came from your own sun. This is about HomeSaldo's decisions; for kWh history, the Home Assistant energy dashboard does that job already.
 
 ![Now & next](images/stills/now-next.png)
 
 ### Settings
 
-Energy sources, home battery, room for the sun (with what it will do tonight, in numbers), the phones for notifications, pause, language, and backup.
+Energy sources, home battery, room for the sun (with what it will do tonight, in numbers), the phones for notifications, pause, language, and backup. On a phone the cards fold open and shut.
 
 ![Settings](images/stills/settings.png)
 
@@ -296,10 +296,10 @@ Een nieuwe installatie begint met een korte kaart **Aan de slag** op het dashboa
 
 ### Het paneel
 
-- **Dashboard**: de status van HomeSaldo, hoeveel van het huis nu op eigen zon of batterij draait, de aandachtspunten, en waar je stroom heen gaat (als **Stromen** of als **Bolletjes**). Eén regel bovenaan zegt hoeveel verbruikers nog in simulatie staan en hoeveel er klaar zijn om live te gaan. De tegels blijven rustig: de stand, een korte reden en één knop met de modus. Klik op een tegel en die verbruiker opent in een venster met schuifjes, simulatie en alle modi; klik op een stand, sensorwaarde of entity-naam voor het gewone Home Assistant-venster van die entity. Het paneel volgt je Home Assistant-thema, licht of donker.
-- **Verbruikers**: de volgorde, net als de lijsten in Home Assistant zelf: sleep het handvat (≡) om de volgorde te wijzigen, en het oogje toont of verbergt een verbruiker op het dashboard. Daaronder elke verbruiker als één leesbare zin met de getallen erin; **Wijzigen** opent een venster boven de pagina.
-- **Nu & straks**: vandaag op één lijn: zonverwachting, gemeten zon en huis, ruimte voor de zon, de thuisbatterij (wanneer hij waarschijnlijk laadt en hoeveel zon er voor hem over is), en per verbruiker wanneer hij mag, wanneer hij waarschijnlijk draait en wanneer hij echt draaide. Wijs (of tik) op de tijdlijn voor dat moment: tijd, zon, huis, batterij, verwachting en wat er aan stond; klik op een rij om die verbruiker te openen. Met het simulatierapport en per verbruiker het deel eigen zon. De kWh-geschiedenis laat HomeSaldo aan het energiedashboard van Home Assistant.
-- **Instellingen**: energiebronnen, thuisbatterij, ruimte voor de zon (met in getallen wat er vannacht gebeurt), telefoons voor meldingen (met **Stuur testmelding**), pauze, taal en back-up.
+- **Dashboard**: de status van HomeSaldo, hoeveel van het huis nu op eigen zon of batterij draait, de aandachtspunten, en waar je stroom heen gaat (als **Stromen** of als **Bolletjes**). Eén regel bovenaan zegt hoeveel verbruikers nog in simulatie staan en hoeveel er klaar zijn om live te gaan, en de status laat zien hoeveel eigen zon er vandaag in je verbruikers ging. De tegels blijven rustig: de stand, een korte reden en één knop met de modus. Een handmatige stand vraagt hoe lang: 1 uur, 3 uur of tot middernacht (bij een auto: tot afkoppelen); daarna gaat hij vanzelf terug naar Automatisch. In simulatie laat het venster zien wat hij de afgelopen 7 dagen aan eigen zon had gebruikt, met een knop om live te gaan. Klik op een tegel en die verbruiker opent in een venster met schuifjes, simulatie en alle modi; klik op een stand, sensorwaarde of entity-naam voor het gewone Home Assistant-venster van die entity. Het paneel volgt je Home Assistant-thema, licht of donker.
+- **Verbruikers**: de volgorde, net als de lijsten in Home Assistant zelf: sleep het handvat (≡) om de volgorde te wijzigen, en het oogje toont of verbergt een verbruiker op het dashboard. Daaronder elke verbruiker als één leesbare zin met de getallen erin; **Wijzigen** opent een venster boven de pagina, met bovenaan wat iedereen nodig heeft en de rest onder **Geavanceerd**.
+- **Nu & straks**: vandaag op één lijn (of morgen, met de knop **Vandaag / Morgen**): zonverwachting, gemeten zon en huis, ruimte voor de zon, de thuisbatterij (wanneer hij waarschijnlijk laadt en hoeveel zon er voor hem over is), en per verbruiker wanneer hij mag, wanneer hij waarschijnlijk draait en wanneer hij echt draaide. Wijs (of tik) op de tijdlijn voor dat moment: tijd, zon, huis, batterij, verwachting en wat er aan stond; klik op een rij om die verbruiker te openen. Met het simulatierapport en per verbruiker het deel eigen zon. De kWh-geschiedenis laat HomeSaldo aan het energiedashboard van Home Assistant.
+- **Instellingen**: energiebronnen, thuisbatterij, ruimte voor de zon (met in getallen wat er vannacht gebeurt), telefoons voor meldingen (met **Stuur testmelding**), pauze, taal en back-up. Op de telefoon klappen de kaarten open en dicht.
 - **Logboek**: elke actie, echt of gesimuleerd, met de reden, per dag. Met de knopjes bovenaan zie je één verbruiker tegelijk.
 
 ### Soorten verbruikers

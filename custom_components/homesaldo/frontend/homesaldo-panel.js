@@ -7,7 +7,7 @@ const TEXTS = {
     subtitle: "Net metering, settled at home",
     sect: {
       status: "System status", attention: "Attention points", flow: "Where your power goes", appliances: "Appliances",
-      order: "Order", today: "Today", report: "Simulation report", ownSun: "Own sun per appliance today",
+      order: "Order", today: "Today", tomorrow: "Tomorrow", report: "Simulation report", ownSun: "Own sun per appliance today",
       sources: "Energy sources", battery: "Home battery", notifications: "Notifications", night: "Room for the sun",
       behaviour: "Behaviour", backup: "Backup", explain: "Explained",
     },
@@ -32,7 +32,10 @@ const TEXTS = {
     planHelp: "Today at a glance: what the sun did and will probably do, and when each appliance may run, ran or will probably run.",
     leg: { forecast: "forecast", sun: "sun measured", house: "house", allowed: "may run", expected: "probably", ran: "ran", batt: "battery charged",
       sim: "would run (simulation)", night: "room for the sun", now: "now" },
-    expectedNext: (w) => `Probably: ${w}`, nothingExpected: "No sun window for this appliance today.",
+    expectedNext: (w) => `Probably: ${w}`, nothingExpected: "No sun window for this appliance today.", nothingTomorrow: "No sun window for this appliance tomorrow.",
+    planHelpTomorrow: "Tomorrow, from the forecast: when each appliance may run and will probably run.", planNoTomorrow: "No forecast for tomorrow yet.",
+    batteryTomorrow: (w, kwh, first) => `Probably charges on the sun ${w}; about ${kwh} kWh of sun left over tomorrow${first ? `. Appliances start from ${first}%` : ""}.`,
+    batteryNoneTomorrow: "Tomorrow the sun probably stays below what the house uses, so nothing is left over for the battery.",
     forecastSource: { energy: "Hourly forecast of your energy dashboard.", estimate: "Estimated from the day total of your solar forecast.", none: "No solar forecast found." },
     bufferSentence: (deg, above) => ` With more than ${above} kW the units go ${deg} °C further, and back when the sun drops.`,
     today: "Today", generated: "Generated", usedOwn: "Used yourself", exportedT: "Exported", importedT: "From the grid",
@@ -130,8 +133,17 @@ const TEXTS = {
     simTitle: "In simulation: HomeSaldo decides and explains, but switches nothing", changeMode: "Change the mode",
     simBar: (n, m, ready) => `${n} of ${m} appliances in simulation${ready ? `, ${ready} ready to go live` : ""}. HomeSaldo explains what it would do, but switches nothing.`,
     simBarReady: "Go live", simBarView: "View the simulation",
+    advanced: "Advanced",
+    advancedHint: { outside: "outside temperature and solar buffer", delays: "delays", power: "measured power", night: "Room for the sun",
+      phones: "phones", morning: "morning message", plug: "plug sensor, full car", forecast: "forecast", revert: "when a manual mode ends" },
     tl: { sun: "Sun", house: "House", forecast: "Forecast", on: "On", sim: "Would run", nothing: "Nothing measured yet" },
     log: { all: "All", today: "Today", yesterday: "Yesterday" },
+    yieldLive: "of your own sun went into your appliances today", yieldSim: "of your own sun would have gone into your appliances today, in simulation",
+    yieldNone: "No sun in your appliances yet today.", yieldSun: (v) => `${v} kWh of sun today`, yieldUsed: (p) => `${p}% used yourself`,
+    yieldPlusSim: (v) => `${v} kWh more in simulation`,
+    untilTime: (hm) => `until ${hm}`, untilTomorrow: (hm) => `until tomorrow ${hm}`, untilMidnight: "until midnight", untilUnplug: "until unplugged",
+    howLong: "for how long?", oneHour: "1 hour", threeHours: "3 hours", keepMidnight: "Until midnight", keepUnplug: "Until unplugged", keepNever: "Until I change it",
+    untilLine: (mode, until) => `${mode} ${until}, then back to Automatic.`, untilNever: (mode) => `${mode} until you change it.`,
     testSend: "Send test notification", testSending: "Sending…", testNone: "No phones chosen yet.",
     testSent: (names) => `Sent to ${names}; check your phone.`, testFailed: (names) => `Could not send to ${names}.`,
     welcome: {
@@ -187,7 +199,7 @@ const TEXTS = {
     subtitle: "Salderen doen we voortaan zelf",
     sect: {
       status: "Systeemstatus", attention: "Aandachtspunten", flow: "Waar je stroom heen gaat", appliances: "Verbruikers",
-      order: "Volgorde", today: "Vandaag", report: "Simulatierapport", ownSun: "Eigen zon per verbruiker vandaag",
+      order: "Volgorde", today: "Vandaag", tomorrow: "Morgen", report: "Simulatierapport", ownSun: "Eigen zon per verbruiker vandaag",
       sources: "Energiebronnen", battery: "Thuisbatterij", notifications: "Meldingen", night: "Ruimte voor de zon",
       behaviour: "Gedrag", backup: "Back-up", explain: "Uitleg",
     },
@@ -212,7 +224,10 @@ const TEXTS = {
     planHelp: "Vandaag in één oogopslag: wat de zon deed en waarschijnlijk nog doet, en wanneer elke verbruiker mag, draaide of waarschijnlijk gaat draaien.",
     leg: { forecast: "verwachting", sun: "zon gemeten", house: "huis", allowed: "mag draaien", expected: "waarschijnlijk", ran: "draaide", batt: "batterij laadde",
       sim: "zou draaien (simulatie)", night: "ruimte voor de zon", now: "nu" },
-    expectedNext: (w) => `Waarschijnlijk: ${w}`, nothingExpected: "Vandaag geen zonvenster voor deze verbruiker.",
+    expectedNext: (w) => `Waarschijnlijk: ${w}`, nothingExpected: "Vandaag geen zonvenster voor deze verbruiker.", nothingTomorrow: "Morgen geen zonvenster voor deze verbruiker.",
+    planHelpTomorrow: "Morgen, uit de verwachting: wanneer elke verbruiker mag en waarschijnlijk gaat draaien.", planNoTomorrow: "Nog geen verwachting voor morgen.",
+    batteryTomorrow: (w, kwh, first) => `Laadt waarschijnlijk op zon ${w}; morgen ongeveer ${kwh} kWh zon over${first ? `. Verbruikers starten vanaf ${first}%` : ""}.`,
+    batteryNoneTomorrow: "Morgen blijft de zon waarschijnlijk onder wat het huis gebruikt, dus er blijft niets over voor de batterij.",
     forecastSource: { energy: "Verwachting per uur van je energiedashboard.", estimate: "Geschat uit het dagtotaal van je zonverwachting.", none: "Geen zonverwachting gevonden." },
     bufferSentence: (deg, above) => ` Bij meer dan ${above} kW gaan de units ${deg} °C verder, en terug als de zon zakt.`,
     today: "Vandaag", generated: "Opgewekt", usedOwn: "Zelf gebruikt", exportedT: "Teruggeleverd", importedT: "Uit het net",
@@ -310,8 +325,17 @@ const TEXTS = {
     simTitle: "In simulatie: HomeSaldo beslist en legt uit, maar schakelt niets", changeMode: "Stand wijzigen",
     simBar: (n, m, ready) => `${n} van ${m} verbruikers in simulatie${ready ? `, ${ready} klaar om live te gaan` : ""}. HomeSaldo legt uit wat hij zou doen, maar schakelt niets.`,
     simBarReady: "Live zetten", simBarView: "Simulatie bekijken",
+    advanced: "Geavanceerd",
+    advancedHint: { outside: "buitentemperatuur en zonnebuffer", delays: "vertragingen", power: "gemeten vermogen", night: "ruimte voor de zon",
+      phones: "telefoons", morning: "ochtendbericht", plug: "stekkersensor, volle auto", forecast: "verwachting", revert: "wanneer een handmatige stand stopt" },
     tl: { sun: "Zon", house: "Huis", forecast: "Verwachting", on: "Aan", sim: "Zou draaien", nothing: "Nog niets gemeten" },
     log: { all: "Alles", today: "Vandaag", yesterday: "Gisteren" },
+    yieldLive: "eigen zon ging vandaag in je verbruikers", yieldSim: "eigen zon was vandaag in je verbruikers gegaan, in simulatie",
+    yieldNone: "Vandaag nog geen zon in je verbruikers.", yieldSun: (v) => `${v} kWh zon vandaag`, yieldUsed: (p) => `${p}% zelf gebruikt`,
+    yieldPlusSim: (v) => `${v} kWh meer in simulatie`,
+    untilTime: (hm) => `tot ${hm}`, untilTomorrow: (hm) => `tot morgen ${hm}`, untilMidnight: "tot middernacht", untilUnplug: "tot afkoppelen",
+    howLong: "hoe lang?", oneHour: "1 uur", threeHours: "3 uur", keepMidnight: "Tot middernacht", keepUnplug: "Tot afkoppelen", keepNever: "Tot ik het wijzig",
+    untilLine: (mode, until) => `${mode} ${until}, daarna weer Automatisch.`, untilNever: (mode) => `${mode} tot je het wijzigt.`,
     testSend: "Stuur testmelding", testSending: "Versturen…", testNone: "Nog geen telefoons gekozen.",
     testSent: (names) => `Verstuurd naar ${names}; kijk op je telefoon.`, testFailed: (names) => `Niet gelukt naar ${names}.`,
     welcome: {
@@ -371,6 +395,7 @@ const FLOW_ICONS = { ...FLOW_ICONS_BASE, heatpump_load: "M19 3H5C3.9 3 3 3.9 3 5
 const UI_ICONS = {"up": "M7.41,15.41L12,10.83L16.59,15.41L18,14L12,8L6,14L7.41,15.41Z", "down": "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z", "bell": "M10,21H14A2,2 0 0,1 12,23A2,2 0 0,1 10,21M21,19V20H3V19L5,17V11C5,7.9 7.03,5.17 10,4.29C10,4.19 10,4.1 10,4A2,2 0 0,1 12,2A2,2 0 0,1 14,4C14,4.1 14,4.19 14,4.29C16.97,5.17 19,7.9 19,11V17L21,19M17,11A5,5 0 0,0 12,6A5,5 0 0,0 7,11V18H17V11M19.75,3.19L18.33,4.61C20.04,6.3 21,8.6 21,11H23C23,8.07 21.84,5.25 19.75,3.19M1,11H3C3,8.6 3.96,6.3 5.67,4.61L4.25,3.19C2.16,5.25 1,8.07 1,11Z", "pause": "M13,16V8H15V16H13M9,16V8H11V16H9M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4Z", "night": "M17.75,4.09L15.22,6.03L16.13,9.09L13.5,7.28L10.87,9.09L11.78,6.03L9.25,4.09L12.44,4L13.5,1L14.56,4L17.75,4.09M21.25,11L19.61,12.25L20.2,14.23L18.5,13.06L16.8,14.23L17.39,12.25L15.75,11L17.81,10.95L18.5,9L19.19,10.95L21.25,11M18.97,15.95C19.8,15.87 20.69,17.05 20.16,17.8C19.84,18.25 19.5,18.67 19.08,19.07C15.17,23 8.84,23 4.94,19.07C1.03,15.17 1.03,8.83 4.94,4.93C5.34,4.53 5.76,4.17 6.21,3.85C6.96,3.32 8.14,4.21 8.06,5.04C7.79,7.9 8.75,10.87 10.95,13.06C13.14,15.26 16.1,16.22 18.97,15.95M17.33,17.97C14.5,17.81 11.7,16.64 9.53,14.5C7.36,12.31 6.2,9.5 6.04,6.68C3.23,9.82 3.34,14.64 6.35,17.66C9.37,20.67 14.19,20.78 17.33,17.97Z", "chart": "M22,21H2V3H4V19H6V10H10V19H12V6H16V19H18V14H22V21Z", "washer": "M14.83,11.17C16.39,12.73 16.39,15.27 14.83,16.83C13.27,18.39 10.73,18.39 9.17,16.83L14.83,11.17M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2M7,4A1,1 0 0,0 6,5A1,1 0 0,0 7,6A1,1 0 0,0 8,5A1,1 0 0,0 7,4M10,4A1,1 0 0,0 9,5A1,1 0 0,0 10,6A1,1 0 0,0 11,5A1,1 0 0,0 10,4M12,8A6,6 0 0,0 6,14A6,6 0 0,0 12,20A6,6 0 0,0 18,14A6,6 0 0,0 12,8Z", "leaf": "M17,8C8,10 5.9,16.17 3.82,21.34L5.71,22L6.66,19.7C7.14,19.87 7.64,20 8,20C19,20 22,3 22,3C21,5 14,5.25 9,6.25C4,7.25 2,11.5 2,13.5C2,15.5 3.75,17.25 3.75,17.25C7,8 17,8 17,8Z"};
 
 const UI2 = {"dashboard": "M19,5V7H15V5H19M9,5V11H5V5H9M19,13V19H15V13H19M9,17V19H5V17H9M21,3H13V9H21V3M11,3H3V13H11V3M21,11H13V21H21V11M11,15H3V21H11V15Z", "appliances": "M16 7V3H14V7H10V3H8V7C7 7 6 8 6 9V14.5L9.5 18V21H14.5V18L18 14.5V9C18 8 17 7 16 7M16 13.67L13.09 16.59L12.67 17H11.33L10.92 16.59L8 13.67V9.09C8 9.06 8.06 9 8.09 9H15.92C15.95 9 16 9.06 16 9.09V13.67Z", "plan": "M4 2V8H2V2H4M2 22V16H4V22H2M5 12C5 13.11 4.11 14 3 14C1.9 14 1 13.11 1 12C1 10.9 1.9 10 3 10C4.11 10 5 10.9 5 12M16 4C20.42 4 24 7.58 24 12C24 16.42 20.42 20 16 20C12.4 20 9.36 17.62 8.35 14.35L6 12L8.35 9.65C9.36 6.38 12.4 4 16 4M16 6C12.69 6 10 8.69 10 12C10 15.31 12.69 18 16 18C19.31 18 22 15.31 22 12C22 8.69 19.31 6 16 6M15 13V8H16.5V12.2L19.5 14L18.68 15.26L15 13Z", "settings": "M8 13C6.14 13 4.59 14.28 4.14 16H2V18H4.14C4.59 19.72 6.14 21 8 21S11.41 19.72 11.86 18H22V16H11.86C11.41 14.28 9.86 13 8 13M8 19C6.9 19 6 18.1 6 17C6 15.9 6.9 15 8 15S10 15.9 10 17C10 18.1 9.1 19 8 19M19.86 6C19.41 4.28 17.86 3 16 3S12.59 4.28 12.14 6H2V8H12.14C12.59 9.72 14.14 11 16 11S19.41 9.72 19.86 8H22V6H19.86M16 9C14.9 9 14 8.1 14 7C14 5.9 14.9 5 16 5S18 5.9 18 7C18 8.1 17.1 9 16 9Z", "logbook": "M7,5H21V7H7V5M7,13V11H21V13H7M4,4.5A1.5,1.5 0 0,1 5.5,6A1.5,1.5 0 0,1 4,7.5A1.5,1.5 0 0,1 2.5,6A1.5,1.5 0 0,1 4,4.5M4,10.5A1.5,1.5 0 0,1 5.5,12A1.5,1.5 0 0,1 4,13.5A1.5,1.5 0 0,1 2.5,12A1.5,1.5 0 0,1 4,10.5M7,19V17H21V19H7M4,16.5A1.5,1.5 0 0,1 5.5,18A1.5,1.5 0 0,1 4,19.5A1.5,1.5 0 0,1 2.5,18A1.5,1.5 0 0,1 4,16.5Z", "warn": "M11,15H13V17H11V15M11,7H13V13H11V7M12,2C6.47,2 2,6.5 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20Z", "info": "M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z", "ok": "M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M12 20C7.59 20 4 16.41 4 12S7.59 4 12 4 20 7.59 20 12 16.41 20 12 20M16.59 7.58L10 14.17L7.41 11.59L6 13L10 17L18 9L16.59 7.58Z", "solar": "M4,2H20A2,2 0 0,1 22,4V14A2,2 0 0,1 20,16H15V20H18V22H13V16H11V22H6V20H9V16H4A2,2 0 0,1 2,14V4A2,2 0 0,1 4,2M4,4V8H11V4H4M4,14H11V10H4V14M20,14V10H13V14H20M20,4H13V8H20V4Z", "battery": "M16 20H8V6H16M16.67 4H15V2H9V4H7.33C6.6 4 6 4.6 6 5.33V20.67C6 21.4 6.6 22 7.33 22H16.67C17.41 22 18 21.41 18 20.67V5.33C18 4.6 17.4 4 16.67 4M15 16H9V19H15V16M15 7H9V10H15V7M15 11.5H9V14.5H15V11.5Z", "bell": "M10,21H14A2,2 0 0,1 12,23A2,2 0 0,1 10,21M21,19V20H3V19L5,17V11C5,7.9 7.03,5.17 10,4.29C10,4.19 10,4.1 10,4A2,2 0 0,1 12,2A2,2 0 0,1 14,4C14,4.1 14,4.19 14,4.29C16.97,5.17 19,7.9 19,11V17L21,19M17,11A5,5 0 0,0 12,6A5,5 0 0,0 7,11V18H17V11M19.75,3.19L18.33,4.61C20.04,6.3 21,8.6 21,11H23C23,8.07 21.84,5.25 19.75,3.19M1,11H3C3,8.6 3.96,6.3 5.67,4.61L4.25,3.19C2.16,5.25 1,8.07 1,11Z", "night": "M17.75,4.09L15.22,6.03L16.13,9.09L13.5,7.28L10.87,9.09L11.78,6.03L9.25,4.09L12.44,4L13.5,1L14.56,4L17.75,4.09M21.25,11L19.61,12.25L20.2,14.23L18.5,13.06L16.8,14.23L17.39,12.25L15.75,11L17.81,10.95L18.5,9L19.19,10.95L21.25,11M18.97,15.95C19.8,15.87 20.69,17.05 20.16,17.8C19.84,18.25 19.5,18.67 19.08,19.07C15.17,23 8.84,23 4.94,19.07C1.03,15.17 1.03,8.83 4.94,4.93C5.34,4.53 5.76,4.17 6.21,3.85C6.96,3.32 8.14,4.21 8.06,5.04C7.79,7.9 8.75,10.87 10.95,13.06C13.14,15.26 16.1,16.22 18.97,15.95M17.33,17.97C14.5,17.81 11.7,16.64 9.53,14.5C7.36,12.31 6.2,9.5 6.04,6.68C3.23,9.82 3.34,14.64 6.35,17.66C9.37,20.67 14.19,20.78 17.33,17.97Z", "pause": "M13,16V8H15V16H13M9,16V8H11V16H9M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4Z", "exportI": "M17.86 18L18.9 19C17.5 20.2 14.94 21 12 21C7.59 21 4 19.21 4 17V7C4 4.79 7.58 3 12 3C14.95 3 17.5 3.8 18.9 5L17.86 6L17.5 6.4C16.65 5.77 14.78 5 12 5C8.13 5 6 6.5 6 7S8.13 9 12 9C13.37 9 14.5 8.81 15.42 8.54L16.38 9.5H13.5V10.92C13 10.97 12.5 11 12 11C9.61 11 7.47 10.47 6 9.64V12.45C7.3 13.4 9.58 14 12 14C12.5 14 13 13.97 13.5 13.92V14.5H16.38L15.38 15.5L15.5 15.61C14.41 15.86 13.24 16 12 16C9.72 16 7.61 15.55 6 14.77V17C6 17.5 8.13 19 12 19C14.78 19 16.65 18.23 17.5 17.61L17.86 18M18.92 7.08L17.5 8.5L20 11H15V13H20L17.5 15.5L18.92 16.92L23.84 12L18.92 7.08Z", "importI": "M8.84 12L3.92 16.92L2.5 15.5L5 13H0V11H5L2.5 8.5L3.92 7.08L8.84 12M12 3C8.59 3 5.68 4.07 4.53 5.57L5 6L6.03 7.07C6 7.05 6 7 6 7C6 6.5 8.13 5 12 5S18 6.5 18 7 15.87 9 12 9C9.38 9 7.58 8.31 6.68 7.72L9.8 10.84C10.5 10.94 11.24 11 12 11C14.39 11 16.53 10.47 18 9.64V12.45C16.7 13.4 14.42 14 12 14C11.04 14 10.1 13.9 9.24 13.73L7.59 15.37C8.91 15.77 10.41 16 12 16C14.28 16 16.39 15.55 18 14.77V17C18 17.5 15.87 19 12 19S6 17.5 6 17V16.96L5 18L4.54 18.43C5.69 19.93 8.6 21 12 21C16.41 21 20 19.21 20 17V7C20 4.79 16.42 3 12 3Z", "order": "M3,13H15V11H3M3,6V8H21V6M3,18H9V16H3V18Z", "lang": "M12.87,15.07L10.33,12.56L10.36,12.53C12.1,10.59 13.34,8.36 14.07,6H17V4H10V2H8V4H1V6H12.17C11.5,7.92 10.44,9.75 9,11.35C8.07,10.32 7.3,9.19 6.69,8H4.69C5.42,9.63 6.42,11.17 7.67,12.56L2.58,17.58L4,19L9,14L12.11,17.11L12.87,15.07M18.5,10H16.5L12,22H14L15.12,19H19.87L21,22H23L18.5,10M15.88,17L17.5,12.67L19.12,17H15.88Z", "status": "M6.27 17.05C6.72 17.58 7 18.25 7 19C7 20.66 5.66 22 4 22S1 20.66 1 19 2.34 16 4 16C4.18 16 4.36 16 4.53 16.05L7.6 10.69L5.86 9.7L9.95 8.58L11.07 12.67L9.33 11.68L6.27 17.05M20 16C18.7 16 17.6 16.84 17.18 18H11V16L8 19L11 22V20H17.18C17.6 21.16 18.7 22 20 22C21.66 22 23 20.66 23 19S21.66 16 20 16M12 8C12.18 8 12.36 8 12.53 7.95L15.6 13.31L13.86 14.3L17.95 15.42L19.07 11.33L17.33 12.32L14.27 6.95C14.72 6.42 15 5.75 15 5C15 3.34 13.66 2 12 2S9 3.34 9 5 10.34 8 12 8Z", "flows": "M22 5H4V2H2V22H22V20H4V9C8.09 9 10.13 11 12.29 13.21S17.09 18 22 18V16C17.91 16 15.87 14 13.71 11.79S8.91 7 4 7H22Z", "close": "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z", "up": "M15,20H9V12H4.16L12,4.16L19.84,12H15V20Z", "down": "M9,4H15V12H19.84L12,19.84L4.16,12H9V4Z", "sim": "M5,19A1,1 0 0,0 6,20H18A1,1 0 0,0 19,19C19,18.79 18.93,18.59 18.82,18.43L13,8.35V4H11V8.35L5.18,18.43C5.07,18.59 5,18.79 5,19M6,22A3,3 0 0,1 3,19C3,18.4 3.18,17.84 3.5,17.37L9,7.81V6A1,1 0 0,1 8,5V4A2,2 0 0,1 10,2H14A2,2 0 0,1 16,4V5A1,1 0 0,1 15,6V7.81L20.5,17.37C20.82,17.84 21,18.4 21,19A3,3 0 0,1 18,22H6M13,16L14.34,14.66L16.27,18H7.73L10.39,13.39L13,16M12.5,12A0.5,0.5 0 0,1 13,12.5A0.5,0.5 0 0,1 12.5,13A0.5,0.5 0 0,1 12,12.5A0.5,0.5 0 0,1 12.5,12Z", "grid": "M8.28,5.45L6.5,4.55L7.76,2H16.23L17.5,4.55L15.72,5.44L15,4H9L8.28,5.45M18.62,8H14.09L13.3,5H10.7L9.91,8H5.38L4.1,10.55L5.89,11.44L6.62,10H17.38L18.1,11.45L19.89,10.56L18.62,8M17.77,22H15.7L15.46,21.1L12,15.9L8.53,21.1L8.3,22H6.23L9.12,11H11.19L10.83,12.35L12,14.1L13.16,12.35L12.81,11H14.88L17.77,22M11.4,15L10.5,13.65L9.32,18.13L11.4,15M14.68,18.12L13.5,13.64L12.6,15L14.68,18.12Z", "report": "M14 2H6C4.9 2 4 2.9 4 4V20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2M18 20H6V4H13V9H18V20M9 13V19H7V13H9M15 15V19H17V15H15M11 11V19H13V11H11Z", "magnify": "M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z", "plus": "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z", "logo": "M3.33 16H11V13H4L3.33 16M13 16H20.67L20 13H13V16M21.11 18H13V22H22L21.11 18M2 22H11V18H2.89L2 22M11 8H13V11H11V8M15.76 7.21L17.18 5.79L19.3 7.91L17.89 9.33L15.76 7.21M4.71 7.91L6.83 5.79L8.24 7.21L6.12 9.33L4.71 7.91M3 2H6V4H3V2M18 2H21V4H18V2M12 7C14.76 7 17 4.76 17 2H7C7 4.76 9.24 7 12 7Z"};
+Object.assign(UI2, {"clock": "M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z", "leaf": "M17,8C8,10 5.9,16.17 3.82,21.34L5.71,22L6.66,19.7C7.14,19.87 7.64,20 8,20C19,20 22,3 22,3C21,5 14,5.25 9,6.25C4,7.25 2,11.5 2,13.5C2,15.5 3.75,17.25 3.75,17.25C7,8 17,8 17,8Z", "cal": "M7,10H12V15H7M19,19H5V8H19M19,3H18V1H16V3H8V1H6V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3Z"});
 Object.assign(UI2, {"flask": "M5,19A1,1 0 0,0 6,20H18A1,1 0 0,0 19,19C19,18.79 18.93,18.59 18.82,18.43L13,8.35V4H11V8.35L5.18,18.43C5.07,18.59 5,18.79 5,19M6,22A3,3 0 0,1 3,19C3,18.4 3.18,17.84 3.5,17.37L9,7.81V6A1,1 0 0,1 8,5V4A2,2 0 0,1 10,2H14A2,2 0 0,1 16,4V5A1,1 0 0,1 15,6V7.81L20.5,17.37C20.82,17.84 21,18.4 21,19A3,3 0 0,1 18,22H6M13,16L14.34,14.66L16.27,18H7.73L10.39,13.39L13,16M12.5,12A0.5,0.5 0 0,1 13,12.5A0.5,0.5 0 0,1 12.5,13A0.5,0.5 0 0,1 12,12.5A0.5,0.5 0 0,1 12.5,12Z", "chevron": "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z", "rocket": "M13.13 22.19L11.5 18.36C13.07 17.78 14.54 17 15.9 16.09L13.13 22.19M5.64 12.5L1.81 10.87L7.91 8.1C7 9.46 6.22 10.93 5.64 12.5M19.22 4C19.5 4 19.75 4 19.96 4.05C20.13 5.44 19.94 8.3 16.66 11.58C14.96 13.29 12.93 14.6 10.65 15.47L8.5 13.37C9.42 11.06 10.73 9.03 12.42 7.34C15.18 4.58 17.64 4 19.22 4M19.22 2C17.24 2 14.24 2.69 11 5.93C8.81 8.12 7.5 10.53 6.65 12.64C6.37 13.39 6.56 14.21 7.11 14.77L9.24 16.89C9.62 17.27 10.13 17.5 10.66 17.5C10.89 17.5 11.13 17.44 11.36 17.35C13.5 16.53 15.88 15.19 18.07 13C23.73 7.34 21.61 2.39 21.61 2.39S20.7 2 19.22 2M14.54 9.46C13.76 8.68 13.76 7.41 14.54 6.63S16.59 5.85 17.37 6.63C18.14 7.41 18.15 8.68 17.37 9.46C16.59 10.24 15.32 10.24 14.54 9.46M8.88 16.53L7.47 15.12L8.88 16.53M6.24 22L9.88 18.36C9.54 18.27 9.21 18.12 8.91 17.91L4.83 22H6.24M2 22H3.41L8.18 17.24L6.76 15.83L2 20.59V22M2 19.17L6.09 15.09C5.88 14.79 5.73 14.47 5.64 14.12L2 17.76V19.17Z", "send": "M4 6.03L11.5 9.25L4 8.25L4 6.03M11.5 14.75L4 17.97V15.75L11.5 14.75M2 3L2 10L17 12L2 14L2 21L23 12L2 3Z", "step": "M10,7H14V17H12V9H10V7M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4Z", "checkc": "M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M10 17L5 12L6.41 10.59L10 14.17L17.59 6.58L19 8L10 17Z", "circleo": "M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"});
 Object.assign(UI2, {"phone": "M17,19H7V5H17M17,1H7C5.89,1 5,1.89 5,3V21A2,2 0 0,0 7,23H17A2,2 0 0,0 19,21V3C19,1.89 18.1,1 17,1Z", "check": "M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z"});
 Object.assign(UI2, {"eye": "M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z", "eyeOff": "M11.83,9L15,12.16C15,12.11 15,12.05 15,12A3,3 0 0,0 12,9C11.94,9 11.89,9 11.83,9M7.53,9.8L9.08,11.35C9.03,11.56 9,11.77 9,12A3,3 0 0,0 12,15C12.22,15 12.44,14.97 12.65,14.92L14.2,16.47C13.53,16.8 12.79,17 12,17A5,5 0 0,1 7,12C7,11.21 7.2,10.47 7.53,9.8M2,4.27L4.28,6.55L4.73,7C3.08,8.3 1.78,10 1,12C2.73,16.39 7,19.5 12,19.5C13.55,19.5 15.03,19.2 16.38,18.66L16.81,19.08L19.73,22L21,20.73L3.27,3M12,7A5,5 0 0,1 17,12C17,12.64 16.87,13.26 16.64,13.82L19.57,16.75C21.07,15.5 22.27,13.86 23,12C21.27,7.61 17,4.5 12,4.5C10.6,4.5 9.26,4.75 8,5.2L10.17,7.35C10.74,7.13 11.35,7 12,7Z", "drag": "M21 11H3V9H21V11M21 13H3V15H21V13Z", "cog": "M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8M12,10A2,2 0 0,0 10,12A2,2 0 0,0 12,14A2,2 0 0,0 14,12A2,2 0 0,0 12,10M10,22C9.75,22 9.54,21.82 9.5,21.58L9.13,18.93C8.5,18.68 7.96,18.34 7.44,17.94L4.95,18.95C4.73,19.03 4.46,18.95 4.34,18.73L2.34,15.27C2.21,15.05 2.27,14.78 2.46,14.63L4.57,12.97L4.5,12L4.57,11L2.46,9.37C2.27,9.22 2.21,8.95 2.34,8.73L4.34,5.27C4.46,5.05 4.73,4.96 4.95,5.05L7.44,6.05C7.96,5.66 8.5,5.32 9.13,5.07L9.5,2.42C9.54,2.18 9.75,2 10,2H14C14.25,2 14.46,2.18 14.5,2.42L14.87,5.07C15.5,5.32 16.04,5.66 16.56,6.05L19.05,5.05C19.27,4.96 19.54,5.05 19.66,5.27L21.66,8.73C21.79,8.95 21.73,9.22 21.54,9.37L19.43,11L19.5,12L19.43,13L21.54,14.63C21.73,14.78 21.79,15.05 21.66,15.27L19.66,18.73C19.54,18.95 19.27,19.04 19.05,18.95L16.56,17.95C16.04,18.34 15.5,18.68 14.87,18.93L14.5,21.58C14.46,21.82 14.25,22 14,22H10M11.25,4L10.88,6.61C9.68,6.86 8.62,7.5 7.85,8.39L5.44,7.35L4.69,8.65L6.8,10.2C6.4,11.37 6.4,12.64 6.8,13.8L4.68,15.36L5.43,16.66L7.86,15.62C8.63,16.5 9.68,17.14 10.87,17.38L11.24,20H12.76L13.13,17.39C14.32,17.14 15.37,16.5 16.14,15.62L18.57,16.66L19.32,15.36L17.2,13.81C17.6,12.64 17.6,11.37 17.2,10.2L19.31,8.65L18.56,7.35L16.15,8.39C15.38,7.5 14.32,6.86 13.12,6.62L12.75,4H11.25Z", "open": "M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z"});
@@ -448,6 +473,7 @@ class HomeSaldoPanel extends HTMLElement {
         if (ev.key !== "Escape") return;
         if (this._modeMenu) {
           this._modeMenu = null;
+          this._modeStep = null;
           this._render();
         } else if (this._form?.kind === "appliance" || this._dialog) this._closeDialog();
       };
@@ -456,6 +482,7 @@ class HomeSaldoPanel extends HTMLElement {
       this.addEventListener("click", (ev) => {
         if (!this._modeMenu || ev.composedPath().some((n) => n.classList?.contains("modepick"))) return;
         this._modeMenu = null;
+        this._modeStep = null;
         this._render();
       });
     }
@@ -679,15 +706,60 @@ class HomeSaldoPanel extends HTMLElement {
   _modeRow(c) {
     const t = this._t;
     const names = this._modeNames(c);
-    return `<div class="modes">${c.modes
+    const row = `<div class="modes">${c.modes
       .map((mode) => {
         const active = c.mode === mode;
         const cls = active ? (mode === "auto" ? "mode active" : "mode active manual") : "mode";
         const long = (c.type === "ev_load" && t.evModesLong[mode]) || names[mode] || mode;
-        return `<button class="${cls}" title="${esc(long)}" data-mode="${mode}" data-entity="${esc(c.entities.mode)}">
+        return `<button class="${cls}" title="${esc(long)}" data-mode="${mode}" data-appliance="${esc(c.id)}">
           ${modeIcon(mode)}<span>${esc(names[mode] || mode)}</span></button>`;
       })
       .join("")}</div>`;
+    if (c.mode === "auto") return row;
+    // A manual mode: how long it stays, and a quick way to make it a while.
+    const until = this._untilText(c);
+    const line = until ? t.untilLine(names[c.mode] || c.mode, until) : t.untilNever(names[c.mode] || c.mode);
+    return `${row}<div class="untilrow"><span class="help">${esc(line)}</span>
+      ${this._durations(c, c.mode).map(([label, minutes]) => `<button type="button" class="pchip" data-modefor="${esc(c.mode)}" data-appliance="${esc(c.id)}"
+        data-minutes="${minutes || ""}">${esc(label)}</button>`).join("")}</div>`;
+  }
+
+  // "until 14:30", "until midnight", "until unplugged", or nothing (until you change it).
+  _untilText(c) {
+    const t = this._t;
+    if (c.mode === "auto") return "";
+    if (c.mode_until) {
+      const until = new Date(c.mode_until);
+      const hm = until.toLocaleTimeString(this._t === TEXTS.nl ? "nl-NL" : "en-GB", { hour: "2-digit", minute: "2-digit" });
+      return until.toDateString() === new Date().toDateString() ? t.untilTime(hm) : t.untilTomorrow(hm);
+    }
+    const rule = c.revert || (c.type === "ev_load" ? "unplug" : "midnight");
+    return rule === "midnight" ? t.untilMidnight : rule === "unplug" ? t.untilUnplug : "";
+  }
+
+  // The choices for how long a manual mode lasts: an hour, three hours, or the appliance's own rule.
+  _durations(c) {
+    const t = this._t;
+    const rule = c.revert || (c.type === "ev_load" ? "unplug" : "midnight");
+    return [[t.oneHour, 60], [t.threeHours, 180], [rule === "midnight" ? t.keepMidnight : rule === "unplug" ? t.keepUnplug : t.keepNever, 0]];
+  }
+
+  async _setMode(id, mode, minutes) {
+    const c = this._data.components.find((x) => x.id === id);
+    if (c) {
+      // Show it at once; the next refresh brings the real state.
+      c.mode = mode;
+      c.mode_until = minutes && mode !== "auto" ? new Date(Date.now() + minutes * 60000).toISOString() : null;
+    }
+    this._modeMenu = null;
+    this._modeStep = null;
+    this._render();
+    try {
+      await this._hass.callWS({ type: "homesaldo/appliance/mode", subentry_id: id, mode, ...(minutes ? { minutes } : {}) });
+    } catch (err) {
+      this._error = err?.message || String(err);
+    }
+    await this._load();
   }
 
   _modeNames(c) {
@@ -729,11 +801,18 @@ class HomeSaldoPanel extends HTMLElement {
     const names = this._modeNames(c);
     const name = (mode) => (c.type === "ev_load" && t.evModesLong[mode]) || names[mode] || mode;
     const open = this._modeMenu === c.id;
-    const items = c.modes.map((mode) => `<button class="mitem ${c.mode === mode ? "active" : ""}" data-mode="${mode}" data-entity="${esc(c.entities.mode)}">
+    const step = open ? this._modeStep : null;
+    // Step 1: the modes. Step 2 (after a manual mode): for how long.
+    const items = step
+      ? `<div class="mhead">${modeIcon(step)}<span>${esc(name(step))}: ${esc(t.howLong)}</span></div>${this._durations(c)
+        .map(([label, minutes]) => `<button class="mitem" data-modefor="${esc(step)}" data-appliance="${esc(c.id)}" data-minutes="${minutes || ""}">
+          ${svgIcon("clock")}<span>${esc(label)}</span></button>`).join("")}`
+      : c.modes.map((mode) => `<button class="mitem ${c.mode === mode ? "active" : ""}" data-mode="${mode}" data-appliance="${esc(c.id)}" data-step="1">
         ${modeIcon(mode)}<span>${esc(name(mode))}</span></button>`).join("");
+    const until = this._untilText(c);
     return `<div class="modepick">
       <button class="mode active ${c.mode !== "auto" ? "manual" : ""}" data-modemenu="${esc(c.id)}" aria-expanded="${open}" title="${esc(t.changeMode)}">
-        ${modeIcon(c.mode)}<span>${esc(names[c.mode] || c.mode)}</span>${svgIcon("chevron")}</button>
+        ${modeIcon(c.mode)}<span>${esc(names[c.mode] || c.mode)}${until ? ` · ${esc(until)}` : ""}</span>${svgIcon("chevron")}</button>
       ${open ? `<div class="menu" role="menu">${items}</div>` : ""}</div>`;
   }
 
@@ -803,9 +882,9 @@ class HomeSaldoPanel extends HTMLElement {
       row(t.st.batteryFirst, hub.battery_first_soc
         ? (this._data.sources.battery_full_today ? t.st.upToToday : t.st.upTo)(this._fmt(hub.battery_first_soc, 0)) : t.st.off),
       row(t.st.night, hub.night?.enabled ? esc(this._short(hub.night.text) || t.st.on) : t.st.off),
-      ...(today && today.self_consumption !== null && today.self_consumption !== undefined ? [row(t.st.today, `${today.self_consumption}%`)] : []),
     ].join("");
     const status = `<div class="card">${this._sect("status", t.sect.status)}<div class="status">${ring}<div class="st-list">${statusRows}</div></div>
+      ${this._yield(today)}
       ${manual.length ? `<div class="statusline"><span class="chip manual">${t.overrideActive}: ${manual.map((c) => `${esc(c.name)} ${esc((c.type === "ev_load" && t.evModesLong[c.mode]) || this._modeNames(c)[c.mode] || c.mode)}`).join(", ")}</span>
         <button class="link" data-all-auto>${t.allAuto}</button></div>` : ""}</div>`;
 
@@ -824,6 +903,46 @@ class HomeSaldoPanel extends HTMLElement {
     const welcome = this._welcomeCard();
     return `${welcome}${welcome ? "" : this._simBar()}<div class="grid2">${status}${this._attentionCard()}</div>${flow}<div class="cards">${cards}</div>
       ${hiddenCount ? `<p class="help hidden-note">${esc(t.hiddenNote(hiddenCount))}</p>` : ""}`;
+  }
+
+  // In simulation, over the last 7 days: own sun it would have used, and what would have come from elsewhere.
+  _simWeek(c) {
+    const energy = this._data.energy || { today: null, days: [] };
+    const days = [energy.today, ...(energy.days || [])].filter(Boolean).slice(0, 7);
+    let sun = 0;
+    let other = 0;
+    for (const d of days) {
+      sun += d.simulated?.[c.id]?.sun || 0;
+      other += d.simulated?.[c.id]?.other || 0;
+    }
+    return { sun, other };
+  }
+
+  // In the window: what simulation found, and the step to go live right there.
+  _simBox(c) {
+    const t = this._t;
+    if (!c.simulation || c.type === "ev_load" || c.type === "notify_load") return "";
+    const { sun, other } = this._simWeek(c);
+    const live = this._isAdmin && c.entities.simulation ? `<button class="primary small" data-go-live="${esc(c.id)}">${t.goLive}</button>` : "";
+    return `<div class="simbox">${svgIcon("flask")}<span>${esc(sun + other > 0.01 ? t.simLine(this._fmt(sun), this._fmt(other)) : t.simNone)}</span>${live}</div>`;
+  }
+
+  // What HomeSaldo brought today: own sun that went into the appliances it decides for.
+  _yield(today) {
+    const t = this._t;
+    if (!today) return "";
+    const comps = this._data.components;
+    const live = comps.filter((c) => !c.simulation).reduce((sum, c) => sum + (today.appliances?.[c.id]?.sun || 0), 0);
+    const sim = comps.filter((c) => c.simulation).reduce((sum, c) => sum + (today.simulated?.[c.id]?.sun || 0), 0);
+    const kwh = (v) => `${this._fmt(v)} kWh`;
+    const [big, text] = live >= 0.05 ? [kwh(live), t.yieldLive] : sim >= 0.05 ? [kwh(sim), t.yieldSim] : ["", t.yieldNone];
+    const sub = [
+      today.solar > 0.05 ? t.yieldSun(this._fmt(today.solar)) : "",
+      today.self_consumption !== null && today.self_consumption !== undefined ? t.yieldUsed(today.self_consumption) : "",
+      live >= 0.05 && sim >= 0.05 ? t.yieldPlusSim(this._fmt(sim)) : "",
+    ].filter(Boolean).join(" · ");
+    return `<div class="yield">${svgIcon("leaf")}<div><div class="ymain">${big ? `<b>${esc(big)}</b> ` : ""}${esc(text)}</div>
+      ${sub ? `<div class="ysub">${esc(sub)}</div>` : ""}</div></div>`;
   }
 
   // Three steps for a new installation; gone once all are done, or when hidden.
@@ -1184,6 +1303,7 @@ class HomeSaldoPanel extends HTMLElement {
           <span class="knob"></span>${t.simulation}</button>
         <span class="help">${t.simulationHelp}</span>
       </div>
+      ${this._simBox(c)}
       ${this._modeRow(c)}
       <div class="targets">${[...new Set([...c.config.targets, this._mainEntity(c), ...(c.data.power_sensors || [])].filter(Boolean))].map((e) => this._ent(e)).join("")}</div>
     </div>`;
@@ -1299,7 +1419,10 @@ class HomeSaldoPanel extends HTMLElement {
 
   _render_plan() {
     const t = this._t;
-    const plan = this._data.plan;
+    // Today, or tomorrow from tomorrow's forecast.
+    const isTomorrow = this._planDay === "tomorrow" && !!this._data.plan_tomorrow;
+    const plan = isTomorrow ? this._data.plan_tomorrow : this._data.plan;
+    this._tlPlan = plan;
     const comps = this._data.components;
     if (!plan) return `<div class="card">${t.noData}</div>`;
     const W = Math.round(Math.max(320, Math.min(1700, this._innerW())));
@@ -1369,20 +1492,25 @@ class HomeSaldoPanel extends HTMLElement {
     const hover = `<line class="tl-hover" x1="0" x2="0" y1="${top}" y2="${top + chartH + 8 + lines.length * rowH}" visibility="hidden"/>`;
     const svg = `<div class="tlwrap"><svg class="timeline" viewBox="0 0 ${W} ${H}" style="max-width:${W}px">${grid}${marks}${area}${line("h", "tl-house")}${line("s", "tl-sun")}${rows}${nowLine}${kwLabel}${hover}</svg>
       <div class="tltip" hidden></div></div>`;
-    const legend = `<div class="legend3"><span class="sw fc"></span>${t.leg.forecast}<span class="sw sun"></span>${t.leg.sun}<span class="sw house"></span>${t.leg.house}
-      <span class="sw allowed"></span>${t.leg.allowed}<span class="sw expected"></span>${t.leg.expected}<span class="sw ran"></span>${t.leg.ran}${plan.battery ? `<span class="sw batt"></span>${t.leg.batt}` : ""}
-      <span class="sw sim"></span>${t.leg.sim}${plan.night ? `<span class="sw night"></span>${t.leg.night}` : ""}</div>`;
+    const measured = isTomorrow ? "" : `<span class="sw sun"></span>${t.leg.sun}<span class="sw house"></span>${t.leg.house}`;
+    const ranLegend = isTomorrow ? "" : `<span class="sw ran"></span>${t.leg.ran}${plan.battery ? `<span class="sw batt"></span>${t.leg.batt}` : ""}<span class="sw sim"></span>${t.leg.sim}`;
+    const legend = `<div class="legend3"><span class="sw fc"></span>${t.leg.forecast}${measured}
+      <span class="sw allowed"></span>${t.leg.allowed}<span class="sw expected"></span>${t.leg.expected}${ranLegend}
+      ${plan.night ? `<span class="sw night"></span>${t.leg.night}` : ""}</div>`;
     const source = t.forecastSource[plan.forecast_source || "none"];
     const bat = plan.battery;
     const batteryRow = bat ? `<div class="plan-row"><b>${esc(t.st.battery)}</b><span class="help">${esc(bat.expected.length && bat.left_kwh > 0.05
-      ? t.batteryNext(bat.expected.map(([s0, e0]) => `${s0}–${e0}`).join(", "), this._fmt(bat.left_kwh), bat.first_soc ? this._fmt(bat.first_soc, 0) : "")
-      : t.batteryNone)}${bat.today ? esc(this._batteryToday(bat.today)) : ""}</span></div>` : "";
+      ? (isTomorrow ? t.batteryTomorrow : t.batteryNext)(bat.expected.map(([s0, e0]) => `${s0}–${e0}`).join(", "), this._fmt(bat.left_kwh), bat.first_soc ? this._fmt(bat.first_soc, 0) : "")
+      : isTomorrow ? t.batteryNoneTomorrow : t.batteryNone)}${bat.today ? esc(this._batteryToday(bat.today)) : ""}</span></div>` : "";
     const next = batteryRow + comps.map((c) => {
       const a = plan.appliances[c.id] || { expected: [] };
       const w = a.expected.map(([s0, e0]) => `${s0}–${e0}`).join(", ");
-      return `<div class="plan-row"><b class="openable" data-open="${esc(c.id)}">${esc(c.name)}</b><span class="help">${esc(w ? t.expectedNext(w) : t.nothingExpected)}</span></div>`;
+      return `<div class="plan-row"><b class="openable" data-open="${esc(c.id)}">${esc(c.name)}</b><span class="help">${esc(w ? t.expectedNext(w) : isTomorrow ? t.nothingTomorrow : t.nothingExpected)}</span></div>`;
     }).join("");
-    const today = `<div class="card">${this._sect("plan", t.sect.today)}<p class="help">${t.planHelp} ${esc(source)}</p>${svg}${legend}${next}</div>`;
+    const daySeg = this._data.plan_tomorrow ? `<span class="segs">${["today", "tomorrow"].map((d) => `<button class="seg ${(isTomorrow ? "tomorrow" : "today") === d ? "active" : ""}" data-planday="${d}">
+      ${svgIcon(d === "today" ? "cal" : "clock")}${d === "today" ? t.sect.today : t.sect.tomorrow}</button>`).join("")}</span>` : "";
+    const help = isTomorrow ? (plan.forecast.length ? t.planHelpTomorrow : t.planNoTomorrow) : t.planHelp;
+    const today = `<div class="card">${this._sect("plan", isTomorrow ? t.sect.tomorrow : t.sect.today, daySeg)}<p class="help">${help} ${esc(source)}</p>${svg}${legend}${next}</div>`;
 
     // Simulation report and own sun per appliance stay: they are about HomeSaldo itself.
     const energy = this._data.energy || { today: null, days: [] };
@@ -1390,8 +1518,7 @@ class HomeSaldoPanel extends HTMLElement {
     const simRows = comps
       .filter((c) => c.simulation && c.type !== "ev_load" && c.type !== "notify_load")
       .map((c) => {
-        let sun = 0, other = 0;
-        for (const d of days) { sun += d.simulated?.[c.id]?.sun || 0; other += d.simulated?.[c.id]?.other || 0; }
+        const { sun, other } = this._simWeek(c);
         const live = this._isAdmin && c.entities.simulation ? `<button class="link" data-go-live="${esc(c.id)}">${t.goLive}</button>` : "";
         return `<div class="simrow"><b>${esc(c.name)}</b><span class="help">${sun + other > 0.01 ? t.simLine(this._fmt(sun), this._fmt(other)) : t.simNone}</span>${live}</div>`;
       }).join("");
@@ -1427,7 +1554,7 @@ class HomeSaldoPanel extends HTMLElement {
     const svg = root.querySelector("svg.timeline");
     const line = root.querySelector(".tl-hover");
     const tip = root.querySelector(".tltip");
-    const plan = this._data?.plan;
+    const plan = this._tlPlan || this._data?.plan;
     const g = this._tlGeo;
     if (!svg || !line || !tip || !plan || !g) return;
     const min = this._tlMin;
@@ -1675,21 +1802,23 @@ class HomeSaldoPanel extends HTMLElement {
       options.length ? this._selectField(field, label, d[field], options.map((o) => [o, o])) : this._textField(field, label, d[field]);
     const evFields = () =>
       this._entityField("level_sensor", f.level_sensor, d.level_sensor, levelOk, false) +
-      this._textField("level_max", f.level_max, d.level_max, "number", "1") +
       this._entityField("mode_select", f.mode_select, d.mode_select, (id) => id.startsWith("select."), false) +
       `<div class="two">${optionField("solar_option", f.solar_option)}${optionField("full_option", f.full_option)}</div>` +
-      this._entityField("charge_switch", f.charge_switch, d.charge_switch, (id) => id.startsWith("switch."), false) +
+      this._entityField("charge_switch", f.charge_switch, d.charge_switch, (id) => id.startsWith("switch."), false);
+    const evAdvanced = () =>
+      this._textField("level_max", f.level_max, d.level_max, "number", "1") +
       this._entityField("plug_sensor", f.plug_sensor, d.plug_sensor, (id) => id.startsWith("binary_sensor.") || id.startsWith("sensor."), false) +
       `<div class="two">${this._entityField("forecast_today", f.forecast_today, d.forecast_today, kwh, false)}
         ${this._entityField("forecast_tomorrow", f.forecast_tomorrow, d.forecast_tomorrow, kwh, false)}</div>`;
     const isNotify = d.component_type === "notify_load";
     const notifyFields = () =>
-      this._phoneField("notify_services", f.notify_services_own.split(" (")[0], d.notify_services || [], t.phonesOwnHelp) +
       this._entityField("busy_sensor", f.busy_sensor, d.busy_sensor,
         (id, st) => id.startsWith("binary_sensor.") || (id.startsWith("sensor.") && ["W", "kW"].includes(st.attributes.unit_of_measurement)), false) +
+      this._textField("run_hours", f.run_hours, d.run_hours, "number", "0.5");
+    const notifyAdvanced = () =>
+      this._phoneField("notify_services", f.notify_services_own.split(" (")[0], d.notify_services || [], t.phonesOwnHelp) +
       this._entityField("forecast_today", f.forecast_today, d.forecast_today, kwh, false) +
-      `<div class="two">${this._textField("run_hours", f.run_hours, d.run_hours, "number", "0.5")}
-        ${this._textField("morning_time", f.morning_time, (d.morning_time || "").slice(0, 5), "time")}</div>` +
+      `<div class="two">${this._textField("morning_time", f.morning_time, (d.morning_time || "").slice(0, 5), "time")}<div></div></div>` +
       this._checkField("morning", f.morning, d.morning !== false);
     const typeFields = isNotify
       ? notifyFields()
@@ -1700,11 +1829,28 @@ class HomeSaldoPanel extends HTMLElement {
           `<p class="help">${t.heatpumpHelp}</p>`
       : d.component_type === "climate_load"
         ? this._entityField("target_entities", f.target_entities, d.target_entities, (id) => id.startsWith("climate."), true) +
-          this._selectField("hvac_mode", f.hvac_mode, d.hvac_mode, [["cool", f.cool], ["heat", f.heat]]) +
-          this._entityField("outside_sensor", f.outside_sensor, d.outside_sensor, temp, false) +
-          this._textField("buffer_degrees", f.buffer_degrees, d.buffer_degrees ?? 0, "number", "0.5")
+          this._selectField("hvac_mode", f.hvac_mode, d.hvac_mode, [["cool", f.cool], ["heat", f.heat]])
         : this._entityField("target_entity", f.target_entity, d.target_entity,
             (id) => ["switch.", "input_boolean.", "light."].some((p) => id.startsWith(p)), false);
+    // Everything else is under Advanced, closed unless you open it; the summary says what is in it.
+    const h = t.advancedHint;
+    const type = d.component_type;
+    const hint = [
+      type === "climate_load" ? h.outside : "", isEv ? h.plug : h.delays, h.power,
+      ["switch_load", "climate_load"].includes(type) ? h.night : "", isNotify ? h.phones : "", isNotify ? h.morning : "",
+      isEv || isNotify ? h.forecast : "", h.revert,
+    ].filter(Boolean).join(", ");
+    const advanced = `${isNotify ? notifyAdvanced() : isEv ? evAdvanced() : ""}
+      ${d.component_type === "climate_load" ? this._entityField("outside_sensor", f.outside_sensor, d.outside_sensor, temp, false) +
+        this._textField("buffer_degrees", f.buffer_degrees, d.buffer_degrees ?? 0, "number", "0.5") : ""}
+      ${["switch_load", "climate_load"].includes(d.component_type) ? this._checkField("use_night_remainder", f.use_night_remainder, d.use_night_remainder) : ""}
+      ${isEv ? "" : `<div class="two">${this._textField("min_on_minutes", f.min_on_minutes, d.min_on_minutes, "number", "1")}
+        ${this._textField("min_off_minutes", f.min_off_minutes, d.min_off_minutes, "number", "1")}</div>`}
+      ${this._entityField("power_sensors", d.component_type === "climate_load" ? f.power_sensors_climate
+        : d.component_type === "heatpump_load" ? f.power_sensors_hp : f.power_sensors, d.power_sensors || [],
+        (id, st) => id.startsWith("sensor.") && ["W", "kW"].includes(st.attributes.unit_of_measurement), true)}
+      ${this._selectField("revert", f.revert, d.revert,
+        [...(isEv ? [["unplug", f.unplug]] : []), ["midnight", f.midnight], ["never", f.never]])}`;
     return `<div class="form">
       ${this._textField("title", f.name, this._form.title)}
       ${this._form.subentry_id ? "" : this._selectField("component_type", f.type, d.component_type,
@@ -1713,15 +1859,9 @@ class HomeSaldoPanel extends HTMLElement {
       ${typeFields}
       <div class="two">${this._textField("window_start", isEv ? f.night_start : f.window_start, (d.window_start || "").slice(0, 5), "time")}
         ${this._textField("window_end", isEv ? f.night_end : f.window_end, (d.window_end || "").slice(0, 5), "time")}</div>
-      ${["switch_load", "climate_load"].includes(d.component_type) ? this._checkField("use_night_remainder", f.use_night_remainder, d.use_night_remainder) : ""}
-      ${isEv ? "" : `<div class="two">${this._textField("min_on_minutes", f.min_on_minutes, d.min_on_minutes, "number", "1")}
-        ${this._textField("min_off_minutes", f.min_off_minutes, d.min_off_minutes, "number", "1")}</div>`}
-      ${this._entityField("power_sensors", d.component_type === "climate_load" ? f.power_sensors_climate
-        : d.component_type === "heatpump_load" ? f.power_sensors_hp : f.power_sensors, d.power_sensors || [],
-        (id, st) => id.startsWith("sensor.") && ["W", "kW"].includes(st.attributes.unit_of_measurement), true)}
-      <div class="two">${this._textField("nominal_power_kw", isNotify ? f.expected_kw : f.nominal_power_kw, d.nominal_power_kw, "number", "0.1")}
-        ${this._selectField("revert", f.revert, d.revert,
-          [...(isEv ? [["unplug", f.unplug]] : []), ["midnight", f.midnight], ["never", f.never]])}</div>
+      <div class="two">${this._textField("nominal_power_kw", isNotify ? f.expected_kw : f.nominal_power_kw, d.nominal_power_kw, "number", "0.1")}<div></div></div>
+      <details class="adv" ${this._form.adv ? "open" : ""}><summary>${t.advanced}<span class="help">${esc(hint)}</span></summary>
+        <div class="advbody">${advanced}</div></details>
       <div class="actions"><button class="primary" data-save-appliance>${t.save}</button><button class="link" data-cancel>${t.cancel}</button></div>
     </div>`;
   }
@@ -1733,7 +1873,15 @@ class HomeSaldoPanel extends HTMLElement {
     const power = (id, s) => id.startsWith("sensor.") && ["W", "kW", "MW"].includes(s.attributes.unit_of_measurement);
     const pct = (id, s) => id.startsWith("sensor.") && s.attributes.unit_of_measurement === "%";
     const kwh = (id, st) => id.startsWith("sensor.") && ["kWh", "Wh"].includes(st.attributes.unit_of_measurement);
-    const card = (icon, title, body) => `<div class="card form">${this._sect(icon, title)}${body}</div>`;
+    // On a phone the cards fold, so the long page becomes a short list of headings.
+    const narrow = (this.clientWidth || 900) < 700;
+    this._foldOpen = this._foldOpen || new Set(["solar"]);
+    const card = (icon, title, body) => {
+      if (!narrow) return `<div class="card form">${this._sect(icon, title)}${body}</div>`;
+      const open = this._foldOpen.has(icon);
+      return `<div class="card form fold ${open ? "" : "shut"}"><div class="foldhead" role="button" tabindex="0" data-fold="${icon}" aria-expanded="${open}">
+        ${this._sect(icon, title, svgIcon("chevron"))}</div><div class="foldbody">${body}</div></div>`;
+    };
     const explain = (this._data.night_explain || []).map((line) => `<li>${esc(line)}</li>`).join("");
     const notifyRows = this._data.components.filter((c) => c.type === "notify_load").map((c) => {
       const own = c.data.notify_services || [];
@@ -1814,14 +1962,25 @@ class HomeSaldoPanel extends HTMLElement {
       this._testMsg = null;
       this._render();
     });
-    on("[data-mode]", "click", (el) => {
-      this._modeMenu = null;
-      this._call("select", "select_option", { entity_id: el.dataset.entity, option: el.dataset.mode });
-      this._render();
+    on("[data-mode]", "click", (el, ev) => {
+      const mode = el.dataset.mode;
+      // In the tile menu a manual mode first asks for how long.
+      if (el.dataset.step && mode !== "auto") {
+        ev.stopPropagation();
+        this._modeStep = mode;
+        this._render();
+        return;
+      }
+      this._setMode(el.dataset.appliance, mode);
+    });
+    on("[data-modefor]", "click", (el, ev) => {
+      ev.stopPropagation();
+      this._setMode(el.dataset.appliance, el.dataset.modefor, Number(el.dataset.minutes) || undefined);
     });
     on("[data-modemenu]", "click", (el, ev) => {
       ev.stopPropagation();
       this._modeMenu = this._modeMenu === el.dataset.modemenu ? null : el.dataset.modemenu;
+      this._modeStep = null;
       this._render();
     });
     on("[data-sim]", "click", (el) =>
@@ -1928,6 +2087,27 @@ class HomeSaldoPanel extends HTMLElement {
       timeline.addEventListener("pointerleave", () => this._tlPoint(null));
     }
     if (timeline) this._tlShow();
+    const fold = (el) => {
+      const key = el.dataset.fold;
+      if (this._foldOpen.has(key)) this._foldOpen.delete(key);
+      else this._foldOpen.add(key);
+      this._render();
+    };
+    on("[data-fold]", "click", (el) => fold(el));
+    on("[data-fold]", "keydown", (el, ev) => {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        fold(el);
+      }
+    });
+    on("details.adv", "toggle", (el) => {
+      if (this._form) this._form.adv = el.open;
+    });
+    on("[data-planday]", "click", (el) => {
+      this._planDay = el.dataset.planday;
+      this._tlMin = null;
+      this._render();
+    });
     on("[data-logf]", "click", (el) => {
       this._logFilter = el.dataset.logf || null;
       this._render();
@@ -2362,6 +2542,20 @@ const STYLE = `
   .link.danger { color: var(--error-color, #db4437); }
   .form { display: flex; flex-direction: column; gap: 14px; max-width: 720px; }
   .form > .sect { margin-bottom: 0; }
+  .fold .foldhead { cursor: pointer; margin: -4px -4px 0; padding: 4px; border-radius: 10px; }
+  .fold .foldhead .sect { margin-bottom: 0; }
+  .fold .foldhead .sect > svg:last-child { width: 22px; height: 22px; fill: var(--secondary-text-color); transition: transform 0.15s; transform: rotate(180deg); }
+  .fold.shut .foldhead .sect > svg:last-child { transform: none; }
+  .fold .foldbody { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+  .fold.shut .foldbody { display: none; }
+  details.adv { border-top: 1px solid var(--divider-color); padding-top: 12px; }
+  details.adv > summary { cursor: pointer; color: var(--primary-color); font-weight: 500; font-size: 14px; display: flex; align-items: baseline;
+    gap: 10px; flex-wrap: wrap; list-style: none; }
+  details.adv > summary::-webkit-details-marker { display: none; }
+  details.adv > summary::before { content: "▸"; display: inline-block; transition: transform 0.15s; }
+  details.adv[open] > summary::before { transform: rotate(90deg); }
+  details.adv > summary .help { font-weight: 400; margin: 0; }
+  .advbody { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
   .form h3 { margin: 6px 0 0; }
   .form hr { border: none; border-top: 1px solid var(--divider-color); width: 100%; margin: 4px 0; }
   .field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
@@ -2497,6 +2691,16 @@ const STYLE = `
   .simicon { display: inline-flex; color: var(--secondary-text-color); }
   .ntest { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
   .ntest svg { width: 16px; height: 16px; fill: currentColor; }
+  .simbox { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+    border: 1px dashed var(--divider-color); font-size: 13.5px; color: var(--secondary-text-color); }
+  .simbox > svg { width: 18px; height: 18px; fill: currentColor; flex: none; }
+  .simbox > span { flex: 1; min-width: 200px; }
+  .yield { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 12px 14px; border-radius: 12px;
+    background: rgba(43, 176, 145, 0.1); border: 1px solid rgba(43, 176, 145, 0.3); }
+  .yield > svg { width: 26px; height: 26px; fill: var(--hs-on-text); flex: none; }
+  .ymain { font-size: 14px; }
+  .ymain b { font-size: 22px; font-weight: 600; color: var(--hs-on-text); margin-right: 2px; }
+  .ysub { font-size: 12.5px; color: var(--secondary-text-color); margin-top: 2px; }
   .simbar { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 12px;
     border: 1px dashed var(--divider-color); background: var(--card-background-color); color: var(--secondary-text-color); font-size: 14px; }
   .simbar > svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
@@ -2525,6 +2729,11 @@ const STYLE = `
     padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 14px; text-align: left; }
   .mitem:hover { background: rgba(127, 127, 127, 0.15); }
   .mitem.active { color: var(--primary-color); font-weight: 500; }
+  .mitem > svg:not(.mi) { width: 18px; height: 18px; fill: currentColor; flex: none; }
+  .mhead { display: flex; align-items: center; gap: 8px; padding: 6px 10px 4px; font-size: 13px; color: var(--secondary-text-color); }
+  .mhead svg { width: 16px; height: 16px; fill: currentColor; }
+  .untilrow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .untilrow .help { margin: 0 4px 0 0; }
   .mitem svg.mi { width: 18px; height: 18px; fill: currentColor; flex: none; }
   svg .app, svg .src { cursor: pointer; }
   svg .src:hover circle.nd, svg .app:hover circle { stroke-width: 4; }

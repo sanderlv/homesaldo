@@ -72,6 +72,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_visible)
     websocket_api.async_register_command(hass, ws_tip_hide)
     websocket_api.async_register_command(hass, ws_notify_test)
+    websocket_api.async_register_command(hass, ws_mode)
     websocket_api.async_register_command(hass, ws_patch_appliance)
     websocket_api.async_register_command(hass, ws_patch_sources)
     websocket_api.async_register_command(hass, ws_export)
@@ -116,6 +117,8 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
                 "name": component.name,
                 "type": component.ctype,
                 "mode": component.mode,
+                "mode_until": component.mode_until.isoformat(timespec="minutes") if component.mode_until else None,
+                "revert": runtime.revert_rule(component),
                 "modes": component.modes,
                 "simulation": component.simulation,
                 "on": runtime.effective_on(component),
@@ -178,6 +181,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "hub": {**runtime.as_dict(), "active_entity": entity_id("switch", f"{entry.entry_id}_active")},
             "energy": runtime.energy_dict(),
             "plan": runtime.plan_today(dt_util.now()),
+            "plan_tomorrow": runtime.plan_today(dt_util.now(), tomorrow=True),
             "night_explain": runtime.night_explain(dt_util.now()),
             "tips": collect_tips(hass, runtime, hidden_tips),
             "welcome": "welcome" not in hidden_tips,
@@ -353,6 +357,27 @@ async def ws_visible(hass: HomeAssistant, connection: websocket_api.ActiveConnec
         connection.send_error(msg["id"], "not_loaded", "HomeSaldo is not loaded")
         return
     await entry.runtime_data.async_set_hidden(msg["subentry_id"], not msg["visible"])
+    connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "homesaldo/appliance/mode",
+        vol.Required("subentry_id"): str,
+        vol.Required("mode"): str,
+        vol.Optional("minutes"): vol.All(int, vol.Range(min=1, max=1440)),
+    }
+)
+@websocket_api.async_response
+async def ws_mode(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Set a mode, optionally for a while: after that it goes back to automatic by itself."""
+    entry = _loaded_entry(hass)
+    component = entry.runtime_data.components.get(msg["subentry_id"]) if entry else None
+    if component is None:
+        connection.send_error(msg["id"], "not_found", "Unknown appliance")
+        return
+    await entry.runtime_data.async_set_mode(component, msg["mode"], msg.get("minutes"))
     connection.send_result(msg["id"], {"ok": True})
 
 

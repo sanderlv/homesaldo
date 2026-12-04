@@ -121,6 +121,16 @@ const PLAN = { now: hm(NOW), sunrise: "05:42", sunset: "21:58", forecast: FORECA
     aircos: { allowed: [["10:00", "18:00"]], expected: [["11:00", "17:00"]], night: false },
     heatpump: { allowed: [["10:00", "16:00"]], expected: [["10:00", "16:00"]], night: false },
     dryer: { allowed: [["09:00", "17:00"]], expected: [["11:15", "15:45"]], night: false } } };
+// Tomorrow: a greyer morning, sun in the afternoon; no measurements yet.
+const FORECAST_TOMORROW = [];
+for (let h = 5; h < 22; h++) FORECAST_TOMORROW.push([hm(h * 60), +(sunAt(h * 60 + 30) * (h < 12 ? 0.45 : 0.85)).toFixed(2)]);
+const PLAN_TOMORROW = { day: "tomorrow", now: null, sunrise: "05:42", sunset: "21:59", forecast: FORECAST_TOMORROW, forecast_source: "energy",
+  night: ["03:42", "05:42"], samples: [], battery: { expected: [["08:00", "20:00"]], left_kwh: 17.8, first_soc: 80, today: null }, appliances: {
+    car: { allowed: [["00:00", "07:00"], ["23:00", "24:00"]], expected: [["12:00", "18:00"]], night: false },
+    boiler: { allowed: [["08:00", "20:00"]], expected: [["11:00", "19:00"]], night: true },
+    aircos: { allowed: [["10:00", "18:00"]], expected: [["12:00", "17:00"]], night: false },
+    heatpump: { allowed: [["10:00", "16:00"]], expected: [["12:00", "16:00"]], night: false },
+    dryer: { allowed: [["09:00", "17:00"]], expected: [["12:00", "16:00"]], night: false } } };
 const NIGHT_EXPLAIN = [
   "Tomorrow morning: sunrise 05:42, so room is made for the sun from 03:42 to 05:42.",
   "Battery now 64%; at 30% HomeSaldo stops switching on, the rest is for the house until the sun takes over.",
@@ -141,7 +151,7 @@ const ordered = (data) => {
   return data;
 };
 const base = (scene) => tr(ordered({
-  configured: true, entry_id: "demo", energy: ENERGY, plan: PLAN, night_explain: NIGHT_EXPLAIN,
+  configured: true, entry_id: "demo", energy: ENERGY, plan: PLAN, plan_tomorrow: PLAN_TOMORROW, night_explain: NIGHT_EXPLAIN,
   tips: scene.tips === undefined ? TIPS : scene.tips,
   hub: { lang: LANG, control_signal: "solar_power", warming_up: false, has_battery: true, base_kw: 0.35, battery_first_soc: 80,
     night: { enabled: true, active: false, text: "Room for the sun: from 03:42 until sunrise (05:42)." },
@@ -243,7 +253,7 @@ window.SCENES = [
     car: { simulation: false, on: true, power_kw: 4.6, ev: { level: 312, unit: "km", max: 450, plugged: true, forecast_kwh: 18.5, action: "solar" },
       reason: "At 312 km: the charger follows the sun, up to 400 km." } },
   { tab: "dashboard", hub: { solar_kw: 4.4, grid_kw: -0.6, battery_kw: 0.0, battery_soc: 100, house_kw: 3.8 },
-    boiler: { mode: "on", simulation: true, on: true, power_kw: 0.4, reason: "Manually set to On." },
+    boiler: { mode: "on", mode_until: at(0, "15:30"), simulation: true, on: true, power_kw: 0.4, reason: "Manually set to On." },
     aircos: { mode: "leave", simulation: false, on: false, reason: "Left alone: back to how they were." } },
   { tab: "appliances", hub: { solar_kw: 4.4, grid_kw: -0.6, battery_kw: 0.0, battery_soc: 100, house_kw: 3.8 },
     boiler: { mode: "auto", simulation: true, on: true, reason: "" }, aircos: { mode: "auto", simulation: false, on: true, power_kw: 0.95, reason: "" } },
@@ -270,9 +280,16 @@ window.SCENES = [
     aircos: { mode: "auto", on: false, reason: "Outside 21.5 °C; cooling only above 23 °C." } },
 ];
 
+// Mode changes in the demo are remembered until the next scene.
+const MODES = {};
+const setMode = (msg) => {
+  MODES[msg.subentry_id] = { mode: msg.mode, mode_until: msg.minutes && msg.mode !== "auto" ? new Date(Date.now() + msg.minutes * 60000).toISOString() : null };
+  return { ok: true };
+};
 // A new installation: everything still in simulation, with the welcome steps.
 const state = (scene) => {
   const st = base(scene);
+  st.components.forEach((c) => Object.assign(c, MODES[c.id] || {}));
   if (scene.welcome) {
     st.welcome = true;
     st.components.forEach((c) => { c.simulation = true; });
@@ -298,9 +315,10 @@ if (LIGHT) document.body.classList.add("light");
 panel.hass = { language: LANG, themes: { darkMode: !LIGHT }, user: { is_admin: true }, states,
   devices: { d1: { name: "My phone", name_by_user: null }, d2: { name: "Partner", name_by_user: null } },
   services: { notify: { mobile_app_my_phone: {}, mobile_app_partner: {}, persistent_notification: {} } },
-  callWS: async (msg) => (msg.type === "homesaldo/notify/test" ? { sent: msg.services, failed: [] } : msg.type === "homesaldo/discover" ? tr(DISCOVER) : msg.type === "homesaldo/state" ? state(current) : { ok: true, ignored: 1 }),
+  callWS: async (msg) => (msg.type === "homesaldo/appliance/mode" ? setMode(msg) : msg.type === "homesaldo/notify/test" ? { sent: msg.services, failed: [] } : msg.type === "homesaldo/discover" ? tr(DISCOVER) : msg.type === "homesaldo/state" ? state(current) : { ok: true, ignored: 1 }),
   callService: async () => {} };
 window.showScene = async (i) => {
+  for (const k of Object.keys(MODES)) delete MODES[k];
   current = window.SCENES[i];
   panel._tab = current.tab;
   panel._form = null;
