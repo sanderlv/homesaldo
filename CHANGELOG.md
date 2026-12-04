@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.0
+
+- **Holiday**, all in one place: a Holiday card in Settings. On holiday HomeSaldo puts back what it switched on itself and then leaves your appliances alone, except the ones you tick (**Keep going on holiday**). An air conditioner that keeps going cools only on the sun, to its holiday temperature (27 °C when cooling unless you change it; when heating, its own temperature), without solar buffer. The holiday starts with HomeSaldo's new **Holiday** switch or with your own holiday mode (the entity that used to pause HomeSaldo). The status says what keeps going.
+- **On/Off instead of Pause**: off means HomeSaldo touches nothing at all.
+- **Plain words**: no more "sun window" or "thresholds". For example *Today there is probably not enough sun for this appliance*, *Best time today: 11:15–15:45* and *Suggest numbers from its measurements*. "Override active" is now *Set by hand*.
+
 ## 0.15.0
 
 - **Manual mode for a while**: picking a manual mode on a tile asks for how long: 1 hour, 3 hours, or until midnight (for a car: until unplugged). The tile shows it (*On · until 14:30*), the window offers the same choices, and afterwards the appliance goes back to Automatic by itself, with a line in the logbook. The end time survives a restart and is also an attribute (`until`) of the mode entity.

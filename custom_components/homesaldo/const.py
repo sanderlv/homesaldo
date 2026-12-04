@@ -22,7 +22,13 @@ CONF_BATTERY_FIRST_SOC: Final = "battery_first_soc"
 CONF_BATTERY_FULL_TODAY: Final = "battery_full_today"
 CONF_BATTERY_CAPACITY: Final = "battery_capacity_kwh"
 CONF_BATTERY_FULL_MARGIN: Final = "battery_full_margin"
+# On holiday while this entity is on (the key keeps its old name, so existing setups keep working).
 CONF_PAUSE_ENTITY: Final = "pause_entity"
+# Per appliance: keep going on holiday, and for air conditioners the holiday temperature.
+CONF_HOLIDAY_KEEP: Final = "holiday_keep"
+CONF_HOLIDAY_TEMP: Final = "holiday_temp"
+# Cooling on holiday: only so the empty house does not get too warm.
+DEFAULT_HOLIDAY_COOL: Final = 27.0
 CONF_NOTIFY_DEFAULT: Final = "notify_default"
 # Room for the sun (internally "night remainder"): before sunrise, chosen appliances run on what is left in the battery.
 CONF_NIGHT_ENABLED: Final = "night_remainder"

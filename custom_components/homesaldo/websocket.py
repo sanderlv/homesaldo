@@ -50,6 +50,7 @@ from .const import (
     LANGUAGE_AUTO,
     NAME,
     SUBENTRY_COMPONENT,
+    TYPE_CLIMATE_LOAD,
     TYPE_EV_LOAD,
     TYPE_NOTIFY_LOAD,
     TYPE_SWITCH_LOAD,
@@ -118,6 +119,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
                 "type": component.ctype,
                 "mode": component.mode,
                 "mode_until": component.mode_until.isoformat(timespec="minutes") if component.mode_until else None,
+                "holiday_temp": runtime.holiday_temp(component) if component.ctype == TYPE_CLIMATE_LOAD else None,
                 "revert": runtime.revert_rule(component),
                 "modes": component.modes,
                 "simulation": component.simulation,
@@ -178,7 +180,11 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
         {
             "configured": True,
             "entry_id": entry.entry_id,
-            "hub": {**runtime.as_dict(), "active_entity": entity_id("switch", f"{entry.entry_id}_active")},
+            "hub": {
+                **runtime.as_dict(),
+                "active_entity": entity_id("switch", f"{entry.entry_id}_active"),
+                "holiday_entity": entity_id("switch", f"{entry.entry_id}_holiday"),
+            },
             "energy": runtime.energy_dict(),
             "plan": runtime.plan_today(dt_util.now()),
             "plan_tomorrow": runtime.plan_today(dt_util.now(), tomorrow=True),

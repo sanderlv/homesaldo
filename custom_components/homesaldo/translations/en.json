@@ -19,7 +19,7 @@
           "night_forecast_sensor": "Room for the sun: solar forecast today (kWh)",
           "night_refill_kwh": "Room for the sun: only when the forecast is at least",
           "night_minutes": "Room for the sun: minutes before sunrise",
-          "pause_entity": "Pause while this is on",
+          "pause_entity": "On holiday when this is on (optional)",
           "notify_default": "Notifications to",
           "battery_full_today": "Battery full today",
           "battery_capacity_kwh": "Battery capacity",
@@ -35,7 +35,7 @@
           "language": "The panel and the reasons. Entity names follow the language of Home Assistant.",
           "battery_first_soc": "Appliances only start once the home battery is this full. 0 turns this off.",
           "night_remainder": "Before sunrise, switch on appliances that otherwise wait for the sun (such as a boiler), on what is left in the home battery, when the sun fills it again today. Which appliances: tick it at each appliance.",
-          "pause_entity": "Optional, for example your holiday mode. While it is on, HomeSaldo touches nothing.",
+          "pause_entity": "For example your own holiday mode. On holiday HomeSaldo leaves appliances alone, except the ones you tick on the Holiday card of the panel.",
           "notify_default": "The standard phones for every notification. An appliance can have its own phones instead; then only those get its notifications.",
           "battery_full_today": "With Battery first: an appliance may go first when the sun that is left today still fills the battery as well.",
           "battery_capacity_kwh": "How much the home battery stores when full (kWh). Needed for Battery full today.",
@@ -68,7 +68,7 @@
           "night_forecast_sensor": "Room for the sun: solar forecast today (kWh)",
           "night_refill_kwh": "Room for the sun: only when the forecast is at least",
           "night_minutes": "Room for the sun: minutes before sunrise",
-          "pause_entity": "Pause while this is on",
+          "pause_entity": "On holiday when this is on (optional)",
           "notify_default": "Notifications to",
           "battery_full_today": "Battery full today",
           "battery_capacity_kwh": "Battery capacity",
@@ -84,7 +84,7 @@
           "language": "The panel and the reasons. Entity names follow the language of Home Assistant.",
           "battery_first_soc": "Appliances only start once the home battery is this full. 0 turns this off.",
           "night_remainder": "Before sunrise, switch on appliances that otherwise wait for the sun (such as a boiler), on what is left in the home battery, when the sun fills it again today. Which appliances: tick it at each appliance.",
-          "pause_entity": "Optional, for example your holiday mode. While it is on, HomeSaldo touches nothing.",
+          "pause_entity": "For example your own holiday mode. On holiday HomeSaldo leaves appliances alone, except the ones you tick on the Holiday card of the panel.",
           "notify_default": "The standard phones for every notification. An appliance can have its own phones instead; then only those get its notifications.",
           "battery_full_today": "With Battery first: an appliance may go first when the sun that is left today still fills the battery as well.",
           "battery_capacity_kwh": "How much the home battery stores when full (kWh). Needed for Battery full today.",
@@ -140,7 +140,7 @@
             "notify_services": "Send to",
             "busy_sensor": "Running sensor",
             "run_hours": "How long a run takes",
-            "morning": "Morning advice",
+            "morning": "Morning message",
             "morning_time": "Morning advice at",
             "buffer_degrees": "Solar buffer (°C extra)"
           },
@@ -165,8 +165,8 @@
             "use_night_remainder": "Before sunrise, switch this appliance on early, on what is left in the home battery (set up under the energy sources).",
             "notify_services": "Own phones for this appliance, for example notify.mobile_app_your_phone. Empty: the standard phones.",
             "busy_sensor": "Optional. A binary sensor that is on while it runs, or a power sensor.",
-            "run_hours": "Used for the morning advice: the window must be at least this long.",
-            "morning": "Every morning the solar window of the day.",
+            "run_hours": "For the morning message: there must be enough sun for at least this long.",
+            "morning": "Every morning a message with the best time of the day.",
             "buffer_degrees": "With a lot of sun, heat this much warmer (or cool this much cooler) and go back when the sun drops. 0 turns it off."
           }
         },
@@ -198,7 +198,7 @@
             "notify_services": "Send to",
             "busy_sensor": "Running sensor",
             "run_hours": "How long a run takes",
-            "morning": "Morning advice",
+            "morning": "Morning message",
             "morning_time": "Morning advice at",
             "buffer_degrees": "Solar buffer (°C extra)"
           },
@@ -223,8 +223,8 @@
             "use_night_remainder": "Before sunrise, switch this appliance on early, on what is left in the home battery (set up under the energy sources).",
             "notify_services": "Own phones for this appliance, for example notify.mobile_app_your_phone. Empty: the standard phones.",
             "busy_sensor": "Optional. A binary sensor that is on while it runs, or a power sensor.",
-            "run_hours": "Used for the morning advice: the window must be at least this long.",
-            "morning": "Every morning the solar window of the day.",
+            "run_hours": "For the morning message: there must be enough sun for at least this long.",
+            "morning": "Every morning a message with the best time of the day.",
             "buffer_degrees": "With a lot of sun, heat this much warmer (or cool this much cooler) and go back when the sun drops. 0 turns it off."
           }
         }
@@ -343,6 +343,9 @@
       },
       "active": {
         "name": "Active"
+      },
+      "holiday": {
+        "name": "Holiday"
       }
     },
     "number": {

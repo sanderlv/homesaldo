@@ -19,7 +19,7 @@
           "night_forecast_sensor": "Ruimte voor de zon: zonverwachting vandaag (kWh)",
           "night_refill_kwh": "Ruimte voor de zon: alleen als de verwachting minstens is",
           "night_minutes": "Ruimte voor de zon: minuten voor zonsopkomst",
-          "pause_entity": "Pauze zolang deze aan staat",
+          "pause_entity": "Op vakantie als dit aan staat (optioneel)",
           "notify_default": "Meldingen naar",
           "battery_full_today": "Batterij vandaag vol",
           "battery_capacity_kwh": "Capaciteit van de batterij",
@@ -35,7 +35,7 @@
           "language": "Het paneel en de uitleg. Namen van entiteiten volgen de taal van Home Assistant.",
           "battery_first_soc": "Verbruikers starten pas als de thuisbatterij zo vol is. 0 zet dit uit.",
           "night_remainder": "Voor zonsopkomst alvast verbruikers aanzetten die anders op de zon wachten (zoals een boiler), op wat er nog in de thuisbatterij zit, als de zon hem die dag weer vult. Welke verbruikers: vink het aan bij elke verbruiker.",
-          "pause_entity": "Optioneel, bijvoorbeeld je vakantiestand. Zolang die aan staat, raakt HomeSaldo niets aan.",
+          "pause_entity": "Bijvoorbeeld je eigen vakantiestand. Op vakantie laat HomeSaldo de verbruikers met rust, behalve wat je aanvinkt op de kaart Vakantie in het paneel.",
           "notify_default": "De standaardtelefoons voor alle meldingen. Een verbruiker kan eigen telefoons krijgen; dan krijgen alleen die zijn meldingen.",
           "battery_full_today": "Bij Batterij eerst: een verbruiker mag eerst als de zon die vandaag nog komt de batterij ook nog vol krijgt.",
           "battery_capacity_kwh": "Hoeveel de thuisbatterij opslaat als hij vol is (kWh). Nodig voor Batterij vandaag vol.",
@@ -68,7 +68,7 @@
           "night_forecast_sensor": "Ruimte voor de zon: zonverwachting vandaag (kWh)",
           "night_refill_kwh": "Ruimte voor de zon: alleen als de verwachting minstens is",
           "night_minutes": "Ruimte voor de zon: minuten voor zonsopkomst",
-          "pause_entity": "Pauze zolang deze aan staat",
+          "pause_entity": "Op vakantie als dit aan staat (optioneel)",
           "notify_default": "Meldingen naar",
           "battery_full_today": "Batterij vandaag vol",
           "battery_capacity_kwh": "Capaciteit van de batterij",
@@ -84,7 +84,7 @@
           "language": "Het paneel en de uitleg. Namen van entiteiten volgen de taal van Home Assistant.",
           "battery_first_soc": "Verbruikers starten pas als de thuisbatterij zo vol is. 0 zet dit uit.",
           "night_remainder": "Voor zonsopkomst alvast verbruikers aanzetten die anders op de zon wachten (zoals een boiler), op wat er nog in de thuisbatterij zit, als de zon hem die dag weer vult. Welke verbruikers: vink het aan bij elke verbruiker.",
-          "pause_entity": "Optioneel, bijvoorbeeld je vakantiestand. Zolang die aan staat, raakt HomeSaldo niets aan.",
+          "pause_entity": "Bijvoorbeeld je eigen vakantiestand. Op vakantie laat HomeSaldo de verbruikers met rust, behalve wat je aanvinkt op de kaart Vakantie in het paneel.",
           "notify_default": "De standaardtelefoons voor alle meldingen. Een verbruiker kan eigen telefoons krijgen; dan krijgen alleen die zijn meldingen.",
           "battery_full_today": "Bij Batterij eerst: een verbruiker mag eerst als de zon die vandaag nog komt de batterij ook nog vol krijgt.",
           "battery_capacity_kwh": "Hoeveel de thuisbatterij opslaat als hij vol is (kWh). Nodig voor Batterij vandaag vol.",
@@ -140,7 +140,7 @@
             "notify_services": "Sturen naar",
             "busy_sensor": "Sensor 'draait'",
             "run_hours": "Hoe lang een keer draaien duurt",
-            "morning": "Ochtendadvies",
+            "morning": "Ochtendbericht",
             "morning_time": "Ochtendadvies om",
             "buffer_degrees": "Zonnebuffer (°C extra)"
           },
@@ -165,8 +165,8 @@
             "use_night_remainder": "Voor zonsopkomst deze verbruiker alvast aanzetten, op wat er nog in de thuisbatterij zit (in te stellen bij de energiebronnen).",
             "notify_services": "Eigen telefoons voor deze verbruiker, bijvoorbeeld notify.mobile_app_jouw_telefoon. Leeg: de standaardtelefoons.",
             "busy_sensor": "Optioneel. Een binary sensor die aan is zolang hij draait, of een vermogenssensor.",
-            "run_hours": "Voor het ochtendadvies: het zonvenster moet minstens zo lang zijn.",
-            "morning": "Elke ochtend het zonvenster van de dag.",
+            "run_hours": "Voor het ochtendbericht: zo lang moet er minstens genoeg zon zijn.",
+            "morning": "Elke ochtend een bericht met het beste moment van de dag.",
             "buffer_degrees": "Bij veel zon zoveel warmer verwarmen (of kouder koelen) en terug als de zon zakt. 0 zet het uit."
           }
         },
@@ -198,7 +198,7 @@
             "notify_services": "Sturen naar",
             "busy_sensor": "Sensor 'draait'",
             "run_hours": "Hoe lang een keer draaien duurt",
-            "morning": "Ochtendadvies",
+            "morning": "Ochtendbericht",
             "morning_time": "Ochtendadvies om",
             "buffer_degrees": "Zonnebuffer (°C extra)"
           },
@@ -223,8 +223,8 @@
             "use_night_remainder": "Voor zonsopkomst deze verbruiker alvast aanzetten, op wat er nog in de thuisbatterij zit (in te stellen bij de energiebronnen).",
             "notify_services": "Eigen telefoons voor deze verbruiker, bijvoorbeeld notify.mobile_app_jouw_telefoon. Leeg: de standaardtelefoons.",
             "busy_sensor": "Optioneel. Een binary sensor die aan is zolang hij draait, of een vermogenssensor.",
-            "run_hours": "Voor het ochtendadvies: het zonvenster moet minstens zo lang zijn.",
-            "morning": "Elke ochtend het zonvenster van de dag.",
+            "run_hours": "Voor het ochtendbericht: zo lang moet er minstens genoeg zon zijn.",
+            "morning": "Elke ochtend een bericht met het beste moment van de dag.",
             "buffer_degrees": "Bij veel zon zoveel warmer verwarmen (of kouder koelen) en terug als de zon zakt. 0 zet het uit."
           }
         }
@@ -343,6 +343,9 @@
       },
       "active": {
         "name": "Actief"
+      },
+      "holiday": {
+        "name": "Vakantie"
       }
     },
     "number": {

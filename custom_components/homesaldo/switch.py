@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.components.switch import SwitchEntity
-from homeassistant.const import STATE_OFF
+from homeassistant.const import STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
@@ -20,7 +20,7 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     runtime = entry.runtime_data
-    async_add_entities([ActiveSwitch(runtime, "active")])
+    async_add_entities([ActiveSwitch(runtime, "active"), HolidaySwitch(runtime, "holiday")])
     for component in runtime.components.values():
         async_add_entities(
             [SimulationSwitch(runtime, component, "simulation")],
@@ -71,4 +71,25 @@ class ActiveSwitch(HomeSaldoHubEntity, SwitchEntity, RestoreEntity):
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         self.runtime.active = False
+        await self.runtime.async_evaluate()
+
+
+class HolidaySwitch(HomeSaldoHubEntity, SwitchEntity, RestoreEntity):
+    """On holiday: appliances without "Keep going on holiday" are left alone."""
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        last = await self.async_get_last_state()
+        self.runtime.holiday_on = last is not None and last.state == STATE_ON
+
+    @property
+    def is_on(self) -> bool:
+        return self.runtime.holiday_on
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        self.runtime.holiday_on = True
+        await self.runtime.async_evaluate()
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        self.runtime.holiday_on = False
         await self.runtime.async_evaluate()

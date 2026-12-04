@@ -107,7 +107,7 @@ Today on one line, or tomorrow with the **Today / Tomorrow** switch: the solar f
 
 ### Settings
 
-Energy sources, home battery, room for the sun (with what it will do tonight, in numbers), the phones for notifications, pause, language, and backup. On a phone the cards fold open and shut.
+Energy sources, home battery, room for the sun (with what it will do tonight, in numbers), the phones for notifications, holiday, language, and backup. On a phone the cards fold open and shut.
 
 ![Settings](images/stills/settings.png)
 
@@ -155,7 +155,7 @@ The level can be in % or in km (the range of your car). When the car is asleep a
 
 For appliances you start yourself, such as a washing machine or dryer. HomeSaldo never switches them; it tells you when.
 
-- **Every morning**: the solar window of the day, and why: *"Forecast today 31 kWh. Dryer needs about 2.1 kW, your house 0.35 kW: the sun probably covers that between 11:15 and 15:45."*
+- **Every morning**: the best time of the day, and why: *"Forecast today 31 kWh. Dryer needs about 2.1 kW, your house 0.35 kW: the sun probably covers that between 11:15 and 15:45."*
 - **Live**: *"Dryer: now is a good moment"*, once a day, when the sun has been strong enough for a while, and not when it already ran.
 
 The phones are set once under **Settings > Notifications**; an appliance can choose its own instead. **Send test notification** (in Settings and in the appliance's window) checks that they arrive.
@@ -163,11 +163,12 @@ The phones are set once under **Settings > Notifications**; an appliance can cho
 ## Smart features
 
 - **Battery first.** Appliances only start once the home battery is full enough, for example 80%. With **Battery full today**, an appliance may still go first when the sun that is left today also fills the battery: HomeSaldo compares what the battery needs with the sun left above the house until sunset, counted at a safety margin, and checks again all day.
-- **Measured power.** Pick the power sensors of an appliance (for air conditioners: one per outdoor unit). HomeSaldo learns from the recorder what it usually uses, its range, its start-up peak and how often it runs, and **Suggest thresholds** fills in the numbers. No power sensor? HomeSaldo uses a fixed power you enter, and points you to a power sensor on the same device if there is one.
+- **Measured power.** Pick the power sensors of an appliance (for air conditioners: one per outdoor unit). HomeSaldo learns from the recorder what it usually uses, its range, its start-up peak and how often it runs, and **Suggest numbers from its measurements** fills them in. No power sensor? HomeSaldo uses a fixed power you enter, and points you to a power sensor on the same device if there is one.
 - **Room for the sun.** Your home battery keeps the grid at zero by itself, so whatever runs in the house at night comes from the battery anyway. HomeSaldo only decides *which extra appliances* may run in the last hours before sunrise: only above the charge you set (30% by default), and only when the forecast says the sun fills the battery again that day. That charge is where HomeSaldo stops switching on, not where the battery stops: below it the battery keeps delivering to the house, down to its own minimum. Settings shows tonight's plan in numbers.
 - **Solar forecast.** Taken from the forecast in your Home Assistant energy dashboard (hour by hour), or estimated from a day total such as Forecast.Solar.
 - **Discover.** Air conditioners, EV chargers with a solar mode and switches with a power meter, biggest users first. Washing machines and dryers become notifications, so they never lose power halfway. Pumps, fridges, servers, network gear and thermostats without a real cooling mode are left out. Say **Never** to a suggestion and it stays away.
-- **Pause.** One switch makes HomeSaldo step back. It also pauses by itself while a helper is on, such as your holiday mode.
+- **On/Off.** One switch: off means HomeSaldo touches nothing at all.
+- **Holiday.** On holiday HomeSaldo puts back what it switched on itself and leaves your appliances alone, except the ones you tick on the Holiday card. An air conditioner that keeps going only cools on the sun to its holiday temperature (27 °C unless you change it), so the empty house does not get too warm. The holiday starts with HomeSaldo's own Holiday switch, or with your own holiday mode.
 
 ![Discover](images/stills/discover.png)
 
@@ -203,7 +204,7 @@ This makes it easy to keep a backup, move to another Home Assistant, or get help
 | Battery full today | Optional, with Battery first. The battery's capacity (kWh) and how much of the forecast to count on (70% by default). |
 | Room for the sun | Optional. The battery charge where HomeSaldo stops, minutes before sunrise, and the forecast it needs. |
 | Phones for notifications | The notify services of your phones, used by every notification appliance unless it has its own. |
-| Pause while this is on | Optional, for example your holiday mode. |
+| On holiday when this is on | Optional, for example your own holiday mode. |
 | Language | Follow Home Assistant, English or Dutch. |
 
 ## Help and bugs
@@ -299,7 +300,7 @@ Een nieuwe installatie begint met een korte kaart **Aan de slag** op het dashboa
 - **Dashboard**: de status van HomeSaldo, hoeveel van het huis nu op eigen zon of batterij draait, de aandachtspunten, en waar je stroom heen gaat (als **Stromen** of als **Bolletjes**). Eén regel bovenaan zegt hoeveel verbruikers nog in simulatie staan en hoeveel er klaar zijn om live te gaan, en de status laat zien hoeveel eigen zon er vandaag in je verbruikers ging. De tegels blijven rustig: de stand, een korte reden en één knop met de modus. Een handmatige stand vraagt hoe lang: 1 uur, 3 uur of tot middernacht (bij een auto: tot afkoppelen); daarna gaat hij vanzelf terug naar Automatisch. In simulatie laat het venster zien wat hij de afgelopen 7 dagen aan eigen zon had gebruikt, met een knop om live te gaan. Klik op een tegel en die verbruiker opent in een venster met schuifjes, simulatie en alle modi; klik op een stand, sensorwaarde of entity-naam voor het gewone Home Assistant-venster van die entity. Het paneel volgt je Home Assistant-thema, licht of donker.
 - **Verbruikers**: de volgorde, net als de lijsten in Home Assistant zelf: sleep het handvat (≡) om de volgorde te wijzigen, en het oogje toont of verbergt een verbruiker op het dashboard. Daaronder elke verbruiker als één leesbare zin met de getallen erin; **Wijzigen** opent een venster boven de pagina, met bovenaan wat iedereen nodig heeft en de rest onder **Geavanceerd**.
 - **Nu & straks**: vandaag op één lijn (of morgen, met de knop **Vandaag / Morgen**): zonverwachting, gemeten zon en huis, ruimte voor de zon, de thuisbatterij (wanneer hij waarschijnlijk laadt en hoeveel zon er voor hem over is), en per verbruiker wanneer hij mag, wanneer hij waarschijnlijk draait en wanneer hij echt draaide. Wijs (of tik) op de tijdlijn voor dat moment: tijd, zon, huis, batterij, verwachting en wat er aan stond; klik op een rij om die verbruiker te openen. Met het simulatierapport en per verbruiker het deel eigen zon. De kWh-geschiedenis laat HomeSaldo aan het energiedashboard van Home Assistant.
-- **Instellingen**: energiebronnen, thuisbatterij, ruimte voor de zon (met in getallen wat er vannacht gebeurt), telefoons voor meldingen (met **Stuur testmelding**), pauze, taal en back-up. Op de telefoon klappen de kaarten open en dicht.
+- **Instellingen**: energiebronnen, thuisbatterij, ruimte voor de zon (met in getallen wat er vannacht gebeurt), telefoons voor meldingen (met **Stuur testmelding**), vakantie, taal en back-up. Op de telefoon klappen de kaarten open en dicht.
 - **Logboek**: elke actie, echt of gesimuleerd, met de reden, per dag. Met de knopjes bovenaan zie je één verbruiker tegelijk.
 
 ### Soorten verbruikers
@@ -308,15 +309,16 @@ Een nieuwe installatie begint met een korte kaart **Aan de slag** op het dashboa
 - **Klimaat**: airco's die op zon koelen of verwarmen en daarna teruggaan naar hoe ze stonden. Met de **zonnebuffer** gaan ze bij veel zon een of twee graden verder, en terug als de zon zakt: het huis slaat de zon op.
 - **Warmtepomp**: de thermostaat gaat bij zon iets verder, meestal 0,5 tot 1,5 °C (tot 5 °C kan), en daarna terug: het huis slaat de zon op als warmte. HomeSaldo verandert nooit de stand. Met de vermogenssensor van de warmtepomp hoogt hij alleen op als de warmtepomp zelf draait, zodat bij een hybride de ketel niet aanslaat. Verandert iemand de thermostaat, dan gaat dat voor; na een herstart zet HomeSaldo hem terug.
 - **Laadpunt**: één balk met drie schuifjes. **Altijd, 's nachts** (daaronder laadt de auto 's nachts uit net of batterij), **Voor een zonnige dag** (een lager nachtniveau als de zon de rest doet) en **Op zon tot** (daar stopt hij; helemaal naar rechts is **vol**: dan stopt alleen de auto zelf, op zijn eigen laadlimiet). In % of in km. Slaapt de auto, dan gebruikt HomeSaldo het laatst bekende niveau en zegt hoe oud dat is.
-- **Melding**: voor apparaten die je zelf start, zoals wasmachine en droger. 's Ochtends het zonvenster van de dag met de uitleg erbij, en live *"nu is een goed moment"*, één keer per dag. De telefoons stel je één keer in bij **Instellingen > Meldingen**.
+- **Melding**: voor apparaten die je zelf start, zoals wasmachine en droger. 's Ochtends het beste moment van de dag met de uitleg erbij, en live *"nu is een goed moment"*, één keer per dag. De telefoons stel je één keer in bij **Instellingen > Meldingen**.
 
 ### Slimme functies
 
 - **Batterij eerst**: verbruikers starten pas als de thuisbatterij vol genoeg is. Met **Batterij vandaag vol** mag een verbruiker toch eerst als de zon van vandaag de batterij ook nog vol krijgt. HomeSaldo rekent met een veiligheidsmarge en kijkt de hele dag opnieuw.
-- **Gemeten vermogen**: HomeSaldo leert uit de history wat een apparaat echt gebruikt, en **Stel drempels voor** vult de getallen in.
+- **Gemeten vermogen**: HomeSaldo leert uit de history wat een apparaat echt gebruikt, en **Getallen voorstellen uit metingen** vult ze in.
 - **Ruimte voor de zon**: je thuisbatterij houdt het net zelf op nul, dus wat er 's nachts aan staat komt toch al uit de batterij. HomeSaldo beslist alleen welke *extra* verbruikers in de laatste uren voor zonsopkomst mogen draaien: alleen boven de lading die je wilt houden, en alleen als de zon de batterij die dag weer vult.
 - **Ontdekken**: airco's, laadpalen en schakelaars met een vermogensmeting, de grootste eerst. Pompen, koelkasten, servers, netwerkspullen en thermostaten zonder echte koelstand blijven erbuiten.
-- **Pauze**: één schakelaar en HomeSaldo doet een stap terug, ook vanzelf zolang bijvoorbeeld je vakantiestand aan staat.
+- **Aan/Uit**: één schakelaar; uit betekent dat HomeSaldo niets aanraakt.
+- **Vakantie**: op vakantie zet HomeSaldo terug wat hij zelf aanzette en laat hij je verbruikers met rust, behalve wat je aanvinkt op de kaart Vakantie. Een airco die doorgaat koelt alleen op zon, naar zijn vakantietemperatuur (27 °C tenzij je het aanpast), zodat het lege huis niet te warm wordt. De vakantie begint met de Vakantie-schakelaar van HomeSaldo, of met je eigen vakantiestand.
 
 ### Back-up en delen
 

@@ -9,10 +9,10 @@ const TEXTS = {
       status: "System status", attention: "Attention points", flow: "Where your power goes", appliances: "Appliances",
       order: "Order", today: "Today", tomorrow: "Tomorrow", report: "Simulation report", ownSun: "Own sun per appliance today",
       sources: "Energy sources", battery: "Home battery", notifications: "Notifications", night: "Room for the sun",
-      behaviour: "Behaviour", backup: "Backup", explain: "Explained",
+      behaviour: "Language", holiday: "Holiday", backup: "Backup", explain: "Explained",
     },
     st: {
-      active: "Active", paused: "Paused", sim: "Simulation", sun: "Sun now", battery: "Home battery", batteryFirst: "Battery first",
+      active: "On", paused: "Off: HomeSaldo touches nothing", holiday: "Holiday", sim: "Simulation", sun: "Sun now", battery: "Home battery", batteryFirst: "Battery first",
       night: "Room for the sun", today: "Used yourself today", off: "off", on: "on", upTo: (v) => `up to ${v}%`, upToToday: (v) => `up to ${v}%, or earlier when it gets full today anyway`, none: "not set",
       ring: "own power now", simCount: (n, m) => `${n} of ${m} appliances`,
     },
@@ -32,7 +32,7 @@ const TEXTS = {
     planHelp: "Today at a glance: what the sun did and will probably do, and when each appliance may run, ran or will probably run.",
     leg: { forecast: "forecast", sun: "sun measured", house: "house", allowed: "may run", expected: "probably", ran: "ran", batt: "battery charged",
       sim: "would run (simulation)", night: "room for the sun", now: "now" },
-    expectedNext: (w) => `Probably: ${w}`, nothingExpected: "No sun window for this appliance today.", nothingTomorrow: "No sun window for this appliance tomorrow.",
+    expectedNext: (w) => `Probably enough sun: ${w}`, nothingExpected: "Today there is probably not enough sun for this appliance.", nothingTomorrow: "Tomorrow there is probably not enough sun for this appliance.",
     planHelpTomorrow: "Tomorrow, from the forecast: when each appliance may run and will probably run.", planNoTomorrow: "No forecast for tomorrow yet.",
     batteryTomorrow: (w, kwh, first) => `Probably charges on the sun ${w}; about ${kwh} kWh of sun left over tomorrow${first ? `. Appliances start from ${first}%` : ""}.`,
     batteryNoneTomorrow: "Tomorrow the sun probably stays below what the house uses, so nothing is left over for the battery.",
@@ -64,12 +64,12 @@ const TEXTS = {
     powerProfile: (now, typ, lo, hi, start, share, kwh) =>
       `Now ${now} · usually ${typ} kW` + (lo !== hi ? ` (${lo}–${hi})` : "") + (start ? ` · start-up up to ${start} kW` : "") +
       ` · runs ${share}% of the time, ${kwh} kWh a day`,
-    suggest: "Suggest thresholds",
+    suggest: "Suggest numbers from its measurements",
     suggestConfirm: (on, off, base, typ, hi) =>
       `Suggestion: on above ${on} kW, off below ${off} kW.\n\n` +
       (base ? `The house uses ${base} kW at night; ` : "") + `this appliance usually uses ${typ} kW, up to ${hi} kW.\n\nUse these values?`,
     simulationCount: (n, m) => `Simulation: ${n} of ${m} appliances`,
-    overrideActive: "Override active", allAuto: "Everything back to Automatic",
+    overrideActive: "Set by hand", allAuto: "Everything back to Automatic",
     sim: "SIM", on: "On", off: "Off", unavailable: "Unavailable",
     modes: { auto: "Automatic", on: "On", off: "Off", leave: "Leave alone" },
     evModes: { auto: "Automatic", full: "Full", solar: "Sun only", off: "Don't charge", leave: "Leave alone" },
@@ -77,8 +77,8 @@ const TEXTS = {
     notifyModes: { auto: "Automatic", off: "No notifications" },
     types: { switch_load: "Switch", climate_load: "Climate", heatpump_load: "Heat pump", ev_load: "EV charger", notify_load: "Notification" },
     notifyState: { running: "Running", ranToday: "Ran today", sent: "Notification sent", waiting: "Waiting for sun" },
-    windowToday: (w) => `Solar window today: ${w}`,
-    pause: "Pause", resume: "Resume", paused: "Paused: HomeSaldo touches nothing",
+    windowToday: (w) => `Best time today: ${w}`,
+    pause: "Turn off", resume: "Turn on", paused: "Off: HomeSaldo touches nothing",
     pausedBy: (n) => `Paused while ${n} is on`,
     ev: {
       charging: (kw) => `Charging ${kw}`, notCharging: "Not charging", unplugged: "No car connected",
@@ -110,9 +110,9 @@ const TEXTS = {
       battery_capacity_kwh: "Battery capacity (kWh)", battery_full_margin: "Count with this share of the forecast (%)",
       buffer_degrees: "Solar buffer: degrees further with a lot of sun (0 = off)", notify_default: "Phones for notifications",
       notify_services_own: "Send to (empty: the phones under Settings > Notifications)",
-      pause_entity: "Pause while this is on (optional, for example your holiday mode)",
+      pause_entity: "On holiday when this is on (optional, for example your own holiday mode)",
       notify_services: "Send to (notify services)", busy_sensor: "Running sensor (optional; binary or power sensor)",
-      run_hours: "How long a run takes (hours)", morning: "Morning advice with the solar window of the day",
+      run_hours: "How long a run takes (hours)", morning: "Every morning a message with the best time of the day",
       morning_time: "Morning advice at", notify_start: "Notifications from", notify_end: "Notifications until",
       expected_kw: "Power while running (kW)",
       night_remainder: "Room for the sun: before sunrise, switch on appliances that otherwise wait for the sun, on what is left in the battery",
@@ -138,6 +138,10 @@ const TEXTS = {
       phones: "phones", morning: "morning message", plug: "plug sensor, full car", forecast: "forecast", revert: "when a manual mode ends" },
     tl: { sun: "Sun", house: "House", forecast: "Forecast", on: "On", sim: "Would run", nothing: "Nothing measured yet" },
     log: { all: "All", today: "Today", yesterday: "Yesterday" },
+    holidayStart: "Turn on", holidayStop: "Turn off", holidayNow: "On holiday now", holidayBy: (n) => `because ${n} is on`,
+    holidayKeeps: (list) => `On · keeps going: ${list}`, holidayAllAlone: "On · everything left alone",
+    holidayHelp: "On holiday HomeSaldo puts back what it switched on itself, and then leaves your appliances alone. Tick what should keep going, for example an air conditioner, so the empty house does not get too warm.",
+    holidayList: "Keep going on holiday", holidayTo: "to", holidayAlone: "left alone", holidayGoes: "keeps going", holidayGuard: "keeps going, only on sun, without solar buffer",
     yieldLive: "of your own sun went into your appliances today", yieldSim: "of your own sun would have gone into your appliances today, in simulation",
     yieldNone: "No sun in your appliances yet today.", yieldSun: (v) => `${v} kWh of sun today`, yieldUsed: (p) => `${p}% used yourself`,
     yieldPlusSim: (v) => `${v} kWh more in simulation`,
@@ -187,7 +191,7 @@ const TEXTS = {
       notify_load: (c, i, s) =>
         `Between ${c.start} and ${c.end}, when ${s.above(i("on_above"))} for ${i("steady_minutes")} minutes, ` +
         `${c.who} gets "${c.name}: now is a good moment". Once a day, and not when it already ran.` +
-        (c.morning ? ` Every morning at ${c.morning} the solar window of the day.` : ""),
+        (c.morning ? ` Every morning at ${c.morning} a message with the best time of the day.` : ""),
       ev_load: (c, i) =>
         `At night (${c.start}–${c.end}) ${c.name} always charges to ${i("min_level")} ${c.unit}, from the grid or the battery. ` +
         (c.forecast ? `If the coming day looks sunny (more than ${i("sunny_kwh")} kWh), ${i("sunny_night_level")} ${c.unit} is enough at night. ` : "") +
@@ -201,10 +205,10 @@ const TEXTS = {
       status: "Systeemstatus", attention: "Aandachtspunten", flow: "Waar je stroom heen gaat", appliances: "Verbruikers",
       order: "Volgorde", today: "Vandaag", tomorrow: "Morgen", report: "Simulatierapport", ownSun: "Eigen zon per verbruiker vandaag",
       sources: "Energiebronnen", battery: "Thuisbatterij", notifications: "Meldingen", night: "Ruimte voor de zon",
-      behaviour: "Gedrag", backup: "Back-up", explain: "Uitleg",
+      behaviour: "Taal", holiday: "Vakantie", backup: "Back-up", explain: "Uitleg",
     },
     st: {
-      active: "Actief", paused: "Pauze", sim: "Simulatie", sun: "Zon nu", battery: "Thuisbatterij", batteryFirst: "Batterij eerst",
+      active: "Aan", paused: "Uit: HomeSaldo raakt niets aan", holiday: "Vakantie", sim: "Simulatie", sun: "Zon nu", battery: "Thuisbatterij", batteryFirst: "Batterij eerst",
       night: "Ruimte voor de zon", today: "Vandaag zelf gebruikt", off: "uit", on: "aan", upTo: (v) => `tot ${v}%`, upToToday: (v) => `tot ${v}%, of eerder als hij vandaag toch vol wordt`, none: "niet ingesteld",
       ring: "eigen stroom nu", simCount: (n, m) => `${n} van ${m} verbruikers`,
     },
@@ -224,7 +228,7 @@ const TEXTS = {
     planHelp: "Vandaag in één oogopslag: wat de zon deed en waarschijnlijk nog doet, en wanneer elke verbruiker mag, draaide of waarschijnlijk gaat draaien.",
     leg: { forecast: "verwachting", sun: "zon gemeten", house: "huis", allowed: "mag draaien", expected: "waarschijnlijk", ran: "draaide", batt: "batterij laadde",
       sim: "zou draaien (simulatie)", night: "ruimte voor de zon", now: "nu" },
-    expectedNext: (w) => `Waarschijnlijk: ${w}`, nothingExpected: "Vandaag geen zonvenster voor deze verbruiker.", nothingTomorrow: "Morgen geen zonvenster voor deze verbruiker.",
+    expectedNext: (w) => `Waarschijnlijk genoeg zon: ${w}`, nothingExpected: "Vandaag komt er waarschijnlijk niet genoeg zon voor deze verbruiker.", nothingTomorrow: "Morgen komt er waarschijnlijk niet genoeg zon voor deze verbruiker.",
     planHelpTomorrow: "Morgen, uit de verwachting: wanneer elke verbruiker mag en waarschijnlijk gaat draaien.", planNoTomorrow: "Nog geen verwachting voor morgen.",
     batteryTomorrow: (w, kwh, first) => `Laadt waarschijnlijk op zon ${w}; morgen ongeveer ${kwh} kWh zon over${first ? `. Verbruikers starten vanaf ${first}%` : ""}.`,
     batteryNoneTomorrow: "Morgen blijft de zon waarschijnlijk onder wat het huis gebruikt, dus er blijft niets over voor de batterij.",
@@ -256,12 +260,12 @@ const TEXTS = {
     powerProfile: (now, typ, lo, hi, start, share, kwh) =>
       `Nu ${now} · meestal ${typ} kW` + (lo !== hi ? ` (${lo}–${hi})` : "") + (start ? ` · bij opstarten tot ${start} kW` : "") +
       ` · draait ${share}% van de tijd, ${kwh} kWh per dag`,
-    suggest: "Stel drempels voor",
+    suggest: "Getallen voorstellen uit metingen",
     suggestConfirm: (on, off, base, typ, hi) =>
       `Voorstel: aan vanaf ${on} kW, uit onder ${off} kW.\n\n` +
       (base ? `Het huis gebruikt 's nachts ${base} kW; ` : "") + `dit apparaat meestal ${typ} kW, tot ${hi} kW.\n\nDeze waarden overnemen?`,
     simulationCount: (n, m) => `Simulatie: ${n} van ${m} verbruikers`,
-    overrideActive: "Override actief", allAuto: "Alles terug naar Automatisch",
+    overrideActive: "Met de hand gezet", allAuto: "Alles terug naar Automatisch",
     sim: "SIM", on: "Aan", off: "Uit", unavailable: "Niet bereikbaar",
     modes: { auto: "Automatisch", on: "Aan", off: "Uit", leave: "Met rust laten" },
     evModes: { auto: "Automatisch", full: "Vol", solar: "Alleen zon", off: "Niet laden", leave: "Met rust laten" },
@@ -269,8 +273,8 @@ const TEXTS = {
     notifyModes: { auto: "Automatisch", off: "Geen meldingen" },
     types: { switch_load: "Schakelaar", climate_load: "Klimaat", heatpump_load: "Warmtepomp", ev_load: "Laadpunt", notify_load: "Melding" },
     notifyState: { running: "Draait", ranToday: "Heeft vandaag gedraaid", sent: "Melding verstuurd", waiting: "Wacht op zon" },
-    windowToday: (w) => `Zonvenster vandaag: ${w}`,
-    pause: "Pauze", resume: "Hervatten", paused: "Pauze: HomeSaldo raakt niets aan",
+    windowToday: (w) => `Beste moment vandaag: ${w}`,
+    pause: "Uitzetten", resume: "Aanzetten", paused: "Uit: HomeSaldo raakt niets aan",
     pausedBy: (n) => `Pauze zolang ${n} aan staat`,
     ev: {
       charging: (kw) => `Laadt ${kw}`, notCharging: "Laadt niet", unplugged: "Geen auto aangesloten",
@@ -302,9 +306,9 @@ const TEXTS = {
       battery_capacity_kwh: "Capaciteit van de batterij (kWh)", battery_full_margin: "Reken met dit deel van de verwachting (%)",
       buffer_degrees: "Zonnebuffer: graden verder bij veel zon (0 = uit)", notify_default: "Telefoons voor meldingen",
       notify_services_own: "Sturen naar (leeg: de telefoons bij Instellingen > Meldingen)",
-      pause_entity: "Pauze zolang deze aan staat (optioneel, bijvoorbeeld je vakantiestand)",
+      pause_entity: "Op vakantie als dit aan staat (optioneel, bijvoorbeeld je eigen vakantiestand)",
       notify_services: "Sturen naar (notify-services)", busy_sensor: "Sensor 'draait' (optioneel; binary of vermogenssensor)",
-      run_hours: "Hoe lang een keer draaien duurt (uur)", morning: "Ochtendadvies met het zonvenster van de dag",
+      run_hours: "Hoe lang een keer draaien duurt (uur)", morning: "Elke ochtend een bericht met het beste moment van de dag",
       morning_time: "Ochtendadvies om", notify_start: "Meldingen vanaf", notify_end: "Meldingen tot",
       expected_kw: "Vermogen tijdens draaien (kW)",
       night_remainder: "Ruimte voor de zon: voor zonsopkomst alvast verbruikers aanzetten die anders op de zon wachten, op wat er nog in de batterij zit",
@@ -330,6 +334,10 @@ const TEXTS = {
       phones: "telefoons", morning: "ochtendbericht", plug: "stekkersensor, volle auto", forecast: "verwachting", revert: "wanneer een handmatige stand stopt" },
     tl: { sun: "Zon", house: "Huis", forecast: "Verwachting", on: "Aan", sim: "Zou draaien", nothing: "Nog niets gemeten" },
     log: { all: "Alles", today: "Vandaag", yesterday: "Gisteren" },
+    holidayStart: "Aanzetten", holidayStop: "Uitzetten", holidayNow: "Nu op vakantie", holidayBy: (n) => `omdat ${n} aan staat`,
+    holidayKeeps: (list) => `Aan · gaat door: ${list}`, holidayAllAlone: "Aan · alles met rust gelaten",
+    holidayHelp: "Op vakantie zet HomeSaldo terug wat hij zelf aanzette, en laat daarna je verbruikers met rust. Vink aan wat moet doorgaan, bijvoorbeeld een airco, zodat het lege huis niet te warm wordt.",
+    holidayList: "Doorgaan op vakantie", holidayTo: "naar", holidayAlone: "met rust gelaten", holidayGoes: "gaat door", holidayGuard: "gaat door, alleen op zon, zonder zonnebuffer",
     yieldLive: "eigen zon ging vandaag in je verbruikers", yieldSim: "eigen zon was vandaag in je verbruikers gegaan, in simulatie",
     yieldNone: "Vandaag nog geen zon in je verbruikers.", yieldSun: (v) => `${v} kWh zon vandaag`, yieldUsed: (p) => `${p}% zelf gebruikt`,
     yieldPlusSim: (v) => `${v} kWh meer in simulatie`,
@@ -379,7 +387,7 @@ const TEXTS = {
       notify_load: (c, i, s) =>
         `Tussen ${c.start} en ${c.end}: als ${s.above(i("on_above"))}, ${i("steady_minutes")} minuten lang, ` +
         `dan krijgt ${c.who} "${c.name}: nu is een goed moment". Eén keer per dag, en niet als hij al gedraaid heeft.` +
-        (c.morning ? ` Elke ochtend om ${c.morning} het zonvenster van de dag.` : ""),
+        (c.morning ? ` Elke ochtend om ${c.morning} een bericht met het beste moment van de dag.` : ""),
       ev_load: (c, i) =>
         `'s Nachts (${c.start}–${c.end}) laadt ${c.name} altijd tot ${i("min_level")} ${c.unit}, uit net of batterij. ` +
         (c.forecast ? `Wordt de komende dag zonnig (meer dan ${i("sunny_kwh")} kWh), dan is 's nachts ${i("sunny_night_level")} ${c.unit} genoeg. ` : "") +
@@ -395,6 +403,7 @@ const FLOW_ICONS = { ...FLOW_ICONS_BASE, heatpump_load: "M19 3H5C3.9 3 3 3.9 3 5
 const UI_ICONS = {"up": "M7.41,15.41L12,10.83L16.59,15.41L18,14L12,8L6,14L7.41,15.41Z", "down": "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z", "bell": "M10,21H14A2,2 0 0,1 12,23A2,2 0 0,1 10,21M21,19V20H3V19L5,17V11C5,7.9 7.03,5.17 10,4.29C10,4.19 10,4.1 10,4A2,2 0 0,1 12,2A2,2 0 0,1 14,4C14,4.1 14,4.19 14,4.29C16.97,5.17 19,7.9 19,11V17L21,19M17,11A5,5 0 0,0 12,6A5,5 0 0,0 7,11V18H17V11M19.75,3.19L18.33,4.61C20.04,6.3 21,8.6 21,11H23C23,8.07 21.84,5.25 19.75,3.19M1,11H3C3,8.6 3.96,6.3 5.67,4.61L4.25,3.19C2.16,5.25 1,8.07 1,11Z", "pause": "M13,16V8H15V16H13M9,16V8H11V16H9M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4Z", "night": "M17.75,4.09L15.22,6.03L16.13,9.09L13.5,7.28L10.87,9.09L11.78,6.03L9.25,4.09L12.44,4L13.5,1L14.56,4L17.75,4.09M21.25,11L19.61,12.25L20.2,14.23L18.5,13.06L16.8,14.23L17.39,12.25L15.75,11L17.81,10.95L18.5,9L19.19,10.95L21.25,11M18.97,15.95C19.8,15.87 20.69,17.05 20.16,17.8C19.84,18.25 19.5,18.67 19.08,19.07C15.17,23 8.84,23 4.94,19.07C1.03,15.17 1.03,8.83 4.94,4.93C5.34,4.53 5.76,4.17 6.21,3.85C6.96,3.32 8.14,4.21 8.06,5.04C7.79,7.9 8.75,10.87 10.95,13.06C13.14,15.26 16.1,16.22 18.97,15.95M17.33,17.97C14.5,17.81 11.7,16.64 9.53,14.5C7.36,12.31 6.2,9.5 6.04,6.68C3.23,9.82 3.34,14.64 6.35,17.66C9.37,20.67 14.19,20.78 17.33,17.97Z", "chart": "M22,21H2V3H4V19H6V10H10V19H12V6H16V19H18V14H22V21Z", "washer": "M14.83,11.17C16.39,12.73 16.39,15.27 14.83,16.83C13.27,18.39 10.73,18.39 9.17,16.83L14.83,11.17M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2M7,4A1,1 0 0,0 6,5A1,1 0 0,0 7,6A1,1 0 0,0 8,5A1,1 0 0,0 7,4M10,4A1,1 0 0,0 9,5A1,1 0 0,0 10,6A1,1 0 0,0 11,5A1,1 0 0,0 10,4M12,8A6,6 0 0,0 6,14A6,6 0 0,0 12,20A6,6 0 0,0 18,14A6,6 0 0,0 12,8Z", "leaf": "M17,8C8,10 5.9,16.17 3.82,21.34L5.71,22L6.66,19.7C7.14,19.87 7.64,20 8,20C19,20 22,3 22,3C21,5 14,5.25 9,6.25C4,7.25 2,11.5 2,13.5C2,15.5 3.75,17.25 3.75,17.25C7,8 17,8 17,8Z"};
 
 const UI2 = {"dashboard": "M19,5V7H15V5H19M9,5V11H5V5H9M19,13V19H15V13H19M9,17V19H5V17H9M21,3H13V9H21V3M11,3H3V13H11V3M21,11H13V21H21V11M11,15H3V21H11V15Z", "appliances": "M16 7V3H14V7H10V3H8V7C7 7 6 8 6 9V14.5L9.5 18V21H14.5V18L18 14.5V9C18 8 17 7 16 7M16 13.67L13.09 16.59L12.67 17H11.33L10.92 16.59L8 13.67V9.09C8 9.06 8.06 9 8.09 9H15.92C15.95 9 16 9.06 16 9.09V13.67Z", "plan": "M4 2V8H2V2H4M2 22V16H4V22H2M5 12C5 13.11 4.11 14 3 14C1.9 14 1 13.11 1 12C1 10.9 1.9 10 3 10C4.11 10 5 10.9 5 12M16 4C20.42 4 24 7.58 24 12C24 16.42 20.42 20 16 20C12.4 20 9.36 17.62 8.35 14.35L6 12L8.35 9.65C9.36 6.38 12.4 4 16 4M16 6C12.69 6 10 8.69 10 12C10 15.31 12.69 18 16 18C19.31 18 22 15.31 22 12C22 8.69 19.31 6 16 6M15 13V8H16.5V12.2L19.5 14L18.68 15.26L15 13Z", "settings": "M8 13C6.14 13 4.59 14.28 4.14 16H2V18H4.14C4.59 19.72 6.14 21 8 21S11.41 19.72 11.86 18H22V16H11.86C11.41 14.28 9.86 13 8 13M8 19C6.9 19 6 18.1 6 17C6 15.9 6.9 15 8 15S10 15.9 10 17C10 18.1 9.1 19 8 19M19.86 6C19.41 4.28 17.86 3 16 3S12.59 4.28 12.14 6H2V8H12.14C12.59 9.72 14.14 11 16 11S19.41 9.72 19.86 8H22V6H19.86M16 9C14.9 9 14 8.1 14 7C14 5.9 14.9 5 16 5S18 5.9 18 7C18 8.1 17.1 9 16 9Z", "logbook": "M7,5H21V7H7V5M7,13V11H21V13H7M4,4.5A1.5,1.5 0 0,1 5.5,6A1.5,1.5 0 0,1 4,7.5A1.5,1.5 0 0,1 2.5,6A1.5,1.5 0 0,1 4,4.5M4,10.5A1.5,1.5 0 0,1 5.5,12A1.5,1.5 0 0,1 4,13.5A1.5,1.5 0 0,1 2.5,12A1.5,1.5 0 0,1 4,10.5M7,19V17H21V19H7M4,16.5A1.5,1.5 0 0,1 5.5,18A1.5,1.5 0 0,1 4,19.5A1.5,1.5 0 0,1 2.5,18A1.5,1.5 0 0,1 4,16.5Z", "warn": "M11,15H13V17H11V15M11,7H13V13H11V7M12,2C6.47,2 2,6.5 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20Z", "info": "M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z", "ok": "M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M12 20C7.59 20 4 16.41 4 12S7.59 4 12 4 20 7.59 20 12 16.41 20 12 20M16.59 7.58L10 14.17L7.41 11.59L6 13L10 17L18 9L16.59 7.58Z", "solar": "M4,2H20A2,2 0 0,1 22,4V14A2,2 0 0,1 20,16H15V20H18V22H13V16H11V22H6V20H9V16H4A2,2 0 0,1 2,14V4A2,2 0 0,1 4,2M4,4V8H11V4H4M4,14H11V10H4V14M20,14V10H13V14H20M20,4H13V8H20V4Z", "battery": "M16 20H8V6H16M16.67 4H15V2H9V4H7.33C6.6 4 6 4.6 6 5.33V20.67C6 21.4 6.6 22 7.33 22H16.67C17.41 22 18 21.41 18 20.67V5.33C18 4.6 17.4 4 16.67 4M15 16H9V19H15V16M15 7H9V10H15V7M15 11.5H9V14.5H15V11.5Z", "bell": "M10,21H14A2,2 0 0,1 12,23A2,2 0 0,1 10,21M21,19V20H3V19L5,17V11C5,7.9 7.03,5.17 10,4.29C10,4.19 10,4.1 10,4A2,2 0 0,1 12,2A2,2 0 0,1 14,4C14,4.1 14,4.19 14,4.29C16.97,5.17 19,7.9 19,11V17L21,19M17,11A5,5 0 0,0 12,6A5,5 0 0,0 7,11V18H17V11M19.75,3.19L18.33,4.61C20.04,6.3 21,8.6 21,11H23C23,8.07 21.84,5.25 19.75,3.19M1,11H3C3,8.6 3.96,6.3 5.67,4.61L4.25,3.19C2.16,5.25 1,8.07 1,11Z", "night": "M17.75,4.09L15.22,6.03L16.13,9.09L13.5,7.28L10.87,9.09L11.78,6.03L9.25,4.09L12.44,4L13.5,1L14.56,4L17.75,4.09M21.25,11L19.61,12.25L20.2,14.23L18.5,13.06L16.8,14.23L17.39,12.25L15.75,11L17.81,10.95L18.5,9L19.19,10.95L21.25,11M18.97,15.95C19.8,15.87 20.69,17.05 20.16,17.8C19.84,18.25 19.5,18.67 19.08,19.07C15.17,23 8.84,23 4.94,19.07C1.03,15.17 1.03,8.83 4.94,4.93C5.34,4.53 5.76,4.17 6.21,3.85C6.96,3.32 8.14,4.21 8.06,5.04C7.79,7.9 8.75,10.87 10.95,13.06C13.14,15.26 16.1,16.22 18.97,15.95M17.33,17.97C14.5,17.81 11.7,16.64 9.53,14.5C7.36,12.31 6.2,9.5 6.04,6.68C3.23,9.82 3.34,14.64 6.35,17.66C9.37,20.67 14.19,20.78 17.33,17.97Z", "pause": "M13,16V8H15V16H13M9,16V8H11V16H9M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4Z", "exportI": "M17.86 18L18.9 19C17.5 20.2 14.94 21 12 21C7.59 21 4 19.21 4 17V7C4 4.79 7.58 3 12 3C14.95 3 17.5 3.8 18.9 5L17.86 6L17.5 6.4C16.65 5.77 14.78 5 12 5C8.13 5 6 6.5 6 7S8.13 9 12 9C13.37 9 14.5 8.81 15.42 8.54L16.38 9.5H13.5V10.92C13 10.97 12.5 11 12 11C9.61 11 7.47 10.47 6 9.64V12.45C7.3 13.4 9.58 14 12 14C12.5 14 13 13.97 13.5 13.92V14.5H16.38L15.38 15.5L15.5 15.61C14.41 15.86 13.24 16 12 16C9.72 16 7.61 15.55 6 14.77V17C6 17.5 8.13 19 12 19C14.78 19 16.65 18.23 17.5 17.61L17.86 18M18.92 7.08L17.5 8.5L20 11H15V13H20L17.5 15.5L18.92 16.92L23.84 12L18.92 7.08Z", "importI": "M8.84 12L3.92 16.92L2.5 15.5L5 13H0V11H5L2.5 8.5L3.92 7.08L8.84 12M12 3C8.59 3 5.68 4.07 4.53 5.57L5 6L6.03 7.07C6 7.05 6 7 6 7C6 6.5 8.13 5 12 5S18 6.5 18 7 15.87 9 12 9C9.38 9 7.58 8.31 6.68 7.72L9.8 10.84C10.5 10.94 11.24 11 12 11C14.39 11 16.53 10.47 18 9.64V12.45C16.7 13.4 14.42 14 12 14C11.04 14 10.1 13.9 9.24 13.73L7.59 15.37C8.91 15.77 10.41 16 12 16C14.28 16 16.39 15.55 18 14.77V17C18 17.5 15.87 19 12 19S6 17.5 6 17V16.96L5 18L4.54 18.43C5.69 19.93 8.6 21 12 21C16.41 21 20 19.21 20 17V7C20 4.79 16.42 3 12 3Z", "order": "M3,13H15V11H3M3,6V8H21V6M3,18H9V16H3V18Z", "lang": "M12.87,15.07L10.33,12.56L10.36,12.53C12.1,10.59 13.34,8.36 14.07,6H17V4H10V2H8V4H1V6H12.17C11.5,7.92 10.44,9.75 9,11.35C8.07,10.32 7.3,9.19 6.69,8H4.69C5.42,9.63 6.42,11.17 7.67,12.56L2.58,17.58L4,19L9,14L12.11,17.11L12.87,15.07M18.5,10H16.5L12,22H14L15.12,19H19.87L21,22H23L18.5,10M15.88,17L17.5,12.67L19.12,17H15.88Z", "status": "M6.27 17.05C6.72 17.58 7 18.25 7 19C7 20.66 5.66 22 4 22S1 20.66 1 19 2.34 16 4 16C4.18 16 4.36 16 4.53 16.05L7.6 10.69L5.86 9.7L9.95 8.58L11.07 12.67L9.33 11.68L6.27 17.05M20 16C18.7 16 17.6 16.84 17.18 18H11V16L8 19L11 22V20H17.18C17.6 21.16 18.7 22 20 22C21.66 22 23 20.66 23 19S21.66 16 20 16M12 8C12.18 8 12.36 8 12.53 7.95L15.6 13.31L13.86 14.3L17.95 15.42L19.07 11.33L17.33 12.32L14.27 6.95C14.72 6.42 15 5.75 15 5C15 3.34 13.66 2 12 2S9 3.34 9 5 10.34 8 12 8Z", "flows": "M22 5H4V2H2V22H22V20H4V9C8.09 9 10.13 11 12.29 13.21S17.09 18 22 18V16C17.91 16 15.87 14 13.71 11.79S8.91 7 4 7H22Z", "close": "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z", "up": "M15,20H9V12H4.16L12,4.16L19.84,12H15V20Z", "down": "M9,4H15V12H19.84L12,19.84L4.16,12H9V4Z", "sim": "M5,19A1,1 0 0,0 6,20H18A1,1 0 0,0 19,19C19,18.79 18.93,18.59 18.82,18.43L13,8.35V4H11V8.35L5.18,18.43C5.07,18.59 5,18.79 5,19M6,22A3,3 0 0,1 3,19C3,18.4 3.18,17.84 3.5,17.37L9,7.81V6A1,1 0 0,1 8,5V4A2,2 0 0,1 10,2H14A2,2 0 0,1 16,4V5A1,1 0 0,1 15,6V7.81L20.5,17.37C20.82,17.84 21,18.4 21,19A3,3 0 0,1 18,22H6M13,16L14.34,14.66L16.27,18H7.73L10.39,13.39L13,16M12.5,12A0.5,0.5 0 0,1 13,12.5A0.5,0.5 0 0,1 12.5,13A0.5,0.5 0 0,1 12,12.5A0.5,0.5 0 0,1 12.5,12Z", "grid": "M8.28,5.45L6.5,4.55L7.76,2H16.23L17.5,4.55L15.72,5.44L15,4H9L8.28,5.45M18.62,8H14.09L13.3,5H10.7L9.91,8H5.38L4.1,10.55L5.89,11.44L6.62,10H17.38L18.1,11.45L19.89,10.56L18.62,8M17.77,22H15.7L15.46,21.1L12,15.9L8.53,21.1L8.3,22H6.23L9.12,11H11.19L10.83,12.35L12,14.1L13.16,12.35L12.81,11H14.88L17.77,22M11.4,15L10.5,13.65L9.32,18.13L11.4,15M14.68,18.12L13.5,13.64L12.6,15L14.68,18.12Z", "report": "M14 2H6C4.9 2 4 2.9 4 4V20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2M18 20H6V4H13V9H18V20M9 13V19H7V13H9M15 15V19H17V15H15M11 11V19H13V11H11Z", "magnify": "M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z", "plus": "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z", "logo": "M3.33 16H11V13H4L3.33 16M13 16H20.67L20 13H13V16M21.11 18H13V22H22L21.11 18M2 22H11V18H2.89L2 22M11 8H13V11H11V8M15.76 7.21L17.18 5.79L19.3 7.91L17.89 9.33L15.76 7.21M4.71 7.91L6.83 5.79L8.24 7.21L6.12 9.33L4.71 7.91M3 2H6V4H3V2M18 2H21V4H18V2M12 7C14.76 7 17 4.76 17 2H7C7 4.76 9.24 7 12 7Z"};
+Object.assign(UI2, {"beach": "M15,18.54C17.13,18.21 19.5,18 22,18V22H5C5,21.35 8.2,19.86 13,18.9V12.4C12.16,12.65 11.45,13.21 11,13.95C10.39,12.93 9.27,12.25 8,12.25C6.73,12.25 5.61,12.93 5,13.95C5.03,10.37 8.5,7.43 13,7.04V7A1,1 0 0,1 14,6A1,1 0 0,1 15,7V7.04C19.5,7.43 22.96,10.37 23,13.95C22.39,12.93 21.27,12.25 20,12.25C18.73,12.25 17.61,12.93 17,13.95C16.55,13.21 15.84,12.65 15,12.39V18.54M7,2A5,5 0 0,1 2,7V2H7Z", "translate": "M12.87,15.07L10.33,12.56L10.36,12.53C12.1,10.59 13.34,8.36 14.07,6H17V4H10V2H8V4H1V6H12.17C11.5,7.92 10.44,9.75 9,11.35C8.07,10.32 7.3,9.19 6.69,8H4.69C5.42,9.63 6.42,11.17 7.67,12.56L2.58,17.58L4,19L9,14L12.11,17.11L12.87,15.07M18.5,10H16.5L12,22H14L15.12,19H19.87L21,22H23L18.5,10M15.88,17L17.5,12.67L19.12,17H15.88Z"});
 Object.assign(UI2, {"clock": "M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z", "leaf": "M17,8C8,10 5.9,16.17 3.82,21.34L5.71,22L6.66,19.7C7.14,19.87 7.64,20 8,20C19,20 22,3 22,3C21,5 14,5.25 9,6.25C4,7.25 2,11.5 2,13.5C2,15.5 3.75,17.25 3.75,17.25C7,8 17,8 17,8Z", "cal": "M7,10H12V15H7M19,19H5V8H19M19,3H18V1H16V3H8V1H6V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3Z"});
 Object.assign(UI2, {"flask": "M5,19A1,1 0 0,0 6,20H18A1,1 0 0,0 19,19C19,18.79 18.93,18.59 18.82,18.43L13,8.35V4H11V8.35L5.18,18.43C5.07,18.59 5,18.79 5,19M6,22A3,3 0 0,1 3,19C3,18.4 3.18,17.84 3.5,17.37L9,7.81V6A1,1 0 0,1 8,5V4A2,2 0 0,1 10,2H14A2,2 0 0,1 16,4V5A1,1 0 0,1 15,6V7.81L20.5,17.37C20.82,17.84 21,18.4 21,19A3,3 0 0,1 18,22H6M13,16L14.34,14.66L16.27,18H7.73L10.39,13.39L13,16M12.5,12A0.5,0.5 0 0,1 13,12.5A0.5,0.5 0 0,1 12.5,13A0.5,0.5 0 0,1 12,12.5A0.5,0.5 0 0,1 12.5,12Z", "chevron": "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z", "rocket": "M13.13 22.19L11.5 18.36C13.07 17.78 14.54 17 15.9 16.09L13.13 22.19M5.64 12.5L1.81 10.87L7.91 8.1C7 9.46 6.22 10.93 5.64 12.5M19.22 4C19.5 4 19.75 4 19.96 4.05C20.13 5.44 19.94 8.3 16.66 11.58C14.96 13.29 12.93 14.6 10.65 15.47L8.5 13.37C9.42 11.06 10.73 9.03 12.42 7.34C15.18 4.58 17.64 4 19.22 4M19.22 2C17.24 2 14.24 2.69 11 5.93C8.81 8.12 7.5 10.53 6.65 12.64C6.37 13.39 6.56 14.21 7.11 14.77L9.24 16.89C9.62 17.27 10.13 17.5 10.66 17.5C10.89 17.5 11.13 17.44 11.36 17.35C13.5 16.53 15.88 15.19 18.07 13C23.73 7.34 21.61 2.39 21.61 2.39S20.7 2 19.22 2M14.54 9.46C13.76 8.68 13.76 7.41 14.54 6.63S16.59 5.85 17.37 6.63C18.14 7.41 18.15 8.68 17.37 9.46C16.59 10.24 15.32 10.24 14.54 9.46M8.88 16.53L7.47 15.12L8.88 16.53M6.24 22L9.88 18.36C9.54 18.27 9.21 18.12 8.91 17.91L4.83 22H6.24M2 22H3.41L8.18 17.24L6.76 15.83L2 20.59V22M2 19.17L6.09 15.09C5.88 14.79 5.73 14.47 5.64 14.12L2 17.76V19.17Z", "send": "M4 6.03L11.5 9.25L4 8.25L4 6.03M11.5 14.75L4 17.97V15.75L11.5 14.75M2 3L2 10L17 12L2 14L2 21L23 12L2 3Z", "step": "M10,7H14V17H12V9H10V7M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4Z", "checkc": "M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M10 17L5 12L6.41 10.59L10 14.17L17.59 6.58L19 8L10 17Z", "circleo": "M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"});
 Object.assign(UI2, {"phone": "M17,19H7V5H17M17,1H7C5.89,1 5,1.89 5,3V21A2,2 0 0,0 7,23H17A2,2 0 0,0 19,21V3C19,1.89 18.1,1 17,1Z", "check": "M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z"});
@@ -882,6 +891,7 @@ class HomeSaldoPanel extends HTMLElement {
       row(t.st.batteryFirst, hub.battery_first_soc
         ? (this._data.sources.battery_full_today ? t.st.upToToday : t.st.upTo)(this._fmt(hub.battery_first_soc, 0)) : t.st.off),
       row(t.st.night, hub.night?.enabled ? esc(this._short(hub.night.text) || t.st.on) : t.st.off),
+      row(t.st.holiday, this._holidayStatus()),
     ].join("");
     const status = `<div class="card">${this._sect("status", t.sect.status)}<div class="status">${ring}<div class="st-list">${statusRows}</div></div>
       ${this._yield(today)}
@@ -925,6 +935,52 @@ class HomeSaldoPanel extends HTMLElement {
     const { sun, other } = this._simWeek(c);
     const live = this._isAdmin && c.entities.simulation ? `<button class="primary small" data-go-live="${esc(c.id)}">${t.goLive}</button>` : "";
     return `<div class="simbox">${svgIcon("flask")}<span>${esc(sun + other > 0.01 ? t.simLine(this._fmt(sun), this._fmt(other)) : t.simNone)}</span>${live}</div>`;
+  }
+
+  // "On · Air conditioners keep going (to 27 °C)", or "Off" with a button to turn it on.
+  _holidayStatus() {
+    const t = this._t;
+    const hub = this._data.hub;
+    const button = (on) => hub.holiday_entity && this._isAdmin && (on ? hub.holiday_switch : true)
+      ? ` <button class="link" data-holiday="${on ? "off" : "on"}">${on ? t.holidayStop : t.holidayStart}</button>` : "";
+    if (!hub.holiday) return `${esc(t.st.off)}${button(false)}`;
+    const keep = this._data.components.filter((c) => c.data.holiday_keep)
+      .map((c) => (c.holiday_temp !== null && c.holiday_temp !== undefined ? `${c.name} (${this._fmt(c.holiday_temp, 0)} °C)` : c.name));
+    const by = hub.holiday === "switch" ? "" : ` · ${t.holidayBy(hub.holiday)}`;
+    return `<span class="dot hol"></span>${esc(keep.length ? t.holidayKeeps(keep.join(", ")) : t.holidayAllAlone)}${esc(by)}${button(true)}`;
+  }
+
+  // Holiday: one place. What starts it, and per appliance one tick: keep going.
+  _holidayCard(d, f) {
+    const t = this._t;
+    const hub = this._data.hub;
+    const rows = this._data.components.map((c) => {
+      const keep = !!c.data.holiday_keep;
+      const temp = c.type === "climate_load" && keep
+        ? `<label class="htemp">${t.holidayTo}<input type="number" step="0.5" min="10" max="35" data-htemp="${esc(c.id)}"
+            value="${esc(String(c.data.holiday_temp ?? c.holiday_temp ?? ""))}"> °C</label>` : "";
+      return `<div class="hrow"><label class="hcheck"><input type="checkbox" data-hkeep="${esc(c.id)}" ${keep ? "checked" : ""}>
+        <span><b>${esc(c.name)}</b> <span class="help">${esc(keep ? (c.type === "climate_load" ? t.holidayGuard : t.holidayGoes) : t.holidayAlone)}</span></span></label>${temp}</div>`;
+    }).join("");
+    const toggle = hub.holiday_entity
+      ? `<div class="row"><button class="toggle ${hub.holiday_switch ? "on" : ""}" data-holiday="${hub.holiday_switch ? "off" : "on"}"><span class="knob"></span>${t.holidayNow}</button>
+          ${hub.holiday && hub.holiday !== "switch" ? `<span class="help">${esc(t.holidayBy(hub.holiday))}</span>` : ""}</div>` : "";
+    return `<p class="help">${t.holidayHelp}</p>${toggle}
+      ${this._entityField("pause_entity", f.pause_entity, d.pause_entity,
+        (id) => ["input_boolean.", "binary_sensor.", "switch.", "input_select."].some((p) => id.startsWith(p)), false)}
+      ${rows ? `<div class="field"><span>${t.holidayList}</span>${rows}</div>` : ""}`;
+  }
+
+  async _patchAppliance(id, data) {
+    const c = this._data.components.find((x) => x.id === id);
+    if (c) c.data = { ...c.data, ...data };
+    this._render();
+    try {
+      await this._hass.callWS({ type: "homesaldo/appliance/patch", subentry_id: id, data });
+    } catch (err) {
+      this._notice = `⚠ ${err?.message || err}`;
+    }
+    setTimeout(() => this._load(), 800);
   }
 
   // What HomeSaldo brought today: own sun that went into the appliances it decides for.
@@ -1918,9 +1974,8 @@ class HomeSaldoPanel extends HTMLElement {
         ${this._phoneField("notify_default", f.notify_default, d.notify_default || [])}
         ${this._testButton("default")}
         ${notifyRows ? `<div class="field"><span>${t.notifyPer}</span>${notifyRows}</div>` : ""}`)}
-      ${card("pause", t.sect.behaviour, `
-        ${this._entityField("pause_entity", f.pause_entity, d.pause_entity,
-          (id) => ["input_boolean.", "binary_sensor.", "switch."].some((p) => id.startsWith(p)), false)}
+      ${card("beach", t.sect.holiday, this._holidayCard(d, f))}
+      ${card("translate", t.sect.behaviour, `
         ${this._selectField("language", f.language, d.language, [["auto", f.langAuto], ["en", "English"], ["nl", "Nederlands"]])}`)}
       ${card("exportI", t.sect.backup, `<p class="help">${t.backupHelp}</p>
         <div class="actions"><button class="secondary" data-export>${svgIcon("exportI")}${t.exportBtn}</button>
@@ -1989,6 +2044,18 @@ class HomeSaldoPanel extends HTMLElement {
     on("input[data-rule]", "change", (el) => {
       const value = parseFloat(String(el.value).replace(",", "."));
       if (!Number.isNaN(value)) this._call("number", "set_value", { entity_id: el.dataset.entity, value });
+    });
+    on("[data-holiday]", "click", (el) => {
+      const entity = this._data.hub.holiday_entity;
+      if (!entity) return;
+      this._data.hub.holiday_switch = el.dataset.holiday === "on";
+      this._call("switch", el.dataset.holiday === "on" ? "turn_on" : "turn_off", { entity_id: entity });
+      this._render();
+    });
+    on("[data-hkeep]", "change", (el) => this._patchAppliance(el.dataset.hkeep, { holiday_keep: el.checked }));
+    on("[data-htemp]", "change", (el) => {
+      const value = parseFloat(el.value);
+      if (Number.isFinite(value)) this._patchAppliance(el.dataset.htemp, { holiday_temp: value });
     });
     on("[data-active]", "click", (el) => {
       const entity = this._data.hub.active_entity;
@@ -2695,6 +2762,15 @@ const STYLE = `
     border: 1px dashed var(--divider-color); font-size: 13.5px; color: var(--secondary-text-color); }
   .simbox > svg { width: 18px; height: 18px; fill: currentColor; flex: none; }
   .simbox > span { flex: 1; min-width: 200px; }
+  .dot.hol { background: var(--hs-sun); }
+  .hrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 0;
+    border-top: 1px solid var(--divider-color); }
+  .hrow .hcheck { display: flex; align-items: center; gap: 10px; cursor: pointer; flex: 1; min-width: 200px; font-size: 14px; }
+  .hrow .hcheck input { width: auto; flex: none; margin: 0; }
+  .hrow .hcheck .help { margin: 0; }
+  .htemp { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+  .htemp input { width: 70px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--divider-color);
+    background: var(--secondary-background-color, transparent); color: var(--primary-text-color); font: inherit; }
   .yield { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 12px 14px; border-radius: 12px;
     background: rgba(43, 176, 145, 0.1); border: 1px solid rgba(43, 176, 145, 0.3); }
   .yield > svg { width: 26px; height: 26px; fill: var(--hs-on-text); flex: none; }

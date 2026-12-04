@@ -188,6 +188,17 @@ async def test_climate_cools_and_restores(hass: HomeAssistant) -> None:
     assert component.active is True
     assert calls[0] == ("set_temperature", {"entity_id": "climate.office", "temperature": 23.0, "hvac_mode": "cool"})
 
+    # Ticked for the holiday: it keeps going, but only to 27 °C; afterwards back to 23 °C.
+    component.config["holiday_keep"] = True
+    runtime.holiday_on = True
+    await runtime.async_evaluate()
+    assert component.active is True
+    assert calls[-1] == ("set_temperature", {"entity_id": "climate.office", "temperature": 27.0})
+    assert "On holiday: to 27.0 °C" in component.reason
+    runtime.holiday_on = False
+    await runtime.async_evaluate()
+    assert calls[-1] == ("set_temperature", {"entity_id": "climate.office", "temperature": 23.0})
+
     component.mode = "leave"
     await runtime.async_evaluate()
     await hass.async_block_till_done()
@@ -772,7 +783,7 @@ async def test_notification_waits_for_battery_first(hass: HomeAssistant) -> None
 
 
 async def test_pause_by_holiday_mode_and_diagnostics(hass: HomeAssistant) -> None:
-    """A holiday helper pauses everything; diagnostics describe the setup."""
+    """A holiday helper: appliances are left alone; diagnostics describe the setup."""
     from custom_components.homesaldo.diagnostics import async_get_config_entry_diagnostics
 
     hass.states.async_set("input_boolean.holiday", "on", {"friendly_name": "Holiday"})
@@ -783,7 +794,7 @@ async def test_pause_by_holiday_mode_and_diagnostics(hass: HomeAssistant) -> Non
     runtime.started = dt_util.utcnow() - timedelta(minutes=5)
     await runtime.async_evaluate()
     boiler = next(iter(runtime.components.values()))
-    assert boiler.reason == "Paused while Holiday is on: HomeSaldo touches nothing."
+    assert boiler.reason == "On holiday: HomeSaldo leaves it alone."
     assert boiler.simulated_on is None
 
     hass.states.async_set("input_boolean.holiday", "off")
@@ -794,6 +805,49 @@ async def test_pause_by_holiday_mode_and_diagnostics(hass: HomeAssistant) -> Non
     assert runtime.paused_by == "switch"
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
     assert diagnostics["appliances"][0]["type"] == "switch_load"
+
+
+async def test_holiday_puts_back_and_keeps_going(hass: HomeAssistant) -> None:
+    """On holiday: what HomeSaldo switched on goes off once; a ticked appliance keeps going."""
+    calls: list = []
+    hass.services.async_register("input_boolean", "turn_on", lambda call: calls.append(("on", call.data)))
+    hass.services.async_register("input_boolean", "turn_off", lambda call: calls.append(("off", call.data)))
+    entry = await _setup(hass, solar_w="3000")
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=5)
+    boiler = next(iter(runtime.components.values()))
+    boiler.simulation = False
+    await runtime.async_evaluate()
+    assert calls[-1][0] == "on" and boiler.switched_on
+    hass.states.async_set("input_boolean.boiler", "on")
+
+    await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.homesaldo_holiday"}, blocking=True)
+    assert runtime.holiday_by == "switch"
+    assert calls[-1][0] == "off" and not boiler.switched_on
+    assert boiler.reason == "On holiday: HomeSaldo leaves it alone."
+    assert boiler.history[0]["reason"].startswith("Holiday: HomeSaldo put back")
+    count = len(calls)
+    hass.states.async_set("input_boolean.boiler", "off")
+    await runtime.async_evaluate()
+    assert len(calls) == count  # hands off after that
+
+    # Ticked: it keeps going on holiday (after its minimum off time).
+    boiler.config["holiday_keep"] = True
+    boiler.memory.last_change = dt_util.now() - timedelta(minutes=30)
+    await runtime.async_evaluate()
+    assert calls[-1][0] == "on"
+    assert boiler.reason.endswith("On holiday: keeps going.")
+
+
+def test_holiday_temperature() -> None:
+    """Cooling on holiday: 27 °C unless set; heating: its own temperature."""
+    from custom_components.homesaldo.runtime import ComponentRuntime, HomeSaldoRuntime
+
+    cool = ComponentRuntime(subentry_id="a", name="A", config={"component_type": "climate_load", "hvac_mode": "cool"})
+    heat = ComponentRuntime(subentry_id="b", name="B", config={"component_type": "climate_load", "hvac_mode": "heat"})
+    own = ComponentRuntime(subentry_id="c", name="C", config={"component_type": "climate_load", "hvac_mode": "cool", "holiday_temp": 26})
+    temp = HomeSaldoRuntime.holiday_temp
+    assert temp(None, cool) == 27.0 and temp(None, heat) == 20.0 and temp(None, own) == 26.0
 
 
 async def test_ev_uses_last_known_level_when_the_car_sleeps(hass: HomeAssistant) -> None:

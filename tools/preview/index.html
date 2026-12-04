@@ -61,6 +61,8 @@ const NL = {
  "Outside 21.5 °C; cooling only above 23 °C.": "Buiten 21,5 °C; koelen pas boven 23 °C.",
  "Ready to go live? In simulation, Kitchen boiler would have used 6.1 kWh more of your own sun in the last week.": "Klaar om live te gaan? In simulatie had Keukenboiler de afgelopen week 6,1 kWh meer van je eigen zon gebruikt.",
  "Simulation, would turn off. Outside the time window 08:00–20:00: off.": "Simulatie, zou uitgaan. Buiten het tijdvenster 08:00–20:00: uit.",
+ "Sun at 4.6 kW, above 3.0 kW: on. On holiday: to 27 °C, without solar buffer.": "Zon 4,6 kW, boven 3,0 kW: aan. Vakantie: naar 27 °C, zonder zonnebuffer.",
+ "On holiday: HomeSaldo leaves it alone.": "Vakantie: HomeSaldo laat hem met rust.",
  "Simulation, would turn off. Sun at 0.6 kW, below 0.8 kW for 15 minutes: off.": "Simulatie, zou uitgaan. Zon 0,6 kW, 15 minuten onder 0,8 kW: uit.",
  "Simulation, would turn on. Sun at 1.9 kW, above 1.5 kW: on.": "Simulatie, zou aangaan. Zon 1,9 kW, boven 1,5 kW: aan.",
  "Sun at 1.2 kW, below 1.5 kW for 15 minutes: off.": "Zon 1,2 kW, 15 minuten onder 1,5 kW: uit.",
@@ -155,7 +157,7 @@ const base = (scene) => tr(ordered({
   tips: scene.tips === undefined ? TIPS : scene.tips,
   hub: { lang: LANG, control_signal: "solar_power", warming_up: false, has_battery: true, base_kw: 0.35, battery_first_soc: 80,
     night: { enabled: true, active: false, text: "Room for the sun: from 03:42 until sunrise (05:42)." },
-    paused: null, active_entity: "switch.homesaldo_active", ...scene.hub },
+    paused: null, active_entity: "switch.homesaldo_active", holiday: null, holiday_switch: false, holiday_entity: "switch.homesaldo_holiday", ...scene.hub },
   sources: { solar: ["sensor.inverter_power", "sensor.envoy_power"], grid: "sensor.p1_meter_power", import_positive: true,
     control_signal: "solar_power", battery_soc: "sensor.battery_soc", battery_power: "sensor.battery_net_power", battery_charge_positive: true,
     battery_first_soc: 80, night_remainder: true, night_keep_soc: 30, night_forecast_sensor: "sensor.energy_production_today",
@@ -275,6 +277,7 @@ window.SCENES = [
       { time: at(0, "12:31"), on: true, simulated: false, reason: "Sun at 4.6 kW, above 3.0 kW: on." },
       { time: at(1, "17:05"), on: false, simulated: false, reason: "Sun at 1.2 kW, below 1.5 kW for 15 minutes: off." } ] },
     dryer: { history: [{ time: at(1, "11:20"), on: true, simulated: false, reason: "Sent: Dryer: now is a good moment, the sun delivers 3.1 kW." }] } },
+  { tab: "dashboard", holiday: true, tips: [], hub: { solar_kw: 4.6, grid_kw: -0.3, battery_kw: 2.4, battery_soc: 71, house_kw: 1.9, holiday: "switch", holiday_switch: true } },
   { tab: "dashboard", welcome: true, tips: [], hub: { solar_kw: 2.4, grid_kw: 0.0, battery_kw: 1.3, battery_soc: 55, house_kw: 1.1 },
     boiler: { mode: "auto", on: true, reason: "Simulation, would turn on. Sun at 2.4 kW, above 1.5 kW: on." },
     aircos: { mode: "auto", on: false, reason: "Outside 21.5 °C; cooling only above 23 °C." } },
@@ -290,6 +293,24 @@ const setMode = (msg) => {
 const state = (scene) => {
   const st = base(scene);
   st.components.forEach((c) => Object.assign(c, MODES[c.id] || {}));
+  st.components.forEach((c) => {
+    c.mode = c.mode || "auto";
+    if (c.type === "climate_load") c.holiday_temp = 27;
+  });
+  // On holiday: the air conditioners keep going, the rest is left alone.
+  if (scene.holiday) {
+    st.components.forEach((c) => {
+      if (c.id === "aircos") {
+        c.data = { ...c.data, holiday_keep: true };
+        c.reason = "Sun at 4.6 kW, above 3.0 kW: on. On holiday: to 27 °C, without solar buffer.";
+        c.on = true;
+      } else {
+        c.reason = "On holiday: HomeSaldo leaves it alone.";
+        c.on = false;
+        c.power_kw = 0;
+      }
+    });
+  }
   if (scene.welcome) {
     st.welcome = true;
     st.components.forEach((c) => { c.simulation = true; });

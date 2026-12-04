@@ -28,7 +28,7 @@ STILLS = [
     ("now-next.png", 7, "flows", "homesaldo-panel .content > .card >> nth=0"),
     ("settings.png", 8, "flows", "homesaldo-panel .settings"),
     ("logbook.png", 9, "flows", "homesaldo-panel .content > .card >> nth=0"),
-    ("welcome.png", 10, "flows", "homesaldo-panel .welcome"),
+    ("welcome.png", 11, "flows", "homesaldo-panel .welcome"),
 ]
 
 

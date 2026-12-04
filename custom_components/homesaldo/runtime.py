@@ -34,6 +34,9 @@ from .const import (
     CONF_BATTERY_FULL_MARGIN,
     CONF_BATTERY_FULL_TODAY,
     CONF_PAUSE_ENTITY,
+    CONF_HOLIDAY_KEEP,
+    CONF_HOLIDAY_TEMP,
+    DEFAULT_HOLIDAY_COOL,
     CONF_NOTIFY_DEFAULT,
     CONF_CONTROL_SIGNAL,
     CONF_NIGHT_ENABLED,
@@ -215,6 +218,12 @@ class ComponentRuntime:
     # Climate only: HomeSaldo has the units running, and how they were before.
     active: bool = False
     snapshot: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # The temperature HomeSaldo set the units to (normal or holiday).
+    setpoint_now: float | None = None
+    # Switch only: HomeSaldo itself switched it on (so on holiday it can switch it off again).
+    switched_on: bool = False
+    # On holiday and keeping going: the name of what started the holiday.
+    holiday: str | None = None
     history: deque[dict[str, Any]] = field(default_factory=lambda: deque(maxlen=HISTORY_LENGTH))
     # What it uses now (measured, or the fixed power when it really runs) and
     # what it usually uses, learned from the recorder history.
@@ -363,8 +372,10 @@ class HomeSaldoRuntime:
         self.forecast_tomorrow_source: str | None = None
         self._forecast_at: datetime | None = None
         self.samples: list[dict[str, Any]] = []
-        # Paused: by the switch, or by an entity such as a holiday mode.
+        # Off: HomeSaldo touches nothing (the On/Off switch).
         self.active = True
+        # Holiday: by HomeSaldo's own switch, or by an entity such as your own holiday mode.
+        self.holiday_on = False
         for subentry in entry.subentries.values():
             self._add_component(subentry)
 
@@ -1125,8 +1136,13 @@ class HomeSaldoRuntime:
 
     @property
     def paused_by(self) -> str | None:
-        """Why HomeSaldo steps back right now, or None."""
-        if not self.active:
+        """"switch" when HomeSaldo is off (it touches nothing), else None."""
+        return None if self.active else "switch"
+
+    @property
+    def holiday_by(self) -> str | None:
+        """On holiday: "switch" (HomeSaldo's own), the name of the entity that says so, or None."""
+        if self.holiday_on:
             return "switch"
         entity_id = self.sources.get(CONF_PAUSE_ENTITY)
         state = self.hass.states.get(entity_id) if entity_id else None
@@ -1134,13 +1150,73 @@ class HomeSaldoRuntime:
             return str(state.attributes.get("friendly_name") or entity_id)
         return None
 
+    def holiday_temp(self, component: ComponentRuntime) -> float:
+        """The holiday temperature of an air conditioner: set, or 27 °C when cooling, or its own when heating."""
+        value = component.config.get(CONF_HOLIDAY_TEMP)
+        if value not in (None, ""):
+            return float(value)
+        if component.config.get(CONF_HVAC_MODE, HVAC_COOL) == HVAC_COOL:
+            return DEFAULT_HOLIDAY_COOL
+        return float(component.rules[RULE_SETPOINT])
+
+    def _climate_setpoint(self, component: ComponentRuntime) -> float:
+        return self.holiday_temp(component) if component.holiday else float(component.rules[RULE_SETPOINT])
+
+    async def _async_holiday_release(self, component: ComponentRuntime, now: datetime) -> None:
+        """Going on holiday: put back what HomeSaldo itself switched on, once; after that, hands off.
+
+        A manual mode is the user's own choice, so that stays as it is.
+        """
+        if component.simulation:
+            component.simulated_on = None
+            return
+        if component.mode != MODE_AUTO:
+            return
+        if component.ctype in (TYPE_CLIMATE_LOAD, TYPE_HEATPUMP_LOAD):
+            mine = component.active
+        elif component.ctype == TYPE_SWITCH_LOAD:
+            mine = component.switched_on
+        else:
+            mine = False
+        if not mine:
+            return
+        try:
+            await self._async_switch(component, False)
+        except Exception:  # noqa: BLE001 - one failing device must not stop the loop
+            _LOGGER.exception("Could not put back %s", component.name)
+            return
+        component.memory.last_change = now
+        text = reason_text(self.lang, "holiday_put_back")
+        component.history.appendleft({"time": now.isoformat(timespec="seconds"), "on": False, "simulated": False, "reason": text})
+        await self._async_logbook(component, text)
+
+    async def _async_climate_target(self, component: ComponentRuntime) -> None:
+        """Running for HomeSaldo: keep the units at the temperature of now (holiday or normal)."""
+        if component.ctype != TYPE_CLIMATE_LOAD or not component.active or component.buffer_on or component.simulation:
+            return
+        want = self._climate_setpoint(component)
+        if component.setpoint_now is not None and abs(component.setpoint_now - want) < 0.05:
+            return
+        for entity_id in component.target_entities:
+            try:
+                await self.hass.services.async_call(
+                    "climate", "set_temperature", {"entity_id": entity_id, "temperature": want}, blocking=True
+                )
+            except Exception:  # noqa: BLE001 - one unit failing must not stop the others
+                _LOGGER.exception("Could not set %s", entity_id)
+        component.setpoint_now = want
+
     async def _async_evaluate_one(self, component: ComponentRuntime, now: datetime, warming_up: bool) -> None:
         """Decide for one appliance, with what the ones before it left over."""
         paused = self.paused_by
-        if paused is not None:
-            key = "paused" if paused == "switch" else "paused_by"
-            component.last_decision = Decision(None, key, {"name": paused})
-            component.reason = reason_text(self.lang, key, {"name": paused})
+        holiday = self.holiday_by
+        component.holiday = holiday if holiday is not None and component.config.get(CONF_HOLIDAY_KEEP) else None
+        if paused is not None or (holiday is not None and component.holiday is None):
+            key = "paused" if paused is not None else "holiday_left"
+            if paused is None:
+                await self._async_holiday_release(component, now)
+            component.last_decision = Decision(None, key, {"name": paused or holiday})
+            component.reason = reason_text(self.lang, key, {"name": paused or holiday})
             if component.ctype == TYPE_NOTIFY_LOAD:
                 component.notify_busy = self._notify_busy(component)
             return
@@ -1183,6 +1259,13 @@ class HomeSaldoRuntime:
             component.reason += " " + component.extra_reason
         if component.ctype == TYPE_CLIMATE_LOAD:
             await self._async_buffer(component, signal, now)
+            await self._async_climate_target(component)
+        if component.holiday:
+            component.reason += (
+                reason_text(self.lang, "holiday_temp", {"temp": self.holiday_temp(component)})
+                if component.ctype == TYPE_CLIMATE_LOAD
+                else reason_text(self.lang, "holiday_keep")
+            )
         if component.ctype == TYPE_HEATPUMP_LOAD and self._effective_on(component):
             state = next((self.hass.states.get(e) for e in component.target_entities if self.hass.states.get(e)), None)
             sign = "−" if state is not None and state.state == "cool" else "+"
@@ -1196,7 +1279,8 @@ class HomeSaldoRuntime:
         """
         degrees = float(component.config.get(CONF_BUFFER_DEGREES) or 0)
         running = component.active or (component.simulation and bool(component.simulated_on))
-        if degrees <= 0 or component.mode != MODE_AUTO or not running or signal is None:
+        # On holiday only the holiday temperature: no extra degrees.
+        if degrees <= 0 or component.mode != MODE_AUTO or not running or signal is None or component.holiday:
             component.buffer_on, component.buffer_since = False, None
             return
         above = float(component.rules.get(RULE_BUFFER_ABOVE, 5.0))
@@ -1220,6 +1304,7 @@ class HomeSaldoRuntime:
         self, component: ComponentRuntime, on: bool, temperature: float, signal: float, now: datetime
     ) -> None:
         component.buffer_on = on
+        component.setpoint_now = temperature
         simulated = component.simulation
         if not simulated:
             for entity_id in component.target_entities:
@@ -1481,11 +1566,13 @@ class HomeSaldoRuntime:
         await self.hass.services.async_call(
             domain, "turn_on" if turn_on else "turn_off", {"entity_id": component.target_entity}, blocking=True
         )
+        component.switched_on = turn_on
 
     async def _async_climate_start(self, component: ComponentRuntime) -> None:
         """Remember how each unit was, then cool or heat at the setpoint."""
         hvac_mode = component.config.get(CONF_HVAC_MODE, HVAC_COOL)
-        setpoint = float(component.rules[RULE_SETPOINT])
+        setpoint = self._climate_setpoint(component)
+        component.setpoint_now = setpoint
         component.snapshot = {}
         for entity_id in component.target_entities:
             state = self.hass.states.get(entity_id)
@@ -1520,6 +1607,7 @@ class HomeSaldoRuntime:
                 )
         component.snapshot = {}
         component.active = False
+        component.setpoint_now = None
         component.buffer_on, component.buffer_since = False, None
 
     async def _async_learn_job(self, _now: datetime | None = None) -> None:
@@ -1659,6 +1747,8 @@ class HomeSaldoRuntime:
             "has_battery": bool(self.sources.get(CONF_BATTERY_POWER) or self.sources.get(CONF_BATTERY_SOC)),
             "battery_first_soc": float(self.sources.get(CONF_BATTERY_FIRST_SOC) or 0),
             "paused": self.paused_by,
+            "holiday": self.holiday_by,
+            "holiday_switch": self.holiday_on,
             "night": {
                 "enabled": bool(self.sources.get(CONF_NIGHT_ENABLED)),
                 "active": self.night[0],
