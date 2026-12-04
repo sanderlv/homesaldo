@@ -30,7 +30,7 @@ const TEXTS = {
     nightKeepHelp: "Below this, HomeSaldo switches nothing on before sunrise. The battery itself keeps delivering to the house, down to its own minimum; keep this above it.",
     nightHelp: "At night your house runs on the battery anyway. This is only about appliances that would otherwise wait for the sun: HomeSaldo switches them on a little earlier, on what is left in the battery, so the battery is empty enough when the sun comes up. Which appliances: tick it at Change of that appliance.",
     planHelp: "Today at a glance: what the sun did and will probably do, and when each appliance may run, ran or will probably run.",
-    leg: { forecast: "forecast", sun: "sun measured", house: "house", allowed: "may run", expected: "probably", ran: "ran", batt: "battery charged",
+    leg: { forecast: "forecast", sun: "sun measured", house: "house use", allowed: "may run", expected: "probably", ran: "ran", batt: "battery charged",
       sim: "would run (simulation)", night: "room for the sun", now: "now" },
     expectedNext: (w) => `Probably enough sun: ${w}`, nothingExpected: "Today there is probably not enough sun for this appliance.", nothingTomorrow: "Tomorrow there is probably not enough sun for this appliance.",
     planHelpTomorrow: "Tomorrow, from the forecast: when each appliance may run and will probably run.", planNoTomorrow: "No forecast for tomorrow yet.",
@@ -136,7 +136,7 @@ const TEXTS = {
     advanced: "Advanced",
     advancedHint: { outside: "outside temperature and solar buffer", delays: "delays", power: "measured power", night: "Room for the sun",
       phones: "phones", morning: "morning message", plug: "plug sensor, full car", forecast: "forecast", revert: "when a manual mode ends" },
-    tl: { sun: "Sun", house: "House", forecast: "Forecast", on: "On", sim: "Would run", nothing: "Nothing measured yet" },
+    tl: { sun: "Sun", house: "House use", forecast: "Forecast", on: "On", sim: "Would run", nothing: "Nothing measured yet" },
     log: { all: "All", today: "Today", yesterday: "Yesterday" },
     holidayStart: "Turn on", holidayStop: "Turn off", holidayNow: "On holiday now", holidayBy: (n) => `because ${n} is on`,
     holidayKeeps: (list) => `On · keeps going: ${list}`, holidayAllAlone: "On · everything left alone",
@@ -226,7 +226,7 @@ const TEXTS = {
     nightKeepHelp: "Daaronder zet HomeSaldo voor zonsopkomst niets meer aan. De batterij zelf levert gewoon door aan het huis, tot zijn eigen minimum; houd dit daarboven.",
     nightHelp: "'s Nachts draait je huis toch al op de batterij. Dit gaat alleen over verbruikers die anders op de zon wachten: HomeSaldo zet ze iets eerder aan, op wat er nog in de batterij zit, zodat de batterij leeg genoeg is als de zon opkomt. Welke verbruikers: vink het aan bij Wijzigen van die verbruiker.",
     planHelp: "Vandaag in één oogopslag: wat de zon deed en waarschijnlijk nog doet, en wanneer elke verbruiker mag, draaide of waarschijnlijk gaat draaien.",
-    leg: { forecast: "verwachting", sun: "zon gemeten", house: "huis", allowed: "mag draaien", expected: "waarschijnlijk", ran: "draaide", batt: "batterij laadde",
+    leg: { forecast: "verwachting", sun: "zon gemeten", house: "huisverbruik", allowed: "mag draaien", expected: "waarschijnlijk", ran: "draaide", batt: "batterij laadde",
       sim: "zou draaien (simulatie)", night: "ruimte voor de zon", now: "nu" },
     expectedNext: (w) => `Waarschijnlijk genoeg zon: ${w}`, nothingExpected: "Vandaag komt er waarschijnlijk niet genoeg zon voor deze verbruiker.", nothingTomorrow: "Morgen komt er waarschijnlijk niet genoeg zon voor deze verbruiker.",
     planHelpTomorrow: "Morgen, uit de verwachting: wanneer elke verbruiker mag en waarschijnlijk gaat draaien.", planNoTomorrow: "Nog geen verwachting voor morgen.",
@@ -332,7 +332,7 @@ const TEXTS = {
     advanced: "Geavanceerd",
     advancedHint: { outside: "buitentemperatuur en zonnebuffer", delays: "vertragingen", power: "gemeten vermogen", night: "ruimte voor de zon",
       phones: "telefoons", morning: "ochtendbericht", plug: "stekkersensor, volle auto", forecast: "verwachting", revert: "wanneer een handmatige stand stopt" },
-    tl: { sun: "Zon", house: "Huis", forecast: "Verwachting", on: "Aan", sim: "Zou draaien", nothing: "Nog niets gemeten" },
+    tl: { sun: "Zon", house: "Huisverbruik", forecast: "Verwachting", on: "Aan", sim: "Zou draaien", nothing: "Nog niets gemeten" },
     log: { all: "Alles", today: "Vandaag", yesterday: "Gisteren" },
     holidayStart: "Aanzetten", holidayStop: "Uitzetten", holidayNow: "Nu op vakantie", holidayBy: (n) => `omdat ${n} aan staat`,
     holidayKeeps: (list) => `Aan · gaat door: ${list}`, holidayAllAlone: "Aan · alles met rust gelaten",
@@ -2934,8 +2934,8 @@ const STYLE = `
   .sw { width: 14px; height: 10px; border-radius: 3px; display: inline-block; margin-left: 10px; box-sizing: border-box; }
   .sw:first-child { margin-left: 0; }
   .sw.fc { background: rgba(242, 177, 52, 0.22); border: 1px dashed var(--hs-sun); }
-  .sw.sun { height: 3px; background: var(--hs-sun); }
-  .sw.house { height: 2px; background: var(--secondary-text-color); }
+  .sw.sun { width: 18px; height: 3px; border-radius: 2px; background: var(--hs-sun); }
+  .sw.house { width: 18px; height: 3px; border-radius: 2px; background: var(--secondary-text-color); }
   .sw.allowed { background: var(--divider-color); }
   .sw.expected { border: 1.5px dashed var(--hs-on); }
   .sw.ran { background: var(--hs-on); }

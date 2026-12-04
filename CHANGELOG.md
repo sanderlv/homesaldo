@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.5
+
+- **Timeline legend**: the grey line is now called *house use*, and the line samples in the legend are bigger, so you see which line is which.
+
 ## 0.16.4
 
 - **Switches in the status** for HomeSaldo On/Off and Holiday, like Home Assistant's own, instead of text with a link. A holiday started by your own holiday mode shows the switch read-only, with the reason as its tooltip.
