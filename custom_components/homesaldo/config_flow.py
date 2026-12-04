@@ -31,6 +31,8 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
+    CONF_HOLIDAY_KEEP,
+    CONF_HOLIDAY_TEMP,
     COMPONENT_TYPES,
     CONF_BATTERY_FIRST_SOC,
     CONF_BATTERY_CAPACITY,
@@ -344,6 +346,22 @@ SCHEMAS = {
     TYPE_NOTIFY_LOAD: _notify_schema,
 }
 
+# Set on the Holiday card of the panel, not in these forms: checked on their own, and kept when an appliance is changed.
+HOLIDAY_KEYS = (CONF_HOLIDAY_KEEP, CONF_HOLIDAY_TEMP)
+HOLIDAY_SCHEMA = vol.Schema(
+    {
+        vol.Optional(CONF_HOLIDAY_KEEP): vol.Coerce(bool),
+        vol.Optional(CONF_HOLIDAY_TEMP): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=5, max=35))),
+    }
+)
+
+
+def validate_appliance(ctype: str, data: dict[str, Any]) -> dict[str, Any]:
+    """Check the settings of an appliance: the form fields, plus the holiday settings from the panel."""
+    data = dict(data)
+    holiday = {key: data.pop(key) for key in HOLIDAY_KEYS if key in data}
+    return {**SCHEMAS[ctype]({})(data), **HOLIDAY_SCHEMA(holiday)}
+
 
 class ComponentSubentryFlow(ConfigSubentryFlow):
     """Add or change a component, such as a boiler on a smart plug or the air conditioners."""
@@ -384,8 +402,9 @@ class ComponentSubentryFlow(ConfigSubentryFlow):
         subentry = self._get_reconfigure_subentry()
         ctype = subentry.data.get(CONF_COMPONENT_TYPE, TYPE_SWITCH_LOAD)
         if user_input is not None:
+            kept = {key: subentry.data[key] for key in HOLIDAY_KEYS if key in subentry.data}
             return self.async_update_and_abort(
-                self._get_entry(), subentry, data={CONF_COMPONENT_TYPE: ctype, **user_input}
+                self._get_entry(), subentry, data={CONF_COMPONENT_TYPE: ctype, **user_input, **kept}
             )
         return self.async_show_form(
             step_id="reconfigure",

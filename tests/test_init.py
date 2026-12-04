@@ -839,6 +839,22 @@ async def test_holiday_puts_back_and_keeps_going(hass: HomeAssistant) -> None:
     assert boiler.reason.endswith("On holiday: keeps going.")
 
 
+async def test_holiday_tick_is_saved(hass: HomeAssistant, hass_ws_client) -> None:
+    """The Holiday card saves its tick and temperature through the normal appliance check."""
+    entry = await _setup(hass)
+    subentry_id = next(iter(entry.subentries))
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "homesaldo/appliance/patch", "subentry_id": subentry_id,
+                            "data": {"holiday_keep": True, "holiday_temp": 26}})
+    response = await client.receive_json()
+    assert response["success"], response
+    await hass.async_block_till_done()
+    data = hass.config_entries.async_get_entry(entry.entry_id).subentries[subentry_id].data
+    assert data["holiday_keep"] is True and data["holiday_temp"] == 26.0
+    await client.send_json({"id": 2, "type": "homesaldo/appliance/patch", "subentry_id": subentry_id, "data": {"holiday_temp": 99}})
+    assert not (await client.receive_json())["success"]
+
+
 def test_holiday_temperature() -> None:
     """Cooling on holiday: 27 °C unless set; heating: its own temperature."""
     from custom_components.homesaldo.runtime import ComponentRuntime, HomeSaldoRuntime

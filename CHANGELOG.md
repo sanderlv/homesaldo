@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.2
+
+- **Fix: the Holiday card now saves.** Ticking *Keep going on holiday* or changing the holiday temperature was refused by the appliance check. The holiday settings are now checked on their own, are accepted in an import file, and are kept when you change an appliance through Home Assistant's own settings.
+
 ## 0.16.1
 
 - **Safer appliance window**: Change and Remove moved from next to the close button to the bottom of the window. Remove now asks in the window itself (*Remove Tesla? …* with Cancel and Remove) instead of a browser pop-up, also on the Appliances tab.

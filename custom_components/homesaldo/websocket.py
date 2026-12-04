@@ -15,7 +15,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from .config_flow import SCHEMAS, _sources_schema
+from .config_flow import SCHEMAS, _sources_schema, validate_appliance
 from .discover import async_discover, async_ignored, async_set_ignored
 from .runtime import shared_store
 from .texts import notify_text
@@ -242,7 +242,7 @@ async def ws_save_appliance(
         connection.send_error(msg["id"], "invalid_type", f"Unknown appliance type {ctype}")
         return
     try:
-        cleaned = SCHEMAS[ctype]({})(data)
+        cleaned = validate_appliance(ctype, data)
     except vol.Invalid as err:
         connection.send_error(msg["id"], "invalid_data", str(err))
         return
@@ -440,7 +440,7 @@ async def ws_patch_appliance(
     ctype = data.pop(CONF_COMPONENT_TYPE, TYPE_SWITCH_LOAD)
     initial = data.pop(CONF_INITIAL_RULES, None)
     try:
-        cleaned = SCHEMAS[ctype]({})(data)
+        cleaned = validate_appliance(ctype, data)
     except (vol.Invalid, KeyError) as err:
         connection.send_error(msg["id"], "invalid", str(err))
         return
@@ -537,7 +537,7 @@ async def ws_import(hass: HomeAssistant, connection: websocket_api.ActiveConnect
             connection.send_error(msg["id"], "invalid", f"Appliance {index + 1}: unknown type {ctype}")
             return
         try:
-            data = SCHEMAS[ctype]({})(dict(appliance.get("settings") or {}))
+            data = validate_appliance(ctype, dict(appliance.get("settings") or {}))
         except vol.Invalid as err:
             connection.send_error(msg["id"], "invalid", f"{appliance.get('title') or index + 1}: {err}")
             return
