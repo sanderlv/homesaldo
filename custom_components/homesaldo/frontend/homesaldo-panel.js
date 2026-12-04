@@ -7,7 +7,7 @@ const TEXTS = {
     subtitle: "Net metering, settled at home",
     sect: {
       status: "System status", attention: "Attention points", flow: "Where your power goes", appliances: "Appliances",
-      order: "Who gets your sun", today: "Today", tomorrow: "Tomorrow", report: "Simulation report", ownSun: "Own sun per appliance today",
+      order: "Order on solar surplus", today: "Today", tomorrow: "Tomorrow", report: "Simulation report", ownSun: "Own sun per appliance today",
       sources: "Energy sources", battery: "Home battery", notifications: "Notifications", night: "Room for the sun",
       behaviour: "Language", holiday: "Holiday", backup: "Backup", explain: "Explained",
     },
@@ -34,8 +34,8 @@ const TEXTS = {
       sim: "would run (simulation)", night: "room for the sun", now: "now" },
     expectedNext: (w) => `Probably enough sun: ${w}`, nothingExpected: "Today there is probably not enough sun for this appliance.", nothingTomorrow: "Tomorrow there is probably not enough sun for this appliance.",
     planHelpTomorrow: "Tomorrow, from the forecast: when each appliance may run and will probably run.", planNoTomorrow: "No forecast for tomorrow yet.",
-    batteryTomorrow: (w, kwh, first) => `Probably charges on the sun ${w}, with all the sun the house does not use itself; about ${kwh} kWh is expected tomorrow.${first ? ` With Battery first, appliances wait until ${first}%.` : ""}`,
-    batteryNoneTomorrow: "Tomorrow the house probably uses all the sun itself, so the battery hardly charges.",
+    batteryTomorrow: (w, kwh, first) => `Probably charges on solar surplus ${w}, about ${kwh} kWh tomorrow.${first ? ` Appliances wait until it is at ${first}% (Battery first).` : ""}`,
+    batteryNoneTomorrow: "Tomorrow probably hardly any solar surplus: the house uses the sun itself, so the battery hardly charges.",
     forecastSource: { energy: "Hourly forecast of your energy dashboard.", estimate: "Estimated from the day total of your solar forecast.", none: "No solar forecast found." },
     today: "Today", generated: "Generated", usedOwn: "Used yourself", exportedT: "Exported", importedT: "From the grid",
     selfSufficient: "self-sufficient", simExtra: "Simulation: extra own sun", lastDays: "Last 7 days",
@@ -44,12 +44,13 @@ const TEXTS = {
     simReport: "Simulation report",
     simLine: (sun, other) =>
       `Live, HomeSaldo would have used ${sun} kWh more of your own sun in the last 7 days; ${other} kWh would have come from the grid or the battery.`,
-    simNone: "Nothing to report yet: in simulation it has not switched on yet.",
-    batteryNext: (w, kwh, first) => `Probably charges on the sun ${w}, with all the sun the house does not use itself; about ${kwh} kWh more is expected today.${first ? ` With Battery first, appliances wait until ${first}%.` : ""}`,
+    simNone: "Nothing to report yet: in the last 7 days HomeSaldo would not have switched it on yet.",
+    nowWord: "Now",
+    batteryNext: (w, kwh, first) => `Probably charges on solar surplus ${w}, about ${kwh} kWh more today.${first ? ` Appliances wait until it is at ${first}% (Battery first).` : ""}`,
     batteryToday: (x) => x.ok ? ` Battery full today: it needs ${x.need} kWh and about ${x.left} kWh of sun is left (at ${x.margin}%), so appliances may go first.`
       : ` Battery full today: it needs ${x.need} kWh and only about ${x.left} kWh of sun is left (at ${x.margin}%), so the battery goes first.`,
     batteryTodayHelp: "Forecasts are often too sunny, so HomeSaldo only counts on part of it. It checks again all day: if the battery falls behind, it goes first again.",
-    batteryNone: "Today the house probably uses all the sun itself, so the battery hardly charges.",
+    batteryNone: "Today probably hardly any solar surplus: the house uses the sun itself, so the battery hardly charges.",
     goLive: "Switch to live", goLiveConfirm: (n) => `Switch ${n} to live? From then on HomeSaldo really switches it.`,
     noData: "No measurements yet today.", legendUsed: "used yourself", legendExported: "exported",
     sun: "Sun", grid: "Grid", home: "Meter cupboard", homeSub: "house use", battery: "Battery",
@@ -73,6 +74,22 @@ const TEXTS = {
     modes: { auto: "Automatic", on: "On", off: "Off", leave: "Leave alone" },
     evModes: { auto: "Automatic", full: "Full", solar: "Sun only", off: "Don't charge", leave: "Leave alone" },
     evModesLong: { full: "Full, whatever it costs" },
+    // What a mode does, under its name in the menu and under the buttons in the window.
+    modeHelp: {
+      auto: "HomeSaldo switches it on the sun, by its rules.",
+      on: "Stays on, whatever the sun does.",
+      off: "Stays off: HomeSaldo does not switch it on.",
+      leave: "HomeSaldo keeps its hands off: you or your own automations decide.",
+    },
+    evModeHelp: {
+      auto: "HomeSaldo decides: at night up to the night level, by day on the sun.",
+      full: "Charge at full power, also from the grid or the battery.",
+      solar: "Only charge on the sun, not at night.",
+      off: "Do not charge.",
+      leave: "HomeSaldo keeps its hands off the charger.",
+    },
+    notifyModeHelp: { auto: "A notification when there is enough sun.", off: "No notifications." },
+    simState: { on: "Would be on", off: "Would be off" }, realState: (on) => `actually ${on ? "on" : "off"}`,
     notifyModes: { auto: "Automatic", off: "No notifications" },
     types: { switch_load: "Switch", climate_load: "Climate", heatpump_load: "Heat pump", ev_load: "EV charger", notify_load: "Notification" },
     notifyState: { running: "Running", ranToday: "Ran today", sent: "Notification sent", waiting: "Waiting for sun" },
@@ -123,11 +140,11 @@ const TEXTS = {
       night_start: "Night charging from", night_end: "Night charging until", unplug: "When the car is unplugged",
     },
     sourcesTitle: "Energy sources", nightTitle: "Room for the sun",
-    orderHelp: "The sun goes from top to bottom: the appliance at the top gets it first. Tap an appliance for its rules. Drag ≡ to change the order; the eye shows or hides an appliance on the dashboard.",
+    orderHelp: "Solar surplus is sun the house does not use itself. HomeSaldo switches appliances on with it from the top down: the one at the top first, the next only when there is still enough left. Tap an appliance for its rules. Drag ≡ to change the order; the eye shows or hides an appliance on the dashboard.",
     chain: {
-      sun: (kw) => `now ${kw} kW; first for what the house itself uses, then from the top down`,
-      batteryFirst: (upto) => `first, ${upto}`, batteryBefore: "first: the appliances get what goes to the grid",
-      batteryAfter: "gets what the appliances leave", grid: "what is left over",
+      surplus: "Solar surplus", sun: (kw) => `sun the house does not use itself (sun now ${kw} kW)`,
+      batteryFirst: (upto) => `charges first, ${upto}`, batteryBefore: "charges first: the appliances get what would go to the grid",
+      batteryAfter: "charges with what is left after the appliances", grid: "what is still left goes to the grid",
       switch: (kw, h) => `on from ${kw} kW · ${h}`, climate: (heat, sp, kw, h) => `${heat ? "heat" : "cool"} to ${sp} °C from ${kw} kW · ${h}`,
       heatpump: (b, kw, h) => `thermostat ${b} °C further from ${kw} kW · ${h}`, notify: (kw, h) => `notification from ${kw} kW · ${h}`,
       ev: (night, sun) => `at night up to ${night} · on sun up to ${sun}`, full: "full",
@@ -228,7 +245,7 @@ const TEXTS = {
     subtitle: "Salderen doen we voortaan zelf",
     sect: {
       status: "Systeemstatus", attention: "Aandachtspunten", flow: "Waar je stroom heen gaat", appliances: "Verbruikers",
-      order: "Wie krijgt je zon", today: "Vandaag", tomorrow: "Morgen", report: "Simulatierapport", ownSun: "Eigen zon per verbruiker vandaag",
+      order: "Volgorde bij zonoverschot", today: "Vandaag", tomorrow: "Morgen", report: "Simulatierapport", ownSun: "Eigen zon per verbruiker vandaag",
       sources: "Energiebronnen", battery: "Thuisbatterij", notifications: "Meldingen", night: "Ruimte voor de zon",
       behaviour: "Taal", holiday: "Vakantie", backup: "Back-up", explain: "Uitleg",
     },
@@ -255,8 +272,8 @@ const TEXTS = {
       sim: "zou draaien (simulatie)", night: "ruimte voor de zon", now: "nu" },
     expectedNext: (w) => `Waarschijnlijk genoeg zon: ${w}`, nothingExpected: "Vandaag komt er waarschijnlijk niet genoeg zon voor deze verbruiker.", nothingTomorrow: "Morgen komt er waarschijnlijk niet genoeg zon voor deze verbruiker.",
     planHelpTomorrow: "Morgen, uit de verwachting: wanneer elke verbruiker mag en waarschijnlijk gaat draaien.", planNoTomorrow: "Nog geen verwachting voor morgen.",
-    batteryTomorrow: (w, kwh, first) => `Laadt waarschijnlijk op zon ${w}, met alle zon die het huis niet zelf gebruikt; morgen komt er naar verwachting ongeveer ${kwh} kWh bij.${first ? ` Met Batterij eerst wachten de verbruikers tot ${first}%.` : ""}`,
-    batteryNoneTomorrow: "Morgen gebruikt het huis waarschijnlijk alle zon zelf, dus de batterij laadt nauwelijks.",
+    batteryTomorrow: (w, kwh, first) => `Laadt waarschijnlijk met zonoverschot ${w}, morgen ongeveer ${kwh} kWh.${first ? ` Verbruikers wachten tot hij op ${first}% staat (Batterij eerst).` : ""}`,
+    batteryNoneTomorrow: "Morgen waarschijnlijk nauwelijks zonoverschot: het huis gebruikt de zon zelf, dus de batterij laadt nauwelijks.",
     forecastSource: { energy: "Verwachting per uur van je energiedashboard.", estimate: "Geschat uit het dagtotaal van je zonverwachting.", none: "Geen zonverwachting gevonden." },
     today: "Vandaag", generated: "Opgewekt", usedOwn: "Zelf gebruikt", exportedT: "Teruggeleverd", importedT: "Uit het net",
     selfSufficient: "zelfvoorzienend", simExtra: "Simulatie: extra eigen zon", lastDays: "Afgelopen 7 dagen",
@@ -265,12 +282,13 @@ const TEXTS = {
     simReport: "Simulatierapport",
     simLine: (sun, other) =>
       `Live had HomeSaldo de afgelopen 7 dagen ${sun} kWh meer van je eigen zon gebruikt; ${other} kWh was uit het net of de batterij gekomen.`,
-    simNone: "Nog niets te melden: in simulatie is hij nog niet aangegaan.",
-    batteryNext: (w, kwh, first) => `Laadt waarschijnlijk op zon ${w}, met alle zon die het huis niet zelf gebruikt; vandaag komt er naar verwachting nog ongeveer ${kwh} kWh bij.${first ? ` Met Batterij eerst wachten de verbruikers tot ${first}%.` : ""}`,
+    simNone: "Nog niets te melden: HomeSaldo had hem de afgelopen 7 dagen nog niet aangezet.",
+    nowWord: "Nu",
+    batteryNext: (w, kwh, first) => `Laadt waarschijnlijk met zonoverschot ${w}, vandaag nog ongeveer ${kwh} kWh.${first ? ` Verbruikers wachten tot hij op ${first}% staat (Batterij eerst).` : ""}`,
     batteryToday: (x) => x.ok ? ` Batterij vandaag vol: hij heeft ${x.need} kWh nodig en er is nog ongeveer ${x.left} kWh zon (gerekend met ${x.margin}%), dus verbruikers mogen eerst.`
       : ` Batterij vandaag vol: hij heeft ${x.need} kWh nodig en er is nog maar ongeveer ${x.left} kWh zon (gerekend met ${x.margin}%), dus de batterij gaat voor.`,
     batteryTodayHelp: "Zonverwachtingen zijn vaak te rooskleurig, dus HomeSaldo rekent maar met een deel ervan. Hij kijkt de hele dag opnieuw: loopt de batterij achter, dan gaat hij weer voor.",
-    batteryNone: "Vandaag gebruikt het huis waarschijnlijk alle zon zelf, dus de batterij laadt nauwelijks.",
+    batteryNone: "Vandaag waarschijnlijk nauwelijks zonoverschot: het huis gebruikt de zon zelf, dus de batterij laadt nauwelijks.",
     goLive: "Live zetten", goLiveConfirm: (n) => `${n} live zetten? Vanaf dan schakelt HomeSaldo hem echt.`,
     noData: "Vandaag nog geen metingen.", legendUsed: "zelf gebruikt", legendExported: "teruggeleverd",
     sun: "Zon", grid: "Net", home: "Meterkast", homeSub: "verbruik huis", battery: "Batterij",
@@ -294,6 +312,21 @@ const TEXTS = {
     modes: { auto: "Automatisch", on: "Aan", off: "Uit", leave: "Met rust laten" },
     evModes: { auto: "Automatisch", full: "Vol", solar: "Alleen zon", off: "Niet laden", leave: "Met rust laten" },
     evModesLong: { full: "Vol, koste wat kost" },
+    modeHelp: {
+      auto: "HomeSaldo schakelt hem op de zon, volgens zijn regels.",
+      on: "Blijft aan, wat de zon ook doet.",
+      off: "Blijft uit: HomeSaldo zet hem niet aan.",
+      leave: "HomeSaldo blijft eraf: jij of je eigen automatiseringen bepalen.",
+    },
+    evModeHelp: {
+      auto: "HomeSaldo kiest: 's nachts tot het nachtniveau, overdag op de zon.",
+      full: "Laden op vol vermogen, ook uit net of batterij.",
+      solar: "Alleen laden op zon, 's nachts niet.",
+      off: "Niet laden.",
+      leave: "HomeSaldo blijft van de laadpaal af.",
+    },
+    notifyModeHelp: { auto: "Een melding als er genoeg zon is.", off: "Geen meldingen." },
+    simState: { on: "Zou aan staan", off: "Zou uit staan" }, realState: (on) => `echt ${on ? "aan" : "uit"}`,
     notifyModes: { auto: "Automatisch", off: "Geen meldingen" },
     types: { switch_load: "Schakelaar", climate_load: "Klimaat", heatpump_load: "Warmtepomp", ev_load: "Laadpunt", notify_load: "Melding" },
     notifyState: { running: "Draait", ranToday: "Heeft vandaag gedraaid", sent: "Melding verstuurd", waiting: "Wacht op zon" },
@@ -344,11 +377,11 @@ const TEXTS = {
       night_start: "Nachtladen vanaf", night_end: "Nachtladen tot", unplug: "Als de kabel eruit gaat",
     },
     sourcesTitle: "Energiebronnen", nightTitle: "Ruimte voor de zon",
-    orderHelp: "De zon gaat van boven naar beneden: de verbruiker bovenaan krijgt hem als eerste. Tik op een verbruiker voor zijn regels. Sleep ≡ om de volgorde te wijzigen; het oogje toont of verbergt een verbruiker op het dashboard.",
+    orderHelp: "Zonoverschot is zon die het huis niet zelf gebruikt. Daarmee zet HomeSaldo verbruikers aan, van boven naar beneden: de bovenste eerst, de volgende pas als er dan nog genoeg over is. Tik op een verbruiker voor zijn regels. Sleep ≡ om de volgorde te wijzigen; het oogje toont of verbergt een verbruiker op het dashboard.",
     chain: {
-      sun: (kw) => `nu ${kw} kW; eerst voor wat het huis zelf gebruikt, dan van boven naar beneden`,
-      batteryFirst: (upto) => `eerst, ${upto}`, batteryBefore: "eerst: de verbruikers krijgen wat naar het net gaat",
-      batteryAfter: "krijgt wat de verbruikers overlaten", grid: "wat er dan nog over is",
+      surplus: "Zonoverschot", sun: (kw) => `zon die het huis niet zelf gebruikt (zon nu ${kw} kW)`,
+      batteryFirst: (upto) => `laadt eerst, ${upto}`, batteryBefore: "laadt eerst: de verbruikers krijgen wat anders naar het net zou gaan",
+      batteryAfter: "laadt met wat er na de verbruikers over is", grid: "wat er dan nog over is, gaat naar het net",
       switch: (kw, h) => `aan vanaf ${kw} kW · ${h}`, climate: (heat, sp, kw, h) => `${heat ? "verwarmen" : "koelen"} op ${sp} °C vanaf ${kw} kW · ${h}`,
       heatpump: (b, kw, h) => `thermostaat ${b} °C verder vanaf ${kw} kW · ${h}`, notify: (kw, h) => `melding vanaf ${kw} kW · ${h}`,
       ev: (night, sun) => `'s nachts tot ${night} · op zon tot ${sun}`, full: "vol",
@@ -802,11 +835,12 @@ class HomeSaldoPanel extends HTMLElement {
           ${modeIcon(mode)}<span>${esc(names[mode] || mode)}</span></button>`;
       })
       .join("")}</div>`;
-    if (c.mode === "auto") return row;
+    const help = `<p class="help modehelp">${esc(this._modeHelp(c, c.mode))}</p>`;
+    if (c.mode === "auto") return row + help;
     // A manual mode: how long it stays, and a quick way to make it a while.
     const until = this._untilText(c);
     const line = until ? t.untilLine(names[c.mode] || c.mode, until) : t.untilNever(names[c.mode] || c.mode);
-    return `${row}<div class="untilrow"><span class="help">${esc(line)}</span>
+    return `${row}${help}<div class="untilrow"><span class="help">${esc(line)}</span>
       ${this._durations(c, c.mode).map(([label, minutes]) => `<button type="button" class="pchip" data-modefor="${esc(c.mode)}" data-appliance="${esc(c.id)}"
         data-minutes="${minutes || ""}">${esc(label)}</button>`).join("")}</div>`;
   }
@@ -855,6 +889,12 @@ class HomeSaldoPanel extends HTMLElement {
     return !!hub.paused || (!!hub.holiday && !c.data.holiday_keep) || c.mode === "off";
   }
 
+  _modeHelp(c, mode) {
+    const t = this._t;
+    const help = c.type === "ev_load" ? t.evModeHelp : c.type === "notify_load" ? t.notifyModeHelp : t.modeHelp;
+    return help[mode] || "";
+  }
+
   _modeNames(c) {
     const t = this._t;
     return c.type === "ev_load" ? t.evModes : c.type === "notify_load" ? t.notifyModes : t.modes;
@@ -864,6 +904,11 @@ class HomeSaldoPanel extends HTMLElement {
     const t = this._t;
     const hub = this._data.hub;
     let state = c.on === null ? t.unavailable : c.on ? t.on : t.off;
+    // In simulation the tile shows what HomeSaldo would do, and the real state when that differs.
+    if (c.on_simulated && !c.ev && !c.notify) {
+      state = `${esc(c.on ? t.simState.on : t.simState.off)}${c.on_real !== null && c.on_real !== undefined && c.on_real !== c.on
+        ? ` <span class="real">· ${esc(t.realState(c.on_real))}</span>` : ""}`;
+    }
     const quiet = this._quiet(c);
     if (c.notify) {
       const n = c.notify;
@@ -879,7 +924,7 @@ class HomeSaldoPanel extends HTMLElement {
     // The tile stays calm: the state, a short reason and one mode button. The rest is in the window.
     return `<div class="card comp tile ${c.simulation ? "simulated" : ""} ${c.mode !== "auto" ? "override" : ""}" data-card="${esc(c.id)}" data-goto="${esc(c.id)}">
       <div class="comp-head"><span class="name">${esc(c.name)}</span><span class="type">${esc(t.types[c.type] || c.type)}</span>
-        ${c.simulation ? `<span class="simicon" title="${esc(t.simTitle)}">${svgIcon("flask")}</span>` : ""}
+        ${c.simulation ? this._simPill() : ""}
         <button class="cfg" data-goto="${esc(c.id)}" title="${esc(t.configure)}" aria-label="${esc(t.configure)}">${svgIcon("cog")}</button></div>
       <div class="state ${c.on ? "on" : ""} ${main ? "more" : ""}" ${main ? `data-more="${esc(main)}" title="${esc(t.openEntity)}"` : ""}>${state}</div>
       <div class="reason clamp" title="${esc(reason)}">${esc(reason)}</div>
@@ -887,6 +932,12 @@ class HomeSaldoPanel extends HTMLElement {
       ${c.ev ? this._evBar(c, true) : ""}
       ${this._modePick(c)}
     </div>`;
+  }
+
+  // "Simulation" as a label with the flask, instead of a dashed border.
+  _simPill() {
+    const t = this._t;
+    return `<span class="simpill" title="${esc(t.simTitle)}">${svgIcon("flask")}${esc(t.simulation)}</span>`;
   }
 
   // One button with the current mode; it opens a short list of the others.
@@ -903,7 +954,7 @@ class HomeSaldoPanel extends HTMLElement {
         .map(([label, minutes]) => `<button class="mitem" data-modefor="${esc(step)}" data-appliance="${esc(c.id)}" data-minutes="${minutes || ""}">
           ${svgIcon("clock")}<span>${esc(label)}</span></button>`).join("")}`
       : c.modes.map((mode) => `<button class="mitem ${c.mode === mode ? "active" : ""}" data-mode="${mode}" data-appliance="${esc(c.id)}" data-step="1">
-        ${modeIcon(mode)}<span>${esc(name(mode))}</span></button>`).join("");
+        ${modeIcon(mode)}<span class="mtext"><span>${esc(name(mode))}</span><span class="mdesc">${esc(this._modeHelp(c, mode))}</span></span></button>`).join("");
     const until = this._untilText(c);
     return `<div class="modepick">
       <button class="mode active ${c.mode !== "auto" ? "manual" : ""}" data-modemenu="${esc(c.id)}" aria-expanded="${open}" title="${esc(t.changeMode)}">
@@ -1447,6 +1498,7 @@ class HomeSaldoPanel extends HTMLElement {
     const rule = this._ruleList((t.rules[c.type] || t.rules.switch_load)(ctx, input, signal));
     return `<div class="dlg-card" data-card-cfg="${esc(c.id)}">
       ${rule}
+      ${c.reason ? `<div class="nowline"><b>${esc(t.nowWord)}</b><span>${esc(c.reason)}</span></div>` : ""}
       ${c.ev ? this._evBar(c) : ""}
       ${c.notify?.explain ? `<div class="explain">${svgIcon("info")}<span>${esc(c.notify.explain)}</span></div>` : ""}
       ${c.type === "notify_load" && this._isAdmin ? this._notifyPhones(c) : ""}
@@ -1495,7 +1547,7 @@ class HomeSaldoPanel extends HTMLElement {
         <button class="ctext copen" data-open="${esc(c.id)}">
           <span class="cname"><svg class="ic type" viewBox="0 0 24 24"><path d="${FLOW_ICONS[c.type] || FLOW_ICONS.switch_load}"/></svg>
             <span class="name">${esc(c.name)}</span><span class="type">${esc(t.types[c.type] || c.type)}</span>
-            ${c.simulation ? `<span class="simicon" title="${esc(t.simTitle)}">${svgIcon("flask")}</span>` : ""}
+            ${c.simulation ? this._simPill() : ""}
             ${c.mode !== "auto" ? `<span class="chip manual">${esc(this._modeNames(c)[c.mode] || c.mode)}</span>` : ""}</span>
           <span class="csum">${esc(this._summary(c))}</span></button>
         ${this._isAdmin ? `<button class="eye" data-eye="${esc(c.id)}" data-visible="${c.hidden ? "0" : "1"}" title="${esc(c.hidden ? t.hiddenOnDash : t.showOnDash)}"
@@ -1504,7 +1556,7 @@ class HomeSaldoPanel extends HTMLElement {
       </div>`).join("");
     return `<div class="card">${this._sect("order", t.sect.order)}<p class="help">${t.orderHelp}</p>
       <div class="chain">
-        ${fixed("sun", t.sun, t.chain.sun(this._fmt(Math.max(0, Number(hub.solar_kw) || 0))), "sun")}
+        ${fixed("sun", t.chain.surplus, t.chain.sun(this._fmt(Math.max(0, Number(hub.solar_kw) || 0))), "sun")}
         ${batteryFirst ? battery : ""}
         <div class="order-list">${rows}</div>
         ${batteryFirst ? "" : battery}
@@ -2712,7 +2764,6 @@ const STYLE = `
   .chip.manual { border: 1px solid var(--hs-manual); color: var(--hs-manual); }
   .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
   .comp { display: flex; flex-direction: column; gap: 8px; }
-  .comp.simulated { border-style: dashed; }
   .comp.override { border-color: var(--hs-manual); border-style: solid; }
   .comp-head { display: flex; align-items: baseline; gap: 2px 8px; flex-wrap: wrap; }
   .name { font-weight: 600; font-size: 16px; }
@@ -2934,6 +2985,9 @@ const STYLE = `
     color: var(--secondary-text-color); display: inline-flex; }
   .badge + .cfg { margin-left: 6px; }
   .cfg svg { width: 20px; height: 20px; fill: currentColor; }
+  /* On a tile the cog stays top right; name, type and the Simulation label wrap next to it. */
+  .tile .comp-head { position: relative; padding-right: 30px; }
+  .tile .comp-head .cfg { position: absolute; right: 0; top: -2px; }
   .cfg:hover { color: var(--primary-color); }
   .state.more, .more { cursor: pointer; }
   .state.more:hover, .more:hover { text-decoration: underline dotted; text-underline-offset: 4px; }
@@ -2946,6 +3000,16 @@ const STYLE = `
   .tile .reason.clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .tile .evbar { margin: 18px 0 0; }
   .simicon { display: inline-flex; color: var(--secondary-text-color); }
+  .simpill { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 1; padding: 3px 8px 3px 6px;
+    border-radius: 999px; border: 1px solid var(--divider-color); color: var(--secondary-text-color); white-space: nowrap; align-self: center; }
+  .simpill svg { width: 13px; height: 13px; fill: currentColor; }
+  .state .real { font-size: 14px; color: var(--secondary-text-color); }
+  .nowline { display: flex; gap: 14px; align-items: baseline; padding: 8px 12px; border-radius: 10px;
+    background: rgba(127, 127, 127, 0.08); font-size: 14px; }
+  .nowline > span { color: var(--secondary-text-color); }
+  .modehelp { margin: -2px 0 0; }
+  .mtext { display: flex; flex-direction: column; gap: 1px; text-align: left; }
+  .mdesc { font-size: 12px; color: var(--secondary-text-color); font-weight: 400; white-space: normal; }
   .ntest { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
   .ntest svg { width: 16px; height: 16px; fill: currentColor; }
   .simbox { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding: 10px 12px; border-radius: 10px;
@@ -2988,10 +3052,11 @@ const STYLE = `
   .simicon svg { width: 16px; height: 16px; fill: currentColor; }
   .modepick { position: relative; margin-top: auto; padding-top: 4px; align-self: flex-start; }
   .modepick > .mode svg:not(.mi) { width: 16px; height: 16px; fill: currentColor; margin-left: 2px; }
-  .modepick .menu { position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 5; min-width: 200px; padding: 6px;
+  .modepick .menu { position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 5; min-width: 200px; width: 280px;
+    max-width: calc(100vw - 56px); box-sizing: border-box; padding: 6px;
     background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 12px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); display: flex; flex-direction: column; gap: 2px; }
-  .mitem { display: flex; align-items: center; gap: 8px; background: none; border: none; color: var(--primary-text-color);
+  .mitem { display: flex; align-items: flex-start; gap: 10px; background: none; border: none; color: var(--primary-text-color);
     padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 14px; text-align: left; }
   .mitem:hover { background: rgba(127, 127, 127, 0.15); }
   .mitem.active { color: var(--primary-color); font-weight: 500; }

@@ -645,6 +645,14 @@ class HomeSaldoRuntime:
         """Public access for the status sensor and the panel."""
         return self._effective_on(component)
 
+    def real_on(self, component: ComponentRuntime) -> bool | None:
+        """The real state of the device, also in simulation."""
+        return self._target_is_on(component)
+
+    def shows_simulated(self, component: ComponentRuntime) -> bool:
+        """True when effective_on is what HomeSaldo pretends, not the real state."""
+        return component.simulation and component.mode == MODE_AUTO and component.simulated_on is not None
+
     def _sun_times(self, day: Any) -> tuple[datetime | None, datetime | None]:
         try:
             sunrise = get_astral_event_date(self.hass, "sunrise", day)

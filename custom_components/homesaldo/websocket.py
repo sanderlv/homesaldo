@@ -124,6 +124,8 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
                 "modes": component.modes,
                 "simulation": component.simulation,
                 "on": runtime.effective_on(component),
+                "on_simulated": runtime.shows_simulated(component),
+                "on_real": runtime.real_on(component),
                 "reason": component.reason,
                 "rules": component.rules,
                 "priority": component.priority,

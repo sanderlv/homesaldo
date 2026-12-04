@@ -24,6 +24,17 @@ OUT = ROOT / "images"
 DURATIONS = [2200, 2200, 2400, 2600, 2600, 3200, 3400, 3400, 2400, 2400]
 ANIMATED_SCENES = {0, 1, 2, 3, 4}
 FRAME_MS = 120
+# The height of the animation. Each scene is cut below its last whole card, so no card is cut in half.
+HEIGHT = 1300
+# Moving dots: every frame is set to exactly FRAME_MS later, so the GIF shows the true speed and direction.
+# (Taking a screenshot takes longer than FRAME_MS; with free-running animations fast dots seemed to go backwards.)
+STEP_JS = """(t) => { const root = document.querySelector('homesaldo-panel').shadowRoot;
+  root.getAnimations().forEach((a) => { a.pause(); a.currentTime = t; });
+  root.querySelectorAll('svg').forEach((s) => { if (s.pauseAnimations) { s.pauseAnimations(); s.setCurrentTime(t / 1000); } }); }"""
+CUT_JS = """(() => { const root = document.querySelector('homesaldo-panel').shadowRoot;
+  const els = [...root.querySelectorAll('.content > *, .content .cards > *')];
+  const bottoms = els.map((e) => Math.ceil(e.getBoundingClientRect().bottom)).filter((b) => b > 0 && b <= %d - 16);
+  return bottoms.length ? Math.max(...bottoms) + 8 : %d; })()""" % (HEIGHT, HEIGHT)
 
 
 def main(executable: str | None = None, lang: str = "en") -> None:
@@ -32,7 +43,7 @@ def main(executable: str | None = None, lang: str = "en") -> None:
         browser = p.chromium.launch(
             executable_path=executable, args=["--allow-file-access-from-files"]
         )
-        page = browser.new_page(viewport={"width": 1100, "height": 1140})
+        page = browser.new_page(viewport={"width": 1100, "height": HEIGHT})
         page.goto(PAGE.as_uri() + ("?lang=nl" if lang == "nl" else ""))
         page.wait_for_timeout(800)
         durations: list[int] = []
@@ -40,11 +51,16 @@ def main(executable: str | None = None, lang: str = "en") -> None:
             page.evaluate(f"window.showScene({index})")
             page.wait_for_timeout(250)
             count = total // FRAME_MS if index in ANIMATED_SCENES else 1
-            for _ in range(count):
-                frames.append(Image.open(BytesIO(page.screenshot())).convert("RGB"))
+            cut = min(HEIGHT, int(page.evaluate(CUT_JS)))
+            for step in range(count):
+                page.evaluate(STEP_JS, step * FRAME_MS)
+                page.wait_for_timeout(30)
+                frame = Image.open(BytesIO(page.screenshot())).convert("RGB")
+                if cut < HEIGHT:
+                    # Below the last whole card: the page background instead of half a card.
+                    frame.paste(frame.getpixel((4, cut - 4)), (0, cut, frame.width, HEIGHT))
+                frames.append(frame)
                 durations.append(FRAME_MS if count > 1 else total)
-                if count > 1:
-                    page.wait_for_timeout(FRAME_MS)
         browser.close()
 
     OUT.mkdir(exist_ok=True)

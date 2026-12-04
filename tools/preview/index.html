@@ -193,7 +193,7 @@ const base = (scene) => tr(ordered({
         rules: { min_level: "e1", sunny_night_level: "e2", grey_night_level: "e5", solar_max: "e3", sunny_kwh: "e4" } },
       mode: "auto", simulation: true, on: false, reason: "At 236 km, below 250 km: on sun now, and from 23:00 from the grid or battery if needed.",
       ...scene.car },
-    { id: "heatpump", name: "Heat pump", type: "heatpump_load", modes: ["auto", "leave"], history: [], mode: "auto", simulation: true, on: false,
+    { id: "heatpump", name: "Heat pump", type: "heatpump_load", modes: ["auto", "leave"], history: [], mode: "auto", simulation: true, on: true,
       rules: { on_above: 2.0, off_below: 1.0, off_delay: 15, boost: 1.0, hp_min_kw: 0.3 }, power_kw: 0.9, power_measured: true, suggestion: null,
       profile: { typical_kw: 0.9, low_kw: 0.4, high_kw: 1.6, peak_kw: 2.1, start_kw: 1.2, on_share: 0.4, kwh_per_day: 8.6, runs: 40, days: 14 },
       reason: "Sun at 2.4 kW, above 2.0 kW: on. Thermostat +1.0 °C on the sun.",
@@ -295,6 +295,8 @@ const state = (scene) => {
   st.components.forEach((c) => Object.assign(c, MODES[c.id] || {}));
   st.components.forEach((c) => {
     c.mode = c.mode || "auto";
+    if (c.on_simulated === undefined) c.on_simulated = !!c.simulation && c.mode === "auto";
+    if (c.on_real === undefined) c.on_real = c.on;
     if (c.type === "climate_load") c.holiday_temp = 27;
   });
   // On holiday: the air conditioners keep going, the rest is left alone.
