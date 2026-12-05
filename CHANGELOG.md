@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.19.5
+
+- **Fix: after a restart or reload, air conditioners that HomeSaldo had started kept running.** HomeSaldo only remembered in memory that it had started them and how they were before. A restart of Home Assistant, or saving any HomeSaldo setting (which reloads it), made it forget: the units kept cooling, and later "back to how they were" could even mean back to HomeSaldo's own setting. Now that is kept on disk, together with a switch HomeSaldo turned on, and it simply carries on.
+- **Fix: notifications could go out twice on the same day.** Whether the morning advice and "now is a good moment" were already sent today is now also kept across a restart or reload.
+
 ## 0.19.4
 
 - **Simulation switches nothing, also not with a manual mode.** Until now a manual mode (On, Off, Full, Solar only, Do not charge) acted for real even in simulation; a charger set to *Solar only* stayed on its solar mode after going back to Automatic, and a car could stay nearly empty. Now a manual mode in simulation is simulated too: the tile says *Would be on* and the logbook *Simulation, would …*. Want it to really switch? Put the appliance live.

@@ -199,6 +199,16 @@ async def test_climate_cools_and_restores(hass: HomeAssistant) -> None:
     await runtime.async_evaluate()
     assert calls[-1] == ("set_temperature", {"entity_id": "climate.office", "temperature": 23.0})
 
+    # A reload (or restart) while it cools: HomeSaldo still knows it started the unit and how it was before.
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=5)
+    component = next(iter(runtime.components.values()))
+    component.simulation = False
+    assert component.active is True
+    assert component.snapshot == {"climate.office": {"hvac_mode": "off", "temperature": 19}}
+
     component.mode = "leave"
     await runtime.async_evaluate()
     await hass.async_block_till_done()
@@ -1026,3 +1036,26 @@ def test_ev_least_charge_power() -> None:
     assert least(None, SimpleNamespace(profile=SimpleNamespace(low_kw=3.1))) == 3.1
     # Mostly charged at full power at night: still only the three-phase minimum.
     assert least(None, SimpleNamespace(profile=SimpleNamespace(low_kw=11.0))) == 4.2
+
+
+async def test_messages_sent_today_survive_a_reload(hass: HomeAssistant) -> None:
+    """The morning advice and "now is a good moment" go out once a day, also after a reload."""
+    entry = await _setup(hass)
+    hass.config_entries.async_add_subentry(
+        entry,
+        ConfigSubentry(
+            data=MappingProxyType({"component_type": "notify_load", "window_start": "00:00:00", "window_end": "00:00:00"}),
+            subentry_type=SUBENTRY_COMPONENT, title="Dryer", unique_id=None,
+        ),
+    )
+    await hass.async_block_till_done()
+    runtime = entry.runtime_data
+    dryer = next(c for c in runtime.components.values() if c.name == "Dryer")
+    dryer.notify_memory.new_day(dt_util.now().date().isoformat())
+    dryer.notify_memory.sent_morning = True
+    dryer.notify_memory.sent_live = True
+    await runtime.async_evaluate()
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    dryer = next(c for c in entry.runtime_data.components.values() if c.name == "Dryer")
+    assert dryer.notify_memory.sent_morning is True and dryer.notify_memory.sent_live is True

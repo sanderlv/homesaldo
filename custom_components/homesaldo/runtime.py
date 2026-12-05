@@ -364,6 +364,10 @@ class HomeSaldoRuntime:
         # Heat pump thermostats HomeSaldo raised, kept on disk so a restart can put them back.
         self._boost_store: Store = shared_store(hass, "boost")
         self._undo_boosts: dict[str, dict[str, float]] = {}
+        # What HomeSaldo has running: air conditioners it started (and how they were before), a switch it
+        # turned on, and the messages sent today. On disk, so a restart or a reload does not forget it.
+        self._running_store: Store = shared_store(hass, "running")
+        self._running_saved: dict[str, Any] | None = None
         self._last_account: datetime | None = None
         self.night: tuple[bool, str, dict[str, Any]] = (False, "night_off", {})
         # Days on which the night remainder really ran, for the timeline.
@@ -432,6 +436,8 @@ class HomeSaldoRuntime:
         self.hidden = set(stored.get("hidden", []))
         boosts = await self._boost_store.async_load() or {}
         self._undo_boosts = dict(boosts.get("boosts") or {})
+        running = await self._running_store.async_load() or {}
+        self._restore_running(dict(running.get("appliances") or {}))
         energy = await self._energy_store.async_load() or {}
         self.days = [DayLedger.from_store(day) for day in energy.get("days", [])][:14]
         samples = energy.get("samples") or {}
@@ -1104,7 +1110,65 @@ class HomeSaldoRuntime:
                 claimed_by.append(component.name)
 
         self._account(now)
+        await self._async_save_running()
         self.notify()
+
+    def _running_state(self) -> dict[str, Any]:
+        """What must survive a restart or reload, per appliance."""
+        state: dict[str, Any] = {}
+        for subentry_id, component in self.components.items():
+            item: dict[str, Any] = {}
+            if component.ctype == TYPE_CLIMATE_LOAD and component.active and component.snapshot:
+                item["climate"] = {
+                    "snapshot": {entity_id: dict(before) for entity_id, before in component.snapshot.items()},
+                    "setpoint_now": component.setpoint_now,
+                    "buffer_on": component.buffer_on,
+                }
+            if component.ctype == TYPE_SWITCH_LOAD and component.switched_on:
+                item["switched_on"] = True
+            memory = component.notify_memory
+            if component.ctype == TYPE_NOTIFY_LOAD and memory.day:
+                item["notify"] = {
+                    "day": memory.day,
+                    "ran_today": memory.ran_today,
+                    "sent_live": memory.sent_live,
+                    "sent_morning": memory.sent_morning,
+                }
+            if item:
+                state[subentry_id] = item
+        return state
+
+    def _restore_running(self, stored: dict[str, Any]) -> None:
+        """After a restart or reload: carry on with what HomeSaldo had running, as if nothing happened."""
+        today = dt_util.now().date().isoformat()
+        for subentry_id, item in stored.items():
+            component = self.components.get(subentry_id)
+            if component is None or not isinstance(item, dict):
+                continue
+            climate = item.get("climate")
+            if component.ctype == TYPE_CLIMATE_LOAD and isinstance(climate, dict) and isinstance(climate.get("snapshot"), dict):
+                component.snapshot = {str(e): dict(before) for e, before in climate["snapshot"].items() if isinstance(before, dict)}
+                component.active = bool(component.snapshot)
+                setpoint = climate.get("setpoint_now")
+                component.setpoint_now = float(setpoint) if isinstance(setpoint, (int, float)) else None
+                component.buffer_on = bool(climate.get("buffer_on")) and component.active
+            if component.ctype == TYPE_SWITCH_LOAD and item.get("switched_on"):
+                component.switched_on = True
+            notify = item.get("notify")
+            if component.ctype == TYPE_NOTIFY_LOAD and isinstance(notify, dict) and notify.get("day") == today:
+                memory = component.notify_memory
+                memory.day = today
+                memory.ran_today = bool(notify.get("ran_today"))
+                memory.sent_live = bool(notify.get("sent_live"))
+                memory.sent_morning = bool(notify.get("sent_morning"))
+        self._running_saved = self._running_state()
+
+    async def _async_save_running(self) -> None:
+        state = self._running_state()
+        if state == self._running_saved:
+            return
+        self._running_saved = state
+        await self._running_store.async_save({"appliances": state})
 
     def _account(self, now: datetime) -> None:
         """Add the time since the last round to today's kWh."""
