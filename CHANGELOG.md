@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.20.0
+
+- **A switch someone else turned on stays on.** HomeSaldo now only switches off what it switched on itself. Did you, a schedule or another automation turn it on, then HomeSaldo leaves it alone until it is off again, and the reason says so.
+- **One morning message for several appliances.** When the washer and the dryer both have advice at the same time, the phone gets one message: *"Good moments today, on your own sun: Washer 11:15–15:45 · Dryer 12:00–15:00."*
+- **EV charger: "Charges on sun from (kW)"**, under Advanced. Empty, it is learned from the charger's power as before; set it to 1.4 kW for a charger that switches to one phase on sun. It decides whether the coming day has sun for the car, and the car's windows on Now & next.
+- **A simulated state is no longer green**: *Would be on* is grey, so it never looks like a real *On*.
+- **Settings: the Save button only shows after a change**, instead of floating over the page.
+- **The flask instead of "SIM"** in the flow diagram and the circles, like the *Simulation* label on the tiles.
+- **Phone**: the legend on Now & next keeps each colour with its word, and the grid in the flow diagram shows *0.0 kW* instead of a cut-off sentence.
+
 ## 0.19.5
 
 - **Fix: after a restart or reload, air conditioners that HomeSaldo had started kept running.** HomeSaldo only remembered in memory that it had started them and how they were before. A restart of Home Assistant, or saving any HomeSaldo setting (which reloads it), made it forget: the units kept cooling, and later "back to how they were" could even mean back to HomeSaldo's own setting. Now that is kept on disk, together with a switch HomeSaldo turned on, and it simply carries on.

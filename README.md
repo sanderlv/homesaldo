@@ -127,6 +127,8 @@ Anything on a switch that may run when the sun shines, such as a kitchen boiler 
 
 *"Between 08:00 and 20:00 the boiler turns on when the panels deliver more than **1.5 kW**. When they deliver less than **0.8 kW** for **15 minutes**, it turns off again."*
 
+HomeSaldo only switches off what it switched on itself. Did you, a schedule or another automation turn it on, then it stays on until it is off again; the reason says so.
+
 ### Climate
 
 Air conditioners or air-to-air heat pumps that cool (or heat) on solar power, optionally only above (or below) an outside temperature, and then go back to how they were. Air conditioners on one outdoor unit are one appliance. Modes: Automatic, or Leave alone. A new one starts at: cooling above 23 °C outside, to 23 °C; heating below 15 °C outside, to 20 °C. Change the numbers in its lines.
@@ -147,7 +149,7 @@ Your charger already follows the sun by itself (for example the solar modes of a
 
 - **Sunny day**: when the solar forecast says the coming day is sunny (and strong enough for the car to charge on), this lower level is enough at night; the sun adds the rest.
 - **Normal day**: below this level the car charges at night from the grid or the battery.
-- **Day without sun**: when the coming day probably has no hour with enough sun for the car (the sun above the house plus the least the car charges with), the car charges up to this higher level at night. The least it charges with is learned from its power: about 1.4 kW on one phase, 4.2 kW on three. At the same level as **Normal day** it does nothing.
+- **Day without sun**: when the coming day probably has no hour with enough sun for the car (the sun above the house plus the least the car charges with), the car charges up to this higher level at night. The least it charges with is learned from its power (about 1.4 kW on one phase, 4.2 kW on three), or set it yourself under **Change > Advanced > Charges on sun from**, for example 1.4 kW when the charger switches to one phase on sun. At the same level as **Normal day** it does nothing.
 - **Charge up to**: by day the charger follows the sun up to this level, then stops. Slide it to the end for **full**: HomeSaldo then never stops the charger itself, and the car stops at its own charge limit.
 
 The level can be in % or in km (the range of your car). When the car is asleep and its level is unknown, HomeSaldo uses the last known level and says how old it is. Modes: Automatic, Full (whatever it costs), Sun only, Don't charge and Leave alone. A manual mode goes back to Automatic when the car is unplugged.
@@ -158,7 +160,7 @@ The level can be in % or in km (the range of your car). When the car is asleep a
 
 For appliances you start yourself, such as a washing machine or dryer. HomeSaldo never switches them; it tells you when.
 
-- **Every morning**: the best time of the day, and why: *"Forecast today 31 kWh. Dryer needs about 2.1 kW, your house 0.35 kW: the sun probably covers that between 11:15 and 15:45."*
+- **Every morning**: the best time of the day, and why: *"Forecast today 31 kWh. Dryer needs about 2.1 kW, your house 0.35 kW: the sun probably covers that between 11:15 and 15:45."* Several appliances with advice at the same time share one message: *"Good moments today, on your own sun: Washer 11:15–15:45 · Dryer 12:00–15:00."*
 - **Live**: *"Dryer: now is a good moment"*, once a day, when the sun has been strong enough for a while, and not when it already ran.
 
 The phones are set once under **Settings > Notifications**; an appliance can choose its own instead. **Send test notification** (in Settings and in the appliance's window) checks that they arrive.
@@ -308,11 +310,11 @@ Een nieuwe installatie begint met een korte kaart **Aan de slag** op het dashboa
 
 ### Soorten verbruikers
 
-- **Schakelaar**: alles op een schakelaar dat op zon mag draaien, zoals een keukenboiler op een slimme stekker.
+- **Schakelaar**: alles op een schakelaar dat op zon mag draaien, zoals een keukenboiler op een slimme stekker. HomeSaldo zet alleen uit wat hij zelf aanzette: zette jij, een schema of een andere automatisering hem aan, dan blijft hij aan tot hij weer uit is.
 - **Klimaat**: airco's die op zon koelen of verwarmen en daarna teruggaan naar hoe ze stonden. Met de **zonnebuffer** gaan ze bij veel zon een of twee graden verder, en terug als de zon zakt: het huis slaat de zon op.
 - **Warmtepomp**: de thermostaat gaat bij zon iets verder, meestal 0,5 tot 1,5 °C (tot 5 °C kan), en daarna terug: het huis slaat de zon op als warmte. HomeSaldo verandert nooit de stand. Met de vermogenssensor van de warmtepomp hoogt hij alleen op als de warmtepomp zelf draait, zodat bij een hybride de ketel niet aanslaat. Verandert iemand de thermostaat, dan gaat dat voor; na een herstart zet HomeSaldo hem terug.
-- **Laadpunt**: één balk met vier schuifjes. **Zonnige dag** (een lager nachtniveau als de zon de rest doet), **Gewone dag** (daaronder laadt de auto 's nachts uit net of batterij), **Dag zonder zon** (een hoger nachtniveau als er de komende dag waarschijnlijk geen uur genoeg zon voor de auto komt) en **Laden tot** (overdag op zon; daar stopt hij; helemaal naar rechts is **vol**: dan stopt alleen de auto zelf, op zijn eigen laadlimiet). In % of in km. Slaapt de auto, dan gebruikt HomeSaldo het laatst bekende niveau en zegt hoe oud dat is.
-- **Melding**: voor apparaten die je zelf start, zoals wasmachine en droger. 's Ochtends het beste moment van de dag met de uitleg erbij, en live *"nu is een goed moment"*, één keer per dag. De telefoons stel je één keer in bij **Instellingen > Meldingen**.
+- **Laadpunt**: één balk met vier schuifjes. **Zonnige dag** (een lager nachtniveau als de zon de rest doet), **Gewone dag** (daaronder laadt de auto 's nachts uit net of batterij), **Dag zonder zon** (een hoger nachtniveau als er de komende dag waarschijnlijk geen uur genoeg zon voor de auto komt) en **Laden tot** (overdag op zon; daar stopt hij; helemaal naar rechts is **vol**: dan stopt alleen de auto zelf, op zijn eigen laadlimiet). In % of in km. Hoeveel zon de auto minstens nodig heeft, leert HomeSaldo uit het laden, of je zet het zelf bij **Wijzigen > Geavanceerd > Laadt op zon vanaf**, bijvoorbeeld 1,4 kW als de laadpaal op zon naar één fase wisselt. Slaapt de auto, dan gebruikt HomeSaldo het laatst bekende niveau en zegt hoe oud dat is.
+- **Melding**: voor apparaten die je zelf start, zoals wasmachine en droger. 's Ochtends het beste moment van de dag met de uitleg erbij (meerdere verbruikers tegelijk in één bericht), en live *"nu is een goed moment"*, één keer per dag. De telefoons stel je één keer in bij **Instellingen > Meldingen**.
 
 ### Slimme functies
 

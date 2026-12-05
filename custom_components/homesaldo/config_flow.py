@@ -59,6 +59,7 @@ from .const import (
     CONF_FORECAST_TOMORROW,
     CONF_FULL_OPTION,
     CONF_LEVEL_MAX,
+    CONF_SOLAR_MIN_KW,
     CONF_LEVEL_SENSOR,
     CONF_LEVEL_UNIT,
     CONF_MODE_SELECT,
@@ -309,6 +310,9 @@ def _ev_schema(defaults: dict[str, Any]) -> vol.Schema:
             ),
             _optional_entity(CONF_FORECAST_TODAY, defaults): EntitySelector(EntitySelectorConfig(domain="sensor")),
             _optional_entity(CONF_FORECAST_TOMORROW, defaults): EntitySelector(EntitySelectorConfig(domain="sensor")),
+            _optional_entity(CONF_SOLAR_MIN_KW, defaults): NumberSelector(
+                NumberSelectorConfig(min=1, max=22, step=0.1, mode=NumberSelectorMode.BOX, unit_of_measurement="kW")
+            ),
             **_common_fields(
                 {CONF_NOMINAL_POWER_KW: 11.0, CONF_REVERT: REVERT_UNPLUG, **defaults},
                 (DEFAULT_NIGHT_START, DEFAULT_NIGHT_END),

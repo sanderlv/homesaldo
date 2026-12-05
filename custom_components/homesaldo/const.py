@@ -83,6 +83,8 @@ CONF_CHARGE_SWITCH: Final = "charge_switch"
 CONF_LEVEL_SENSOR: Final = "level_sensor"
 CONF_LEVEL_UNIT: Final = "level_unit"
 CONF_LEVEL_MAX: Final = "level_max"
+# Optional: the least the charger charges with on sun (kW). Empty: learned from its measured power.
+CONF_SOLAR_MIN_KW: Final = "solar_min_kw"
 CONF_PLUG_SENSOR: Final = "plug_sensor"
 CONF_FORECAST_TODAY: Final = "forecast_today"
 CONF_FORECAST_TOMORROW: Final = "forecast_tomorrow"

@@ -14,6 +14,7 @@ REASONS: dict[str, dict[str, str]] = {
         "warmup": "Just started: watching for two minutes before deciding.",
         "manual_on": "Manually set to On.",
         "mode_back": "The manual time is over: back to Automatic.",
+        "someone_else_on": "Someone else switched it on (you, a schedule or another automation): HomeSaldo leaves it alone until it is off again.",
         "manual_off": "Manually set to Off.",
         "target_unavailable": "The device cannot be reached.",
         "signal_unavailable": "No solar measurement available, so nothing changes.",
@@ -88,6 +89,7 @@ REASONS: dict[str, dict[str, str]] = {
         "warmup": "Net opgestart: eerst twee minuten alleen kijken.",
         "manual_on": "Handmatig op Aan.",
         "mode_back": "De handmatige tijd is voorbij: weer op Automatisch.",
+        "someone_else_on": "Iemand anders zette hem aan (jij, een schema of een andere automatisering): HomeSaldo laat hem met rust tot hij weer uit is.",
         "manual_off": "Handmatig op Uit.",
         "target_unavailable": "Het apparaat is niet bereikbaar.",
         "signal_unavailable": "Geen zonmeting beschikbaar, dus er verandert niets.",
@@ -170,6 +172,8 @@ NOTIFY: dict[str, dict[str, str]] = {
     "en": {
         "live": "{name}: now is a good moment, the sun delivers {signal} kW.",
         "morning": "{name}: today there is probably enough sun between {start} and {end} (forecast {forecast} kWh).",
+        "morning_part": "{name} {start}–{end}",
+        "morning_many": "Good moments today, on your own sun: {parts} (forecast {forecast} kWh).",
         "no_window": "{name}: probably too little sun today (forecast {forecast} kWh), so no advice.",
         "simulated": "Simulation, would send: ",
         "sent": "Sent: ",
@@ -178,6 +182,8 @@ NOTIFY: dict[str, dict[str, str]] = {
     "nl": {
         "live": "{name}: nu is een goed moment, de zon levert {signal} kW.",
         "morning": "{name}: vandaag waarschijnlijk genoeg zon tussen {start} en {end} (verwachting {forecast} kWh).",
+        "morning_part": "{name} {start}–{end}",
+        "morning_many": "Goede momenten vandaag, op eigen zon: {parts} (verwachting {forecast} kWh).",
         "no_window": "{name}: vandaag waarschijnlijk te weinig zon (verwachting {forecast} kWh), dus geen advies.",
         "simulated": "Simulatie, zou sturen: ",
         "sent": "Verstuurd: ",

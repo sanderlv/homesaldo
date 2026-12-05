@@ -136,6 +136,37 @@ async def test_live_switches(hass: HomeAssistant) -> None:
     assert len(calls) == 1
 
 
+async def test_leaves_alone_what_someone_else_switched_on(hass: HomeAssistant) -> None:
+    """A switch you (or a schedule) turned on stays on; HomeSaldo only switches off what it switched on itself."""
+    calls: list = []
+    hass.services.async_register("input_boolean", "turn_on", lambda call: calls.append("on"))
+    hass.services.async_register("input_boolean", "turn_off", lambda call: calls.append("off"))
+    entry = await _setup(hass, solar_w="0")
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=5)
+    component = next(iter(runtime.components.values()))
+    component.simulation = False
+    hass.states.async_set("input_boolean.boiler", "on")
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert calls == [] and component.last_decision.reason == "someone_else_on"
+    assert component.reason.startswith("Someone else switched it on")
+
+    # Off again: from then on HomeSaldo decides again, and switches off what it turned on itself.
+    hass.states.async_set("input_boolean.boiler", "off")
+    hass.states.async_set("sensor.solar", "2500", {"unit_of_measurement": "W"})
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert calls == ["on"] and component.switched_on is True
+    hass.states.async_set("input_boolean.boiler", "on")
+    hass.states.async_set("sensor.solar", "0", {"unit_of_measurement": "W"})
+    component.memory.below_since = dt_util.now() - timedelta(hours=1)
+    component.memory.last_change = dt_util.now() - timedelta(hours=1)
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert calls == ["on", "off"]
+
+
 async def test_warmup_only_watches(hass: HomeAssistant) -> None:
     entry = await _setup(hass)
     component = next(iter(entry.runtime_data.components.values()))
@@ -1031,11 +1062,19 @@ def test_ev_least_charge_power() -> None:
     from custom_components.homesaldo.runtime import HomeSaldoRuntime
 
     least = HomeSaldoRuntime.ev_min_kw
-    assert least(None, SimpleNamespace(profile=None)) == 1.4
-    assert least(None, SimpleNamespace(profile=SimpleNamespace(low_kw=0.9))) == 1.4
-    assert least(None, SimpleNamespace(profile=SimpleNamespace(low_kw=3.1))) == 3.1
+    assert least(None, SimpleNamespace(config={}, profile=None)) == 1.4
+    assert least(None, SimpleNamespace(config={}, profile=SimpleNamespace(low_kw=0.9))) == 1.4
+    assert least(None, SimpleNamespace(config={}, profile=SimpleNamespace(low_kw=3.1))) == 3.1
     # Mostly charged at full power at night: still only the three-phase minimum.
-    assert least(None, SimpleNamespace(profile=SimpleNamespace(low_kw=11.0))) == 4.2
+    assert least(None, SimpleNamespace(config={}, profile=SimpleNamespace(low_kw=11.0))) == 4.2
+    # Set by the user, for a charger that switches to one phase on sun.
+    assert least(None, SimpleNamespace(config={"solar_min_kw": 1.4}, profile=SimpleNamespace(low_kw=4.8))) == 1.4
+
+    from custom_components.homesaldo.config_flow import validate_appliance
+
+    settings = {"level_sensor": "sensor.car", "level_unit": "km", "level_max": 450, "mode_select": "select.charger",
+                "solar_option": "custom_solar", "full_option": "default", "solar_min_kw": 1.4}
+    assert validate_appliance("ev_load", settings)["solar_min_kw"] == 1.4
 
 
 async def test_messages_sent_today_survive_a_reload(hass: HomeAssistant) -> None:
@@ -1059,3 +1098,32 @@ async def test_messages_sent_today_survive_a_reload(hass: HomeAssistant) -> None
     await hass.async_block_till_done()
     dryer = next(c for c in entry.runtime_data.components.values() if c.name == "Dryer")
     assert dryer.notify_memory.sent_morning is True and dryer.notify_memory.sent_live is True
+
+
+async def test_one_morning_message_for_several_appliances(hass: HomeAssistant) -> None:
+    """Morning advice for the washer and the dryer goes out as one message per phone."""
+    from custom_components.homesaldo.runtime import ComponentRuntime
+
+    sent: list = []
+    hass.services.async_register("notify", "phone", lambda call: sent.append(call.data["message"]))
+    entry = await _setup(hass)
+    runtime = entry.runtime_data
+    now = dt_util.now()
+    for name, part in (("Washer", "Washer 11:15–15:45"), ("Dryer", "Dryer 12:00–15:00")):
+        appliance = ComponentRuntime(
+            subentry_id=name, name=name, config={"component_type": "notify_load", "notify_services": ["notify.phone"]}
+        )
+        appliance.simulation = False
+        await runtime._async_send(appliance, f"{name}: advice", now, morning=(part, 21.4))
+        assert appliance.history[0]["reason"] == f"Sent: {name}: advice"
+    assert sent == []
+    await runtime._async_flush_morning()
+    await hass.async_block_till_done()
+    assert sent == ["Good moments today, on your own sun: Washer 11:15–15:45 · Dryer 12:00–15:00 (forecast 21.4 kWh)."]
+
+    # Only one appliance with advice: its own message, as before.
+    appliance.history.clear()
+    await runtime._async_send(appliance, "Dryer: advice", now, morning=("Dryer 12:00–15:00", 21.4))
+    await runtime._async_flush_morning()
+    await hass.async_block_till_done()
+    assert sent[-1] == "Dryer: advice"

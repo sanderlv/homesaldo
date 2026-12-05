@@ -53,6 +53,7 @@ from .const import (
     CONF_FORECAST_TOMORROW,
     CONF_FULL_OPTION,
     CONF_LEVEL_MAX,
+    CONF_SOLAR_MIN_KW,
     CONF_LEVEL_SENSOR,
     CONF_LEVEL_UNIT,
     CONF_MODE_SELECT,
@@ -368,6 +369,8 @@ class HomeSaldoRuntime:
         # turned on, and the messages sent today. On disk, so a restart or a reload does not forget it.
         self._running_store: Store = shared_store(hass, "running")
         self._running_saved: dict[str, Any] | None = None
+        # Morning advice of this round, per set of phones: sent together as one message.
+        self._morning_outbox: dict[tuple[str, ...], list[tuple[str, str, float]]] = {}
         self._last_account: datetime | None = None
         self.night: tuple[bool, str, dict[str, Any]] = (False, "night_off", {})
         # Days on which the night remainder really ran, for the timeline.
@@ -638,6 +641,9 @@ class HomeSaldoRuntime:
         Learned from its measured power. Capped at 4.2 kW: a car that mostly charges at full power
         at night would otherwise look as if it needs 11 kW of sun.
         """
+        own = component.config.get(CONF_SOLAR_MIN_KW)
+        if own:
+            return max(1.0, float(own))  # set by the user, for example 1.4 kW when the charger switches phases
         low = component.profile.low_kw if component.profile is not None else None
         return min(4.2, max(1.4, float(low))) if low else 1.4
 
@@ -1109,9 +1115,35 @@ class HomeSaldoRuntime:
                 claimed += take
                 claimed_by.append(component.name)
 
+        await self._async_flush_morning()
         self._account(now)
         await self._async_save_running()
         self.notify()
+
+    async def _async_notify_phones(self, services: tuple[str, ...] | list[str], message: str, name: str) -> None:
+        for service in services:
+            domain, _, service_name = str(service).partition(".")
+            if domain != "notify" or not service_name or not self.hass.services.has_service("notify", service_name):
+                _LOGGER.warning("Notify service %s not found for %s", service, name)
+                continue
+            try:
+                await self.hass.services.async_call(
+                    "notify", service_name, {"title": NAME, "message": message}, blocking=False
+                )
+            except Exception:  # noqa: BLE001 - a phone that is away must not stop the loop
+                _LOGGER.exception("Could not send to %s", service)
+
+    async def _async_flush_morning(self) -> None:
+        """One morning message per set of phones, also when several appliances have advice."""
+        outbox, self._morning_outbox = self._morning_outbox, {}
+        for services, items in outbox.items():
+            if len(items) == 1:
+                message = items[0][0]
+            else:
+                message = notify_text(
+                    self.lang, "morning_many", parts=" · ".join(part for _, part, _ in items), forecast=items[0][2]
+                )
+            await self._async_notify_phones(services, message, ", ".join(part for _, part, _ in items))
 
     def _running_state(self) -> dict[str, Any]:
         """What must survive a restart or reload, per appliance."""
@@ -1338,6 +1370,16 @@ class HomeSaldoRuntime:
             text = reason_text(self.lang, "hp_changed")
             component.history.appendleft({"time": now.isoformat(timespec="seconds"), "on": False, "simulated": False, "reason": text})
             await self._async_logbook(component, text)
+        if component.ctype == TYPE_SWITCH_LOAD:
+            real = self._target_is_on(component)
+            if real is False:
+                component.switched_on = False  # off again: from now on HomeSaldo decides again
+            elif real and not component.switched_on and not component.simulation and component.mode == MODE_AUTO:
+                # Someone else turned it on (you, a schedule, another automation): HomeSaldo leaves it alone
+                # until it is off again. It only switches off what it switched on itself.
+                component.last_decision = Decision(None, "someone_else_on")
+                component.reason = reason_text(self.lang, "someone_else_on")
+                return
         component.extra_reason = ""
         # In simulation the load does not really switch, so HomeSaldo
         # remembers what it would be and decides from there.
@@ -1484,10 +1526,12 @@ class HomeSaldoRuntime:
             return
         start, end = window
         component.notify_window = f"{start:%H:%M}–{end:%H:%M}"
+        part = notify_text(self.lang, "morning_part", name=component.name, start=start.time(), end=end.time())
         await self._async_send(
             component,
             notify_text(self.lang, "morning", name=component.name, start=start.time(), end=end.time(), forecast=forecast),
             now,
+            morning=(part, forecast),
         )
 
     def notify_explain(self, component: ComponentRuntime) -> dict[str, Any]:
@@ -1511,25 +1555,23 @@ class HomeSaldoRuntime:
         text = explain_text(self.lang, key, **args) + " " + explain_text(self.lang, source)
         return {"forecast": forecast, "window": window, "text": text}
 
-    async def _async_send(self, component: ComponentRuntime, message: str, now: datetime) -> None:
-        """Send to the chosen phones; in simulation only write down what would be sent."""
+    async def _async_send(
+        self, component: ComponentRuntime, message: str, now: datetime, morning: tuple[str, float] | None = None
+    ) -> None:
+        """Send to the chosen phones; in simulation only write down what would be sent.
+
+        Morning advice waits until the end of the round, so several appliances share one message.
+        """
         simulated = component.simulation
         if simulated:
             text = notify_text(self.lang, "simulated") + message
         else:
             text = notify_text(self.lang, "sent") + message
-            services = component.config.get(CONF_NOTIFY_SERVICES) or self.sources.get(CONF_NOTIFY_DEFAULT) or []
-            for service in services:
-                domain, _, name = str(service).partition(".")
-                if domain != "notify" or not name or not self.hass.services.has_service("notify", name):
-                    _LOGGER.warning("Notify service %s not found for %s", service, component.name)
-                    continue
-                try:
-                    await self.hass.services.async_call(
-                        "notify", name, {"title": NAME, "message": message}, blocking=False
-                    )
-                except Exception:  # noqa: BLE001 - a phone that is away must not stop the loop
-                    _LOGGER.exception("Could not send to %s", service)
+            services = tuple(component.config.get(CONF_NOTIFY_SERVICES) or self.sources.get(CONF_NOTIFY_DEFAULT) or [])
+            if morning is not None:
+                self._morning_outbox.setdefault(services, []).append((message, morning[0], morning[1]))
+            else:
+                await self._async_notify_phones(services, message, component.name)
         component.history.appendleft(
             {"time": now.isoformat(timespec="seconds"), "on": True, "simulated": simulated, "reason": text}
         )
