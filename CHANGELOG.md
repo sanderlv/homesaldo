@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.1
+
+- **Now & next, clearer.** The sun that came is an orange area, the forecast a dashed line, the house use a grey line, and where the sun is above the house the **solar surplus** shows in green. By day the scale also follows the house use, so the grey line is no longer cut off at the top.
+- **The hover box uses the legend's colours**: every value has the same swatch as its line, and the solar surplus of that moment is in it too.
+- **Appliances that probably get no sun share one line** under the timeline, instead of the same sentence nine times.
+- **Fix: an error in the Home Assistant log after an update** ("the name homesaldo-panel has already been used"). The panel now registers itself only once.
+- **Battery full today is on by default.** It decides by itself from the forecast (on grey days the battery still goes first), so it never needs switching per season. Attention asks for the battery's capacity when it is missing. A choice you made yourself stays.
+
 ## 0.20.0
 
 - **A switch someone else turned on stays on.** HomeSaldo now only switches off what it switched on itself. Did you, a schedule or another automation turn it on, then HomeSaldo leaves it alone until it is off again, and the reason says so.

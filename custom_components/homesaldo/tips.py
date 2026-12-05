@@ -12,6 +12,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
 from .const import (
+    CONF_BATTERY_CAPACITY,
+    CONF_BATTERY_FIRST_SOC,
+    CONF_BATTERY_FULL_TODAY,
     CONF_BATTERY_POWER,
     CONF_BATTERY_SOC,
     CONF_BUSY_SENSOR,
@@ -133,6 +136,10 @@ def collect_tips(hass: HomeAssistant, runtime: HomeSaldoRuntime, hidden: set[str
 
     if not sources.get(CONF_BATTERY_SOC) and not sources.get(CONF_BATTERY_POWER):
         add("battery", "no_battery", "info", {}, {"type": "settings"})
+    # Battery full today works by itself (on grey days the battery still goes first), but it needs the capacity.
+    if (sources.get(CONF_BATTERY_SOC) and float(sources.get(CONF_BATTERY_FIRST_SOC) or 0) > 0
+            and sources.get(CONF_BATTERY_FULL_TODAY, True) and float(sources.get(CONF_BATTERY_CAPACITY) or 0) <= 0):
+        add("battcap", "battery_capacity", "info", {}, {"type": "settings"})
     if sources.get(CONF_NIGHT_ENABLED) and not sources.get(CONF_NIGHT_FORECAST):
         if today_forecast:
             add("nightforecast", "night_forecast_available", "warn", {"sensor": today_forecast},

@@ -203,7 +203,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
                 "battery_power": sources.get(CONF_BATTERY_POWER),
                 "battery_charge_positive": sources.get(CONF_BATTERY_CHARGE_POSITIVE, True),
                 "battery_first_soc": sources.get(CONF_BATTERY_FIRST_SOC, 0),
-                "battery_full_today": bool(sources.get(CONF_BATTERY_FULL_TODAY)),
+                "battery_full_today": bool(sources.get(CONF_BATTERY_FULL_TODAY, True)),
                 "battery_capacity_kwh": sources.get(CONF_BATTERY_CAPACITY, 0),
                 "battery_full_margin": sources.get(CONF_BATTERY_FULL_MARGIN, 70),
                 "pause_entity": sources.get(CONF_PAUSE_ENTITY),

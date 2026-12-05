@@ -666,8 +666,8 @@ async def test_battery_full_today(hass: HomeAssistant) -> None:
     entry = await _setup(hass, solar_w="2000")
     hass.config_entries.async_update_entry(entry, options={
         **entry.data, "battery_first_soc": 80, "battery_soc_sensor": "sensor.soc",
-        "battery_full_today": True, "battery_capacity_kwh": 5.0, "battery_full_margin": 70,
-    })
+        "battery_capacity_kwh": 5.0, "battery_full_margin": 70,
+    })  # Battery full today is on by default: it decides by itself from the forecast.
     await hass.async_block_till_done()
     hass.states.async_set("sensor.soc", "60", {"unit_of_measurement": "%"})
     runtime = entry.runtime_data
@@ -697,6 +697,14 @@ async def test_battery_full_today(hass: HomeAssistant) -> None:
     runtime = entry.runtime_data
     runtime._read_sources()
     assert runtime._battery_first_block(next(iter(runtime.components.values())), now).reason == "battery_first"
+    # ... and Attention asks for it.
+    from custom_components.homesaldo.tips import collect_tips
+
+    assert any(tip["id"] == "battcap" for tip in collect_tips(hass, runtime, set()))
+    # Switched off on purpose: no question.
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "battery_full_today": False})
+    await hass.async_block_till_done()
+    assert not any(tip["id"] == "battcap" for tip in collect_tips(hass, entry.runtime_data, set()))
 
 
 async def test_plan_for_tomorrow(hass: HomeAssistant) -> None:

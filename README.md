@@ -103,7 +103,7 @@ Tap an appliance and its window opens, the same as from the dashboard: its rule 
 
 ### Now & next
 
-Today on one line, or tomorrow with the **Today / Tomorrow** switch: the solar forecast, the sun and the house as measured, room for the sun, the home battery (when it probably charges, and how much sun is left over for it), and per appliance when it may run, when it will probably run and when it really ran (or would have, in simulation). Point at the timeline (or touch it) for that moment: the time, the sun, the house, the battery, the forecast and what was on. Click a row to open that appliance. Below that the simulation report, with a button to go live, and per appliance how much came from your own sun. This is about HomeSaldo's decisions; for kWh history, the Home Assistant energy dashboard does that job already.
+Today on one line, or tomorrow with the **Today / Tomorrow** switch: the sun that came (orange area), the forecast (dashed line), the house use (grey line) and, where the sun is above the house, the solar surplus (green); then room for the sun, the home battery (when it probably charges, and how much sun is left over for it), and per appliance when it may run, when it will probably run and when it really ran (or would have, in simulation). Point at the timeline (or touch it) for that moment: the time and every value with the same colour as in the legend, and what was on. Click a row to open that appliance. Below that the simulation report, with a button to go live, and per appliance how much came from your own sun. This is about HomeSaldo's decisions; for kWh history, the Home Assistant energy dashboard does that job already.
 
 ![Now & next](images/stills/now-next.png)
 
@@ -167,7 +167,7 @@ The phones are set once under **Settings > Notifications**; an appliance can cho
 
 ## Smart features
 
-- **Battery first.** Appliances only start once the home battery is full enough, for example 80%. With **Battery full today**, an appliance may still go first when the sun that is left today also fills the battery: HomeSaldo compares what the battery needs with the sun left above the house until sunset, counted at a safety margin, and checks again all day.
+- **Battery first.** Appliances only start once the home battery is full enough, for example 80%. With **Battery full today** (on by default; it needs the battery's capacity), an appliance may still go first when the sun that is left today also fills the battery: HomeSaldo compares what the battery needs with the sun left above the house until sunset, counted at a safety margin, and checks again all day. On grey days the battery simply goes first, so it never needs switching per season.
 - **Measured power.** Pick the power sensors of an appliance (for air conditioners: one per outdoor unit). HomeSaldo learns from the recorder what it usually uses, its range, its start-up peak and how often it runs, and **Suggest numbers from its measurements** fills them in. No power sensor? HomeSaldo uses a fixed power you enter, and points you to a power sensor on the same device if there is one.
 - **Room for the sun.** Your home battery keeps the grid at zero by itself, so whatever runs in the house at night comes from the battery anyway. HomeSaldo only decides *which extra appliances* may run in the last hours before sunrise: only above the charge you set (30% by default), and only when the forecast says the sun fills the battery again that day. That charge is where HomeSaldo stops switching on, not where the battery stops: below it the battery keeps delivering to the house, down to its own minimum. Settings shows tonight's plan in numbers.
 - **Solar forecast.** Taken from the forecast in your Home Assistant energy dashboard (hour by hour), or estimated from a day total such as Forecast.Solar.
@@ -206,7 +206,7 @@ This makes it easy to keep a backup, move to another Home Assistant, or get help
 | What the rules look at | *Solar power* when a home battery keeps the grid at zero; *Export to the grid* without a home battery. |
 | Battery charge and power | Optional. For the dashboard, Battery first and Room for the sun. |
 | Battery first | Optional. Appliances start from this battery charge. |
-| Battery full today | Optional, with Battery first. The battery's capacity (kWh) and how much of the forecast to count on (70% by default). |
+| Battery full today | On by default, with Battery first. Needs the battery's capacity (kWh); how much of the forecast to count on is 70% by default. |
 | Room for the sun | Optional. The battery charge where HomeSaldo stops, minutes before sunrise, and the forecast it needs. |
 | Phones for notifications | The notify services of your phones, used by every notification appliance unless it has its own. |
 | On holiday when this is on | Optional, for example your own holiday mode. |
@@ -318,7 +318,7 @@ Een nieuwe installatie begint met een korte kaart **Aan de slag** op het dashboa
 
 ### Slimme functies
 
-- **Batterij eerst**: verbruikers starten pas als de thuisbatterij vol genoeg is. Met **Batterij vandaag vol** mag een verbruiker toch eerst als de zon van vandaag de batterij ook nog vol krijgt. HomeSaldo rekent met een veiligheidsmarge en kijkt de hele dag opnieuw.
+- **Batterij eerst**: verbruikers starten pas als de thuisbatterij vol genoeg is. Met **Batterij vandaag vol** (standaard aan; vul de capaciteit van je batterij in) mag een verbruiker toch eerst als de zon van vandaag de batterij ook nog vol krijgt. HomeSaldo rekent met een veiligheidsmarge en kijkt de hele dag opnieuw. Op grijze dagen gaat de batterij gewoon voor, dus je hoeft hem nooit per seizoen om te zetten.
 - **Gemeten vermogen**: HomeSaldo leert uit de history wat een apparaat echt gebruikt, en **Getallen voorstellen uit metingen** vult ze in.
 - **Ruimte voor de zon**: je thuisbatterij houdt het net zelf op nul, dus wat er 's nachts aan staat komt toch al uit de batterij. HomeSaldo beslist alleen welke *extra* verbruikers in de laatste uren voor zonsopkomst mogen draaien: alleen boven de lading die je wilt houden, en alleen als de zon de batterij die dag weer vult.
 - **Ontdekken**: airco's, laadpalen en schakelaars met een vermogensmeting, de grootste eerst. Pompen, koelkasten, servers, netwerkspullen en thermostaten zonder echte koelstand blijven erbuiten.

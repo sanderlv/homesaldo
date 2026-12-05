@@ -149,7 +149,7 @@ def _sources_schema(defaults: dict[str, Any]) -> vol.Schema:
             vol.Optional(CONF_BATTERY_FIRST_SOC, default=defaults.get(CONF_BATTERY_FIRST_SOC, 0)): NumberSelector(
                 NumberSelectorConfig(min=0, max=100, step=5, unit_of_measurement="%", mode=NumberSelectorMode.SLIDER)
             ),
-            vol.Optional(CONF_BATTERY_FULL_TODAY, default=defaults.get(CONF_BATTERY_FULL_TODAY, False)): BooleanSelector(),
+            vol.Optional(CONF_BATTERY_FULL_TODAY, default=defaults.get(CONF_BATTERY_FULL_TODAY, True)): BooleanSelector(),
             vol.Optional(CONF_BATTERY_CAPACITY, default=defaults.get(CONF_BATTERY_CAPACITY, 0)): NumberSelector(
                 NumberSelectorConfig(min=0, max=200, step=0.1, unit_of_measurement="kWh", mode=NumberSelectorMode.BOX)
             ),

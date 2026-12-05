@@ -916,7 +916,8 @@ class HomeSaldoRuntime:
         None when it is switched off or cannot be worked out (no capacity, charge or forecast).
         The forecast counts at a safety margin, because forecasts are often too sunny.
         """
-        if not self.sources.get(CONF_BATTERY_FULL_TODAY):
+        # On by default: it decides by itself, from the forecast, so it never needs switching per season.
+        if not self.sources.get(CONF_BATTERY_FULL_TODAY, True):
             return None
         capacity = float(self.sources.get(CONF_BATTERY_CAPACITY) or 0)
         if capacity <= 0 or self.battery_soc is None or not self.forecast_hours:
