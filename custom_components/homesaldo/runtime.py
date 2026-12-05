@@ -240,9 +240,6 @@ class ComponentRuntime:
     ev_action: str | None = None
     ev_applied: str | None = None
     ev_applied_at: datetime | None = None
-    # In simulation a manual mode still acts for real. This is how the device was before it, so going back to
-    # Automatic can put it back (simulation itself switches nothing).
-    manual_restore: dict[str, Any] | None = None
     # A sleeping car reports 'unknown'; then HomeSaldo uses the last level it knew.
     ev_known_level: float | None = None
     ev_known_at: datetime | None = None
@@ -640,7 +637,7 @@ class HomeSaldoRuntime:
 
     def _effective_on(self, component: ComponentRuntime) -> bool | None:
         """The real state, or in simulation the state HomeSaldo pretends."""
-        if component.simulation and component.mode == MODE_AUTO and component.simulated_on is not None:
+        if self.shows_simulated(component):
             return component.simulated_on
         return self._target_is_on(component)
 
@@ -654,7 +651,7 @@ class HomeSaldoRuntime:
 
     def shows_simulated(self, component: ComponentRuntime) -> bool:
         """True when effective_on is what HomeSaldo pretends, not the real state."""
-        return component.simulation and component.mode == MODE_AUTO and component.simulated_on is not None
+        return component.simulation and component.mode != MODE_LEAVE and component.simulated_on is not None
 
     def _sun_times(self, day: Any) -> tuple[datetime | None, datetime | None]:
         try:
@@ -1053,7 +1050,7 @@ class HomeSaldoRuntime:
         """What this appliance takes from the sun for the ones after it."""
         if (component.power_kw or 0.0) > 0.01:
             return float(component.power_kw)
-        if component.simulation and component.mode == MODE_AUTO and component.simulated_on:
+        if component.simulation and component.mode != MODE_LEAVE and component.simulated_on:
             return component.expected_kw
         return 0.0
 
@@ -1239,8 +1236,6 @@ class HomeSaldoRuntime:
         """Decide for one appliance, with what the ones before it left over."""
         paused = self.paused_by
         holiday = self.holiday_by
-        if paused is None and component.manual_restore is not None and component.mode in (MODE_AUTO, MODE_LEAVE):
-            await self._async_restore_manual(component, now)
         component.holiday = holiday if holiday is not None and component.config.get(CONF_HOLIDAY_KEEP) else None
         if paused is not None or (holiday is not None and component.holiday is None):
             key = "paused" if paused is not None else "holiday_left"
@@ -1490,18 +1485,17 @@ class HomeSaldoRuntime:
 
         if decision.target_on is None or decision.target_on == is_on:
             component.reason = text
-            if not (component.simulation and component.mode == MODE_AUTO):
+            if not (component.simulation and component.mode != MODE_LEAVE):
                 component.simulated_on = None
             return
 
-        simulated = component.simulation and not decision.manual
+        # In simulation nothing is switched, also not by a manual mode.
+        simulated = component.simulation
         if simulated:
             component.simulated_on = decision.target_on
             text = simulation_prefix(self.lang, decision.target_on) + text
         else:
             component.simulated_on = None
-            if decision.manual and component.simulation and component.manual_restore is None and is_on is not None:
-                component.manual_restore = {"on": is_on}
             try:
                 await self._async_switch(component, decision.target_on)
             except Exception:  # noqa: BLE001 - one failing device must not stop the loop
@@ -1523,7 +1517,7 @@ class HomeSaldoRuntime:
             text += reason_text(self.lang, "ev_last_known", {"age": _age_text(self.lang, component.ev_level_age)})
         component.last_decision = Decision(None, decision.reason, decision.args, decision.manual)
         action = decision.action
-        simulated = component.simulation and not decision.manual
+        simulated = component.simulation
         if action is None or action == (component.ev_action if simulated else component.ev_applied):
             if action is not None:
                 component.ev_action = action
@@ -1542,8 +1536,6 @@ class HomeSaldoRuntime:
         if simulated:
             text = ev_simulation_prefix(self.lang, action) + text
         else:
-            if decision.manual and component.simulation and component.manual_restore is None:
-                component.manual_restore = self._ev_snapshot(component)
             try:
                 await self._async_ev_set(component, action)
             except Exception:  # noqa: BLE001 - one failing device must not stop the loop
@@ -1557,46 +1549,6 @@ class HomeSaldoRuntime:
         component.history.appendleft(
             {"time": now.isoformat(timespec="seconds"), "on": action != EV_STOP, "simulated": simulated, "reason": text}
         )
-        await self._async_logbook(component, text)
-
-    def _ev_snapshot(self, component: ComponentRuntime) -> dict[str, Any]:
-        """The charger's mode and charge switch as they are now."""
-        snapshot: dict[str, Any] = {}
-        for key, conf in (("select", CONF_MODE_SELECT), ("switch", CONF_CHARGE_SWITCH)):
-            entity = component.config.get(conf)
-            state = self.hass.states.get(entity) if entity else None
-            if state is not None and state.state not in ("unknown", "unavailable"):
-                snapshot[key] = state.state
-        return snapshot
-
-    async def _async_restore_manual(self, component: ComponentRuntime, now: datetime) -> None:
-        """Back to Automatic in simulation: put back what the manual mode changed for real."""
-        snapshot, component.manual_restore = component.manual_restore, None
-        if not snapshot or component.mode != MODE_AUTO or not component.simulation:
-            return  # live, Automatic takes over itself; "Leave alone" means hands off
-        try:
-            if component.ctype == TYPE_EV_LOAD:
-                select = component.config.get(CONF_MODE_SELECT)
-                switch = component.config.get(CONF_CHARGE_SWITCH)
-                current = self.hass.states.get(select) if select else None
-                if select and snapshot.get("select") and current is not None and current.state != snapshot["select"]:
-                    await self.hass.services.async_call(
-                        "select", "select_option", {"entity_id": select, "option": snapshot["select"]}, blocking=True
-                    )
-                current = self.hass.states.get(switch) if switch else None
-                if switch and snapshot.get("switch") in (STATE_ON, "off") and current is not None and current.state != snapshot["switch"]:
-                    await self.hass.services.async_call(
-                        "switch", "turn_on" if snapshot["switch"] == STATE_ON else "turn_off", {"entity_id": switch}, blocking=True
-                    )
-                component.ev_applied = None
-                component.ev_applied_at = None
-            elif "on" in snapshot and self._target_is_on(component) != snapshot["on"]:
-                await self._async_switch(component, bool(snapshot["on"]))
-        except Exception:  # noqa: BLE001 - one failing device must not stop the loop
-            _LOGGER.exception("Could not put %s back", component.name)
-            return
-        text = reason_text(self.lang, "manual_put_back")
-        component.history.appendleft({"time": now.isoformat(timespec="seconds"), "on": None, "simulated": False, "reason": text})
         await self._async_logbook(component, text)
 
     async def _async_ev_set(self, component: ComponentRuntime, action: str) -> None:

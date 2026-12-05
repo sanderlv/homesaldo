@@ -89,7 +89,7 @@ const TEXTS = {
       leave: "HomeSaldo keeps its hands off the charger.",
     },
     notifyModeHelp: { auto: "A notification when there is enough sun.", off: "No notifications." },
-    simManualNote: "In simulation a manual mode does switch for real; back on Automatic, HomeSaldo puts it back.",
+    simManualNote: "In simulation a manual mode switches nothing either: HomeSaldo only shows what it would do.",
     simState: { on: "Would be on", off: "Would be off" }, realState: (on) => `actually ${on ? "on" : "off"}`,
     notifyModes: { auto: "Automatic", off: "No notifications" },
     types: { switch_load: "Switch", climate_load: "Climate", heatpump_load: "Heat pump", ev_load: "EV charger", notify_load: "Notification" },
@@ -327,7 +327,7 @@ const TEXTS = {
       leave: "HomeSaldo blijft van de laadpaal af.",
     },
     notifyModeHelp: { auto: "Een melding als er genoeg zon is.", off: "Geen meldingen." },
-    simManualNote: "In simulatie schakelt een handmatige stand wél echt; terug op Automatisch zet HomeSaldo het terug.",
+    simManualNote: "In simulatie schakelt ook een handmatige stand niets: HomeSaldo laat alleen zien wat hij zou doen.",
     simState: { on: "Zou aan staan", off: "Zou uit staan" }, realState: (on) => `echt ${on ? "aan" : "uit"}`,
     notifyModes: { auto: "Automatisch", off: "Geen meldingen" },
     types: { switch_load: "Schakelaar", climate_load: "Klimaat", heatpump_load: "Warmtepomp", ev_load: "Laadpunt", notify_load: "Melding" },
@@ -892,7 +892,7 @@ class HomeSaldoPanel extends HTMLElement {
     return !!hub.paused || (!!hub.holiday && !c.data.holiday_keep) || c.mode === "off";
   }
 
-  // In simulation a manual mode still switches for real: say so where it is chosen.
+  // In simulation a manual mode switches nothing either: say so where it is chosen.
   _simManual(c) {
     return !!c.simulation && c.modes.some((mode) => !["auto", "leave"].includes(mode)) && c.type !== "notify_load";
   }

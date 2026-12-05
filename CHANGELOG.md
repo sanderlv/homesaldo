@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.19.4
+
+- **Simulation switches nothing, also not with a manual mode.** Until now a manual mode (On, Off, Full, Solar only, Do not charge) acted for real even in simulation; a charger set to *Solar only* stayed on its solar mode after going back to Automatic, and a car could stay nearly empty. Now a manual mode in simulation is simulated too: the tile says *Would be on* and the logbook *Simulation, would …*. Want it to really switch? Put the appliance live.
+- The note in the mode menu says so. (This replaces the put-back of 0.19.3, which is no longer needed.)
+
 ## 0.19.3
 
 - **Back on Automatic in simulation, HomeSaldo puts back what a manual mode changed.** A manual mode (On, Off, Full, Solar only, Do not charge) switches for real, also in simulation. Going back to Automatic used to leave it that way, because simulation switches nothing: a charger stayed on its solar mode, a switch stayed on. Now HomeSaldo remembers how it was and puts it back, with a line in the logbook.
