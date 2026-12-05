@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.19.3
+
+- **Back on Automatic in simulation, HomeSaldo puts back what a manual mode changed.** A manual mode (On, Off, Full, Solar only, Do not charge) switches for real, also in simulation. Going back to Automatic used to leave it that way, because simulation switches nothing: a charger stayed on its solar mode, a switch stayed on. Now HomeSaldo remembers how it was and puts it back, with a line in the logbook.
+- **The mode menu and the window say so**: in simulation a manual mode does switch for real.
+
 ## 0.19.2
 
 - **The home battery has a number in the order on solar surplus**: 1 when it charges first, otherwise after the last appliance. The appliances count on from there, so the numbers follow the list.

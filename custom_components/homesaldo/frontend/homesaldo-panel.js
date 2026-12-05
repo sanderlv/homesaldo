@@ -89,6 +89,7 @@ const TEXTS = {
       leave: "HomeSaldo keeps its hands off the charger.",
     },
     notifyModeHelp: { auto: "A notification when there is enough sun.", off: "No notifications." },
+    simManualNote: "In simulation a manual mode does switch for real; back on Automatic, HomeSaldo puts it back.",
     simState: { on: "Would be on", off: "Would be off" }, realState: (on) => `actually ${on ? "on" : "off"}`,
     notifyModes: { auto: "Automatic", off: "No notifications" },
     types: { switch_load: "Switch", climate_load: "Climate", heatpump_load: "Heat pump", ev_load: "EV charger", notify_load: "Notification" },
@@ -326,6 +327,7 @@ const TEXTS = {
       leave: "HomeSaldo blijft van de laadpaal af.",
     },
     notifyModeHelp: { auto: "Een melding als er genoeg zon is.", off: "Geen meldingen." },
+    simManualNote: "In simulatie schakelt een handmatige stand wél echt; terug op Automatisch zet HomeSaldo het terug.",
     simState: { on: "Zou aan staan", off: "Zou uit staan" }, realState: (on) => `echt ${on ? "aan" : "uit"}`,
     notifyModes: { auto: "Automatisch", off: "Geen meldingen" },
     types: { switch_load: "Schakelaar", climate_load: "Klimaat", heatpump_load: "Warmtepomp", ev_load: "Laadpunt", notify_load: "Melding" },
@@ -835,7 +837,8 @@ class HomeSaldoPanel extends HTMLElement {
           ${modeIcon(mode)}<span>${esc(names[mode] || mode)}</span></button>`;
       })
       .join("")}</div>`;
-    const help = `<p class="help modehelp">${esc(this._modeHelp(c, c.mode))}</p>`;
+    const help = `<p class="help modehelp">${esc(this._modeHelp(c, c.mode))}${this._simManual(c) && !["auto", "leave"].includes(c.mode)
+      ? ` ${esc(t.simManualNote)}` : ""}</p>`;
     if (c.mode === "auto") return row + help;
     // A manual mode: how long it stays, and a quick way to make it a while.
     const until = this._untilText(c);
@@ -887,6 +890,11 @@ class HomeSaldoPanel extends HTMLElement {
   _quiet(c) {
     const hub = this._data.hub;
     return !!hub.paused || (!!hub.holiday && !c.data.holiday_keep) || c.mode === "off";
+  }
+
+  // In simulation a manual mode still switches for real: say so where it is chosen.
+  _simManual(c) {
+    return !!c.simulation && c.modes.some((mode) => !["auto", "leave"].includes(mode)) && c.type !== "notify_load";
   }
 
   _modeHelp(c, mode) {
@@ -954,7 +962,8 @@ class HomeSaldoPanel extends HTMLElement {
         .map(([label, minutes]) => `<button class="mitem" data-modefor="${esc(step)}" data-appliance="${esc(c.id)}" data-minutes="${minutes || ""}">
           ${svgIcon("clock")}<span>${esc(label)}</span></button>`).join("")}`
       : c.modes.map((mode) => `<button class="mitem ${c.mode === mode ? "active" : ""}" data-mode="${mode}" data-appliance="${esc(c.id)}" data-step="1">
-        ${modeIcon(mode)}<span class="mtext"><span>${esc(name(mode))}</span><span class="mdesc">${esc(this._modeHelp(c, mode))}</span></span></button>`).join("");
+        ${modeIcon(mode)}<span class="mtext"><span>${esc(name(mode))}</span><span class="mdesc">${esc(this._modeHelp(c, mode))}</span></span></button>`).join("")
+        + (this._simManual(c) ? `<div class="mnote">${svgIcon("flask")}<span>${esc(t.simManualNote)}</span></div>` : "");
     const until = this._untilText(c);
     return `<div class="modepick">
       <button class="mode active ${c.mode !== "auto" ? "manual" : ""}" data-modemenu="${esc(c.id)}" aria-expanded="${open}" title="${esc(t.changeMode)}">
@@ -3014,6 +3023,9 @@ const STYLE = `
   .nowline > span { color: var(--secondary-text-color); }
   .modehelp { margin: -2px 0 0; }
   .mtext { display: flex; flex-direction: column; gap: 1px; text-align: left; }
+  .mnote { display: flex; gap: 8px; align-items: flex-start; margin: 4px 2px 2px; padding: 8px 8px 4px; border-top: 1px solid var(--divider-color);
+    font-size: 12px; color: var(--secondary-text-color); }
+  .mnote svg { width: 14px; height: 14px; fill: currentColor; flex: none; margin-top: 1px; }
   .mdesc { font-size: 12px; color: var(--secondary-text-color); font-weight: 400; white-space: normal; }
   .ntest { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
   .ntest svg { width: 16px; height: 16px; fill: currentColor; }

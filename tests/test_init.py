@@ -85,7 +85,9 @@ async def test_manual_mode_for_a_while(hass: HomeAssistant, hass_ws_client) -> N
     component.mode_until = dt_util.now() - timedelta(minutes=1)
     await runtime.async_evaluate()
     assert component.mode == "auto" and component.mode_until is None
-    assert component.history[0]["reason"].startswith("The manual time is over")
+    # The test appliance is in simulation, so what "On" switched for real is put back too.
+    assert component.history[0]["reason"].startswith("Back to Automatic in simulation")
+    assert component.history[1]["reason"].startswith("The manual time is over")
     # Picking a mode in Home Assistant itself has no end time of its own.
     await hass.services.async_call("select", "select_option", {"entity_id": select.entity_id, "option": "off"}, blocking=True)
     assert component.mode == "off" and component.mode_until is None
@@ -486,6 +488,20 @@ async def test_ev_charger(hass: HomeAssistant) -> None:
     assert car.ev_action == "full"
     assert calls == []
     assert car.reason.startswith("Simulation, would choose full power.")
+
+    # A manual mode acts for real, also in simulation; back on Automatic it is put back.
+    await runtime.async_set_mode(car, "solar")
+    await hass.async_block_till_done()
+    assert ("select", "custom_solar") in calls and car.manual_restore == {"select": "default", "switch": "off"}
+    hass.states.async_set("select.charger_mode", "custom_solar", {"options": ["default", "custom_solar"]})
+    hass.services.async_register("switch", "turn_off", lambda call: calls.append(("switch", "off")))
+    calls.clear()
+    await runtime.async_set_mode(car, "auto")
+    await hass.async_block_till_done()
+    assert ("select", "default") in calls and car.manual_restore is None
+    assert car.history[0]["reason"].startswith("Back to Automatic in simulation")
+    hass.states.async_set("select.charger_mode", "default", {"options": ["default", "custom_solar"]})
+    calls.clear()
 
     car.simulation = False
     await runtime.async_evaluate()
