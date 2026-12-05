@@ -214,6 +214,14 @@ async def test_climate_cools_and_restores(hass: HomeAssistant) -> None:
     component = next(iter(runtime.components.values()))
     component.simulation = False
 
+    # The room is cool enough, as the unit measures it: no need to cool, however sunny.
+    hass.states.async_set("climate.office", "off", {"temperature": 19, "current_temperature": 22.5})
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert component.active is False and calls == []
+    assert component.reason == "Inside 22.5 °C; cooling only above 24.0 °C."
+    hass.states.async_set("climate.office", "off", {"temperature": 19, "current_temperature": 25.5})
+
     await runtime.async_evaluate()
     await hass.async_block_till_done()
     assert component.active is True
@@ -552,6 +560,28 @@ async def test_ev_charger(hass: HomeAssistant) -> None:
     runtime.forecast_hours = runtime.forecast_tomorrow = [(morning + timedelta(hours=h), 4.0) for h in range(6)]
     runtime._read_ev(car, dt_util.now())
     assert car.ev_car_sun is True
+    assert car.ev_sun_day["green"] == 6 and car.ev_sun_day["battery"] is None
+
+    # The home battery charges first up to 80%: what it takes is not there for the car.
+    runtime.base_kw = 0.4
+    runtime.battery_soc = 30.0
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "battery_first_soc": 80, "battery_capacity_kwh": 10})
+    now = dt_util.now()
+    # The coming day: today before noon, tomorrow from noon on; its hours are all still to come.
+    coming = (now + timedelta(days=1 if now.hour >= 12 else 0)).replace(hour=9, minute=0, second=0, microsecond=0)
+    if coming <= now:
+        coming = now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
+    runtime.forecast_hours = runtime.forecast_tomorrow = [(coming + timedelta(hours=h), 2.4) for h in range(4)]
+    runtime._read_ev(car, now)
+    day = car.ev_sun_day
+    assert day["battery"]["need_kwh"] > 4.9  # at least 50% of 10 kWh, more after the night
+    # Each hour 2.0 kW above the house; the battery takes it all for the first hours.
+    assert [round(h[2], 1) for h in day["hours"]][:2] == [2.0, 2.0]
+    assert car.ev_car_sun is (day["green"] > 0)
+    # Nothing left for the car while the battery fills: the plan shows no window before that either.
+    plan = runtime.plan_today(now, tomorrow=now.hour >= 12)
+    windows = plan["appliances"][car.subentry_id]["expected"]
+    assert all(w[0] >= day["hours"][2][0] for w in windows)
 
 
 async def test_discover_suggests_and_merges_shared_units(hass: HomeAssistant, hass_ws_client) -> None:

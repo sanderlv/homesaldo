@@ -338,3 +338,27 @@ def test_heatpump_boost_follows_the_mode() -> None:
     assert engine.heatpump_boost("off", 20.0, 1.0) is None
     assert engine.heatpump_boost("heat_cool", 20.0, 1.0) is None
     assert engine.heatpump_boost("heat", None, 1.0) is None
+
+
+def test_air_conditioner_waits_for_a_warm_room() -> None:
+    """Cooling starts only when the room is above its limit, whatever it is outside; once on, it stays on."""
+    memory = engine.SwitchLoadMemory()
+
+    def climate(active, inside, outside=None, hvac="cool", limit=24.0, outside_limit=23.0):
+        return engine.decide_climate_load(
+            NOON, "auto", active, 4.0, RULES, memory, hvac, outside, outside_limit, outside is not None, inside, limit
+        )
+
+    cool = climate(False, 22.5)
+    assert cool.target_on is None and cool.reason == "inside_cool_enough"
+    assert texts.reason_text("nl", cool.reason, cool.args) == "Binnen 22,5 °C; koelen pas boven 24,0 °C."
+    # A warm room on a mild day: the room counts first, the outside sensor is an extra condition.
+    assert climate(False, 25.0).target_on is True
+    assert climate(False, 25.0, outside=18.0).reason == "outside_too_cold"
+    assert climate(False, 25.0, outside=26.0).target_on is True
+    # Once HomeSaldo has it cooling, a cooler room does not switch it off: the unit's own thermostat does that.
+    assert climate(True, 22.0).target_on is not False
+    # Heating the other way round; without a room temperature only the other conditions count.
+    assert climate(False, 20.0, hvac="heat", limit=19.0).reason == "inside_warm_enough"
+    assert climate(False, 18.0, hvac="heat", limit=19.0).target_on is True
+    assert climate(False, None).target_on is True

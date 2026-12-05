@@ -117,6 +117,8 @@ RULE_ON_ABOVE: Final = "on_above"
 RULE_OFF_BELOW: Final = "off_below"
 RULE_OFF_DELAY: Final = "off_delay"
 RULE_OUTSIDE_LIMIT: Final = "outside_limit"
+# Air conditioner: only start when the room itself is warm (or cold) enough, as the unit measures it.
+RULE_INSIDE_LIMIT: Final = "inside_limit"
 RULE_SETPOINT: Final = "setpoint"
 RULE_MIN_LEVEL: Final = "min_level"
 RULE_SUNNY_LEVEL: Final = "sunny_night_level"
@@ -136,11 +138,12 @@ DEFAULT_RULES: Final = {
         RULE_OFF_BELOW: 0.8,
         RULE_OFF_DELAY: 15.0,
     },
-    # Cooling: only on a warm day (above 23 °C outside), to a comfortable 23 °C.
+    # Cooling: only when the room is above 24 °C (and, with an outside sensor, a warm day), to a comfortable 23 °C.
     TYPE_CLIMATE_LOAD: {
         RULE_ON_ABOVE: 3.0,
         RULE_OFF_BELOW: 1.5,
         RULE_OFF_DELAY: 15.0,
+        RULE_INSIDE_LIMIT: 24.0,
         RULE_OUTSIDE_LIMIT: 23.0,
         RULE_SETPOINT: 23.0,
         RULE_BUFFER_ABOVE: 5.0,
@@ -167,8 +170,9 @@ DEFAULT_RULES: Final = {
     },
 }
 
-# Heating with an air conditioner: below 15 °C outside, to 20 °C.
+# Heating with an air conditioner: when the room is below 19 °C (and below 15 °C outside), to 20 °C.
 CLIMATE_HEAT_RULES: Final = {
+    RULE_INSIDE_LIMIT: 19.0,
     RULE_OUTSIDE_LIMIT: 15.0,
     RULE_SETPOINT: 20.0,
 }

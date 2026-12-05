@@ -115,6 +115,7 @@ from .const import (
     RULE_OFF_BELOW,
     RULE_OFF_DELAY,
     RULE_ON_ABOVE,
+    RULE_INSIDE_LIMIT,
     RULE_OUTSIDE_LIMIT,
     RULE_SETPOINT,
     RUNNING_KW,
@@ -238,6 +239,8 @@ class ComponentRuntime:
     ev_forecast: float | None = None
     # The coming day probably has (True) or has no (False) sun for the car; None without a forecast.
     ev_car_sun: bool | None = None
+    # The coming day hour by hour, for the panel: sun, what the home battery takes first, and the verdict.
+    ev_sun_day: dict[str, Any] | None = None
     ev_action: str | None = None
     ev_applied: str | None = None
     ev_applied_at: datetime | None = None
@@ -631,11 +634,64 @@ class HomeSaldoRuntime:
         # Before noon "the coming day" is today; in the evening it is tomorrow.
         key = CONF_FORECAST_TODAY if now.hour < 12 else CONF_FORECAST_TOMORROW
         component.ev_forecast = self._read_float(component.config.get(key))
-        # Sun for the car: at least one hour where the sun is above the house plus the least the car charges with,
-        # the same test as the timeline uses.
-        hours = self.forecast_hours if now.hour < 12 else self.forecast_tomorrow
-        need = self.ev_min_kw(component) + (self.base_kw or 0.3)
-        component.ev_car_sun = bool(windows_above(hours, need)) if hours else None
+        # Sun for the car: at least one hour where the sun covers the house, what the home battery takes
+        # first, and the least the car charges with. The timeline uses the same test.
+        component.ev_sun_day = self.ev_sun_day(component, now)
+        component.ev_car_sun = component.ev_sun_day["green"] > 0 if component.ev_sun_day else None
+
+    def ev_sun_day(self, component: ComponentRuntime, now: datetime) -> dict[str, Any] | None:
+        """The coming day for the car, hour by hour: the sun, what the home battery takes first, what is left.
+
+        An hour is "green" when what is left covers the least the car charges with.
+        Before noon the coming day is today, from noon on it is tomorrow.
+        """
+        tomorrow = now.hour >= 12
+        hours = self.forecast_tomorrow if tomorrow else self.forecast_hours
+        if not hours:
+            return None
+        base = self.base_kw or 0.3
+        start = self.ev_min_kw(component)
+        take, battery = self._battery_take(hours, now, tomorrow)
+        green = sum(1 for (_moment, kw), t in zip(hours, take) if kw - base - t >= start)
+        rules = component.ev_rules()
+        forecast = component.ev_forecast
+        sunny = forecast is not None and forecast >= rules.sunny_kwh and green > 0
+        grey = not sunny and green == 0 and rules.grey_night_level is not None and rules.grey_night_level > rules.min_level
+        return {
+            "day": "tomorrow" if tomorrow else "today",
+            "hours": [[f"{moment:%H:%M}", round(kw, 2), round(t, 2)] for (moment, kw), t in zip(hours, take)],
+            "base": round(base, 2),
+            "green": green,
+            "sun_kwh": round(sum(kw for _moment, kw in hours), 1),
+            "battery": battery,
+            "kind": "sunny" if sunny else "grey" if grey else "normal",
+        }
+
+    def _battery_take(self, hours: Hours, now: datetime, tomorrow: bool) -> tuple[list[float], dict[str, Any] | None]:
+        """What the home battery takes first from the sun, hour by hour, when it charges first up to a level.
+
+        It starts at its charge now, minus what the house uses from it until sunrise, and takes all sun
+        the house does not use until it reaches that level, as a battery does that keeps the meter at zero.
+        """
+        zero = [0.0] * len(hours)
+        first = float(self.sources.get(CONF_BATTERY_FIRST_SOC) or 0)
+        capacity = float(self.sources.get(CONF_BATTERY_CAPACITY) or 0)
+        if first <= 0 or capacity <= 0 or self.battery_soc is None:
+            return zero, None
+        base = self.base_kw or 0.3
+        sunrise, _sunset = self._sun_times(now.date() + timedelta(days=1) if tomorrow else now.date())
+        night_hours = max(0.0, (sunrise - now).total_seconds() / 3600) if sunrise else 0.0
+        soc = max(0.0, self.battery_soc - base * night_hours / capacity * 100)
+        need = max(0.0, first - soc) / 100 * capacity
+        left, take = need, []
+        for moment, kw in hours:
+            if moment + timedelta(hours=1) <= now:
+                take.append(0.0)  # already past: what it took is in the charge now
+                continue
+            part = min(max(0.0, kw - base), left)
+            left -= part
+            take.append(part)
+        return take, {"soc": round(soc), "first_soc": round(first), "need_kwh": round(need, 1)}
 
     def ev_min_kw(self, component: ComponentRuntime) -> float:
         """The least the car charges with: 1.4 kW (6 A on one phase) up to 4.2 kW (6 A on three phases).
@@ -768,6 +824,7 @@ class HomeSaldoRuntime:
             return [["00:00", f"{end:%H:%M}"], [f"{start:%H:%M}", "24:00"]]
 
         base = self.base_kw or 0.3
+        battery_take, _battery = self._battery_take(hours, now, tomorrow)
         appliances: dict[str, Any] = {}
         for c in self.ordered():
             start = _parse_time(c.config.get(CONF_WINDOW_START), DEFAULT_WINDOW_START)
@@ -780,7 +837,9 @@ class HomeSaldoRuntime:
                 windows = _clip_windows(windows_above(hours, need), start, end)
                 expected = [[hm(a), hm(b)] for a, b in windows]
             elif c.ctype == TYPE_EV_LOAD:
-                windows = windows_above(hours, self.ev_min_kw(c) + base)
+                # What the home battery takes first is not there for the car.
+                left = [(moment, kw - part) for (moment, kw), part in zip(hours, battery_take)]
+                windows = windows_above(left, self.ev_min_kw(c) + base)
                 expected = [[hm(a), hm(b)] for a, b in windows]
             elif c.ctype == TYPE_NOTIFY_LOAD:
                 if tomorrow:
@@ -954,6 +1013,8 @@ class HomeSaldoRuntime:
                 self._read_float(outside_sensor),
                 float(component.rules[RULE_OUTSIDE_LIMIT]),
                 bool(outside_sensor),
+                self._room_temp(component),
+                float(component.rules[RULE_INSIDE_LIMIT]) if RULE_INSIDE_LIMIT in component.rules else None,
             )
         if component.ctype == TYPE_HEATPUMP_LOAD:
             if component.mode == MODE_LEAVE:
@@ -965,6 +1026,24 @@ class HomeSaldoRuntime:
                 return self._heatpump_block(component) or decision
             return decision
         return decide_switch_load(now, component.mode, is_on, signal_kw, component.switch_rules(), component.memory)
+
+    def _room_temp(self, component: ComponentRuntime) -> float | None:
+        """The room temperature the air conditioners measure themselves.
+
+        With several units: the warmest room when cooling, the coldest when heating.
+        None when no unit reports it; then only the other conditions count.
+        """
+        temps = []
+        for entity_id in component.target_entities or [component.target_entity]:
+            state = self.hass.states.get(entity_id) if entity_id else None
+            value = state.attributes.get("current_temperature") if state is not None else None
+            try:
+                temps.append(float(value))
+            except (TypeError, ValueError):
+                continue
+        if not temps:
+            return None
+        return min(temps) if component.config.get(CONF_HVAC_MODE) == HVAC_HEAT else max(temps)
 
     def _heatpump_block(self, component: ComponentRuntime) -> Decision | None:
         """Reasons not to raise the thermostat, even with enough sun."""

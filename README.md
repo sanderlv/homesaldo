@@ -131,7 +131,7 @@ HomeSaldo only switches off what it switched on itself. Did you, a schedule or a
 
 ### Climate
 
-Air conditioners or air-to-air heat pumps that cool (or heat) on solar power, optionally only above (or below) an outside temperature, and then go back to how they were. Air conditioners on one outdoor unit are one appliance. Modes: Automatic, or Leave alone. A new one starts at: cooling above 23 °C outside, to 23 °C; heating below 15 °C outside, to 20 °C. Change the numbers in its lines.
+Air conditioners or air-to-air heat pumps that cool (or heat) on solar power, and then go back to how they were. They only start when the room is warm (or cold) enough, as the unit measures it itself, so no extra sensor is needed; with an outside sensor, also only on a warm (or cold) day. Once on, the unit's own thermostat keeps the room at the target. Air conditioners on one outdoor unit are one appliance (the warmest room counts when cooling, the coldest when heating). Modes: Automatic, or Leave alone. A new one starts at: cooling when the room is above 24 °C, to 23 °C; heating when the room is below 19 °C, to 20 °C. Change the numbers in its lines.
 
 **Solar buffer.** With a lot of sun left over, the units go one or two degrees further (cooler in summer, warmer in winter), and back when the sun drops. The house itself stores the sun.
 
@@ -149,7 +149,8 @@ Your charger already follows the sun by itself (for example the solar modes of a
 
 - **Sunny day**: when the solar forecast says the coming day is sunny (and strong enough for the car to charge on), this lower level is enough at night; the sun adds the rest.
 - **Normal day**: below this level the car charges at night from the grid or the battery.
-- **Day without sun**: when the coming day probably has no hour with enough sun for the car (the sun above the house plus the least the car charges with), the car charges up to this higher level at night. The least it charges with is learned from its power (about 1.4 kW on one phase, 4.2 kW on three), or set it yourself under **Change > Advanced > Charges on sun from**, for example 1.4 kW when the charger switches to one phase on sun. At the same level as **Normal day** it does nothing.
+- **Day without sun**: when the coming day probably has no green hour, the car charges up to this higher level at night. At the same level as **Normal day** it does nothing.
+- **The coming day as a picture.** The car's window shows tomorrow (before noon: today) hour by hour: the sun from the forecast, stacked as what the house uses, what the home battery takes first (when it charges first, up to its level), and what is left. An hour is **green** when what is left covers the least the car charges with; a tag shows which day it is, and a line under it what that means for the night. The least it charges with is learned from its power, or set it with the slider **Charges on sun from** in the same window (presets 1.4 kW for one phase, 4.2 kW for three); the picture follows while you slide. The dots on the bar carry their names, and the blue part of the bar runs to the level of the coming day.
 - **Charge up to**: by day the charger follows the sun up to this level, then stops. Slide it to the end for **full**: HomeSaldo then never stops the charger itself, and the car stops at its own charge limit.
 
 The level can be in % or in km (the range of your car). When the car is asleep and its level is unknown, HomeSaldo uses the last known level and says how old it is. Modes: Automatic, Full (whatever it costs), Sun only, Don't charge and Leave alone. A manual mode goes back to Automatic when the car is unplugged.

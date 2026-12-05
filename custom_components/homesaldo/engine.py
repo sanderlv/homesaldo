@@ -155,21 +155,34 @@ def decide_climate_load(
     outside_c: float | None,
     outside_limit_c: float,
     has_outside_sensor: bool,
+    inside_c: float | None = None,
+    inside_limit_c: float | None = None,
 ) -> Decision:
     """Decide whether air conditioners should run on solar power.
 
     'active' means HomeSaldo itself has them cooling or heating. Turning off
     means: back to how they were before HomeSaldo started.
+    They only start when the room is warm (or cold) enough, as the unit itself
+    measures it; with an outside sensor, also only on a warm (or cold) day.
     """
     if mode == MODE_LEAVE:
         if active:
             return Decision(False, "leave_restore", manual=True)
         return Decision(None, "leave_alone", manual=True)
 
+    cooling = hvac_mode == HVAC_COOL
+    if not active and inside_c is not None and inside_limit_c is not None:
+        needed = inside_c > inside_limit_c if cooling else inside_c < inside_limit_c
+        if not needed:
+            return Decision(
+                None,
+                "inside_cool_enough" if cooling else "inside_warm_enough",
+                {"inside": inside_c, "limit": inside_limit_c},
+            )
+
     if not active and has_outside_sensor:
         if outside_c is None:
             return Decision(None, "outside_unavailable")
-        cooling = hvac_mode == HVAC_COOL
         warm_enough = outside_c > outside_limit_c if cooling else outside_c < outside_limit_c
         if not warm_enough:
             return Decision(

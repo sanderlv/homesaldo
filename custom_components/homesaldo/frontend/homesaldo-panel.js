@@ -102,6 +102,21 @@ const TEXTS = {
       charging: (kw) => `Charging ${kw}`, notCharging: "Not charging", unplugged: "No car connected",
       fullNote: "full: the car stops at its own charge limit", stopNote: "charging stops there",
     },
+    evp: {
+      day: { today: "Today", tomorrow: "Tomorrow" }, tag: { today: "today", tomorrow: "tomorrow" },
+      drag: "drag the dots",
+      legSun: "sun (forecast)", legGreen: "hour the car can charge on sun", legBatt: (soc) => `home battery first, up to ${soc}%`,
+      legHouse: "house", legLine: "the car charges on sun above this line",
+      start: "Charges on sun from", learned: "learned", phase1: "1 phase", phase3: "3 phases",
+      startHelp: "The least a charger charges with is 6 A: about 1.4 kW on one phase, 4.2 kW on three.",
+      battery: (soc, need, first, day) =>
+        `The home battery is about ${soc}% ${day === "tomorrow" ? "tomorrow morning" : "now"} and first takes ${need} kWh of sun, up to ${first}%.`,
+      batteryFull: (first) => `The home battery is full enough (${first}%): all sun above the house is there for the car.`,
+      green: (n) => (n === 0 ? "no green hour" : n === 1 ? "1 green hour" : `${n} green hours`),
+      verdict: (name, green, kwh, level, unit) => `${name}: ${green}, ${kwh} kWh of sun expected. At night it charges up to ${level} ${unit}.`,
+      hasEnough: (level, unit) => ` The car already has ${level} ${unit}, so it does not charge at night.`,
+      noHours: "No forecast per hour, so HomeSaldo cannot see which hours have sun.",
+    },
     simulation: "Simulation", simulationHelp: "On: decide and explain, but switch nothing. Off: switch for real.",
     add: "Add appliance", edit: "Change", remove: "Remove", save: "Save", cancel: "Cancel",
     confirmRemove: (n) => `Remove ${n}? Its settings are deleted; the device itself is not touched.`,
@@ -214,7 +229,9 @@ const TEXTS = {
         c.night && ["night", "before sunrise already on, on what is left in the home battery, to make room for the sun"],
       ],
       climate_load: (c, i, s) => [
-        ["when", `between ${c.start} and ${c.end}` + (c.outside ? `, when it is ${c.heat ? "colder" : "warmer"} than ${i("outside_limit")} °C outside` : "")],
+        ["when", `between ${c.start} and ${c.end}` +
+          (c.inside ? `, when it is ${c.heat ? "colder" : "warmer"} than ${i("inside_limit")} °C inside` : "") +
+          (c.outside ? `${c.inside ? " and" : ", when it is"} ${c.heat ? "colder" : "warmer"} than ${i("outside_limit")} °C outside` : "")],
         ["on", `${c.heat ? "heat" : "cool"} to ${i("setpoint")} °C when ${s.above(i("on_above"))}`],
         c.buffer && ["extra", `${c.buffer} °C ${c.heat ? "warmer" : "cooler"} when ${s.above(i("buffer_above"))}`],
         ["off", `back to how they were when ${s.below(i("off_below"), i("off_delay"))}`],
@@ -234,11 +251,12 @@ const TEXTS = {
       ],
       ev_load: (c, i) => [
         { head: `Charging at night (${c.start}–${c.end}), from the grid or the home battery. In the morning ${c.name} has at least:` },
-        c.forecast && { icon: "sunny", key: "sunnyDay", v: `${i("sunny_night_level")} ${c.unit}`,
-          note: `when more than ${i("sunny_kwh")} kWh of sun is expected tomorrow, and enough to charge on` },
-        { icon: "min", key: c.forecast || c.grey ? "normalDay" : "everyNight", v: `${i("min_level")} ${c.unit}` },
-        c.grey && { icon: "grey", key: "greyDay", v: `${i("grey_night_level")} ${c.unit}`,
-          note: `when tomorrow has too little sun to charge on: no hour with ${c.minKw} kW of sun above what the house uses` },
+        c.forecast && { icon: "sunny", key: "sunnyDay", v: `${i("sunny_night_level")} ${c.unit}`, tag: c.tag("sunny"),
+          note: `when more than ${i("sunny_kwh")} kWh of sun is expected, and at least one hour is green` },
+        { icon: "min", key: c.forecast || c.grey ? "normalDay" : "everyNight", v: `${i("min_level")} ${c.unit}`, tag: c.tag("normal"),
+          note: c.grey ? "when at least one hour is green" : c.forecast ? "on other days" : undefined },
+        c.grey && { icon: "grey", key: "greyDay", v: `${i("grey_night_level")} ${c.unit}`, tag: c.tag("grey"),
+          note: "when no hour is green: the car gets no sun that day" },
         { head: "By day on your own sun:" },
         { icon: "max", key: "sunUpTo", v: `${i("solar_max")} ${c.unit}`, note: c.maxNote, live: true },
       ],
@@ -342,6 +360,21 @@ const TEXTS = {
     ev: {
       charging: (kw) => `Laadt ${kw}`, notCharging: "Laadt niet", unplugged: "Geen auto aangesloten",
       fullNote: "vol: de auto stopt zelf op zijn laadlimiet", stopNote: "daar stopt het laden",
+    },
+    evp: {
+      day: { today: "Vandaag", tomorrow: "Morgen" }, tag: { today: "vandaag", tomorrow: "morgen" },
+      drag: "sleep de bolletjes",
+      legSun: "zon (verwachting)", legGreen: "uur waarin de auto op zon kan laden", legBatt: (soc) => `thuisbatterij eerst, tot ${soc}%`,
+      legHouse: "huis", legLine: "boven deze lijn laadt de auto op zon",
+      start: "Laadt op zon vanaf", learned: "geleerd", phase1: "1 fase", phase3: "3 fasen",
+      startHelp: "Het minste waarmee een laadpaal laadt is 6 A: ongeveer 1,4 kW op één fase, 4,2 kW op drie.",
+      battery: (soc, need, first, day) =>
+        `De thuisbatterij is ${day === "tomorrow" ? "morgenochtend" : "nu"} ongeveer ${soc}% en krijgt eerst ${need} kWh zon, tot ${first}%.`,
+      batteryFull: (first) => `De thuisbatterij is vol genoeg (${first}%): alle zon boven het huis is voor de auto.`,
+      green: (n) => (n === 0 ? "geen groen uur" : n === 1 ? "1 groen uur" : `${n} groene uren`),
+      verdict: (name, green, kwh, level, unit) => `${name}: ${green}, ${kwh} kWh zon verwacht. 's Nachts laden tot ${level} ${unit}.`,
+      hasEnough: (level, unit) => ` De auto heeft al ${level} ${unit}, dus 's nachts laadt hij niet.`,
+      noHours: "Geen zonverwachting per uur: HomeSaldo ziet niet welke uren zon hebben.",
     },
     simulation: "Simulatie", simulationHelp: "Aan: beslissen en uitleggen, maar niets schakelen. Uit: echt schakelen.",
     add: "Verbruiker toevoegen", edit: "Wijzigen", remove: "Verwijderen", save: "Opslaan", cancel: "Annuleren",
@@ -454,7 +487,10 @@ const TEXTS = {
         c.night && ["night", "voor zonsopkomst alvast aan op wat er nog in de thuisbatterij zit, om ruimte te maken voor de zon"],
       ],
       climate_load: (c, i, s) => [
-        ["when", `tussen ${c.start} en ${c.end}` + (c.outside ? `, als het buiten ${c.heat ? "kouder" : "warmer"} is dan ${i("outside_limit")} °C` : "")],
+        ["when", `tussen ${c.start} en ${c.end}` +
+          (c.inside ? `, als het binnen ${c.heat ? "kouder" : "warmer"} is dan ${i("inside_limit")} °C` : "") +
+          (c.outside ? (c.inside ? ` en buiten ${c.heat ? "kouder" : "warmer"} dan ${i("outside_limit")} °C`
+            : `, als het buiten ${c.heat ? "kouder" : "warmer"} is dan ${i("outside_limit")} °C`) : "")],
         ["on", `${c.heat ? "verwarmen" : "koelen"} op ${i("setpoint")} °C als ${s.above(i("on_above"))}`],
         c.buffer && ["extra", `${c.buffer} °C ${c.heat ? "warmer" : "koeler"} als ${s.above(i("buffer_above"))}`],
         ["off", `terug naar hoe ze stonden als ${s.below(i("off_below"), i("off_delay"))}`],
@@ -474,11 +510,12 @@ const TEXTS = {
       ],
       ev_load: (c, i) => [
         { head: `'s Nachts laden (${c.start}–${c.end}), uit net of thuisbatterij. ${c.name} heeft 's ochtends minstens:` },
-        c.forecast && { icon: "sunny", key: "sunnyDay", v: `${i("sunny_night_level")} ${c.unit}`,
-          note: `als morgen meer dan ${i("sunny_kwh")} kWh zon verwacht wordt, en genoeg om op te laden` },
-        { icon: "min", key: c.forecast || c.grey ? "normalDay" : "everyNight", v: `${i("min_level")} ${c.unit}` },
-        c.grey && { icon: "grey", key: "greyDay", v: `${i("grey_night_level")} ${c.unit}`,
-          note: `als er morgen te weinig zon is om op te laden: geen uur met ${c.minKw} kW zon boven het huisverbruik` },
+        c.forecast && { icon: "sunny", key: "sunnyDay", v: `${i("sunny_night_level")} ${c.unit}`, tag: c.tag("sunny"),
+          note: `als er meer dan ${i("sunny_kwh")} kWh zon verwacht wordt, en minstens één uur groen is` },
+        { icon: "min", key: c.forecast || c.grey ? "normalDay" : "everyNight", v: `${i("min_level")} ${c.unit}`, tag: c.tag("normal"),
+          note: c.grey ? "als minstens één uur groen is" : c.forecast ? "op andere dagen" : undefined },
+        c.grey && { icon: "grey", key: "greyDay", v: `${i("grey_night_level")} ${c.unit}`, tag: c.tag("grey"),
+          note: "als geen enkel uur groen is: de auto komt die dag niet aan zon toe" },
         { head: "Overdag op eigen zon:" },
         { icon: "max", key: "sunUpTo", v: `${i("solar_max")} ${c.unit}`, note: c.maxNote, live: true },
       ],
@@ -824,8 +861,8 @@ class HomeSaldoPanel extends HTMLElement {
     const t = this._t;
     return `<div class="sentence rulelist">${rows.filter(Boolean).map((r) => {
       if (r.head) return `<div class="rl-head">${r.head}</div>`;
-      const { key, v, note, icon, live } = Array.isArray(r) ? { key: r[0], v: r[1] } : r;
-      return `<div class="rl-k">${icon ? `<i class="knob-i ${icon}"></i>` : ""}${esc(t.rl[key] || key)}</div>
+      const { key, v, note, icon, live, tag } = Array.isArray(r) ? { key: r[0], v: r[1] } : r;
+      return `<div class="rl-k">${icon ? `<i class="knob-i ${icon}"></i>` : ""}${esc(t.rl[key] || key)}${tag ? `<span class="rl-tag" data-evtag="${tag.kind}"${tag.on ? "" : " hidden"}>${esc(tag.text)}</span>` : ""}</div>
         <div class="rl-v${note === undefined ? " wide" : ""}">${v}</div>${note === undefined ? ""
         : `<div class="rl-n"${live ? " data-evnote" : ""}>${note}</div>`}`;
     }).join("")}</div>`;
@@ -977,8 +1014,127 @@ class HomeSaldoPanel extends HTMLElement {
       ${open ? `<div class="menu" role="menu">${items}</div>` : ""}</div>`;
   }
 
-  // One bar from empty to full: night charging up to "always", the sun up to its limit.
-  _evBar(c, compact = false) {
+  // The coming day for the car at a given "charges on sun from": how many green hours, and which day it is.
+  // The same test as HomeSaldo itself makes (ev_sun_day in runtime.py), so the slider can show it live.
+  _evDay(c, start) {
+    const sd = c.ev?.sun_day;
+    if (!sd || !(sd.hours || []).length) return null;
+    const green = sd.hours.filter(([, kw, batt]) => kw - sd.base - batt >= start).length;
+    const r = c.rules;
+    const f = c.ev.forecast_kwh;
+    const sunny = f !== null && f !== undefined && Number(f) >= Number(r.sunny_kwh) && green > 0;
+    const grey = !sunny && green === 0 && !!c.entities.rules.grey_night_level && Number(r.grey_night_level) > Number(r.min_level);
+    return { green, kind: sunny ? "sunny" : grey ? "grey" : "normal" };
+  }
+
+  _evLevelKey(kind) {
+    return kind === "sunny" ? "sunny_night_level" : kind === "grey" ? "grey_night_level" : "min_level";
+  }
+
+  // The coming day as a picture: per hour the sun, stacked as house, home battery first, and what is left.
+  _evSunSvg(sd, start) {
+    const hours = sd.hours;
+    let a = hours.findIndex(([, kw]) => kw > 0.05);
+    let b = hours.length - 1 - [...hours].reverse().findIndex(([, kw]) => kw > 0.05);
+    if (a < 0) { a = 0; b = hours.length - 1; }
+    const rows = hours.slice(Math.max(0, a - 1), Math.min(hours.length, b + 2));
+    const base = Number(sd.base) || 0;
+    const top = Math.max(2, Math.ceil(Math.max(...rows.map(([, kw, batt]) => Math.max(kw, base + batt + start))) + 0.2));
+    // A phone gets a narrower drawing, so the letters stay readable.
+    const phone = window.matchMedia?.("(max-width: 600px)").matches;
+    const W = phone ? 330 : 600, H = phone ? 130 : 150, X0 = 40, Y0 = 8;
+    const w = (W - X0) / rows.length;
+    const y = (v) => Y0 + H - (Math.max(0, Math.min(top, v)) / top) * H;
+    let o = "";
+    const step = top > 6 ? 2 : 1;
+    for (let v = 0; v <= top; v += step) {
+      const label = v + step > top ? `${v} kW` : `${v}`;
+      o += `<line class="ev-gl" x1="${X0}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text class="ev-ax" x="${X0 - 6}" y="${y(v) + 4}" text-anchor="end">${label}</text>`;
+    }
+    const line = [];
+    rows.forEach(([hm, kw, batt], i) => {
+      const x = X0 + i * w + 3, bw = Math.max(2, w - 6);
+      const house = Math.min(kw, base), mine = Math.min(kw, base + batt);
+      const green = kw - base - batt >= start;
+      if (kw > house) o += `<rect class="${green ? "ev-green" : "ev-sun"}" x="${x}" y="${y(kw)}" width="${bw}" height="${y(mine) - y(kw)}" rx="2"/>`;
+      if (mine > house) o += `<rect class="ev-batt" x="${x}" y="${y(mine)}" width="${bw}" height="${y(house) - y(mine)}"/>`;
+      if (house > 0) o += `<rect class="ev-house" x="${x}" y="${y(house)}" width="${bw}" height="${y(0) - y(house)}"/>`;
+      line.push(`${X0 + i * w},${y(base + batt + start)}`, `${X0 + (i + 1) * w},${y(base + batt + start)}`);
+      if (i % (phone ? 3 : 2) === 0) o += `<text class="ev-ax" x="${X0 + i * w + w / 2}" y="${Y0 + H + 15}" text-anchor="middle">${esc(hm)}</text>`;
+    });
+    o += `<polyline class="ev-line" points="${line.join(" ")}"/>`;
+    return `<svg class="ev-sun-svg" viewBox="0 0 ${W} ${Y0 + H + 20}" role="img">${o}</svg>`;
+  }
+
+  // Under the bar: the coming day, the slider for "charges on sun from", and what that means tonight.
+  _evSunBox(c, evDay, start = Number(c.ev?.min_kw) || 1.4) {
+    const t = this._t;
+    const e = t.evp;
+    const sd = c.ev?.sun_day;
+    if (!sd || !evDay) return c.data.forecast_today || c.data.forecast_tomorrow ? `<p class="help">${esc(e.noHours)}</p>` : "";
+    const unit = c.ev.unit || "%";
+    const level = Number(c.rules[this._evLevelKey(evDay.kind)]);
+    const kwh = this._fmt(c.ev.forecast_kwh ?? sd.sun_kwh);
+    const name = t.rl[evDay.kind === "sunny" ? "sunnyDay" : evDay.kind === "grey" ? "greyDay" : "normalDay"];
+    const has = c.ev.level !== null && c.ev.level !== undefined && Number(c.ev.level) >= level;
+    const bat = sd.battery;
+    const admin = this._isAdmin;
+    return `<div class="evsun" data-evsun="${esc(c.id)}">
+      <div class="evsun-head"><b>${esc(e.day[sd.day])}</b></div>
+      ${this._evSunSvg(sd, start)}
+      <div class="evsun-leg">
+        <span><i class="sw ev-sun"></i>${esc(e.legSun)}</span><span><i class="sw ev-green"></i>${esc(e.legGreen)}</span>
+        ${bat && bat.need_kwh > 0 ? `<span><i class="sw ev-batt"></i>${esc(e.legBatt(bat.first_soc))}</span>` : ""}
+        <span><i class="sw ev-house"></i>${esc(e.legHouse)}</span><span><i class="sw ev-line"></i>${esc(e.legLine)}</span>
+      </div>
+      <div class="evsun-start">
+        <label for="evstart-${esc(c.id)}">${esc(e.start)}</label>
+        <input type="range" id="evstart-${esc(c.id)}" min="1" max="7.4" step="0.1" value="${start}" data-ev-start="${esc(c.id)}" ${admin ? "" : "disabled"}>
+        <b data-ev-startv>${this._fmt(start)} kW</b>${c.ev.min_kw_own ? "" : `<span class="help">(${esc(e.learned)})</span>`}
+        ${admin ? `<button class="link" data-ev-preset="1.4" data-ev-id="${esc(c.id)}">${esc(e.phase1)} ${this._fmt(1.4)}</button>
+        <button class="link" data-ev-preset="4.2" data-ev-id="${esc(c.id)}">${esc(e.phase3)} ${this._fmt(4.2)}</button>` : ""}
+      </div>
+      <p class="help">${esc(e.startHelp)}</p>
+      ${bat ? `<p class="help">${esc(Number(bat.need_kwh) > 0 ? e.battery(bat.soc, this._fmt(Number(bat.need_kwh)), bat.first_soc, sd.day) : e.batteryFull(bat.first_soc))}</p>` : ""}
+      <p class="evsun-verdict">${esc(e.verdict(name, e.green(evDay.green), kwh, this._fmt(level, 0), unit))}${has ? esc(e.hasEnough(this._fmt(Number(c.ev.level), 0), unit)) : ""}</p>
+    </div>`;
+  }
+
+  _evStartSave(id, value) {
+    const c = this._data.components.find((x) => x.id === id);
+    if (!c || !c.ev || !Number.isFinite(value)) return;
+    const kw = Math.round(value * 10) / 10;
+    c.ev = { ...c.ev, min_kw: kw, min_kw_own: true };
+    this._patchAppliance(id, { solar_min_kw: kw });
+  }
+
+  // The slider moves: redraw the coming day, the tag behind the day and the bar, without saving yet.
+  _evStartLive(el) {
+    const c = this._data.components.find((x) => x.id === el.dataset.evStart);
+    const card = el.closest("[data-card-cfg]");
+    if (!c || !card) return;
+    const start = Number(el.value);
+    const day = this._evDay(c, start);
+    if (!day) return;
+    const box = card.querySelector("[data-evsun]");
+    const fresh = document.createElement("div");
+    fresh.innerHTML = this._evSunBox(c, day, start);
+    const next = fresh.firstElementChild;
+    // Keep the slider itself, so dragging goes on.
+    box.querySelector("svg").replaceWith(next.querySelector("svg"));
+    box.querySelector(".evsun-verdict").replaceWith(next.querySelector(".evsun-verdict"));
+    box.querySelector("[data-ev-startv]").textContent = `${this._fmt(start)} kW`;
+    card.querySelectorAll("[data-evtag]").forEach((tag) => (tag.hidden = tag.dataset.evtag !== day.kind));
+    const bar = card.querySelector(".evbar");
+    if (bar) {
+      bar.dataset.active = this._evLevelKey(day.kind);
+      const input = bar.querySelector("input[data-level-rule]");
+      if (input) this._evDrag(input);
+    }
+  }
+
+  // One bar from empty to full: night charging up to the level of the coming day, the sun up to its limit.
+  _evBar(c, compact = false, kind = null) {
     const t = this._t;
     const ev = c.ev;
     const max = Number(ev.max) || 100;
@@ -991,15 +1147,28 @@ class HomeSaldoPanel extends HTMLElement {
     const range = (key, cls) => c.entities.rules[key]
       ? `<input type="range" class="r ${cls}" min="0" max="${max}" step="${step}" value="${Number(r[key])}"
           data-level-rule="${key}" data-entity="${esc(c.entities.rules[key])}" data-card-ev="${esc(c.id)}" aria-label="${esc(key)}">` : "";
-    return `<div class="evbar" data-ev="${esc(c.id)}" data-max="${max}" data-unit="${esc(unit)}">
+    // At night it charges up to the level of the coming day (sunny, normal or without sun).
+    const active = this._evLevelKey(kind);
+    const night = Number(r[active] ?? r.min_level);
+    // Under the bar the name of each dot, in two rows so close dots stay readable.
+    const keys = [hasForecast && "sunny_night_level", "min_level", c.entities.rules.grey_night_level && "grey_night_level", "solar_max"]
+      .filter((k) => k && c.entities.rules[k]);
+    const names = { sunny_night_level: "sunnyDay", min_level: hasForecast || keys.includes("grey_night_level") ? "normalDay" : "everyNight",
+      grey_night_level: "greyDay", solar_max: "sunUpTo" };
+    const tags = compact ? "" : `<div class="tags">${[...keys].sort((a, b) => Number(r[a]) - Number(r[b])).map((k, i) =>
+      `<span class="tag ${i % 2 ? "r2" : ""} ${k === active ? "on" : ""}" data-evbartag="${k}" data-name="${esc(t.rl[names[k]])}"
+        style="left:${pct(r[k])}%;--shift:${pct(r[k]) > 85 ? 85 : pct(r[k]) < 15 ? 15 : 50}%">${esc(t.rl[names[k]])} ${Math.round(Number(r[k]))} ${esc(unit)}</span>`).join("")}</div>`;
+    return `<div class="evbar" data-ev="${esc(c.id)}" data-max="${max}" data-unit="${esc(unit)}" data-active="${active}">
+      ${compact ? "" : `<div class="evbar-head"><span>${esc(t.evp.drag)}</span></div>`}
       <div class="track">
-        <div class="zone night" style="width:${pct(r.min_level)}%"></div>
-        <div class="zone sun" style="left:${pct(r.min_level)}%;width:${Math.max(0, pct(r.solar_max) - pct(r.min_level))}%"></div>
+        <div class="zone night" style="width:${pct(night)}%"></div>
+        <div class="zone sun" style="left:${pct(night)}%;width:${Math.max(0, pct(r.solar_max) - pct(night))}%"></div>
         <div class="zone stop" style="left:${pct(r.solar_max)}%;right:0"></div>
         ${level !== null && level !== undefined ? `<div class="car ${ev.plugged === false ? "away" : ""}" style="left:${pct(level)}%;--shift:${pct(level) > 85 ? 85 : pct(level) < 15 ? 15 : 50}%">
           <svg viewBox="0 0 24 24"><path d="${FLOW_ICONS.ev_load}"/></svg><span>${Math.round(level)} ${esc(unit)}</span></div>` : ""}
         ${compact ? "" : `${range("min_level", "min")}${hasForecast ? range("sunny_night_level", "sunny") : ""}${range("grey_night_level", "grey")}${range("solar_max", "max")}`}
       </div>
+      ${tags}
     </div>`;
   }
 
@@ -1491,11 +1660,14 @@ class HomeSaldoPanel extends HTMLElement {
     const digits = (key) => (["off_delay", "steady_minutes"].includes(key) || LEVEL_RULES.includes(key) ? 0 : 1);
     const input = (key) =>
       `<input data-rule="${key}" data-entity="${esc(c.entities.rules[key])}" value="${this._fmt(c.rules[key], digits(key))}" inputmode="decimal">`;
+    const evDay = c.type === "ev_load" ? this._evDay(c, Number(c.ev?.min_kw) || 1.4) : null;
     const ctx = {
       name: esc(c.name),
       start: esc((c.config.window_start || "08:00").slice(0, 5)),
       end: esc((c.config.window_end || "20:00").slice(0, 5)),
       outside: !!c.config.outside_sensor,
+      // The room temperature the unit measures itself: no extra sensor needed.
+      inside: c.type === "climate_load" && !!c.entities.rules.inside_limit,
       heat: c.config.hvac_mode === "heat",
       unit: esc(c.ev?.unit || "%"),
       // An admin sees the phones as buttons under the lines, so the line is left out.
@@ -1506,16 +1678,19 @@ class HomeSaldoPanel extends HTMLElement {
       grey: c.type === "ev_load" && !!c.entities.rules.grey_night_level,
       minKw: this._fmt(Number(c.ev?.min_kw) || 1.4),
       maxNote: Number(c.rules.solar_max) >= Number(c.ev?.max || 100) ? t.ev.fullNote : t.ev.stopNote,
+      // Which of the days the coming day is: a small tag behind that day.
+      tag: (kind) => (evDay ? { kind, on: evDay.kind === kind, text: t.evp.tag[c.ev.sun_day.day] } : null),
       hpMeasured: (c.data.power_sensors || []).length > 0,
       night: !!c.data.use_night_remainder && ["switch_load", "climate_load"].includes(c.type),
       buffer: c.type === "climate_load" && Number(c.data.buffer_degrees) > 0 && c.entities.rules.buffer_above
         ? this._fmt(Number(c.data.buffer_degrees)) : "",
     };
     const rule = this._ruleList((t.rules[c.type] || t.rules.switch_load)(ctx, input, signal));
+    const nowline = c.reason ? `<div class="nowline"><b>${esc(t.nowWord)}</b><span>${esc(c.reason)}</span></div>` : "";
     return `<div class="dlg-card" data-card-cfg="${esc(c.id)}">
       ${rule}
-      ${c.reason ? `<div class="nowline"><b>${esc(t.nowWord)}</b><span>${esc(c.reason)}</span></div>` : ""}
-      ${c.ev ? this._evBar(c) : ""}
+      ${c.ev ? `${this._evBar(c, false, evDay?.kind)}${this._evSunBox(c, evDay)}` : ""}
+      ${nowline}
       ${c.notify?.explain ? `<div class="explain">${svgIcon("info")}<span>${esc(c.notify.explain)}</span></div>` : ""}
       ${c.type === "notify_load" && this._isAdmin ? this._notifyPhones(c) : ""}
       <div class="power">${esc(this._powerLine(c))}
@@ -2549,6 +2724,10 @@ class HomeSaldoPanel extends HTMLElement {
       }
     });
     on("input[data-level-rule]", "input", (el) => this._evDrag(el));
+    // Charges on sun from: the picture follows while sliding, saved when let go (HomeSaldo then restarts).
+    on("input[data-ev-start]", "input", (el) => this._evStartLive(el));
+    on("input[data-ev-start]", "change", (el) => this._evStartSave(el.dataset.evStart, Number(el.value)));
+    on("[data-ev-preset]", "click", (el) => this._evStartSave(el.dataset.evId, Number(el.dataset.evPreset)));
     on("input[data-level-rule]", "change", (el) => {
       const bar = el.closest(".evbar");
       const value = (key) => Number(bar.querySelector(`[data-level-rule="${key}"]`)?.value ?? NaN);
@@ -2682,8 +2861,17 @@ class HomeSaldoPanel extends HTMLElement {
     const pct = (v) => `${Math.max(0, Math.min(100, (v / max) * 100))}%`;
     const values = {};
     bar.querySelectorAll("input[data-level-rule]").forEach((i) => (values[i.dataset.levelRule] = Number(i.value)));
-    const min = values.min_level ?? 0;
+    const min = values[bar.dataset.active] ?? values.min_level ?? 0;
     const top = values.solar_max ?? max;
+    bar.querySelectorAll("[data-evbartag]").forEach((tag) => {
+      const v = values[tag.dataset.evbartag];
+      if (v === undefined) return;
+      const p = Math.max(0, Math.min(100, (v / max) * 100));
+      tag.style.left = `${p}%`;
+      tag.style.setProperty("--shift", `${p > 85 ? 85 : p < 15 ? 15 : 50}%`);
+      tag.textContent = `${tag.dataset.name} ${Math.round(v)} ${bar.dataset.unit}`;
+      tag.classList.toggle("on", tag.dataset.evbartag === bar.dataset.active);
+    });
     bar.querySelector(".zone.night").style.width = pct(min);
     const sun = bar.querySelector(".zone.sun");
     sun.style.left = pct(min);
@@ -2769,6 +2957,34 @@ const STYLE = `
   .sankey rect.sim { fill-opacity: 0.45; }
   .sankey .app { cursor: pointer; }
   .evbar { padding: 30px 0 0; }
+  .evbar-head { display: flex; justify-content: flex-end; font-size: 12px; color: var(--secondary-text-color); margin: -24px 0 8px; }
+  .evbar .tags { position: relative; height: 40px; margin: 8px 10px 0; }
+  .evbar .tag { position: absolute; top: 0; transform: translateX(calc(-1 * var(--shift, 50%))); font-size: 12px; white-space: nowrap; color: var(--secondary-text-color); }
+  .evbar .tag.r2 { top: 19px; }
+  .evbar .tag.on { color: var(--primary-text-color); font-weight: 600; }
+  .rl-tag { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: var(--hs-grid); color: #0b2340; margin-left: 4px; }
+  .rl-tag[hidden] { display: none; }
+  .evsun { margin: 14px 0 4px; padding: 12px 14px; border: 1px solid var(--divider-color); border-radius: 10px; }
+  .evsun-head { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .ev-sun-svg { width: 100%; height: auto; display: block; }
+  .ev-gl { stroke: var(--divider-color); stroke-width: 0.5; }
+  .ev-ax { font-size: 11px; fill: var(--secondary-text-color); }
+  .ev-sun { fill: var(--hs-sun); } .ev-green { fill: var(--hs-on); } .ev-batt { fill: var(--hs-grid); }
+  .ev-house { fill: var(--secondary-text-color); opacity: 0.35; }
+  .ev-line { fill: none; stroke: var(--primary-text-color); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .evsun-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--secondary-text-color); margin: 4px 0 8px; }
+  .evsun-leg .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .evsun-leg .sw.ev-sun { background: var(--hs-sun); } .evsun-leg .sw.ev-green { background: var(--hs-on); }
+  .evsun-leg .sw.ev-batt { background: var(--hs-grid); } .evsun-leg .sw.ev-house { background: var(--secondary-text-color); opacity: 0.35; }
+  .evsun-leg .sw.ev-line { height: 0; border-top: 2px dashed var(--primary-text-color); border-radius: 0; vertical-align: 3px; }
+  .evsun-start { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+  .evsun-start input[type=range] { flex: 1; min-width: 140px; accent-color: var(--hs-on); }
+  .evsun-verdict { margin: 8px 0 0; font-weight: 500; }
+  @media (max-width: 600px) {
+    .evbar .tags { position: static; height: auto; display: flex; flex-wrap: wrap; gap: 2px 12px; }
+    .evbar .tag, .evbar .tag.r2 { position: static; transform: none; }
+    .evsun { padding: 10px; }
+  }
   .evbar .track { position: relative; height: 12px; margin: 0 10px; border-radius: 6px; background: var(--divider-color); }
   .evbar .zone { position: absolute; top: 0; bottom: 0; }
   .evbar .zone.night { left: 0; background: var(--hs-grid); border-radius: 6px 0 0 6px; }

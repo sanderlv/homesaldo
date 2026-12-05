@@ -16,6 +16,7 @@ from .const import (
     RULE_OFF_BELOW,
     RULE_OFF_DELAY,
     RULE_ON_ABOVE,
+    RULE_INSIDE_LIMIT,
     RULE_OUTSIDE_LIMIT,
     RULE_SETPOINT,
     RULE_SOLAR_MAX,
@@ -59,6 +60,14 @@ RULES: tuple[RuleDescription, ...] = (
         native_max_value=60,
         native_step=1,
         native_unit_of_measurement=UnitOfTime.MINUTES,
+        mode=NumberMode.BOX,
+    ),
+    RuleDescription(
+        key=RULE_INSIDE_LIMIT,
+        native_min_value=10,
+        native_max_value=35,
+        native_step=0.5,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         mode=NumberMode.BOX,
     ),
     RuleDescription(

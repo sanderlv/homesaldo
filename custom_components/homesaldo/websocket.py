@@ -27,6 +27,7 @@ from .const import (
     CONF_BATTERY_FULL_MARGIN,
     CONF_BATTERY_FULL_TODAY,
     CONF_PAUSE_ENTITY,
+    CONF_SOLAR_MIN_KW,
     CONF_NOTIFY_DEFAULT,
     CONF_NIGHT_ENABLED,
     CONF_NIGHT_FORECAST,
@@ -152,6 +153,8 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
                     "plugged": component.ev_plugged,
                     "forecast_kwh": component.ev_forecast,
                     "min_kw": round(runtime.ev_min_kw(component), 1),
+                    "min_kw_own": bool(component.config.get(CONF_SOLAR_MIN_KW)),
+                    "sun_day": component.ev_sun_day,
                     "action": component.ev_action,
                 }
                 if component.ctype == TYPE_EV_LOAD

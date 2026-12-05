@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.21.0
+
+- **The car's window shows the coming day as a picture.** Hour by hour: the sun, what the house uses, what the home battery takes first, and what is left for the car. Hours where the car can charge on sun are green. *Sunny day*, *Normal day* and *Day without sun* now say it in those words (*"no hour is green"*), with a tag on the one the coming day is, and a line that says what it means for the night.
+- **The home battery counts.** When the battery charges first (up to 80%, say), the sun it takes is no longer counted for the car. On a winter day the one good hour often goes into the battery; then it is a *Day without sun* and the car gets its higher night level. The car's windows on Now & next follow the same rule.
+- **"Charges on sun from" as a slider** in the car's window, with presets for one phase (1.4 kW) and three phases (4.2 kW). The picture follows while you slide; it is saved when you let go.
+- **The dots on the car's bar carry their names**, and the blue part of the bar runs to the level of the coming day.
+- **Air conditioners look at the room, not only outside.** They start only when the room is warmer than a limit (cooling, 24 °C to begin with) or colder (heating, 19 °C), as the unit measures it itself. With an outside sensor that stays an extra condition. Once on, the unit's own thermostat keeps the room at the target.
+
 ## 0.20.2
 
 - **Fix: a warning in the Home Assistant log** ("calls device_registry.async_get_or_create with a deprecated via_device parameter"). Newer Home Assistant links each appliance's device to the HomeSaldo device by its device id; HomeSaldo now does that, and keeps the old way for older versions. Without it, HomeSaldo would stop working in Home Assistant 2027.8.

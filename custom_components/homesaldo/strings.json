@@ -362,6 +362,9 @@
       "off_delay": {
         "name": "Wait before off"
       },
+      "inside_limit": {
+        "name": "Inside temperature limit"
+      },
       "outside_limit": {
         "name": "Outside temperature limit"
       },
