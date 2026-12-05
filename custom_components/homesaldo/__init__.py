@@ -11,6 +11,7 @@ from pathlib import Path
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
@@ -35,6 +36,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: HomeSaldoConfigEntry) ->
     """Set up HomeSaldo from a config entry."""
     runtime = HomeSaldoRuntime(hass, entry)
     entry.runtime_data = runtime
+    # The HomeSaldo device first: each appliance's device links to it by its device id.
+    hub = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, entry.entry_id)},
+        name=NAME,
+        manufacturer=NAME,
+        model="Hub",
+        entry_type=dr.DeviceEntryType.SERVICE,
+    )
+    runtime.hub_device_id = hub.id
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await runtime.async_start()
     await _async_register_panel(hass)

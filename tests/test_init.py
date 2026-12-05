@@ -1135,3 +1135,17 @@ async def test_one_morning_message_for_several_appliances(hass: HomeAssistant) -
     await runtime._async_flush_morning()
     await hass.async_block_till_done()
     assert sent[-1] == "Dryer: advice"
+
+
+async def test_appliance_devices_hang_under_the_homesaldo_device(hass: HomeAssistant) -> None:
+    """Each appliance's device links to the HomeSaldo device (by device id on newer Home Assistant)."""
+    from homeassistant.helpers import device_registry as dr
+
+    entry = await _setup(hass)
+    runtime = entry.runtime_data
+    registry = dr.async_get(hass)
+    hub = registry.async_get(runtime.hub_device_id)
+    assert hub is not None and hub.name == "HomeSaldo"
+    sid = next(iter(runtime.components))
+    device = registry.async_get_device(identifiers={(DOMAIN, sid)})
+    assert device is not None and device.via_device_id == hub.id

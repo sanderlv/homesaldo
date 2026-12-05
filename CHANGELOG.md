@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.2
+
+- **Fix: a warning in the Home Assistant log** ("calls device_registry.async_get_or_create with a deprecated via_device parameter"). Newer Home Assistant links each appliance's device to the HomeSaldo device by its device id; HomeSaldo now does that, and keeps the old way for older versions. Without it, HomeSaldo would stop working in Home Assistant 2027.8.
+
 ## 0.20.1
 
 - **Now & next, clearer.** The sun that came is an orange area, the forecast a dashed line, the house use a grey line, and where the sun is above the house the **solar surplus** shows in green. By day the scale also follows the house use, so the grey line is no longer cut off at the top.

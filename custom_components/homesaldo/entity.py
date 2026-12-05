@@ -9,6 +9,10 @@ from homeassistant.helpers.entity import Entity
 from .const import DOMAIN, NAME
 from .runtime import ComponentRuntime, HomeSaldoRuntime, update_signal
 
+# Newer Home Assistant links a device to its hub by the hub's device id (via_device_id);
+# older versions only know the hub's identifiers (via_device).
+_VIA_DEVICE_ID = "via_device_id" in getattr(DeviceInfo, "__annotations__", {})
+
 
 class HomeSaldoEntity(Entity):
     """Entity that refreshes when the HomeSaldo loop has run."""
@@ -60,5 +64,9 @@ class HomeSaldoComponentEntity(HomeSaldoEntity):
                 component.ctype, "Switch"
             ),
             entry_type=DeviceEntryType.SERVICE,
-            via_device=(DOMAIN, runtime.entry.entry_id),
         )
+        if _VIA_DEVICE_ID:
+            if runtime.hub_device_id:
+                self._attr_device_info["via_device_id"] = runtime.hub_device_id  # type: ignore[typeddict-unknown-key]
+        else:
+            self._attr_device_info["via_device"] = (DOMAIN, runtime.entry.entry_id)

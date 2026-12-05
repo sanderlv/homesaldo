@@ -368,6 +368,8 @@ class HomeSaldoRuntime:
         # What HomeSaldo has running: air conditioners it started (and how they were before), a switch it
         # turned on, and the messages sent today. On disk, so a restart or a reload does not forget it.
         self._running_store: Store = shared_store(hass, "running")
+        # The HomeSaldo device in the device registry, which each appliance's device links to.
+        self.hub_device_id: str | None = None
         self._running_saved: dict[str, Any] | None = None
         # Morning advice of this round, per set of phones: sent together as one message.
         self._morning_outbox: dict[tuple[str, ...], list[tuple[str, str, float]]] = {}
