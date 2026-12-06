@@ -1641,6 +1641,10 @@ class HomeSaldoRuntime:
             memory,
         )
         component.last_decision = Decision(None, key, args)
+        if key == "rs_not_ready" and component.mode == MODE_AUTO:
+            # Not made ready: then it is a notification appliance after all, once a day "now is a good moment".
+            await self._async_remote_hint(component, now, signal, warming_up, window_start, window_end)
+            return
         if press and (warming_up and key != "rs_start_now"):
             memory.pressed_at = pressed_before
             component.reason = reason_text(self.lang, "warmup")
@@ -1681,6 +1685,31 @@ class HomeSaldoRuntime:
             # Start now is once: afterwards it is automatic again.
             component.mode = MODE_AUTO
             component.mode_until = None
+
+    async def _async_remote_hint(
+        self, component: ComponentRuntime, now: datetime, signal: float | None, warming_up: bool, window_start: time, window_end: time
+    ) -> None:
+        """A washer that was not made ready gets the usual message when the sun is there, with how to let HomeSaldo start it."""
+        memory = component.notify_memory
+        send, _key, _args = decide_notify(
+            now,
+            MODE_AUTO,
+            component.notify_busy,
+            signal,
+            float(component.rules[RULE_ON_ABOVE]),
+            timedelta(minutes=float(component.rules[RULE_STEADY])),
+            window_start,
+            window_end,
+            memory,
+        )
+        component.reason = reason_text(self.lang, "rs_not_ready_sent" if memory.sent_live else "rs_not_ready")
+        if not send:
+            return
+        if warming_up or self._battery_first_block(component, now) is not None:
+            memory.sent_live = False
+            component.reason = reason_text(self.lang, "rs_not_ready")
+            return
+        await self._async_send(component, notify_text(self.lang, "live_ready", name=component.name, signal=signal or 0.0), now)
 
     async def _async_notify_morning(self, component: ComponentRuntime, now: datetime, until: time) -> None:
         """Once a day: when the sun will probably be enough today."""

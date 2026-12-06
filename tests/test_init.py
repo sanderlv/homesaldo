@@ -1211,9 +1211,15 @@ async def test_remote_start_washer(hass: HomeAssistant) -> None:
     washer.rules["steady_minutes"] = 0
     washer.simulation = False
 
-    # Not made ready: it waits, whatever the sun.
+    # Not made ready: it does not start, but once a day the usual message says now is a good moment.
     await runtime.async_evaluate()
+    await hass.async_block_till_done()
     assert pressed == [] and washer.last_decision.reason == "rs_not_ready"
+    assert len(sent) == 1 and "Make it ready with Remote Start" in sent[0]
+    assert washer.reason == "Not made ready; a message went out that now is a good moment."
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert len(sent) == 1  # once a day
 
     # Ready (Remote Start pressed on the machine) and enough sun: one press, and a message.
     hass.states.async_set("binary_sensor.washer_remote_start_allowed", "on")

@@ -259,7 +259,8 @@ const TEXTS = {
         ["start", `when ${s.aboveFor(i("on_above"), i("steady_minutes"))}`],
         c.latest && ["latest", `at ${c.latest} anyway, also without sun`],
         ["manual", "always: on the machine, or with Start now. HomeSaldo never stops a program."],
-        c.who && ["to", `a message when it started: ${c.who}`],
+        ["notify", `not made ready? Then once a day "${c.name}: now is a good moment", on the same sun`],
+        c.who && ["to", `messages (started, good moment): ${c.who}`],
         c.morning && ["morning", `at ${c.morning} the best time of the day`],
       ] : [
         ["when", `between ${c.start} and ${c.end}, once a day, not when it already ran`],
@@ -536,7 +537,8 @@ const TEXTS = {
         ["start", `als ${s.aboveFor(i("on_above"), i("steady_minutes"))}`],
         c.latest && ["latest", `om ${c.latest} toch, ook zonder zon`],
         ["manual", "kan altijd: op de machine, of met Nu starten. HomeSaldo stopt nooit een programma."],
-        c.who && ["to", `een melding als hij gestart is: ${c.who}`],
+        ["notify", `niet klaargezet? Dan één keer per dag "${c.name}: nu is een goed moment", bij dezelfde zon`],
+        c.who && ["to", `meldingen (gestart, goed moment): ${c.who}`],
         c.morning && ["morning", `om ${c.morning} het beste moment van de dag`],
       ] : [
         ["when", `tussen ${c.start} en ${c.end}, één keer per dag, niet als hij al gedraaid heeft`],

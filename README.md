@@ -172,6 +172,7 @@ A washer, dryer or dishwasher that can be started from Home Assistant (for examp
 
 - **Ready to start** (optional): an on/off sensor that is on while it may be started, such as *Remote Start allowed*. You load the machine and press Remote Start on it; HomeSaldo waits until the sun has enough to spare for a while, then presses start once and sends a message. Without such a sensor it presses at most once a day, and the appliance itself refuses when it was not made ready.
 - **Start at the latest at** (optional): within the window, at this time it starts anyway, also without sun. After the window it waits for the next day; it never starts in the evening by itself.
+- **Not made ready?** Then it works as a notification appliance: the morning advice, and once a day *"Washer: now is a good moment"*, with how to let HomeSaldo start it next time.
 - **Starting it yourself always works**: on the machine, or with the mode **Start now** (once, then automatic again). HomeSaldo never stops a program. **Off** means no start and no messages.
 - The running sensor may be a program state (*run*, *pause*, *finished*, also as *BSH.Common.EnumType.OperationState.Run*): while it runs or waits for a delayed start, HomeSaldo leaves it alone.
 - **Discover** suggests it when a device has a *remote start* sensor and a start button.

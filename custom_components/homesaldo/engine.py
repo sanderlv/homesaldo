@@ -358,7 +358,7 @@ def decide_remote_start(
         if now - memory.pressed_at < timedelta(minutes=10):
             return False, "rs_pressed", {}
     if ready is False:
-        memory.above_since = None
+        # The sun timer keeps running: not made ready, a message may say it is a good moment.
         return False, "rs_done_today" if memory.ran_today else "rs_not_ready", {}
     if mode == MODE_ON:
         memory.pressed_at = now

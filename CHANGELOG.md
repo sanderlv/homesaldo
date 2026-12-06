@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.1
+
+- **Remote start, not made ready: still a message.** When the washer is not made ready (no Remote Start pressed), it works as before: the morning advice, and once a day *"Washer: now is a good moment, the sun delivers 2.4 kW. Make it ready with Remote Start and HomeSaldo starts it."* Its lines say so too.
+
 ## 0.22.0
 
 - **Remote start: HomeSaldo starts the washer itself on the sun.** A notification appliance gets an optional **Start button** (a button, script or switch), **Ready to start** (for example *Remote Start allowed*) and **Start at the latest at**. Load the machine and press Remote Start on it: HomeSaldo presses start once when the sun has enough to spare for a while, or at the latest time within the window, and sends a message. It shows as *Remote start*, for any brand that can be started from Home Assistant.
