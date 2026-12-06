@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.2
+
+- **The good-moment message of a washer that was not made ready** now also says you can start it yourself: *"Washer: now is a good moment, the sun delivers 2.4 kW. Start it yourself, or make it ready with Remote Start and HomeSaldo starts it."*
+
 ## 0.22.1
 
 - **Remote start, not made ready: still a message.** When the washer is not made ready (no Remote Start pressed), it works as before: the morning advice, and once a day *"Washer: now is a good moment, the sun delivers 2.4 kW. Make it ready with Remote Start and HomeSaldo starts it."* Its lines say so too.

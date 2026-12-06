@@ -1215,7 +1215,7 @@ async def test_remote_start_washer(hass: HomeAssistant) -> None:
     await runtime.async_evaluate()
     await hass.async_block_till_done()
     assert pressed == [] and washer.last_decision.reason == "rs_not_ready"
-    assert len(sent) == 1 and "Make it ready with Remote Start" in sent[0]
+    assert len(sent) == 1 and "Start it yourself, or make it ready with Remote Start" in sent[0]
     assert washer.reason == "Not made ready; a message went out that now is a good moment."
     await runtime.async_evaluate()
     await hass.async_block_till_done()
