@@ -28,6 +28,7 @@ from .const import (
     CONF_BATTERY_FULL_TODAY,
     CONF_PAUSE_ENTITY,
     CONF_SOLAR_MIN_KW,
+    CONF_LATEST_START,
     CONF_NOTIFY_DEFAULT,
     CONF_NIGHT_ENABLED,
     CONF_NIGHT_FORECAST,
@@ -166,6 +167,10 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
                     "sent_morning": component.notify_memory.sent_morning,
                     "ran_today": component.notify_memory.ran_today,
                     "explain": runtime.notify_explain(component)["text"],
+                    # Remote start: HomeSaldo presses start itself; ready = it may be started now.
+                    "remote": component.remote,
+                    "ready": component.remote_ready,
+                    "latest": str(component.config.get(CONF_LATEST_START) or "")[:5] or None,
                 }
                 if component.ctype == TYPE_NOTIFY_LOAD
                 else None,

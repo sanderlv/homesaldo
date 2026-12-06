@@ -91,9 +91,15 @@ const TEXTS = {
       leave: "HomeSaldo keeps its hands off the charger.",
     },
     notifyModeHelp: { auto: "A notification when there is enough sun.", off: "No notifications." },
+    remoteModeHelp: { auto: "Starts on the sun once you made it ready.", on: "Starts as soon as it may, once; then automatic again.",
+      off: "HomeSaldo does not start it and sends no messages." },
     simManualNote: "In simulation a manual mode switches nothing either: HomeSaldo only shows what it would do.",
     simState: { on: "Would be on", off: "Would be off" }, realState: (on) => `actually ${on ? "on" : "off"}`,
     notifyModes: { auto: "Automatic", off: "No notifications" },
+    remoteModes: { auto: "Automatic", on: "Start now", off: "Off" },
+    remoteType: "Remote start",
+    remoteState: { ready: "Ready to start", notReady: "Not ready", pressed: "Started" },
+    remoteHelp: "With a start button HomeSaldo starts it itself on the sun, instead of sending a message. Make it ready on the machine (for a Bosch or Siemens: Remote Start). It never stops a program, and starting it yourself always works.",
     types: { switch_load: "Switch", climate_load: "Climate", heatpump_load: "Heat pump", ev_load: "EV charger", notify_load: "Notification" },
     notifyState: { running: "Running", ranToday: "Ran today", sent: "Notification sent", waiting: "Waiting for sun" },
     windowToday: (w) => `Best time today: ${w}`,
@@ -143,7 +149,10 @@ const TEXTS = {
       buffer_degrees: "Solar buffer: degrees further with a lot of sun (0 = off)", notify_default: "Phones for notifications",
       notify_services_own: "Send to (empty: the phones under Settings > Notifications)",
       pause_entity: "On holiday when this is on (optional, for example your own holiday mode)",
-      busy_sensor: "Running sensor (optional; an on/off sensor or a power sensor)",
+      busy_sensor: "Running sensor (optional; an on/off sensor, a program state or a power sensor)",
+      start_entity: "Start button (optional; then HomeSaldo starts it itself on the sun)",
+      ready_sensor: "Ready to start (optional; for example Remote Start allowed)",
+      latest_start: "Start at the latest at (optional; also without sun)",
       run_hours: "How long a run takes (hours)", morning: "Every morning a message with the best time of the day",
       morning_time: "Morning advice at", notify_start: "Notifications from", notify_end: "Notifications until",
       expected_kw: "Power while running (kW)",
@@ -166,6 +175,7 @@ const TEXTS = {
       batteryAfter: "charges with what is left after the appliances", grid: "what is still left goes to the grid",
       switch: (kw, h) => `on from ${kw} kW · ${h}`, climate: (heat, sp, kw, h) => `${heat ? "heat" : "cool"} to ${sp} °C from ${kw} kW · ${h}`,
       heatpump: (b, kw, h) => `thermostat ${b} °C further from ${kw} kW · ${h}`, notify: (kw, h) => `notification from ${kw} kW · ${h}`,
+      remote: (kw, h) => `starts itself from ${kw} kW · ${h}`,
       ev: (night, sun) => `at night up to ${night} · on sun up to ${sun}`, full: "full",
     },
     dragHint: "Drag to change the order (or use the arrow keys)", showOnDash: "Shown on the dashboard", hiddenOnDash: "Hidden on the dashboard",
@@ -220,6 +230,7 @@ const TEXTS = {
     },
     // The rule of an appliance as short lines: a word on the left, the numbers in the line.
     rl: { when: "When", on: "On", off: "Off", extra: "Extra", night: "Night", notify: "Notification", to: "To", morning: "Morning",
+      start: "Start", latest: "At the latest", manual: "Yourself",
       sunnyDay: "Sunny day", normalDay: "Normal day", everyNight: "Every night", greyDay: "Day without sun", sunUpTo: "Charge up to" },
     rules: {
       switch_load: (c, i, s) => [
@@ -243,7 +254,14 @@ const TEXTS = {
         ["on", `thermostat ${i("boost")} °C higher (when cooling: lower) when ${s.above(i("on_above"))}`],
         ["off", `back to where it was when ${s.below(i("off_below"), i("off_delay"))}`],
       ],
-      notify_load: (c, i, s) => [
+      notify_load: (c, i, s) => c.remote ? [
+        ["when", `between ${c.start} and ${c.end}` + (c.ready ? ", when you made it ready (Remote Start on the machine)" : ", at most once a day")],
+        ["start", `when ${s.aboveFor(i("on_above"), i("steady_minutes"))}`],
+        c.latest && ["latest", `at ${c.latest} anyway, also without sun`],
+        ["manual", "always: on the machine, or with Start now. HomeSaldo never stops a program."],
+        c.who && ["to", `a message when it started: ${c.who}`],
+        c.morning && ["morning", `at ${c.morning} the best time of the day`],
+      ] : [
         ["when", `between ${c.start} and ${c.end}, once a day, not when it already ran`],
         ["notify", `"${c.name}: now is a good moment" when ${s.aboveFor(i("on_above"), i("steady_minutes"))}`],
         c.who && ["to", c.who],
@@ -350,9 +368,15 @@ const TEXTS = {
       leave: "HomeSaldo blijft van de laadpaal af.",
     },
     notifyModeHelp: { auto: "Een melding als er genoeg zon is.", off: "Geen meldingen." },
+    remoteModeHelp: { auto: "Start op de zon zodra je hem klaargezet hebt.", on: "Start zodra het mag, één keer; daarna weer automatisch.",
+      off: "HomeSaldo start hem niet en stuurt geen meldingen." },
     simManualNote: "In simulatie schakelt ook een handmatige stand niets: HomeSaldo laat alleen zien wat hij zou doen.",
     simState: { on: "Zou aan staan", off: "Zou uit staan" }, realState: (on) => `echt ${on ? "aan" : "uit"}`,
     notifyModes: { auto: "Automatisch", off: "Geen meldingen" },
+    remoteModes: { auto: "Automatisch", on: "Nu starten", off: "Uit" },
+    remoteType: "Start op afstand",
+    remoteState: { ready: "Klaar om te starten", notReady: "Niet klaargezet", pressed: "Gestart" },
+    remoteHelp: "Met een startknop start HomeSaldo hem zelf op de zon, in plaats van een melding te sturen. Zet hem klaar op de machine (bij Bosch of Siemens: Remote Start). Een programma stopt HomeSaldo nooit, en zelf starten kan altijd.",
     types: { switch_load: "Schakelaar", climate_load: "Klimaat", heatpump_load: "Warmtepomp", ev_load: "Laadpunt", notify_load: "Melding" },
     notifyState: { running: "Draait", ranToday: "Heeft vandaag gedraaid", sent: "Melding verstuurd", waiting: "Wacht op zon" },
     windowToday: (w) => `Beste moment vandaag: ${w}`,
@@ -402,7 +426,10 @@ const TEXTS = {
       buffer_degrees: "Zonnebuffer: graden verder bij veel zon (0 = uit)", notify_default: "Telefoons voor meldingen",
       notify_services_own: "Sturen naar (leeg: de telefoons bij Instellingen > Meldingen)",
       pause_entity: "Op vakantie als dit aan staat (optioneel, bijvoorbeeld je eigen vakantiestand)",
-      busy_sensor: "Sensor 'draait' (optioneel; een aan/uit-sensor of een vermogenssensor)",
+      busy_sensor: "Sensor 'draait' (optioneel; een aan/uit-sensor, een programmastatus of een vermogenssensor)",
+      start_entity: "Startknop (optioneel; dan start HomeSaldo hem zelf op de zon)",
+      ready_sensor: "Mag starten (optioneel; bijvoorbeeld Remote Start allowed)",
+      latest_start: "Uiterlijk starten om (optioneel; ook zonder zon)",
       run_hours: "Hoe lang een keer draaien duurt (uur)", morning: "Elke ochtend een bericht met het beste moment van de dag",
       morning_time: "Ochtendadvies om", notify_start: "Meldingen vanaf", notify_end: "Meldingen tot",
       expected_kw: "Vermogen tijdens draaien (kW)",
@@ -425,6 +452,7 @@ const TEXTS = {
       batteryAfter: "laadt met wat er na de verbruikers over is", grid: "wat er dan nog over is, gaat naar het net",
       switch: (kw, h) => `aan vanaf ${kw} kW · ${h}`, climate: (heat, sp, kw, h) => `${heat ? "verwarmen" : "koelen"} op ${sp} °C vanaf ${kw} kW · ${h}`,
       heatpump: (b, kw, h) => `thermostaat ${b} °C verder vanaf ${kw} kW · ${h}`, notify: (kw, h) => `melding vanaf ${kw} kW · ${h}`,
+      remote: (kw, h) => `start zelf vanaf ${kw} kW · ${h}`,
       ev: (night, sun) => `'s nachts tot ${night} · op zon tot ${sun}`, full: "vol",
     },
     dragHint: "Sleep om de volgorde te wijzigen (of gebruik de pijltjestoetsen)", showOnDash: "Zichtbaar op het dashboard", hiddenOnDash: "Verborgen op het dashboard",
@@ -478,6 +506,7 @@ const TEXTS = {
       grid_export: (y, z) => `er ${z} min lang minder dan ${y} kW naar het net gaat`,
     },
     rl: { when: "Wanneer", on: "Aan", off: "Uit", extra: "Extra", night: "Nacht", notify: "Melding", to: "Naar", morning: "Ochtend",
+      start: "Start", latest: "Uiterlijk", manual: "Zelf",
       sunnyDay: "Zonnige dag", normalDay: "Gewone dag", everyNight: "Elke nacht", greyDay: "Dag zonder zon", sunUpTo: "Laden tot" },
     rules: {
       switch_load: (c, i, s) => [
@@ -502,7 +531,14 @@ const TEXTS = {
         ["on", `thermostaat ${i("boost")} °C hoger (bij koelen: lager) als ${s.above(i("on_above"))}`],
         ["off", `terug naar waar hij stond als ${s.below(i("off_below"), i("off_delay"))}`],
       ],
-      notify_load: (c, i, s) => [
+      notify_load: (c, i, s) => c.remote ? [
+        ["when", `tussen ${c.start} en ${c.end}` + (c.ready ? ", als je hem klaarzet (Remote Start op de machine)" : ", hooguit één keer per dag")],
+        ["start", `als ${s.aboveFor(i("on_above"), i("steady_minutes"))}`],
+        c.latest && ["latest", `om ${c.latest} toch, ook zonder zon`],
+        ["manual", "kan altijd: op de machine, of met Nu starten. HomeSaldo stopt nooit een programma."],
+        c.who && ["to", `een melding als hij gestart is: ${c.who}`],
+        c.morning && ["morning", `om ${c.morning} het beste moment van de dag`],
+      ] : [
         ["when", `tussen ${c.start} en ${c.end}, één keer per dag, niet als hij al gedraaid heeft`],
         ["notify", `"${c.name}: nu is een goed moment" als ${s.aboveFor(i("on_above"), i("steady_minutes"))}`],
         c.who && ["to", c.who],
@@ -797,7 +833,7 @@ class HomeSaldoPanel extends HTMLElement {
       return "";
     }
     this._dlgKey = `card:${c.id}`;
-    return this._dialogHtml(`${esc(c.name)} <span class="type">${esc(t.types[c.type] || c.type)}</span>`, this._configCard(c), "card", this._manageFoot(c));
+    return this._dialogHtml(`${esc(c.name)} <span class="type">${esc(this._typeName(c))}</span>`, this._configCard(c), "card", this._manageFoot(c));
   }
 
   // Change and Remove sit at the bottom, away from the close button and the name; Remove asks first.
@@ -942,13 +978,33 @@ class HomeSaldoPanel extends HTMLElement {
 
   _modeHelp(c, mode) {
     const t = this._t;
-    const help = c.type === "ev_load" ? t.evModeHelp : c.type === "notify_load" ? t.notifyModeHelp : t.modeHelp;
+    const help = c.type === "ev_load" ? t.evModeHelp : c.notify?.remote ? t.remoteModeHelp : c.type === "notify_load" ? t.notifyModeHelp : t.modeHelp;
     return help[mode] || "";
+  }
+
+  // One word for a washer or dryer: running, ready to start, ran today, waiting for sun.
+  _notifyWord(c, idleOnly = false) {
+    const t = this._t;
+    const n = c.notify;
+    const quiet = this._quiet(c);
+    if (n.busy && !idleOnly) return t.notifyState.running;
+    if (n.remote) {
+      if (quiet) return t.remoteModes.off;
+      if (n.ready) return t.remoteState.ready;
+      return n.ran_today ? t.notifyState.ranToday : n.ready === false ? t.remoteState.notReady : t.notifyState.waiting;
+    }
+    return n.ran_today ? t.notifyState.ranToday : quiet ? t.notifyModes.off : n.sent_live ? t.notifyState.sent : t.notifyState.waiting;
+  }
+
+  // The type as shown: a notification appliance with a start button is "Remote start".
+  _typeName(c) {
+    const t = this._t;
+    return c.type === "notify_load" && (c.notify?.remote || c.data?.start_entity) ? t.remoteType : t.types[c.type] || c.type;
   }
 
   _modeNames(c) {
     const t = this._t;
-    return c.type === "ev_load" ? t.evModes : c.type === "notify_load" ? t.notifyModes : t.modes;
+    return c.type === "ev_load" ? t.evModes : c.notify?.remote ? t.remoteModes : c.type === "notify_load" ? t.notifyModes : t.modes;
   }
 
   _applianceCard(c) {
@@ -961,11 +1017,7 @@ class HomeSaldoPanel extends HTMLElement {
         ? ` <span class="real">· ${esc(t.realState(c.on_real))}</span>` : ""}`;
     }
     const quiet = this._quiet(c);
-    if (c.notify) {
-      const n = c.notify;
-      state = n.busy ? t.notifyState.running : n.ran_today ? t.notifyState.ranToday : quiet ? t.notifyModes.off
-        : n.sent_live ? t.notifyState.sent : t.notifyState.waiting;
-    }
+    if (c.notify) state = this._notifyWord(c);
     if (c.ev) {
       state = c.ev.plugged === false ? t.ev.unplugged
         : c.on ? t.ev.charging(c.power_kw ? `${this._fmt(c.power_kw)} kW` : "") : t.ev.notCharging;
@@ -974,7 +1026,7 @@ class HomeSaldoPanel extends HTMLElement {
     const reason = c.reason || (hub.warming_up ? t.warmup : "");
     // The tile stays calm: the state, a short reason and one mode button. The rest is in the window.
     return `<div class="card comp tile ${c.simulation ? "simulated" : ""} ${c.mode !== "auto" ? "override" : ""}" data-card="${esc(c.id)}" data-goto="${esc(c.id)}">
-      <div class="comp-head"><span class="name">${esc(c.name)}</span><span class="type">${esc(t.types[c.type] || c.type)}</span>
+      <div class="comp-head"><span class="name">${esc(c.name)}</span><span class="type">${esc(this._typeName(c))}</span>
         ${c.simulation ? this._simPill() : ""}
         <button class="cfg" data-goto="${esc(c.id)}" title="${esc(t.configure)}" aria-label="${esc(t.configure)}">${svgIcon("cog")}</button></div>
       <div class="state ${c.on && !c.on_simulated ? "on" : ""} ${c.on_simulated ? "simstate" : ""} ${main ? "more" : ""}" ${main ? `data-more="${esc(main)}" title="${esc(t.openEntity)}"` : ""}>${state}</div>
@@ -1004,7 +1056,7 @@ class HomeSaldoPanel extends HTMLElement {
       ? `<div class="mhead">${modeIcon(step)}<span>${esc(name(step))}: ${esc(t.howLong)}</span></div>${this._durations(c)
         .map(([label, minutes]) => `<button class="mitem" data-modefor="${esc(step)}" data-appliance="${esc(c.id)}" data-minutes="${minutes || ""}">
           ${svgIcon("clock")}<span>${esc(label)}</span></button>`).join("")}`
-      : c.modes.map((mode) => `<button class="mitem ${c.mode === mode ? "active" : ""}" data-mode="${mode}" data-appliance="${esc(c.id)}" data-step="1">
+      : c.modes.map((mode) => `<button class="mitem ${c.mode === mode ? "active" : ""}" data-mode="${mode}" data-appliance="${esc(c.id)}" ${c.notify?.remote ? "" : `data-step="1"`}>
         ${modeIcon(mode)}<span class="mtext"><span>${esc(name(mode))}</span><span class="mdesc">${esc(this._modeHelp(c, mode))}</span></span></button>`).join("")
         + (this._simManual(c) ? `<div class="mnote">${svgIcon("flask")}<span>${esc(t.simManualNote)}</span></div>` : "");
     const until = this._untilText(c);
@@ -1538,10 +1590,7 @@ class HomeSaldoPanel extends HTMLElement {
     comps.forEach((c, i) => {
       const value = used[i];
       const color = c.mode !== "auto" ? COLORS.manual : value > EPS || c.on ? COLORS.on : "var(--secondary-text-color)";
-      const n = c.notify;
-      const idle = n ? (n.ran_today ? t.notifyState.ranToday : this._quiet(c) ? t.notifyModes.off
-        : n.sent_live ? t.notifyState.sent : t.notifyState.waiting)
-        : c.on && c.simulation ? t.simWouldRun : c.on ? t.on : t.off;
+      const idle = c.notify ? this._notifyWord(c, true) : c.on && c.simulation ? t.simWouldRun : c.on ? t.on : t.off;
       const sub = value > EPS ? `${kw(value)} · ${this._fmt(sunShare * 100, 0)}% ${t.sunWord}` : idle;
       nodes.push({ id: `c${i}`, col: 2, value, color, icon: c.type, label: c.name, sub, jump: c.id, sim: c.simulation });
     });
@@ -1674,6 +1723,9 @@ class HomeSaldoPanel extends HTMLElement {
       who: this._isAdmin && c.type === "notify_load" ? "" : esc(((c.data.notify_services || []).length ? c.data.notify_services : this._data.sources.notify_default || [])
         .map((x) => this._phoneName(x)).join(", ") || "–"),
       morning: c.data.morning === false ? "" : esc((c.data.morning_time || "08:30").slice(0, 5)),
+      remote: !!c.notify?.remote,
+      ready: !!c.data.ready_sensor,
+      latest: c.data.latest_start ? esc(String(c.data.latest_start).slice(0, 5)) : "",
       forecast: !!(c.data.forecast_today || c.data.forecast_tomorrow),
       grey: c.type === "ev_load" && !!c.entities.rules.grey_night_level,
       minKw: this._fmt(Number(c.ev?.min_kw) || 1.4),
@@ -1702,7 +1754,7 @@ class HomeSaldoPanel extends HTMLElement {
       </div>
       ${this._simBox(c)}
       ${this._modeRow(c)}
-      <div class="targets">${[...new Set([...c.config.targets, this._mainEntity(c), ...(c.data.power_sensors || [])].filter(Boolean))].map((e) => this._ent(e)).join("")}</div>
+      <div class="targets">${[...new Set([...c.config.targets, c.data.start_entity, c.data.ready_sensor, this._mainEntity(c), ...(c.data.power_sensors || [])].filter(Boolean))].map((e) => this._ent(e)).join("")}</div>
     </div>`;
   }
 
@@ -1742,7 +1794,7 @@ class HomeSaldoPanel extends HTMLElement {
         <span class="cnode num">${i + 1 + offset}</span>
         <button class="ctext copen" data-open="${esc(c.id)}">
           <span class="cname"><svg class="ic type" viewBox="0 0 24 24"><path d="${FLOW_ICONS[c.type] || FLOW_ICONS.switch_load}"/></svg>
-            <span class="name">${esc(c.name)}</span><span class="type">${esc(t.types[c.type] || c.type)}</span>
+            <span class="name">${esc(c.name)}</span><span class="type">${esc(this._typeName(c))}</span>
             ${c.simulation ? this._simPill() : ""}
             ${c.mode !== "auto" ? `<span class="chip manual">${esc(this._modeNames(c)[c.mode] || c.mode)}</span>` : ""}</span>
           <span class="csum">${esc(this._summary(c))}</span></button>
@@ -1775,7 +1827,7 @@ class HomeSaldoPanel extends HTMLElement {
     }
     if (c.type === "climate_load") return t.chain.climate(c.config.hvac_mode === "heat", deg("setpoint"), kw("on_above"), hours);
     if (c.type === "heatpump_load") return t.chain.heatpump(deg("boost"), kw("on_above"), hours);
-    if (c.type === "notify_load") return t.chain.notify(kw("on_above"), hours);
+    if (c.type === "notify_load") return (c.notify?.remote ? t.chain.remote : t.chain.notify)(kw("on_above"), hours);
     return t.chain.switch(kw("on_above"), hours);
   }
 
@@ -1840,7 +1892,7 @@ class HomeSaldoPanel extends HTMLElement {
         const line = c.type === "ev_load" ? t.evFound(c.data.solar_option)
           : p ? t.discoverLine(this._fmt(p.typical_kw), this._fmt(p.on_share * 100, 0), this._fmt(p.kwh_per_day)) : "";
         return `<div class="sug"><svg class="sug-i" viewBox="0 0 24 24"><path d="${FLOW_ICONS[c.type] || FLOW_ICONS.switch_load}"/></svg>
-          <div class="sug-t"><b>${esc(c.name)}</b> <span class="type">${esc(t.types[c.type] || c.type)}</span>
+          <div class="sug-t"><b>${esc(c.name)}</b> <span class="type">${esc(this._typeName(c))}</span>
             <div class="help">${esc(line)}</div>${c.shared_unit ? `<div class="help">${t.sharedUnit}</div>` : ""}</div>
           <div class="sug-a"><button class="primary small" data-sug-add="${i}">${t.addThis}</button>
             <button class="link" data-sug-never="${i}">${t.never}</button></div></div>`;
@@ -2278,7 +2330,12 @@ class HomeSaldoPanel extends HTMLElement {
     const notifyFields = () =>
       this._entityField("busy_sensor", f.busy_sensor, d.busy_sensor,
         (id, st) => id.startsWith("binary_sensor.") || (id.startsWith("sensor.") && ["W", "kW"].includes(st.attributes.unit_of_measurement)), false) +
-      this._textField("run_hours", f.run_hours, d.run_hours, "number", "0.5");
+      this._textField("run_hours", f.run_hours, d.run_hours, "number", "0.5") +
+      this._entityField("start_entity", f.start_entity, d.start_entity,
+        (id) => ["button.", "input_button.", "script.", "switch."].some((p) => id.startsWith(p)), false) +
+      this._entityField("ready_sensor", f.ready_sensor, d.ready_sensor, (id) => id.startsWith("binary_sensor."), false) +
+      `<div class="two">${this._textField("latest_start", f.latest_start, (d.latest_start || "").slice(0, 5), "time")}<div></div></div>` +
+      `<p class="help">${esc(t.remoteHelp)}</p>`;
     const notifyAdvanced = () =>
       this._phoneField("notify_services", f.notify_services_own.split(" (")[0], d.notify_services || [], t.phonesOwnHelp) +
       this._entityField("forecast_today", f.forecast_today, d.forecast_today, kwh, false) +
@@ -2897,7 +2954,8 @@ class HomeSaldoPanel extends HTMLElement {
       heatpump_load: ["target_entities"],
       ev_load: ["level_sensor", "level_unit", "level_max", "mode_select", "solar_option", "full_option",
         "charge_switch", "plug_sensor", "forecast_today", "forecast_tomorrow", "solar_min_kw"],
-      notify_load: ["notify_services", "busy_sensor", "forecast_today", "run_hours", "morning", "morning_time"],
+      notify_load: ["notify_services", "busy_sensor", "forecast_today", "run_hours", "morning", "morning_time",
+        "start_entity", "ready_sensor", "latest_start"],
     }[d.component_type] || ["target_entity"];
     const out = {};
     for (const key of [...keep, ...typeKeys]) if (d[key] !== undefined && d[key] !== "" && d[key] !== null) out[key] = d[key];

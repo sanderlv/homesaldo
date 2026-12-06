@@ -35,6 +35,9 @@ const NL = {
  "Air conditioners": "Airco's",
  "Heat pump": "Warmtepomp",
  "Dryer": "Droger",
+ "Washer": "Wasmachine",
+ "Starts once the sun has 2.0 kW to spare (now 1.2 kW), at the latest at 14:00.": "Start zodra de zon 2,0 kW over heeft (nu 1,2 kW), uiterlijk om 14:00.",
+ "Forecast today 31.0 kWh. Washer needs about 2.0 kW, your house 0.35 kW: the sun probably covers that between 11:00 and 15:00. (Hourly forecast of your energy dashboard.)": "Verwachting vandaag 31,0 kWh. Wasmachine heeft ongeveer 2,0 kW nodig, je huis 0,35 kW: de zon dekt dat waarschijnlijk tussen 11:00 en 15:00. (Verwachting per uur van je energiedashboard.)",
  "My phone": "Mijn telefoon",
  "Partner": "Partner",
  "EV charger": "Laadpaal",
@@ -156,7 +159,7 @@ const TIPS = [
 
 const ordered = (data) => {
   // Same order as HomeSaldo itself: the car, then the boiler, then the air conditioners.
-  const order = ["car", "boiler", "aircos", "heatpump", "dryer"];
+  const order = ["car", "boiler", "aircos", "heatpump", "dryer", "washer"];
   data.components = order.map((id) => data.components.find((c) => c.id === id)).map((c, i) => ({ ...c, priority: i + 1 }));
   return data;
 };
@@ -222,6 +225,16 @@ const base = (scene) => tr(ordered({
       config: { window_start: "09:00:00", window_end: "17:00:00", targets: [] },
       entities: { mode: "select.dryer_mode", simulation: "switch.dryer_sim", rules: { on_above: "d1", steady_minutes: "d2" } },
       ...scene.dryer },
+    { id: "washer", name: "Washer", type: "notify_load", modes: ["auto", "on", "off"], history: [], mode: "auto", simulation: false, on: false,
+      rules: { on_above: 2.0, steady_minutes: 10 }, power_kw: 0, power_measured: false, suggestion: null, profile: null,
+      notify: { busy: false, window: "11:00–15:00", sent_live: false, sent_morning: true, ran_today: false, remote: true, ready: true, latest: "14:00",
+        explain: "Forecast today 31.0 kWh. Washer needs about 2.0 kW, your house 0.35 kW: the sun probably covers that between 11:00 and 15:00. (Hourly forecast of your energy dashboard.)" },
+      reason: "Starts once the sun has 2.0 kW to spare (now 1.2 kW), at the latest at 14:00.",
+      data: { component_type: "notify_load", busy_sensor: "sensor.washer_operation_state", start_entity: "button.washer_start",
+        ready_sensor: "binary_sensor.washer_remote_start_allowed", latest_start: "14:00:00", morning: true, morning_time: "08:00:00", run_hours: 3 },
+      config: { window_start: "09:00:00", window_end: "16:00:00", targets: [] },
+      entities: { mode: "select.washer_mode", simulation: "switch.washer_sim", rules: { on_above: "w1", steady_minutes: "w2" } },
+      ...scene.washer },
   ],
 }));
 

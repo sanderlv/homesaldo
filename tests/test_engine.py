@@ -362,3 +362,34 @@ def test_air_conditioner_waits_for_a_warm_room() -> None:
     assert climate(False, 20.0, hvac="heat", limit=19.0).reason == "inside_warm_enough"
     assert climate(False, 18.0, hvac="heat", limit=19.0).target_on is True
     assert climate(False, None).target_on is True
+
+
+def test_remote_start_latest_time_and_once_a_day() -> None:
+    """At the latest start time it starts without sun; without a ready sensor it presses once a day."""
+    memory = engine.NotifyMemory()
+    nine, four = time(9, 0), time(16, 0)
+
+    def remote(at, ready=True, signal=0.2, mode="auto", latest=time(14, 0)):
+        return engine.decide_remote_start(
+            at, mode, False, ready, signal, 2.0, timedelta(minutes=10), nine, four, latest, memory
+        )
+
+    assert remote(datetime(2027, 6, 1, 8, 0))[1] == "rs_wait_window_latest"
+    press, key, args = remote(datetime(2027, 6, 1, 11, 0))
+    assert not press and key == "rs_wait_sun_latest"
+    assert texts.reason_text("nl", key, args) == "Start zodra de zon 2,0 kW over heeft (nu 0,2 kW), uiterlijk om 14:00."
+    press, key, _ = remote(datetime(2027, 6, 1, 14, 0))
+    assert press and key == "rs_start_latest"
+    # After 16:00 it waits for tomorrow's window; it never starts in the evening by itself.
+    memory.pressed_at = None
+    assert remote(datetime(2027, 6, 1, 17, 0))[1] == "rs_wait_window_latest"
+    # Start now: at once, also in the evening.
+    assert remote(datetime(2027, 6, 1, 17, 1), mode="on")[1] == "rs_start_now"
+
+    # Without a ready sensor: once a day.
+    memory2 = engine.NotifyMemory()
+    first = engine.decide_remote_start(datetime(2027, 6, 2, 12, 0), "auto", False, None, 3.0, 2.0, timedelta(0), nine, four, None, memory2)
+    again = engine.decide_remote_start(datetime(2027, 6, 2, 13, 0), "auto", False, None, 3.0, 2.0, timedelta(0), nine, four, None, memory2)
+    assert first[0] and not again[0] and again[1] == "rs_pressed"
+    assert engine.busy_from("BSH.Common.EnumType.OperationState.Run", None) is True
+    assert engine.busy_from("ready", None) is False

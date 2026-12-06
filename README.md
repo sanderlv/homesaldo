@@ -166,6 +166,16 @@ For appliances you start yourself, such as a washing machine or dryer. HomeSaldo
 
 The phones are set once under **Settings > Notifications**; an appliance can choose its own instead. **Send test notification** (in Settings and in the appliance's window) checks that they arrive.
 
+### Remote start
+
+A washer, dryer or dishwasher that can be started from Home Assistant (for example Bosch or Siemens with Home Connect): fill in its **Start button** and HomeSaldo starts it itself on the sun, instead of sending a message. It shows as *Remote start*.
+
+- **Ready to start** (optional): an on/off sensor that is on while it may be started, such as *Remote Start allowed*. You load the machine and press Remote Start on it; HomeSaldo waits until the sun has enough to spare for a while, then presses start once and sends a message. Without such a sensor it presses at most once a day, and the appliance itself refuses when it was not made ready.
+- **Start at the latest at** (optional): within the window, at this time it starts anyway, also without sun. After the window it waits for the next day; it never starts in the evening by itself.
+- **Starting it yourself always works**: on the machine, or with the mode **Start now** (once, then automatic again). HomeSaldo never stops a program. **Off** means no start and no messages.
+- The running sensor may be a program state (*run*, *pause*, *finished*, also as *BSH.Common.EnumType.OperationState.Run*): while it runs or waits for a delayed start, HomeSaldo leaves it alone.
+- **Discover** suggests it when a device has a *remote start* sensor and a start button.
+
 ## Smart features
 
 - **Battery first.** Appliances only start once the home battery is full enough, for example 80%. With **Battery full today** (on by default; it needs the battery's capacity), an appliance may still go first when the sun that is left today also fills the battery: HomeSaldo compares what the battery needs with the sun left above the house until sunset, counted at a safety margin, and checks again all day. On grey days the battery simply goes first, so it never needs switching per season.

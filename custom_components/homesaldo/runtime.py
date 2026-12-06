@@ -11,6 +11,7 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN, UnitOfPower
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -107,6 +108,11 @@ from .const import (
     LANGUAGE_AUTO,
     MODE_AUTO,
     MODE_LEAVE,
+    MODE_ON,
+    MODE_OFF,
+    CONF_START_ENTITY,
+    CONF_READY_SENSOR,
+    CONF_LATEST_START,
     MODES_BY_TYPE,
     NAME,
     PROFILE_DAYS,
@@ -132,6 +138,7 @@ from .engine import (
     NotifyMemory,
     busy_from,
     decide_notify,
+    decide_remote_start,
     DayLedger,
     night_remainder,
     Decision,
@@ -260,6 +267,8 @@ class ComponentRuntime:
     notify_memory: NotifyMemory = field(default_factory=NotifyMemory)
     notify_busy: bool | None = None
     notify_window: str | None = None
+    # Remote start: whether the appliance may be started now (Remote Start on), when it says.
+    remote_ready: bool | None = None
     claimed_before_kw: float = 0.0
     claimed_by: list[str] = field(default_factory=list)
 
@@ -304,7 +313,15 @@ class ComponentRuntime:
 
     @property
     def modes(self) -> list[str]:
+        if self.remote:
+            # Automatic on the sun, Start now, or Off (no start, no messages).
+            return [MODE_AUTO, MODE_ON, MODE_OFF]
         return MODES_BY_TYPE.get(self.ctype, MODES_BY_TYPE[TYPE_SWITCH_LOAD])
+
+    @property
+    def remote(self) -> bool:
+        """A notification appliance with a start button: HomeSaldo starts it itself."""
+        return self.ctype == TYPE_NOTIFY_LOAD and bool(self.config.get(CONF_START_ENTITY))
 
     @property
     def target_entity(self) -> str:
@@ -1553,6 +1570,9 @@ class HomeSaldoRuntime:
         window_end = _parse_time(component.config.get(CONF_WINDOW_END), DEFAULT_WINDOW_END)
         if not warming_up:
             await self._async_notify_morning(component, now, window_end)
+        if component.remote:
+            await self._async_remote_start(component, now, signal, warming_up, window_start, window_end)
+            return
         send, key, args = decide_notify(
             now,
             component.mode,
@@ -1580,6 +1600,87 @@ class HomeSaldoRuntime:
         component.reason = reason_text(self.lang, key, args) + self._priority_note(component, component.last_decision)
         if send:
             await self._async_send(component, notify_text(self.lang, "live", name=component.name, signal=signal or 0.0), now)
+
+    def _remote_ready(self, component: ComponentRuntime) -> bool | None:
+        """May it be started now? From its Remote Start sensor; None when it does not say."""
+        sensor = component.config.get(CONF_READY_SENSOR)
+        state = self.hass.states.get(sensor) if sensor else None
+        if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            return None if not sensor else False
+        return state.state == STATE_ON
+
+    async def _async_remote_start(
+        self,
+        component: ComponentRuntime,
+        now: datetime,
+        signal: float | None,
+        warming_up: bool,
+        window_start: time,
+        window_end: time,
+    ) -> None:
+        """A washer you made ready: HomeSaldo presses start on the sun, at the latest at a set time.
+
+        It never stops a program, and starting it yourself (on the machine, or with Start now) always works.
+        """
+        memory = component.notify_memory
+        component.remote_ready = self._remote_ready(component)
+        raw_latest = component.config.get(CONF_LATEST_START)
+        latest = dt_util.parse_time(str(raw_latest)) if raw_latest else None
+        pressed_before = memory.pressed_at
+        press, key, args = decide_remote_start(
+            now,
+            component.mode,
+            component.notify_busy,
+            component.remote_ready,
+            signal,
+            float(component.rules[RULE_ON_ABOVE]),
+            timedelta(minutes=float(component.rules[RULE_STEADY])),
+            window_start,
+            window_end,
+            latest,
+            memory,
+        )
+        component.last_decision = Decision(None, key, args)
+        if press and (warming_up and key != "rs_start_now"):
+            memory.pressed_at = pressed_before
+            component.reason = reason_text(self.lang, "warmup")
+            return
+        if press and key == "rs_start_sun":
+            # Battery first holds back a start on the sun, not Start now or the latest start time.
+            block = self._battery_first_block(component, now)
+            if block is not None:
+                memory.pressed_at = pressed_before
+                component.last_decision = block
+                component.reason = reason_text(self.lang, block.reason, block.args)
+                return
+        component.reason = reason_text(self.lang, key, args) + (self._priority_note(component, component.last_decision) if not press else "")
+        if not press:
+            return
+        simulated = component.simulation
+        if not simulated:
+            entity_id = str(component.config.get(CONF_START_ENTITY))
+            domain = entity_id.split(".", 1)[0]
+            service = {"button": "press", "input_button": "press"}.get(domain, "turn_on")
+            try:
+                await self.hass.services.async_call(domain, service, {"entity_id": entity_id}, blocking=True)
+            except HomeAssistantError as err:
+                _LOGGER.warning("%s: could not start %s: %s", component.name, entity_id, err)
+                component.reason = reason_text(self.lang, "rs_failed", {"error": str(err)})
+                return
+        message_key = {"rs_start_now": "rs_started_now", "rs_start_latest": "rs_started_latest"}.get(key, "rs_started_sun")
+        message = notify_text(self.lang, message_key, name=component.name, signal=signal or 0.0, time=latest or now.time())
+        if simulated:
+            # Nothing pressed and nothing sent: only written down what it would do.
+            text = notify_text(self.lang, "simulated_start") + message
+            component.reason = notify_text(self.lang, "simulated_start") + component.reason
+            component.history.appendleft({"time": now.isoformat(timespec="seconds"), "on": True, "simulated": True, "reason": text})
+            await self._async_logbook(component, text)
+        else:
+            await self._async_send(component, message, now)
+        if component.mode == MODE_ON:
+            # Start now is once: afterwards it is automatic again.
+            component.mode = MODE_AUTO
+            component.mode_until = None
 
     async def _async_notify_morning(self, component: ComponentRuntime, now: datetime, until: time) -> None:
         """Once a day: when the sun will probably be enough today."""

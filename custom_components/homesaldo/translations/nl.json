@@ -140,6 +140,9 @@
             "use_night_remainder": "Ruimte voor de zon: alvast aan",
             "notify_services": "Sturen naar",
             "busy_sensor": "Sensor 'draait'",
+            "start_entity": "Startknop (start op afstand)",
+            "ready_sensor": "Mag starten",
+            "latest_start": "Uiterlijk starten om",
             "run_hours": "Hoe lang een keer draaien duurt",
             "morning": "Ochtendbericht",
             "morning_time": "Ochtendadvies om",
@@ -167,6 +170,9 @@
             "use_night_remainder": "Voor zonsopkomst deze verbruiker alvast aanzetten, op wat er nog in de thuisbatterij zit (in te stellen bij de energiebronnen).",
             "notify_services": "Eigen telefoons voor deze verbruiker, bijvoorbeeld notify.mobile_app_jouw_telefoon. Leeg: de standaardtelefoons.",
             "busy_sensor": "Optioneel. Een aan/uit-sensor die aan is zolang hij draait, of een vermogenssensor.",
+            "start_entity": "Optioneel. Een knop, script of schakelaar die hem start (bijvoorbeeld button.wasmachine_start). Dan start HomeSaldo hem zelf op de zon, in plaats van een melding te sturen. Zelf starten kan altijd.",
+            "ready_sensor": "Optioneel. Een aan/uit-sensor die aan is zolang hij gestart mag worden, bijvoorbeeld Remote Start allowed.",
+            "latest_start": "Optioneel. Binnen het venster start hij op dit tijdstip toch, ook zonder zon.",
             "run_hours": "Voor het ochtendbericht: zo lang moet er minstens genoeg zon zijn.",
             "morning": "Elke ochtend een bericht met het beste moment van de dag.",
             "buffer_degrees": "Bij veel zon zoveel warmer verwarmen (of kouder koelen) en terug als de zon zakt. 0 zet het uit."
@@ -200,6 +206,9 @@
             "use_night_remainder": "Ruimte voor de zon: alvast aan",
             "notify_services": "Sturen naar",
             "busy_sensor": "Sensor 'draait'",
+            "start_entity": "Startknop (start op afstand)",
+            "ready_sensor": "Mag starten",
+            "latest_start": "Uiterlijk starten om",
             "run_hours": "Hoe lang een keer draaien duurt",
             "morning": "Ochtendbericht",
             "morning_time": "Ochtendadvies om",
@@ -227,6 +236,9 @@
             "use_night_remainder": "Voor zonsopkomst deze verbruiker alvast aanzetten, op wat er nog in de thuisbatterij zit (in te stellen bij de energiebronnen).",
             "notify_services": "Eigen telefoons voor deze verbruiker, bijvoorbeeld notify.mobile_app_jouw_telefoon. Leeg: de standaardtelefoons.",
             "busy_sensor": "Optioneel. Een aan/uit-sensor die aan is zolang hij draait, of een vermogenssensor.",
+            "start_entity": "Optioneel. Een knop, script of schakelaar die hem start (bijvoorbeeld button.wasmachine_start). Dan start HomeSaldo hem zelf op de zon, in plaats van een melding te sturen. Zelf starten kan altijd.",
+            "ready_sensor": "Optioneel. Een aan/uit-sensor die aan is zolang hij gestart mag worden, bijvoorbeeld Remote Start allowed.",
+            "latest_start": "Optioneel. Binnen het venster start hij op dit tijdstip toch, ook zonder zon.",
             "run_hours": "Voor het ochtendbericht: zo lang moet er minstens genoeg zon zijn.",
             "morning": "Elke ochtend een bericht met het beste moment van de dag.",
             "buffer_degrees": "Bij veel zon zoveel warmer verwarmen (of kouder koelen) en terug als de zon zakt. 0 zet het uit."
@@ -337,7 +349,8 @@
         "name": "Stand",
         "state": {
           "auto": "Automatisch",
-          "off": "Geen meldingen"
+          "on": "Nu starten",
+          "off": "Uit (geen melding of start)"
         }
       }
     },

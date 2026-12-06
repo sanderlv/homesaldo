@@ -223,9 +223,11 @@ def busy_from(state: str | None, unit: str | None) -> bool | None:
     """Is the appliance running? From a binary sensor, or a power sensor above 50 W."""
     if state is None or state.lower() in _UNKNOWN:
         return None
-    if state.lower() in ("on", "true", "running", "run"):
+    # Program states as appliances report them, also as "BSH.Common.EnumType.OperationState.Run".
+    word = state.lower().rsplit(".", 1)[-1]
+    if word in ("on", "true", "running", "run", "pause", "paused", "delayedstart", "actionrequired", "aborting"):
         return True
-    if state.lower() in ("off", "false", "idle", "standby", "finished", "done"):
+    if word in ("off", "false", "idle", "standby", "finished", "done", "ready", "inactive", "error"):
         return False
     try:
         value = float(state)
@@ -276,6 +278,8 @@ class NotifyMemory:
     sent_live: bool = False
     sent_morning: bool = False
     above_since: datetime | None = None
+    # Remote start: when HomeSaldo last pressed start, so it never presses twice.
+    pressed_at: datetime | None = None
 
     def new_day(self, day: str) -> None:
         if day != self.day:
@@ -319,6 +323,65 @@ def decide_notify(
         return False, "notify_waiting", {"signal": signal_kw, "minutes": max(1, _minutes(steady - lasted))}
     memory.sent_live = True
     return True, "notify_good_moment", {"signal": signal_kw}
+
+
+def decide_remote_start(
+    now: datetime,
+    mode: str,
+    busy: bool | None,
+    ready: bool | None,
+    signal_kw: float | None,
+    on_above_kw: float,
+    steady: timedelta,
+    window_start: time,
+    window_end: time,
+    latest: time | None,
+    memory: NotifyMemory,
+) -> tuple[bool, str, dict[str, Any]]:
+    """Press start now? A washer you made ready (Remote Start) starts on the sun.
+
+    Running, it is left alone: HomeSaldo never stops a program, and starting by hand always works.
+    'ready' None means the appliance does not say; then HomeSaldo presses at most once a day
+    and the appliance itself refuses when it was not made ready.
+    """
+    memory.new_day(now.date().isoformat())
+    if busy:
+        memory.ran_today = True
+        memory.above_since = None
+        memory.pressed_at = None
+        return False, "rs_running", {}
+    if mode == MODE_OFF:
+        return False, "rs_off", {}
+    if memory.pressed_at is not None:
+        if ready is None and memory.pressed_at.date() == now.date():
+            return False, "rs_pressed", {}
+        if now - memory.pressed_at < timedelta(minutes=10):
+            return False, "rs_pressed", {}
+    if ready is False:
+        memory.above_since = None
+        return False, "rs_done_today" if memory.ran_today else "rs_not_ready", {}
+    if mode == MODE_ON:
+        memory.pressed_at = now
+        return True, "rs_start_now", {}
+    if not in_window(now.time(), window_start, window_end):
+        memory.above_since = None
+        return False, "rs_wait_window_latest" if latest is not None else "rs_wait_window", {"start": window_start, "latest": latest}
+    if latest is not None and in_window(latest, window_start, window_end) and in_window(now.time(), latest, window_end):
+        memory.pressed_at = now
+        return True, "rs_start_latest", {"time": latest, "signal": signal_kw or 0.0}
+    if signal_kw is None:
+        return False, "signal_unavailable", {}
+    if signal_kw < on_above_kw:
+        memory.above_since = None
+        key = "rs_wait_sun_latest" if latest is not None else "rs_wait_sun"
+        return False, key, {"signal": signal_kw, "limit": on_above_kw, "latest": latest}
+    if memory.above_since is None:
+        memory.above_since = now
+    lasted = now - memory.above_since
+    if lasted < steady:
+        return False, "rs_waiting", {"signal": signal_kw, "minutes": max(1, _minutes(steady - lasted))}
+    memory.pressed_at = now
+    return True, "rs_start_sun", {"signal": signal_kw}
 
 
 # ---------- night remainder ----------

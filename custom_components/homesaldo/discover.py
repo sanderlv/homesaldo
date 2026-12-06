@@ -20,6 +20,8 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_BUSY_SENSOR,
+    CONF_READY_SENSOR,
+    CONF_START_ENTITY,
     TYPE_NOTIFY_LOAD,
     CONF_CHARGE_SWITCH,
     CONF_FORECAST_TODAY,
@@ -91,7 +93,7 @@ def _used_entities(runtime: HomeSaldoRuntime) -> set[str]:
         config = component.config
         used.update(component.target_entities)
         used.update(component.power_sensors)
-        for key in (CONF_TARGET_ENTITY, CONF_MODE_SELECT, CONF_CHARGE_SWITCH, CONF_LEVEL_SENSOR):
+        for key in (CONF_TARGET_ENTITY, CONF_MODE_SELECT, CONF_CHARGE_SWITCH, CONF_LEVEL_SENSOR, CONF_START_ENTITY, CONF_READY_SENSOR):
             if config.get(key):
                 used.add(config[key])
     return used
@@ -274,6 +276,29 @@ async def async_discover(hass: HomeAssistant, runtime: HomeSaldoRuntime) -> dict
             }
         )
 
+    # Appliances you can start from afar (Home Connect and the like): a "remote start allowed" sensor
+    # and a start button on the same device. HomeSaldo then starts it itself on the sun.
+    for state in hass.states.async_all("binary_sensor"):
+        if "remote_start" not in state.entity_id:
+            continue
+        entry = registry.async_get(state.entity_id)
+        if entry is None or not entry.device_id or entry.platform == DOMAIN:
+            continue
+        siblings = by_device[entry.device_id]
+        starts = [e for e in siblings if e.domain == "button" and e.entity_id.endswith("_start")]
+        if not starts:
+            continue
+        status = [e for e in siblings if e.domain == "sensor" and e.entity_id.endswith("operation_state")]
+        data: dict[str, Any] = {CONF_START_ENTITY: starts[0].entity_id, CONF_READY_SENSOR: state.entity_id}
+        if status:
+            data[CONF_BUSY_SENSOR] = status[0].entity_id
+        power = power_sensors(entry.device_id)
+        if power:
+            data[CONF_POWER_SENSORS] = power
+        candidates.append(
+            {"key": starts[0].entity_id, "type": TYPE_NOTIFY_LOAD, "name": device_name(entry, name(starts[0].entity_id)), "data": data}
+        )
+
     def on_used_device(candidate: dict[str, Any]) -> bool:
         entry = registry.async_get(candidate["key"])
         return bool(entry and entry.device_id in used_devices)
@@ -295,7 +320,7 @@ async def async_discover(hass: HomeAssistant, runtime: HomeSaldoRuntime) -> dict
     kept: list[dict[str, Any]] = []
     for candidate in candidates:
         profile = candidate["profile_obj"]
-        if candidate["type"] in (TYPE_SWITCH_LOAD, TYPE_NOTIFY_LOAD) and (
+        if candidate["type"] in (TYPE_SWITCH_LOAD, TYPE_NOTIFY_LOAD) and not candidate["data"].get(CONF_START_ENTITY) and (
             profile is None or profile.high_kw < MIN_HIGH_KW or profile.on_share > MAX_ON_SHARE
         ):
             continue

@@ -99,6 +99,11 @@ CONF_BUSY_SENSOR: Final = "busy_sensor"
 CONF_RUN_HOURS: Final = "run_hours"
 CONF_MORNING: Final = "morning"
 CONF_MORNING_TIME: Final = "morning_time"
+# Remote start: a washer (dryer, dishwasher) that HomeSaldo itself starts on the sun.
+CONF_START_ENTITY: Final = "start_entity"
+CONF_READY_SENSOR: Final = "ready_sensor"
+CONF_LATEST_START: Final = "latest_start"
+START_DOMAINS: Final = ["button", "input_button", "script", "switch"]
 DEFAULT_MORNING_TIME: Final = "08:30:00"
 
 REVERT_MIDNIGHT: Final = "midnight"

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.22.0
+
+- **Remote start: HomeSaldo starts the washer itself on the sun.** A notification appliance gets an optional **Start button** (a button, script or switch), **Ready to start** (for example *Remote Start allowed*) and **Start at the latest at**. Load the machine and press Remote Start on it: HomeSaldo presses start once when the sun has enough to spare for a while, or at the latest time within the window, and sends a message. It shows as *Remote start*, for any brand that can be started from Home Assistant.
+- **Starting it yourself always works**: on the machine, or with the new mode **Start now** (at once, once, then automatic again). HomeSaldo never stops a program; **Off** means no start and no messages. In simulation it only writes down what it would do.
+- **Program states count as running**: *run*, *pause*, *delayed start* and *action required* (also as *BSH.Common.EnumType.OperationState.Run*); *ready*, *finished* and *inactive* as not running.
+- **Discover suggests a remote start** when a device has a *remote start* sensor and a start button.
+
 ## 0.21.0
 
 - **The car's window shows the coming day as a picture.** Hour by hour: the sun, what the house uses, what the home battery takes first, and what is left for the car. Hours where the car can charge on sun are green. *Sunny day*, *Normal day* and *Day without sun* now say it in those words (*"no hour is green"*), with a tag on the one the coming day is, and a line that says what it means for the night.

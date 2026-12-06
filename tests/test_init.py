@@ -1179,3 +1179,65 @@ async def test_appliance_devices_hang_under_the_homesaldo_device(hass: HomeAssis
     sid = next(iter(runtime.components))
     device = registry.async_get_device(identifiers={(DOMAIN, sid)})
     assert device is not None and device.via_device_id == hub.id
+
+
+async def test_remote_start_washer(hass: HomeAssistant) -> None:
+    """A washer you made ready starts on the sun; running it is left alone, and Start now works at once."""
+    pressed: list = []
+    sent: list = []
+    hass.services.async_register("button", "press", lambda call: pressed.append(call.data["entity_id"]))
+    hass.services.async_register("notify", "phone", lambda call: sent.append(call.data["message"]))
+    hass.states.async_set("binary_sensor.washer_remote_start_allowed", "off")
+    hass.states.async_set("sensor.washer_operation_state", "ready")
+    hass.states.async_set("button.washer_start", "unknown")
+    entry = await _setup(hass, solar_w="3000")
+    hass.config_entries.async_add_subentry(
+        entry,
+        ConfigSubentry(
+            data=MappingProxyType({
+                "component_type": "notify_load", "notify_services": ["notify.phone"],
+                "busy_sensor": "sensor.washer_operation_state", "start_entity": "button.washer_start",
+                "ready_sensor": "binary_sensor.washer_remote_start_allowed",
+                "window_start": "00:00:00", "window_end": "00:00:00", "morning": False, "run_hours": 2,
+            }),
+            subentry_type=SUBENTRY_COMPONENT, title="Washer", unique_id=None,
+        ),
+    )
+    await hass.async_block_till_done()
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=5)
+    washer = next(c for c in runtime.components.values() if c.name == "Washer")
+    assert washer.remote and washer.modes == ["auto", "on", "off"]
+    washer.rules["steady_minutes"] = 0
+    washer.simulation = False
+
+    # Not made ready: it waits, whatever the sun.
+    await runtime.async_evaluate()
+    assert pressed == [] and washer.last_decision.reason == "rs_not_ready"
+
+    # Ready (Remote Start pressed on the machine) and enough sun: one press, and a message.
+    hass.states.async_set("binary_sensor.washer_remote_start_allowed", "on")
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert pressed == ["button.washer_start"]
+    assert sent and sent[-1].startswith("Washer started on your own sun")
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert pressed == ["button.washer_start"]  # never twice
+
+    # It runs: HomeSaldo leaves it alone, also when the sun goes.
+    hass.states.async_set("sensor.washer_operation_state", "BSH.Common.EnumType.OperationState.Run")
+    hass.states.async_set("binary_sensor.washer_remote_start_allowed", "off")
+    await runtime.async_evaluate()
+    assert washer.last_decision.reason == "rs_running" and runtime.effective_on(washer) is True
+
+    # Next load, made ready again, no sun: Start now starts it at once, then it is automatic again.
+    hass.states.async_set("sensor.washer_operation_state", "finished")
+    hass.states.async_set("binary_sensor.washer_remote_start_allowed", "on")
+    hass.states.async_set("sensor.solar", "0", {"unit_of_measurement": "W"})
+    washer.notify_memory.pressed_at = None
+    await runtime.async_evaluate()
+    assert len(pressed) == 1
+    await runtime.async_set_mode(washer, "on")
+    await hass.async_block_till_done()
+    assert len(pressed) == 2 and washer.mode == "auto"

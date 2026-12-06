@@ -41,6 +41,10 @@ from .const import (
     CONF_PAUSE_ENTITY,
     CONF_NOTIFY_DEFAULT,
     CONF_BUSY_SENSOR,
+    CONF_START_ENTITY,
+    CONF_READY_SENSOR,
+    CONF_LATEST_START,
+    START_DOMAINS,
     CONF_MORNING,
     CONF_MORNING_TIME,
     CONF_NOTIFY_SERVICES,
@@ -337,6 +341,10 @@ def _notify_schema(defaults: dict[str, Any]) -> vol.Schema:
             ),
             vol.Required(CONF_MORNING, default=defaults.get(CONF_MORNING, True)): BooleanSelector(),
             vol.Required(CONF_MORNING_TIME, default=defaults.get(CONF_MORNING_TIME, DEFAULT_MORNING_TIME)): TimeSelector(),
+            # Remote start: with a start button HomeSaldo starts it itself on the sun.
+            _optional_entity(CONF_START_ENTITY, defaults): EntitySelector(EntitySelectorConfig(domain=START_DOMAINS)),
+            _optional_entity(CONF_READY_SENSOR, defaults): EntitySelector(EntitySelectorConfig(domain="binary_sensor")),
+            _optional_entity(CONF_LATEST_START, defaults): TimeSelector(),
             **_common_fields({CONF_NOMINAL_POWER_KW: 2.0, **defaults}, ("09:00:00", "17:00:00")),
         }
     )
