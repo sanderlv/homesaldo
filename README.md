@@ -11,7 +11,7 @@ When net metering ends, every kWh you export is worth little and every kWh you i
 
 [Nederlands](#nederlands) below.
 
-> **Status: alpha.** Five appliance types (Switch, Climate, Heat pump, EV charger and Notification) and a sidebar panel. Everything starts in simulation, so nothing is switched until you say so. What changed per version is in the [changelog](CHANGELOG.md).
+> Five appliance types (Switch, Climate, Heat pump, EV charger and Notification) and a sidebar panel. Everything starts in simulation, so nothing is switched until you say so. What changed per version is in the [changelog](CHANGELOG.md).
 
 ## What HomeSaldo does, and what it leaves alone
 
@@ -254,7 +254,7 @@ Als de salderingsregeling stopt, levert elke teruggeleverde kWh weinig op en kos
 
 ![Het HomeSaldo-paneel](images/preview-nl.gif)
 
-> **Status: alfa.** Vijf soorten verbruikers (Schakelaar, Klimaat, Warmtepomp, Laadpunt en Melding) en een eigen paneel in de zijbalk. Alles begint in simulatie, dus er schakelt niets tot jij dat wilt. Wat er per versie veranderde staat in de [changelog](CHANGELOG.md).
+> Vijf soorten verbruikers (Schakelaar, Klimaat, Warmtepomp, Laadpunt en Melding) en een eigen paneel in de zijbalk. Alles begint in simulatie, dus er schakelt niets tot jij dat wilt. Wat er per versie veranderde staat in de [changelog](CHANGELOG.md).
 
 ### Wat HomeSaldo wel doet, en wat het laat
 
