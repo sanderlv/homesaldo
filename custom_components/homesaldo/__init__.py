@@ -20,7 +20,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from .const import DOMAIN, NAME, PANEL_COMPONENT, PANEL_ICON, PANEL_URL_PATH, PLATFORMS, STATIC_URL
+from .const import DATA_UNLOADED, DOMAIN, NAME, PANEL_COMPONENT, PANEL_ICON, PANEL_URL_PATH, PLATFORMS, STATIC_URL
 from .runtime import HomeSaldoRuntime
 from .websocket import async_setup_websocket
 
@@ -40,6 +40,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: HomeSaldoConfigEntry) -> bool:
     """Set up HomeSaldo from a config entry."""
+    hass.data.pop(DATA_UNLOADED, None)
     runtime = HomeSaldoRuntime(hass, entry)
     entry.runtime_data = runtime
     # The HomeSaldo device first: each appliance's device links to it by its device id.
@@ -133,11 +134,16 @@ async def _async_reload(hass: HomeAssistant, entry: HomeSaldoConfigEntry) -> Non
 async def async_unload_entry(hass: HomeAssistant, entry: HomeSaldoConfigEntry) -> bool:
     """Unload a config entry; keep today's kWh."""
     await entry.runtime_data.async_save_energy()
+    # Kept until the next start: if this unload is a removal, async_remove_entry still knows what to put back.
+    hass.data[DATA_UNLOADED] = entry.runtime_data
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: HomeSaldoConfigEntry) -> None:
-    """HomeSaldo removed: its Repairs issues go with it."""
+    """HomeSaldo removed: put back what it switched itself, and its Repairs issues go with it."""
+    runtime: HomeSaldoRuntime | None = hass.data.pop(DATA_UNLOADED, None)
+    if runtime is not None:
+        await runtime.async_put_back_all()
     for domain, issue_id in list(ir.async_get(hass).issues):
         if domain == DOMAIN:
             ir.async_delete_issue(hass, DOMAIN, issue_id)

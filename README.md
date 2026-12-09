@@ -286,11 +286,8 @@ HomeSaldo works with what Home Assistant already knows; it talks to no device or
 
 ## Removing HomeSaldo
 
-HomeSaldo puts nothing back when it is removed: an appliance it switched on stays on, an air conditioner keeps its setpoint, the charger keeps its mode. To leave everything as it was:
-
-1. Turn on **Holiday**, with nothing ticked on the Holiday card, and wait a minute: HomeSaldo puts back what it switched on itself.
-2. **Settings > Devices & services > HomeSaldo > ⋮ > Delete**. Its devices and entities go with it.
-3. In HACS, open HomeSaldo, choose **Remove** and restart Home Assistant.
+1. **Settings > Devices & services > HomeSaldo > ⋮ > Delete.** HomeSaldo first puts back what it switched itself (the boiler off, air conditioners and the heat pump back to how they were, the charger back to its solar mode with charging allowed). Its devices, entities and Repairs go with it.
+2. In HACS, open HomeSaldo, choose **Remove** and restart Home Assistant.
 
 ## Quality
 
@@ -427,7 +424,7 @@ Een nieuwe installatie begint met een korte kaart **Aan de slag** op het dashboa
 
 ### Verwijderen
 
-HomeSaldo zet bij verwijderen niets terug. Wil je alles laten zoals het was: zet eerst **Vakantie** aan, zonder vinkjes op de kaart Vakantie, en wacht een minuut. Daarna **Settings > Devices & services > HomeSaldo > ⋮ > Delete**, en in HACS **Remove**, en herstart Home Assistant.
+**Settings > Devices & services > HomeSaldo > ⋮ > Delete.** HomeSaldo zet eerst terug wat hij zelf schakelde (boiler uit, airco's en warmtepomp terug naar hoe ze stonden, de laadpaal terug naar zijn zonnestand en laden toegestaan). Daarna in HACS **Remove** en Home Assistant herstarten.
 
 ### Kwaliteit
 

@@ -283,3 +283,60 @@ async def test_removing_homesaldo_clears_its_repairs(hass: HomeAssistant) -> Non
     await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done()
     assert ir.async_get(hass).async_get_issue(DOMAIN, "missing_x") is None
+
+
+async def test_removing_homesaldo_puts_back_what_it_switched(hass: HomeAssistant) -> None:
+    """Remove HomeSaldo while it has the boiler on: the boiler goes off, nothing stays on because of HomeSaldo."""
+    from pytest_homeassistant_custom_component.common import async_mock_service
+
+    off = async_mock_service(hass, "input_boolean", "turn_off")
+    entry = await _setup(hass)
+    boiler = next(iter(entry.runtime_data.components.values()))
+    boiler.simulation = False
+    boiler.switched_on = True
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert [c.data["entity_id"] for c in off] == ["input_boolean.boiler"]
+
+
+async def test_removing_homesaldo_in_simulation_switches_nothing(hass: HomeAssistant) -> None:
+    from pytest_homeassistant_custom_component.common import async_mock_service
+
+    off = async_mock_service(hass, "input_boolean", "turn_off")
+    entry = await _setup(hass)
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert off == []
+
+
+async def test_putting_back_covers_every_kind_and_survives_a_failure(hass: HomeAssistant) -> None:
+    """The car back to its solar mode with charging allowed, units back to how they were; one failure stops nothing."""
+    entry = await _setup(hass)
+    runtime = entry.runtime_data
+
+    def part(ctype: str, **values) -> MagicMock:
+        component = MagicMock(ctype=ctype, simulation=False, mode="auto")
+        component.name = ctype
+        for key, value in values.items():
+            setattr(component, key, value)
+        return component
+
+    car = part("ev_load", ev_applied="stop")
+    solar_car = part("ev_load", ev_applied="solar")
+    airco = part("climate_load", active=True)
+    broken = part("heatpump_load", active=True)
+    left = part("switch_load", switched_on=True, mode="leave")
+    runtime.components = {str(i): c for i, c in enumerate((car, solar_car, broken, airco, left))}
+    switched: list[object] = []
+
+    async def switch(component, turn_on):
+        if component is broken:
+            raise RuntimeError("unit offline")
+        switched.append((component, turn_on))
+
+    with patch.object(runtime, "_async_ev_set", AsyncMock()) as ev_set, patch.object(runtime, "_async_switch", switch):
+        await runtime.async_put_back_all()
+    ev_set.assert_awaited_once_with(car, "solar")
+    assert switched == [(airco, False)]

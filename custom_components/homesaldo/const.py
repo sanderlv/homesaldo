@@ -220,6 +220,8 @@ TYPE_RANK: Final = {"ev_load": 0, "switch_load": 1, "climate_load": 2, "heatpump
 
 # Timing
 EVALUATE_INTERVAL: Final = timedelta(seconds=30)
+# The runtime of an unloaded HomeSaldo, so a removal can still put back what it switched.
+DATA_UNLOADED: Final = "homesaldo_unloaded"
 WARMUP: Final = timedelta(minutes=2)
 HISTORY_LENGTH: Final = 20
 

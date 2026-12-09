@@ -67,6 +67,7 @@ from .const import (
     DEFAULT_NIGHT_START,
     DEFAULT_SOLAR_OPTION,
     EV_FULL,
+    EV_SOLAR,
     EV_STOP,
     LEVEL_RULES,
     REVERT_UNPLUG,
@@ -1559,6 +1560,24 @@ class HomeSaldoRuntime:
 
     def _climate_setpoint(self, component: ComponentRuntime) -> float:
         return self.holiday_temp(component) if component.holiday else float(component.rules[RULE_SETPOINT])
+
+    async def async_put_back_all(self) -> None:
+        """HomeSaldo is removed: put back everything it switched itself, so nothing stays on because of it."""
+        for component in self.components.values():
+            if component.simulation or component.mode == MODE_LEAVE:
+                continue  # it switched nothing here
+            try:
+                if component.ctype == TYPE_EV_LOAD:
+                    # The charger back to its own solar mode, with charging allowed: as it works without HomeSaldo.
+                    if component.ev_applied in (EV_STOP, EV_FULL):
+                        await self._async_ev_set(component, EV_SOLAR)
+                elif component.ctype in (TYPE_CLIMATE_LOAD, TYPE_HEATPUMP_LOAD):
+                    if component.active:
+                        await self._async_switch(component, False)
+                elif component.ctype == TYPE_SWITCH_LOAD and component.switched_on:
+                    await self._async_switch(component, False)
+            except Exception as err:  # noqa: BLE001 - one failing device must not stop the others
+                _LOGGER.warning("Removing HomeSaldo: could not put back %s: %s", component.name, err)
 
     async def _async_holiday_release(self, component: ComponentRuntime, now: datetime) -> None:
         """Going on holiday: put back what HomeSaldo itself switched on, once; after that, hands off.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.1
+
+- **Removing HomeSaldo puts things back.** Delete HomeSaldo and it first undoes what it switched itself: the boiler off, air conditioners and the heat pump back to how they were, the charger back to its solar mode with charging allowed. No more detour via Holiday first.
+
 ## 0.25.0
 
 **Platinum.** HomeSaldo now follows every rule of Home Assistant's Integration Quality Scale, Bronze through Platinum. The official tiers only go to integrations inside Home Assistant itself, so this is self-assessed; [quality_scale.yaml](quality_scale.yaml) has the checklist per rule.
