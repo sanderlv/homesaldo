@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.23.3
+
+Found by walking through every page and window of the panel with real data from a running installation.
+
+- **The logbook survives a restart.** The panel's logbook was empty after every restart or update of Home Assistant, while the day chart still showed what ran. Its lines are now kept.
+- **"Would run" only when HomeSaldo pretends.** In the flow chart an appliance in simulation that was really on (switched on by you or a schedule) showed *would run*. It now shows *on*.
+- **The car's level no longer covers the drag hint.** With the car almost full, its label sat on top of *drag the dots*. The hint is now a line under the bar: *Drag the dots to change the levels.*
+- **One air conditioner is "it".** The rule of a single unit read *back to how they were*; it now reads *back to how it was* (*terug naar hoe hij stond*). Several units keep *they*.
+
 ## 0.23.2
 
 - **Fix: the day chart no longer counts the car as house use.** The grey line on **Now & next** was the whole house, so a car charging at 11 kW stretched the scale to 15 kW: the sun became a flat line and the surplus disappeared. The line is now **the rest of the house**, without the appliances in the rows below (as the car's window and the learning already did since 0.22.3). Pointing at the chart shows the rest of the house and each appliance that ran with its own kW, which together make the whole house.

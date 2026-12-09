@@ -1343,6 +1343,9 @@ class HomeSaldoRuntime:
         state: dict[str, Any] = {}
         for subentry_id, component in self.components.items():
             item: dict[str, Any] = {}
+            # The panel's logbook: without this it was empty after every restart or update.
+            if component.history:
+                item["history"] = [dict(row) for row in component.history]
             if component.ctype == TYPE_CLIMATE_LOAD and component.active and component.snapshot:
                 item["climate"] = {
                     "snapshot": {entity_id: dict(before) for entity_id, before in component.snapshot.items()},
@@ -1383,6 +1386,9 @@ class HomeSaldoRuntime:
                 component.switched_on = True
             if item.get("hands_off_day") == today:
                 component.hands_off_day = today
+            rows = item.get("history")
+            if isinstance(rows, list) and not component.history:
+                component.history.extend(row for row in rows[:HISTORY_LENGTH] if isinstance(row, dict))
             notify = item.get("notify")
             if component.ctype == TYPE_NOTIFY_LOAD and isinstance(notify, dict) and notify.get("day") == today:
                 memory = component.notify_memory

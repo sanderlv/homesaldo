@@ -115,7 +115,7 @@ Energy sources, home battery, room for the sun (with what it will do tonight, in
 
 ### Logbook
 
-Every action, real or simulated, with its reason, per day. The chips at the top show one appliance at a time. The same lines also go to the Home Assistant logbook.
+Every action, real or simulated, with its reason, per day; it is kept through a restart or update. The chips at the top show one appliance at a time. The same lines also go to the Home Assistant logbook.
 
 ![Logbook](images/stills/logbook.png)
 

@@ -111,7 +111,7 @@ const TEXTS = {
     },
     evp: {
       day: { today: "Today", tomorrow: "Tomorrow" }, tag: { today: "today", tomorrow: "tomorrow" },
-      drag: "drag the dots",
+      drag: "Drag the dots to change the levels.",
       legSun: "sun (forecast)", legGreen: "hour the car can charge on sun", legBatt: (soc) => `home battery first, up to ${soc}%`,
       legHouse: "rest of the house", legLine: "the car charges on sun above this line",
       start: "Charges on sun from", learned: "learned", phase1: "1 phase", phase3: "3 phases",
@@ -246,7 +246,7 @@ const TEXTS = {
           (c.outside ? `${c.inside ? " and" : ", when it is"} ${c.heat ? "colder" : "warmer"} than ${i("outside_limit")} °C outside` : "")],
         ["on", `${c.heat ? "heat" : "cool"} to ${i("setpoint")} °C when ${s.above(i("on_above"))}`],
         c.buffer && ["extra", `${c.buffer} °C ${c.heat ? "warmer" : "cooler"} when ${s.above(i("buffer_above"))}`],
-        ["off", `back to how they were when ${s.below(i("off_below"), i("off_delay"))}`],
+        ["off", `back to how ${c.units > 1 ? "they were" : "it was"} when ${s.below(i("off_below"), i("off_delay"))}`],
         c.night && ["night", "before sunrise already on, on what is left in the home battery, to make room for the sun"],
       ],
       heatpump_load: (c, i, s) => [
@@ -390,7 +390,7 @@ const TEXTS = {
     },
     evp: {
       day: { today: "Vandaag", tomorrow: "Morgen" }, tag: { today: "vandaag", tomorrow: "morgen" },
-      drag: "sleep de bolletjes",
+      drag: "Sleep de bolletjes om de niveaus te wijzigen.",
       legSun: "zon (verwachting)", legGreen: "uur waarin de auto op zon kan laden", legBatt: (soc) => `thuisbatterij eerst, tot ${soc}%`,
       legHouse: "rest van het huis", legLine: "boven deze lijn laadt de auto op zon",
       start: "Laadt op zon vanaf", learned: "geleerd", phase1: "1 fase", phase3: "3 fasen",
@@ -525,7 +525,7 @@ const TEXTS = {
             : `, als het buiten ${c.heat ? "kouder" : "warmer"} is dan ${i("outside_limit")} °C`) : "")],
         ["on", `${c.heat ? "verwarmen" : "koelen"} op ${i("setpoint")} °C als ${s.above(i("on_above"))}`],
         c.buffer && ["extra", `${c.buffer} °C ${c.heat ? "warmer" : "koeler"} als ${s.above(i("buffer_above"))}`],
-        ["off", `terug naar hoe ze stonden als ${s.below(i("off_below"), i("off_delay"))}`],
+        ["off", `terug naar hoe ${c.units > 1 ? "ze stonden" : "hij stond"} als ${s.below(i("off_below"), i("off_delay"))}`],
         c.night && ["night", "voor zonsopkomst alvast aan op wat er nog in de thuisbatterij zit, om ruimte te maken voor de zon"],
       ],
       heatpump_load: (c, i, s) => [
@@ -1222,7 +1222,6 @@ class HomeSaldoPanel extends HTMLElement {
       `<span class="tag ${i % 2 ? "r2" : ""} ${k === active ? "on" : ""}" data-evbartag="${k}" data-name="${esc(t.rl[names[k]])}"
         style="left:${pct(r[k])}%;--shift:${pct(r[k]) > 85 ? 85 : pct(r[k]) < 15 ? 15 : 50}%">${esc(t.rl[names[k]])} ${Math.round(Number(r[k]))} ${esc(unit)}</span>`).join("")}</div>`;
     return `<div class="evbar" data-ev="${esc(c.id)}" data-max="${max}" data-unit="${esc(unit)}" data-active="${active}">
-      ${compact ? "" : `<div class="evbar-head"><span>${esc(t.evp.drag)}</span></div>`}
       <div class="track">
         <div class="zone night" style="width:${pct(night)}%"></div>
         <div class="zone sun" style="left:${pct(night)}%;width:${Math.max(0, pct(r.solar_max) - pct(night))}%"></div>
@@ -1232,6 +1231,7 @@ class HomeSaldoPanel extends HTMLElement {
         ${compact ? "" : `${range("min_level", "min")}${hasForecast ? range("sunny_night_level", "sunny") : ""}${range("grey_night_level", "grey")}${range("solar_max", "max")}`}
       </div>
       ${tags}
+      ${compact ? "" : `<p class="help evbar-hint">${esc(t.evp.drag)}</p>`}
     </div>`;
   }
 
@@ -1601,7 +1601,7 @@ class HomeSaldoPanel extends HTMLElement {
     comps.forEach((c, i) => {
       const value = used[i];
       const color = c.mode !== "auto" ? COLORS.manual : value > EPS || c.on ? COLORS.on : "var(--secondary-text-color)";
-      const idle = c.notify ? this._notifyWord(c, true) : c.on && c.simulation ? t.simWouldRun : c.on ? t.on : t.off;
+      const idle = c.notify ? this._notifyWord(c, true) : c.on && c.on_simulated ? t.simWouldRun : c.on ? t.on : t.off;
       const sub = value > EPS ? `${kw(value)} · ${this._fmt(sunShare * 100, 0)}% ${t.sunWord}` : idle;
       nodes.push({ id: `c${i}`, col: 2, value, color, icon: c.type, label: c.name, sub, jump: c.id, sim: c.simulation });
     });
@@ -1729,6 +1729,7 @@ class HomeSaldoPanel extends HTMLElement {
       // The room temperature the unit measures itself: no extra sensor needed.
       inside: c.type === "climate_load" && !!c.entities.rules.inside_limit,
       heat: c.config.hvac_mode === "heat",
+      units: (c.data.target_entities || []).length,
       unit: esc(c.ev?.unit || "%"),
       // An admin sees the phones as buttons under the lines, so the line is left out.
       who: this._isAdmin && c.type === "notify_load" ? "" : esc(((c.data.notify_services || []).length ? c.data.notify_services : this._data.sources.notify_default || [])
@@ -3032,7 +3033,7 @@ const STYLE = `
   .sankey rect.sim { fill-opacity: 0.45; }
   .sankey .app { cursor: pointer; }
   .evbar { padding: 30px 0 0; }
-  .evbar-head { display: flex; justify-content: flex-end; font-size: 12px; color: var(--secondary-text-color); margin: -24px 0 8px; }
+  .evbar .evbar-hint { margin: 2px 10px 0; font-size: 12px; }
   .evbar .tags { position: relative; height: 40px; margin: 8px 10px 0; }
   .evbar .tag { position: absolute; top: 0; transform: translateX(calc(-1 * var(--shift, 50%))); font-size: 12px; white-space: nowrap; color: var(--secondary-text-color); }
   .evbar .tag.r2 { top: 19px; }

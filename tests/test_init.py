@@ -1441,3 +1441,21 @@ async def test_a_missed_midnight_is_caught_up_after_a_restart(hass: HomeAssistan
     component = next(iter(entry.runtime_data.components.values()))
     assert component.mode == "auto"
     assert hass_storage[f"{DOMAIN}.running"]["data"]["day"] == dt_util.now().date().isoformat()
+
+
+async def test_the_logbook_survives_a_restart(hass: HomeAssistant) -> None:
+    """What HomeSaldo did (or would have done) is still in the panel's logbook after a restart or update."""
+    entry = await _setup(hass)
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=5)
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    component = next(iter(runtime.components.values()))
+    assert component.history, "the simulated switch-on is in the logbook"
+    before = list(component.history)
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    component = next(iter(entry.runtime_data.components.values()))
+    after = list(component.history)
+    assert all(row in after for row in before)
