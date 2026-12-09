@@ -23,6 +23,7 @@
           "notify_default": "Meldingen naar",
           "battery_full_today": "Batterij vandaag vol",
           "battery_capacity_kwh": "Capaciteit van de batterij",
+          "battery_max_kw": "Maximaal laadvermogen van de batterij",
           "battery_full_margin": "Reken met dit deel van de verwachting"
         },
         "data_description": {
@@ -39,6 +40,7 @@
           "notify_default": "De standaardtelefoons voor alle meldingen. Een verbruiker kan eigen telefoons krijgen; dan krijgen alleen die zijn meldingen.",
           "battery_full_today": "Bij Batterij eerst: een verbruiker mag eerst als de zon die vandaag nog komt de batterij ook nog vol krijgt.",
           "battery_capacity_kwh": "Hoeveel de thuisbatterij opslaat als hij vol is (kWh). Nodig voor Batterij vandaag vol.",
+          "battery_max_kw": "Optioneel (kW). Het meeste waarmee de thuisbatterij laadt, bijvoorbeeld 3 bij drie units van 1 kW. Leeg: geleerd van de vermogenssensor. Wat daarboven zit, is er voor de verbruikers.",
           "battery_full_margin": "Zonverwachtingen zijn vaak te rooskleurig: HomeSaldo rekent maar met dit deel ervan.",
           "night_keep_soc": "Onder deze stand zet HomeSaldo voor zonsopkomst niets meer aan. De batterij zelf levert gewoon aan het huis, tot zijn eigen minimum."
         }
@@ -72,6 +74,7 @@
           "notify_default": "Meldingen naar",
           "battery_full_today": "Batterij vandaag vol",
           "battery_capacity_kwh": "Capaciteit van de batterij",
+          "battery_max_kw": "Maximaal laadvermogen van de batterij",
           "battery_full_margin": "Reken met dit deel van de verwachting"
         },
         "data_description": {
@@ -88,6 +91,7 @@
           "notify_default": "De standaardtelefoons voor alle meldingen. Een verbruiker kan eigen telefoons krijgen; dan krijgen alleen die zijn meldingen.",
           "battery_full_today": "Bij Batterij eerst: een verbruiker mag eerst als de zon die vandaag nog komt de batterij ook nog vol krijgt.",
           "battery_capacity_kwh": "Hoeveel de thuisbatterij opslaat als hij vol is (kWh). Nodig voor Batterij vandaag vol.",
+          "battery_max_kw": "Optioneel (kW). Het meeste waarmee de thuisbatterij laadt, bijvoorbeeld 3 bij drie units van 1 kW. Leeg: geleerd van de vermogenssensor. Wat daarboven zit, is er voor de verbruikers.",
           "battery_full_margin": "Zonverwachtingen zijn vaak te rooskleurig: HomeSaldo rekent maar met dit deel ervan.",
           "night_keep_soc": "Onder deze stand zet HomeSaldo voor zonsopkomst niets meer aan. De batterij zelf levert gewoon aan het huis, tot zijn eigen minimum."
         }

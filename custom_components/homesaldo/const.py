@@ -21,6 +21,8 @@ CONF_BATTERY_FIRST_SOC: Final = "battery_first_soc"
 # Battery full today: Battery first steps aside when the sun still fills the battery today anyway.
 CONF_BATTERY_FULL_TODAY: Final = "battery_full_today"
 CONF_BATTERY_CAPACITY: Final = "battery_capacity_kwh"
+# The most the home battery charges with; empty: learned from its power sensor.
+CONF_BATTERY_MAX_KW: Final = "battery_max_kw"
 CONF_BATTERY_FULL_MARGIN: Final = "battery_full_margin"
 # On holiday while this entity is on (the key keeps its old name, so existing setups keep working).
 CONF_PAUSE_ENTITY: Final = "pause_entity"

@@ -50,6 +50,7 @@ const TEXTS = {
     batteryNext: (w, kwh, first) => `Probably charges on solar surplus ${w}, about ${kwh} kWh more today.${first ? ` Appliances wait until it is at ${first}% (Battery first).` : ""}`,
     batteryToday: (x) => x.ok ? ` Battery full today: it needs ${x.need} kWh and about ${x.left} kWh of sun is left (at ${x.margin}%), so appliances may go first.`
       : ` Battery full today: it needs ${x.need} kWh and only about ${x.left} kWh of sun is left (at ${x.margin}%), so the battery goes first.`,
+    batteryCapHelp: (kw) => `Capacity and charging power tell HomeSaldo what the battery takes first, for example in the car's picture.${kw ? ` Learned: at most ${kw} kW.` : ""}`,
     batteryTodayHelp: "Forecasts are often too sunny, so HomeSaldo only counts on part of it. It checks again all day: if the battery falls behind, it goes first again.",
     batteryNone: "Today probably hardly any solar surplus: the house uses the sun itself, so the battery hardly charges.",
     goLive: "Switch to live", goLiveConfirm: (n) => `Switch ${n} to live? From then on HomeSaldo really switches it.`,
@@ -145,7 +146,7 @@ const TEXTS = {
       addEntity: "Add", language: "Language of HomeSaldo's texts", langAuto: "Follow Home Assistant",
       battery_first_soc: "Battery first: appliances start from this charge (%, 0 = off)",
       battery_full_today: "Battery full today: an appliance may go first when today's sun still fills the battery as well",
-      battery_capacity_kwh: "Battery capacity (kWh)", battery_full_margin: "Count with this share of the forecast (%)",
+      battery_capacity_kwh: "Battery capacity (kWh)", battery_max_kw: "Most it charges with (kW, empty: learned)", battery_full_margin: "Count with this share of the forecast (%)",
       buffer_degrees: "Solar buffer: degrees further with a lot of sun (0 = off)", notify_default: "Phones for notifications",
       notify_services_own: "Send to (empty: the phones under Settings > Notifications)",
       pause_entity: "On holiday when this is on (optional, for example your own holiday mode)",
@@ -329,6 +330,7 @@ const TEXTS = {
     batteryNext: (w, kwh, first) => `Laadt waarschijnlijk met zonoverschot ${w}, vandaag nog ongeveer ${kwh} kWh.${first ? ` Verbruikers wachten tot hij op ${first}% staat (Batterij eerst).` : ""}`,
     batteryToday: (x) => x.ok ? ` Batterij vandaag vol: hij heeft ${x.need} kWh nodig en er is nog ongeveer ${x.left} kWh zon (gerekend met ${x.margin}%), dus verbruikers mogen eerst.`
       : ` Batterij vandaag vol: hij heeft ${x.need} kWh nodig en er is nog maar ongeveer ${x.left} kWh zon (gerekend met ${x.margin}%), dus de batterij gaat voor.`,
+    batteryCapHelp: (kw) => `Capaciteit en laadvermogen vertellen HomeSaldo wat de batterij eerst krijgt, bijvoorbeeld in de grafiek van de auto.${kw ? ` Geleerd: maximaal ${kw} kW.` : ""}`,
     batteryTodayHelp: "Zonverwachtingen zijn vaak te rooskleurig, dus HomeSaldo rekent maar met een deel ervan. Hij kijkt de hele dag opnieuw: loopt de batterij achter, dan gaat hij weer voor.",
     batteryNone: "Vandaag waarschijnlijk nauwelijks zonoverschot: het huis gebruikt de zon zelf, dus de batterij laadt nauwelijks.",
     goLive: "Live zetten", goLiveConfirm: (n) => `${n} live zetten? Vanaf dan schakelt HomeSaldo hem echt.`,
@@ -423,7 +425,7 @@ const TEXTS = {
       addEntity: "Toevoegen", language: "Taal van de HomeSaldo-teksten", langAuto: "Volg Home Assistant",
       battery_first_soc: "Batterij eerst: verbruikers starten vanaf deze lading (%, 0 = uit)",
       battery_full_today: "Batterij vandaag vol: een verbruiker mag eerst als de zon van vandaag de batterij ook nog vol krijgt",
-      battery_capacity_kwh: "Capaciteit van de batterij (kWh)", battery_full_margin: "Reken met dit deel van de verwachting (%)",
+      battery_capacity_kwh: "Capaciteit van de batterij (kWh)", battery_max_kw: "Maximaal laadvermogen (kW, leeg: geleerd)", battery_full_margin: "Reken met dit deel van de verwachting (%)",
       buffer_degrees: "Zonnebuffer: graden verder bij veel zon (0 = uit)", notify_default: "Telefoons voor meldingen",
       notify_services_own: "Sturen naar (leeg: de telefoons bij Instellingen > Meldingen)",
       pause_entity: "Op vakantie als dit aan staat (optioneel, bijvoorbeeld je eigen vakantiestand)",
@@ -2122,7 +2124,7 @@ class HomeSaldoPanel extends HTMLElement {
         control_signal: s.control_signal || "solar_power", battery_soc_sensor: s.battery_soc || "",
         battery_power_sensor: s.battery_power || "", battery_charge_positive: s.battery_charge_positive,
         battery_first_soc: s.battery_first_soc ?? 0, battery_full_today: !!s.battery_full_today,
-        battery_capacity_kwh: s.battery_capacity_kwh ?? 0, battery_full_margin: s.battery_full_margin ?? 70, pause_entity: s.pause_entity || "", notify_default: [...(s.notify_default || [])], night_remainder: !!s.night_remainder, night_keep_soc: s.night_keep_soc ?? 30,
+        battery_capacity_kwh: s.battery_capacity_kwh ?? 0, battery_max_kw: s.battery_max_kw ?? "", battery_full_margin: s.battery_full_margin ?? 70, pause_entity: s.pause_entity || "", notify_default: [...(s.notify_default || [])], night_remainder: !!s.night_remainder, night_keep_soc: s.night_keep_soc ?? 30,
         night_forecast_sensor: s.night_forecast_sensor || "", night_refill_kwh: s.night_refill_kwh ?? 10, night_minutes: s.night_minutes ?? 120,
         language: s.language || "auto",
       };
@@ -2424,9 +2426,11 @@ class HomeSaldoPanel extends HTMLElement {
         ${this._entityField("battery_power_sensor", f.battery_power_sensor, d.battery_power_sensor, power, false)}
         ${this._checkField("battery_charge_positive", f.battery_charge_positive, d.battery_charge_positive)}
         ${this._textField("battery_first_soc", f.battery_first_soc, d.battery_first_soc ?? 0, "number", "5")}
-        ${Number(d.battery_first_soc) > 0 ? `${this._checkField("battery_full_today", f.battery_full_today, d.battery_full_today)}
-          ${d.battery_full_today ? `<div class="two">${this._textField("battery_capacity_kwh", f.battery_capacity_kwh, d.battery_capacity_kwh ?? 0, "number", "0.1")}
-            ${this._textField("battery_full_margin", f.battery_full_margin, d.battery_full_margin ?? 70, "number", "5")}</div>
+        ${Number(d.battery_first_soc) > 0 ? `<div class="two">${this._textField("battery_capacity_kwh", f.battery_capacity_kwh, d.battery_capacity_kwh ?? 0, "number", "0.1")}
+          ${this._textField("battery_max_kw", f.battery_max_kw, d.battery_max_kw ?? "", "number", "0.1")}</div>
+          <p class="help">${esc(t.batteryCapHelp(this._data.sources?.battery_max_learned ? this._fmt(this._data.sources.battery_max_learned) : ""))}</p>
+          ${this._checkField("battery_full_today", f.battery_full_today, d.battery_full_today)}
+          ${d.battery_full_today ? `<div class="two">${this._textField("battery_full_margin", f.battery_full_margin, d.battery_full_margin ?? 70, "number", "5")}<div></div></div>
             <p class="help">${t.batteryTodayHelp}${this._data.plan?.battery?.today ? esc(this._batteryToday(this._data.plan.battery.today)) : ""}</p>` : ""}` : ""}`)}
       ${card("night", t.sect.night, `
         ${this._checkField("night_remainder", f.night_remainder, d.night_remainder)}

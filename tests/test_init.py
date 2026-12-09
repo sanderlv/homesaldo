@@ -239,6 +239,7 @@ async def test_climate_cools_and_restores(hass: HomeAssistant) -> None:
     assert calls[-1] == ("set_temperature", {"entity_id": "climate.office", "temperature": 23.0})
 
     # A reload (or restart) while it cools: HomeSaldo still knows it started the unit and how it was before.
+    hass.states.async_set("climate.office", "cool", {"temperature": 23, "current_temperature": 25.5})
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     runtime = entry.runtime_data
@@ -578,6 +579,12 @@ async def test_ev_charger(hass: HomeAssistant) -> None:
     # Each hour 2.0 kW above the house; the battery takes it all for the first hours.
     assert [round(h[2], 1) for h in day["hours"]][:2] == [2.0, 2.0]
     assert car.ev_car_sun is (day["green"] > 0)
+    # It cannot charge faster than its most: with 1.5 kW, 0.5 kW of each hour is left for the car.
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "battery_max_kw": 1.5})
+    runtime._read_ev(car, now)
+    assert [round(h[2], 1) for h in car.ev_sun_day["hours"]][:2] == [1.5, 1.5]
+    assert car.ev_sun_day["battery"]["max_kw"] == 1.5
+    hass.config_entries.async_update_entry(entry, options={k: v for k, v in entry.options.items() if k != "battery_max_kw"})
     # Nothing left for the car while the battery fills: the plan shows no window before that either.
     plan = runtime.plan_today(now, tomorrow=now.hour >= 12)
     windows = plan["appliances"][car.subentry_id]["expected"]
@@ -690,6 +697,13 @@ async def test_priority_and_battery_first(hass: HomeAssistant) -> None:
     assert heater.last_decision.reason == "battery_first"
     assert [c.name for c in runtime.ordered()] == ["Heater", "Boiler"]  # the order survives a reload
 
+    # The battery charges as fast as it can and 1.2 kW goes to the grid: the heater (1.0 kW) may use that.
+    hass.states.async_set("sensor.grid", "-1200", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.solar", "4000", {"unit_of_measurement": "W"})
+    await runtime.async_evaluate()
+    assert heater.last_decision.reason != "battery_first"
+    assert "cannot take more sun (1.2 kW goes to the grid)" in heater.reason
+
 
 async def test_battery_full_today(hass: HomeAssistant) -> None:
     """Battery first steps aside when today's sun (at a margin) still fills the battery as well."""
@@ -755,6 +769,22 @@ async def test_plan_for_tomorrow(hass: HomeAssistant) -> None:
     assert plan["forecast_source"] == "energy" and len(plan["forecast"]) == 4
     assert plan["appliances"][boiler.subentry_id]["expected"] == [["10:00", "14:00"]]
     assert runtime.plan_today(now)["day"] == "today"
+
+    # With battery first (up to 80%; 75% now, about 39% after the night, so about 4 kWh to go at most 2 kW an hour)
+    # the boiler waits for the battery's first two hours.
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "battery_first_soc": 80, "battery_capacity_kwh": 10, "battery_max_kw": 2.0,
+                        "battery_soc_sensor": "sensor.soc"},
+    )
+    await hass.async_block_till_done()
+    runtime = entry.runtime_data
+    hass.states.async_set("sensor.soc", "75", {"unit_of_measurement": "%"})
+    runtime._read_sources()
+    runtime.base_kw = 0.3
+    runtime.forecast_tomorrow = [(morning + timedelta(hours=h), 3.0) for h in range(4)]
+    boiler = next(iter(runtime.components.values()))
+    windows = runtime.plan_today(now, tomorrow=True)["appliances"][boiler.subentry_id]["expected"]
+    assert windows == [["12:00", "14:00"]], windows
 
 
 async def test_energy_today(hass: HomeAssistant) -> None:
@@ -1247,3 +1277,85 @@ async def test_remote_start_washer(hass: HomeAssistant) -> None:
     await runtime.async_set_mode(washer, "on")
     await hass.async_block_till_done()
     assert len(pressed) == 2 and washer.mode == "auto"
+
+
+async def test_switched_off_by_someone_else_stays_off_today(hass: HomeAssistant) -> None:
+    """HomeSaldo switched it on, you switched it off: not on again today, until you tap Automatic."""
+    calls: list = []
+    hass.services.async_register("input_boolean", "turn_on", lambda call: calls.append("on"))
+    hass.services.async_register("input_boolean", "turn_off", lambda call: calls.append("off"))
+    entry = await _setup(hass)
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=5)
+    boiler = next(iter(runtime.components.values()))
+    boiler.simulation = False
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert calls == ["on"] and boiler.switched_on
+    hass.states.async_set("input_boolean.boiler", "on")
+    await runtime.async_evaluate()
+
+    # You switch it off.
+    hass.states.async_set("input_boolean.boiler", "off")
+    boiler.memory.last_change = dt_util.now() - timedelta(hours=1)
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert calls == ["on"] and boiler.last_decision.reason == "hands_off"
+    assert boiler.history[0]["reason"].startswith("Switched off by someone else")
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert calls == ["on"]
+    assert runtime._running_state()[boiler.subentry_id]["hands_off_day"] == dt_util.now().date().isoformat()
+
+    # Tapping Automatic hands it back to HomeSaldo (after its usual minimum time off).
+    boiler.memory.last_change = dt_util.now() - timedelta(hours=1)
+    await runtime.async_set_mode(boiler, "auto")
+    await hass.async_block_till_done()
+    assert calls == ["on", "on"]
+
+
+async def test_air_conditioner_changed_by_someone_else(hass: HomeAssistant) -> None:
+    """Turned off by hand while HomeSaldo cooled: nothing is put back, and it is left alone today."""
+    calls: list = []
+    hass.services.async_register("climate", "set_temperature", lambda call: calls.append(("set", dict(call.data))))
+    hass.services.async_register("climate", "set_hvac_mode", lambda call: calls.append(("mode", dict(call.data))))
+    hass.states.async_set("sensor.solar", "4000", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.grid", "0", {"unit_of_measurement": "W"})
+    hass.states.async_set("climate.office", "heat", {"temperature": 19, "current_temperature": 26})
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="HomeSaldo", unique_id=DOMAIN,
+        data={CONF_SOLAR_SENSORS: ["sensor.solar"], CONF_GRID_SENSOR: "sensor.grid", CONF_GRID_IMPORT_POSITIVE: True, CONF_CONTROL_SIGNAL: "solar_power"},
+        subentries_data=[ConfigSubentryData(
+            data={"component_type": "climate_load", "target_entities": ["climate.office"], "hvac_mode": "cool",
+                  "window_start": "00:00:00", "window_end": "00:00:00", "min_on_minutes": 0, "min_off_minutes": 0},
+            subentry_type=SUBENTRY_COMPONENT, title="Aircos", unique_id=None,
+        )],
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=5)
+    aircos = next(iter(runtime.components.values()))
+    aircos.simulation = False
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert aircos.active and calls[0][0] == "set"
+    hass.states.async_set("climate.office", "cool", {"temperature": 23, "current_temperature": 26})
+
+    # Right after the start the unit is still catching up: that is not a change by someone else.
+    await runtime.async_evaluate()
+    assert aircos.active
+
+    # Someone turns it off.
+    hass.states.async_set("climate.office", "off", {"temperature": 23, "current_temperature": 26})
+    aircos.memory.last_change = aircos.asked_at = dt_util.now() - timedelta(minutes=10)
+    calls.clear()
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert not aircos.active and aircos.snapshot == {}
+    assert calls == []  # not put back to heating, not started again
+    assert aircos.last_decision.reason == "hands_off"
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert calls == []

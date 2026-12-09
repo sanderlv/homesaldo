@@ -32,6 +32,7 @@ from .const import (
     TYPE_NOTIFY_LOAD,
     CONF_BATTERY_FIRST_SOC,
     CONF_BATTERY_CAPACITY,
+    CONF_BATTERY_MAX_KW,
     CONF_BATTERY_FULL_MARGIN,
     CONF_BATTERY_FULL_TODAY,
     CONF_PAUSE_ENTITY,
@@ -140,6 +141,7 @@ from .engine import (
     decide_notify,
     decide_remote_start,
     rest_of_house,
+    weighted_quantile,
     DayLedger,
     night_remainder,
     Decision,
@@ -233,6 +235,10 @@ class ComponentRuntime:
     setpoint_now: float | None = None
     # Switch only: HomeSaldo itself switched it on (so on holiday it can switch it off again).
     switched_on: bool = False
+    # Someone else switched it off or changed it while HomeSaldo had it on: hands off for the rest of that day.
+    hands_off_day: str | None = None
+    # When HomeSaldo last asked an air conditioner for something (start, temperature): units take a moment.
+    asked_at: datetime | None = None
     # On holiday and keeping going: the name of what started the holiday.
     holiday: str | None = None
     history: deque[dict[str, Any]] = field(default_factory=lambda: deque(maxlen=HISTORY_LENGTH))
@@ -373,6 +379,8 @@ class HomeSaldoRuntime:
         self.battery_soc: float | None = None
         self.house_kw: float | None = None
         self.base_kw: float | None = None
+        # The most the home battery was seen charging with (kW), learned with the profiles.
+        self.battery_max_learned: float | None = None
         self.learned_at: datetime | None = None
         self.components: dict[str, ComponentRuntime] = {}
         self.order: list[str] = []
@@ -685,6 +693,17 @@ class HomeSaldoRuntime:
             "kind": "sunny" if sunny else "grey" if grey else "normal",
         }
 
+    @property
+    def battery_max_kw(self) -> float | None:
+        """The most the home battery charges with: set, or learned; None when unknown."""
+        own = float(self.sources.get(CONF_BATTERY_MAX_KW) or 0)
+        return own if own > 0 else self.battery_max_learned
+
+    def sun_after_battery(self, hours: Hours, now: datetime, tomorrow: bool) -> Hours:
+        """The forecast per hour without what the home battery takes first."""
+        take, _battery = self._battery_take(hours, now, tomorrow)
+        return [(moment, kw - part) for (moment, kw), part in zip(hours, take)]
+
     def _battery_take(self, hours: Hours, now: datetime, tomorrow: bool) -> tuple[list[float], dict[str, Any] | None]:
         """What the home battery takes first from the sun, hour by hour, when it charges first up to a level.
 
@@ -701,15 +720,20 @@ class HomeSaldoRuntime:
         night_hours = max(0.0, (sunrise - now).total_seconds() / 3600) if sunrise else 0.0
         soc = max(0.0, self.battery_soc - base * night_hours / capacity * 100)
         need = max(0.0, first - soc) / 100 * capacity
+        cap = self.battery_max_kw or float("inf")
         left, take = need, []
         for moment, kw in hours:
             if moment + timedelta(hours=1) <= now:
                 take.append(0.0)  # already past: what it took is in the charge now
                 continue
-            part = min(max(0.0, kw - base), left)
+            # It cannot charge faster than its most: above that, the sun is there for the rest.
+            part = min(max(0.0, kw - base), left, cap)
             left -= part
             take.append(part)
-        return take, {"soc": round(soc), "first_soc": round(first), "need_kwh": round(need, 1)}
+        return take, {
+            "soc": round(soc), "first_soc": round(first), "need_kwh": round(need, 1),
+            "max_kw": round(cap, 1) if cap != float("inf") else None,
+        }
 
     def ev_min_kw(self, component: ComponentRuntime) -> float:
         """The least the car charges with: 1.4 kW (6 A on one phase) up to 4.2 kW (6 A on three phases).
@@ -842,7 +866,8 @@ class HomeSaldoRuntime:
             return [["00:00", f"{end:%H:%M}"], [f"{start:%H:%M}", "24:00"]]
 
         base = self.base_kw or 0.3
-        battery_take, _battery = self._battery_take(hours, now, tomorrow)
+        # What the home battery takes first is not there for the appliances (they wait for it).
+        after = self.sun_after_battery(hours, now, tomorrow)
         appliances: dict[str, Any] = {}
         for c in self.ordered():
             start = _parse_time(c.config.get(CONF_WINDOW_START), DEFAULT_WINDOW_START)
@@ -852,18 +877,16 @@ class HomeSaldoRuntime:
                 need = float(c.rules.get(RULE_ON_ABOVE, 1.5))
                 if self.sources.get(CONF_CONTROL_SIGNAL) == "grid_export":
                     need += base
-                windows = _clip_windows(windows_above(hours, need), start, end)
+                windows = _clip_windows(windows_above(after, need), start, end)
                 expected = [[hm(a), hm(b)] for a, b in windows]
             elif c.ctype == TYPE_EV_LOAD:
-                # What the home battery takes first is not there for the car.
-                left = [(moment, kw - part) for (moment, kw), part in zip(hours, battery_take)]
-                windows = windows_above(left, self.ev_min_kw(c) + base)
+                windows = windows_above(after, self.ev_min_kw(c) + base)
                 expected = [[hm(a), hm(b)] for a, b in windows]
             elif c.ctype == TYPE_NOTIFY_LOAD:
                 if tomorrow:
                     need = c.profile.high_kw if c.profile is not None else c.nominal_kw
                     run = float(c.config.get(CONF_RUN_HOURS) or 2)
-                    window = longest(windows_above(hours, need + base, run * 0.75))
+                    window = longest(windows_above(after, need + base, run * 0.75))
                 else:
                     window = self.notify_explain(c)["window"]
                 expected = [[hm(window[0]), hm(window[1])]] if window else []
@@ -901,8 +924,9 @@ class HomeSaldoRuntime:
         }
 
     def solar_plan(self, need_kw: float, min_hours: float = 0.5) -> tuple[datetime, datetime] | None:
-        """The longest stretch today where the forecast covers need_kw plus the house."""
-        return longest(windows_above(self.forecast_hours, need_kw + (self.base_kw or 0.3), min_hours))
+        """The longest stretch today where the forecast covers need_kw plus the house, after the battery's share."""
+        hours = self.sun_after_battery(self.forecast_hours, dt_util.now(), False)
+        return longest(windows_above(hours, need_kw + (self.base_kw or 0.3), min_hours))
 
     def _next_sunrise(self, now: datetime) -> datetime | None:
         """The coming sunrise, in local time."""
@@ -975,6 +999,11 @@ class HomeSaldoRuntime:
         if limit <= 0 or self.battery_soc is None or self.battery_soc >= limit:
             return None
         args: dict[str, Any] = {"soc": round(self.battery_soc), "limit": round(limit)}
+        # The battery already charges as fast as it can and sun goes to the grid: that may be used.
+        export = -self.grid_kw if self.grid_kw is not None else 0.0
+        if export >= component.expected_kw + 0.1:
+            component.extra_reason = reason_text(self.lang, "battery_overflow", {"export": round(export, 1)})
+            return None
         today = self.battery_today(now, self._appliance_kwh(component))
         if today is None:
             return Decision(None, "battery_first", args)
@@ -1091,6 +1120,35 @@ class HomeSaldoRuntime:
         step = float(state.attributes.get("target_temp_step") or 0)
         return abs(float(current) - float(item["set"])) < max(0.05, step * 0.99)
 
+    async def _async_hands_off(self, component: ComponentRuntime, now: datetime, key: str) -> None:
+        """Someone else changed what HomeSaldo had on: write it down, and leave it alone for the rest of today."""
+        component.memory.last_change = now
+        component.hands_off_day = now.date().isoformat()
+        text = reason_text(self.lang, key)
+        component.reason = text
+        component.history.appendleft({"time": now.isoformat(timespec="seconds"), "on": False, "simulated": False, "reason": text})
+        await self._async_logbook(component, text)
+
+    def _climate_changed(self, component: ComponentRuntime, now: datetime) -> bool:
+        """Did someone turn the air conditioner off, or change its mode or temperature, while HomeSaldo had it on?"""
+        if not component.active or not component.snapshot or component.simulation:
+            return False
+        # Units take a moment to report what HomeSaldo just asked.
+        last = max((t for t in (component.memory.last_change, component.asked_at) if t is not None), default=None)
+        if last is not None and now - last < timedelta(minutes=2):
+            return False
+        wanted_mode = component.config.get(CONF_HVAC_MODE, HVAC_COOL)
+        for entity_id in component.snapshot:
+            state = self.hass.states.get(entity_id)
+            if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+                continue
+            if state.state != wanted_mode:
+                return True
+            if component.setpoint_now is not None and state.attributes.get("temperature") is not None:
+                if not self._still_set(state, {"set": component.setpoint_now}):
+                    return True
+        return False
+
     def _heatpump_changed(self, component: ComponentRuntime) -> bool:
         """Did someone (or a schedule) change the thermostat while HomeSaldo had raised it?"""
         for entity_id, item in component.snapshot.items():
@@ -1169,6 +1227,7 @@ class HomeSaldoRuntime:
     async def async_set_mode(self, component: ComponentRuntime, mode: str, minutes: int | None = None) -> None:
         """Set a mode; with minutes it goes back to automatic by itself after that time."""
         component.mode = mode if mode in component.modes else MODE_AUTO
+        component.hands_off_day = None  # a choice in the panel takes over again
         component.mode_until = (
             dt_util.now() + timedelta(minutes=minutes) if minutes and component.mode != MODE_AUTO else None
         )
@@ -1258,6 +1317,8 @@ class HomeSaldoRuntime:
                 }
             if component.ctype == TYPE_SWITCH_LOAD and component.switched_on:
                 item["switched_on"] = True
+            if component.hands_off_day:
+                item["hands_off_day"] = component.hands_off_day
             memory = component.notify_memory
             if component.ctype == TYPE_NOTIFY_LOAD and memory.day:
                 item["notify"] = {
@@ -1286,6 +1347,8 @@ class HomeSaldoRuntime:
                 component.buffer_on = bool(climate.get("buffer_on")) and component.active
             if component.ctype == TYPE_SWITCH_LOAD and item.get("switched_on"):
                 component.switched_on = True
+            if item.get("hands_off_day") == today:
+                component.hands_off_day = today
             notify = item.get("notify")
             if component.ctype == TYPE_NOTIFY_LOAD and isinstance(notify, dict) and notify.get("day") == today:
                 memory = component.notify_memory
@@ -1427,6 +1490,7 @@ class HomeSaldoRuntime:
             except Exception:  # noqa: BLE001 - one unit failing must not stop the others
                 _LOGGER.exception("Could not set %s", entity_id)
         component.setpoint_now = want
+        component.asked_at = dt_util.now()
 
     async def _async_evaluate_one(self, component: ComponentRuntime, now: datetime, warming_up: bool) -> None:
         """Decide for one appliance, with what the ones before it left over."""
@@ -1462,16 +1526,24 @@ class HomeSaldoRuntime:
             await self._async_apply_ev(component, ev_decision, now)
             return
         if component.ctype == TYPE_HEATPUMP_LOAD and component.active and self._heatpump_changed(component):
-            # A schedule or a person changed the thermostat: that wins, HomeSaldo steps back.
+            # A schedule or a person changed the thermostat: that wins, HomeSaldo steps back for today.
             component.snapshot = {}
             component.active = False
-            component.memory.last_change = now
             await self._async_save_boosts()
-            text = reason_text(self.lang, "hp_changed")
-            component.history.appendleft({"time": now.isoformat(timespec="seconds"), "on": False, "simulated": False, "reason": text})
-            await self._async_logbook(component, text)
+            await self._async_hands_off(component, now, "hp_changed")
+        if component.ctype == TYPE_CLIMATE_LOAD and self._climate_changed(component, now):
+            # Someone turned it off or changed it: that wins. Nothing is put back, and not again today.
+            component.snapshot = {}
+            component.active = False
+            component.setpoint_now = None
+            component.buffer_on, component.buffer_since = False, None
+            await self._async_hands_off(component, now, "climate_changed")
         if component.ctype == TYPE_SWITCH_LOAD:
             real = self._target_is_on(component)
+            if real is False and component.switched_on and not component.simulation and component.mode == MODE_AUTO:
+                # HomeSaldo had it on and someone switched it off: not on again today.
+                component.switched_on = False
+                await self._async_hands_off(component, now, "you_off")
             if real is False:
                 component.switched_on = False  # off again: from now on HomeSaldo decides again
             elif real and not component.switched_on and not component.simulation and component.mode == MODE_AUTO:
@@ -1480,6 +1552,16 @@ class HomeSaldoRuntime:
                 component.last_decision = Decision(None, "someone_else_on")
                 component.reason = reason_text(self.lang, "someone_else_on")
                 return
+        if (
+            component.hands_off_day == now.date().isoformat()
+            and component.mode == MODE_AUTO
+            and not component.simulation
+            and component.ctype in (TYPE_SWITCH_LOAD, TYPE_CLIMATE_LOAD, TYPE_HEATPUMP_LOAD)
+            and not self._effective_on(component)
+        ):
+            component.last_decision = Decision(None, "hands_off")
+            component.reason = reason_text(self.lang, "hands_off")
+            return
         component.extra_reason = ""
         # In simulation the load does not really switch, so HomeSaldo
         # remembers what it would be and decides from there.
@@ -1544,6 +1626,7 @@ class HomeSaldoRuntime:
     ) -> None:
         component.buffer_on = on
         component.setpoint_now = temperature
+        component.asked_at = now
         simulated = component.simulation
         if not simulated:
             for entity_id in component.target_entities:
@@ -1941,6 +2024,7 @@ class HomeSaldoRuntime:
                 blocking=True,
             )
         component.active = True
+        component.asked_at = dt_util.now()
 
     async def _async_climate_restore(self, component: ComponentRuntime) -> None:
         """Put each unit back the way it was before HomeSaldo started."""
@@ -1976,9 +2060,12 @@ class HomeSaldoRuntime:
     async def async_learn(self) -> None:
         """Learn from the recorder what each appliance and the house use."""
         house = self._house_entity_id()
+        battery = self.sources.get(CONF_BATTERY_POWER)
         wanted = {entity_id for c in self.components.values() for entity_id in c.power_sensors}
         if house:
             wanted.add(house)
+        if battery:
+            wanted.add(battery)
         if not wanted:
             return
         end = dt_util.utcnow()
@@ -1998,6 +2085,17 @@ class HomeSaldoRuntime:
             measured = sorted({entity_id for c in self.components.values() for entity_id in c.power_sensors})
             rest = rest_of_house(series[house], [series.get(entity_id, []) for entity_id in measured])
             self.base_kw = base_load_kw(rest, end_ts, at_night)
+        if battery and series.get(battery):
+            # The most it charges with: almost the highest charging power of the last days.
+            sign = 1.0 if self.sources.get(CONF_BATTERY_CHARGE_POSITIVE, True) else -1.0
+            rows = series[battery]
+            pairs = [
+                (sign * kw, (rows[i + 1][0] if i + 1 < len(rows) else end_ts) - ts)
+                for i, (ts, kw) in enumerate(rows)
+                if sign * kw > 0.05
+            ]
+            top = weighted_quantile(pairs, 0.99)
+            self.battery_max_learned = round(top, 1) if top else None
         self.learned_at = end
         self.notify()
 

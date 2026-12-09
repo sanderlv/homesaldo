@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.23.0
+
+Bug fixes, after comparing HomeSaldo with evcc, Solar Optimizer and PV Excess Control and the problems their users run into.
+
+- **The home battery cannot charge faster than it can.** What it takes first was counted as *all* sun above the house until it was full, so on a sunny morning nothing seemed left for the car or the other appliances. Now it takes at most its charging power per hour, for example 3 kW. Set it under **Settings > Home battery > Most it charges with**, or leave it empty and HomeSaldo learns it from the battery's power sensor.
+- **Battery first no longer sends sun to the grid.** When the battery already charges as fast as it can and power goes to the grid, an appliance that fits in that may start, before the battery reaches its level (*"The home battery cannot take more sun (1.2 kW goes to the grid), so this may go first."*).
+- **Plans follow battery first for every appliance**, not only the car: the boiler, air conditioners and heat pump on Now & next, and the morning advice of a washer or dryer, now wait for the battery's share as HomeSaldo itself does. Before, the advice could name a moment at which HomeSaldo would then hold the appliance back.
+- **You win, for the rest of the day.** You switch off an appliance HomeSaldo switched on: it no longer switches it on again a few minutes later. You turn off or change an air conditioner HomeSaldo had cooling: it no longer puts it back later to how it was in the morning (which could even switch it on again). In both cases, and when a thermostat is changed, HomeSaldo leaves it alone until midnight; tap **Automatic** to hand it back sooner. This survives a restart.
+- **Capacity of the home battery** is now always shown with Battery first, not only with Battery full today: the car's picture needs it too.
+
 ## 0.22.3
 
 - **Fix: "the house" no longer includes the car.** What the house uses anyway is learned at night (01:00–05:00). That included a car charging at night, a heat pump and every other appliance HomeSaldo measures itself, so the house could look like 1.6 kW instead of 0.4 kW. Then the sun seemed to cover less: fewer green hours for the car (more nights charged to the *Day without sun* level) and no morning advice for the washer. Now HomeSaldo takes its own measured appliances out first. No extra sensor needed. The texts say *the rest of your house*.

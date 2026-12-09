@@ -140,7 +140,7 @@ Air conditioners or air-to-air heat pumps that cool (or heat) on solar power, an
 The thermostat of a heat pump that heats (or cools) anyway. With enough sun it goes a little further, usually 0.5 to 1.5 °C (up to 5 °C is possible), and back when the sun drops: the house stores the sun as warmth. HomeSaldo never changes the mode of the thermostat.
 
 - **Hybrid safe**: with the power sensor of the heat pump, HomeSaldo only raises the thermostat while the heat pump itself runs, so a hybrid does not start its boiler for it.
-- **You win**: if someone (or the thermostat's own schedule) changes the setpoint meanwhile, HomeSaldo steps back.
+- **You win**: if someone (or the thermostat's own schedule) changes the setpoint meanwhile, HomeSaldo steps back for the rest of the day.
 - **Restart safe**: a thermostat that HomeSaldo raised is put back after a restart.
 
 ### EV charger
@@ -179,7 +179,8 @@ A washer, dryer or dishwasher that can be started from Home Assistant (for examp
 
 ## Smart features
 
-- **Battery first.** Appliances only start once the home battery is full enough, for example 80%. With **Battery full today** (on by default; it needs the battery's capacity), an appliance may still go first when the sun that is left today also fills the battery: HomeSaldo compares what the battery needs with the sun left above the house until sunset, counted at a safety margin, and checks again all day. On grey days the battery simply goes first, so it never needs switching per season.
+- **Battery first.** Appliances only start once the home battery is full enough, for example 80%. With **Battery full today** (on by default; it needs the battery's capacity), an appliance may still go first when the sun that is left today also fills the battery: HomeSaldo compares what the battery needs with the sun left above the house until sunset, counted at a safety margin, and checks again all day. On grey days the battery simply goes first, so it never needs switching per season. When the battery already charges as fast as it can and sun goes to the grid, an appliance that fits in that may start anyway. The battery's **most it charges with** (set it, or HomeSaldo learns it from its power sensor) also counts in every plan: in the car's picture, on Now & next and in the morning advice, the battery takes its share first, but never more per hour than it can.
+- **You win.** When someone switches off an appliance HomeSaldo switched on, or turns off or changes an air conditioner or thermostat HomeSaldo had going, that wins: HomeSaldo puts nothing back and leaves it alone until midnight. Tap **Automatic** to hand it back sooner. Something you switched on yourself stays on; HomeSaldo only switches off what it switched on itself.
 - **Measured power.** Pick the power sensors of an appliance (for air conditioners: one per outdoor unit). HomeSaldo learns from the recorder what it usually uses, its range, its start-up peak and how often it runs, and **Suggest numbers from its measurements** fills them in. No power sensor? HomeSaldo uses a fixed power you enter, and points you to a power sensor on the same device if there is one.
 - **Room for the sun.** Your home battery keeps the grid at zero by itself, so whatever runs in the house at night comes from the battery anyway. HomeSaldo only decides *which extra appliances* may run in the last hours before sunrise: only above the charge you set (30% by default), and only when the forecast says the sun fills the battery again that day. That charge is where HomeSaldo stops switching on, not where the battery stops: below it the battery keeps delivering to the house, down to its own minimum. Settings shows tonight's plan in numbers.
 - **Solar forecast.** Taken from the forecast in your Home Assistant energy dashboard (hour by hour), or estimated from a day total such as Forecast.Solar.
@@ -219,6 +220,7 @@ This makes it easy to keep a backup, move to another Home Assistant, or get help
 | Battery charge and power | Optional. For the dashboard, Battery first and Room for the sun. |
 | Battery first | Optional. Appliances start from this battery charge. |
 | Battery full today | On by default, with Battery first. Needs the battery's capacity (kWh); how much of the forecast to count on is 70% by default. |
+| Most the battery charges with | Optional (kW). Empty: learned from the battery's power sensor. |
 | Room for the sun | Optional. The battery charge where HomeSaldo stops, minutes before sunrise, and the forecast it needs. |
 | Phones for notifications | The notify services of your phones, used by every notification appliance unless it has its own. |
 | On holiday when this is on | Optional, for example your own holiday mode. |
@@ -331,6 +333,8 @@ Een nieuwe installatie begint met een korte kaart **Aan de slag** op het dashboa
 ### Slimme functies
 
 - **Batterij eerst**: verbruikers starten pas als de thuisbatterij vol genoeg is. Met **Batterij vandaag vol** (standaard aan; vul de capaciteit van je batterij in) mag een verbruiker toch eerst als de zon van vandaag de batterij ook nog vol krijgt. HomeSaldo rekent met een veiligheidsmarge en kijkt de hele dag opnieuw. Op grijze dagen gaat de batterij gewoon voor, dus je hoeft hem nooit per seizoen om te zetten.
+- **Batterij op vol vermogen**: laadt de batterij al zo snel als hij kan en gaat er zon naar het net, dan mag een verbruiker die daarin past toch al. Het **maximale laadvermogen** van de batterij (zelf invullen, of HomeSaldo leert het) telt mee in elke planning: de batterij krijgt eerst zijn deel, maar nooit meer per uur dan hij kan.
+- **Jij wint**: zet je een verbruiker uit die HomeSaldo aanzette, of zet je een airco of thermostaat uit of anders, dan gaat dat voor. HomeSaldo zet niets terug en laat hem tot middernacht met rust. Tik op **Automatisch** om het eerder weer over te laten.
 - **Gemeten vermogen**: HomeSaldo leert uit de history wat een apparaat echt gebruikt, en **Getallen voorstellen uit metingen** vult ze in.
 - **Ruimte voor de zon**: je thuisbatterij houdt het net zelf op nul, dus wat er 's nachts aan staat komt toch al uit de batterij. HomeSaldo beslist alleen welke *extra* verbruikers in de laatste uren voor zonsopkomst mogen draaien: alleen boven de lading die je wilt houden, en alleen als de zon de batterij die dag weer vult.
 - **Ontdekken**: airco's, laadpalen en schakelaars met een vermogensmeting, de grootste eerst. Pompen, koelkasten, servers, netwerkspullen en thermostaten zonder echte koelstand blijven erbuiten.

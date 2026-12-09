@@ -23,6 +23,7 @@
           "notify_default": "Notifications to",
           "battery_full_today": "Battery full today",
           "battery_capacity_kwh": "Battery capacity",
+          "battery_max_kw": "Most the battery charges with",
           "battery_full_margin": "Count with this share of the forecast"
         },
         "data_description": {
@@ -39,6 +40,7 @@
           "notify_default": "The standard phones for every notification. An appliance can have its own phones instead; then only those get its notifications.",
           "battery_full_today": "With Battery first: an appliance may go first when the sun that is left today still fills the battery as well.",
           "battery_capacity_kwh": "How much the home battery stores when full (kWh). Needed for Battery full today.",
+          "battery_max_kw": "Optional (kW). The most the home battery charges with, for example 3 for three units of 1 kW. Empty: learned from its power sensor. Above this, the sun is there for the appliances.",
           "battery_full_margin": "Forecasts are often too sunny: HomeSaldo only counts on this share of it.",
           "night_keep_soc": "Below this charge HomeSaldo switches nothing on before sunrise. The battery itself keeps delivering to the house, down to its own minimum."
         }
@@ -72,6 +74,7 @@
           "notify_default": "Notifications to",
           "battery_full_today": "Battery full today",
           "battery_capacity_kwh": "Battery capacity",
+          "battery_max_kw": "Most the battery charges with",
           "battery_full_margin": "Count with this share of the forecast"
         },
         "data_description": {
@@ -88,6 +91,7 @@
           "notify_default": "The standard phones for every notification. An appliance can have its own phones instead; then only those get its notifications.",
           "battery_full_today": "With Battery first: an appliance may go first when the sun that is left today still fills the battery as well.",
           "battery_capacity_kwh": "How much the home battery stores when full (kWh). Needed for Battery full today.",
+          "battery_max_kw": "Optional (kW). The most the home battery charges with, for example 3 for three units of 1 kW. Empty: learned from its power sensor. Above this, the sun is there for the appliances.",
           "battery_full_margin": "Forecasts are often too sunny: HomeSaldo only counts on this share of it.",
           "night_keep_soc": "Below this charge HomeSaldo switches nothing on before sunrise. The battery itself keeps delivering to the house, down to its own minimum."
         }

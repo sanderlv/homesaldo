@@ -36,6 +36,7 @@ from .const import (
     COMPONENT_TYPES,
     CONF_BATTERY_FIRST_SOC,
     CONF_BATTERY_CAPACITY,
+    CONF_BATTERY_MAX_KW,
     CONF_BATTERY_FULL_MARGIN,
     CONF_BATTERY_FULL_TODAY,
     CONF_PAUSE_ENTITY,
@@ -156,6 +157,9 @@ def _sources_schema(defaults: dict[str, Any]) -> vol.Schema:
             vol.Optional(CONF_BATTERY_FULL_TODAY, default=defaults.get(CONF_BATTERY_FULL_TODAY, True)): BooleanSelector(),
             vol.Optional(CONF_BATTERY_CAPACITY, default=defaults.get(CONF_BATTERY_CAPACITY, 0)): NumberSelector(
                 NumberSelectorConfig(min=0, max=200, step=0.1, unit_of_measurement="kWh", mode=NumberSelectorMode.BOX)
+            ),
+            _optional_entity(CONF_BATTERY_MAX_KW, defaults): NumberSelector(
+                NumberSelectorConfig(min=0.1, max=50, step=0.1, unit_of_measurement="kW", mode=NumberSelectorMode.BOX)
             ),
             vol.Optional(CONF_BATTERY_FULL_MARGIN, default=defaults.get(CONF_BATTERY_FULL_MARGIN, 70)): NumberSelector(
                 NumberSelectorConfig(min=30, max=100, step=5, unit_of_measurement="%", mode=NumberSelectorMode.SLIDER)
