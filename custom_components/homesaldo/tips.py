@@ -101,6 +101,11 @@ def collect_tips(hass: HomeAssistant, runtime: HomeSaldoRuntime, hidden: set[str
         add(f"missing:sources:{gone[0]}", "entity_missing", "warn",
             {"name": tip_text(lang, "settings_name"), "entity": ", ".join(gone[:3])}, {"type": "settings"})
 
+    def named(entity_id: str | None) -> str:
+        """How people know it: its name in Home Assistant, not its entity id."""
+        state = hass.states.get(entity_id) if entity_id else None
+        return str(state.attributes.get("friendly_name") or entity_id) if state else (entity_id or "–")
+
     today_forecast = forecast_sensor("energy_production_today")
     tomorrow_forecast = forecast_sensor("energy_production_tomorrow")
 
@@ -121,7 +126,7 @@ def collect_tips(hass: HomeAssistant, runtime: HomeSaldoRuntime, hidden: set[str
             })
             if found:
                 add(f"power:{c.subentry_id}", "power_available", "info",
-                    {"name": c.name, "sensor": ", ".join(found[:2])},
+                    {"name": c.name, "sensor": ", ".join(named(f) for f in found[:2])},
                     {"type": "patch_appliance", "id": c.subentry_id, "data": {CONF_POWER_SENSORS: found[:1] if c.ctype != TYPE_CLIMATE_LOAD else found}})
         # An outside temperature on the air conditioner itself.
         if c.ctype == TYPE_CLIMATE_LOAD and not config.get(CONF_OUTSIDE_SENSOR):
@@ -131,14 +136,14 @@ def collect_tips(hass: HomeAssistant, runtime: HomeSaldoRuntime, hidden: set[str
                 None,
             )
             if outside:
-                add(f"outside:{c.subentry_id}", "outside_available", "info", {"name": c.name, "sensor": outside},
+                add(f"outside:{c.subentry_id}", "outside_available", "info", {"name": c.name, "sensor": named(outside)},
                     {"type": "patch_appliance", "id": c.subentry_id, "data": {CONF_OUTSIDE_SENSOR: outside}})
         if c.ctype == TYPE_EV_LOAD:
             sensor = config.get(CONF_LEVEL_SENSOR)
             state = hass.states.get(sensor) if sensor else None
             if c.ev_level is None:
                 add(f"level:{c.subentry_id}", "ev_level_unknown", "warn",
-                    {"name": c.name, "sensor": sensor or "–", "state": state.state if state else "–"},
+                    {"name": c.name, "sensor": named(sensor), "state": state.state if state else "–"},
                     {"type": "edit", "id": c.subentry_id})
             if not config.get(CONF_FORECAST_TODAY) and not config.get(CONF_FORECAST_TOMORROW) and today_forecast:
                 add(f"evforecast:{c.subentry_id}", "ev_forecast_available", "info", {"name": c.name},
@@ -166,7 +171,7 @@ def collect_tips(hass: HomeAssistant, runtime: HomeSaldoRuntime, hidden: set[str
         add("battcap", "battery_capacity", "info", {}, {"type": "settings"})
     if sources.get(CONF_NIGHT_ENABLED) and not sources.get(CONF_NIGHT_FORECAST):
         if today_forecast:
-            add("nightforecast", "night_forecast_available", "warn", {"sensor": today_forecast},
+            add("nightforecast", "night_forecast_available", "warn", {"sensor": named(today_forecast)},
                 {"type": "patch_sources", "data": {CONF_NIGHT_FORECAST: today_forecast}})
         else:
             add("nightforecast", "night_no_forecast", "warn", {}, {"type": "settings"})

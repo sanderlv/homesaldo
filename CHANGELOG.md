@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.26.0
+
+Simpler to read, after comparing HomeSaldo with similar projects (evcc, Omnibattery, Surplus Manager, PV Excess Control).
+
+- **Names instead of entity ids.** Sensors and switches show as Home Assistant names them (*Inverter power 2500 W*), in Settings, in an appliance's window and in the points of attention. The entity id is in the tooltip.
+- **Home Assistant's own picker.** Choosing a sensor or switch uses the same search as Home Assistant itself: by name, area or device, and only what fits (power sensors for the sun, climate entities for an air conditioner).
+- **Next on.** The status on the dashboard names the appliance that goes on next, and from how much sun: *Next on: Air conditioners from 3.0 kW of sun (now 2.4 kW)*. Click it to open that appliance.
+- **Less text.** The explanation of each Settings card, and of the day chart, is behind an **ⓘ**. The chart's legend has the six main colours; the rest is in its explanation. Room for the sun only shows tonight's plan when it is on, and two long labels are shorter.
+
 ## 0.25.1
 
 - **Removing HomeSaldo puts things back.** Delete HomeSaldo and it first undoes what it switched itself: the boiler off, air conditioners and the heat pump back to how they were, the charger back to its solar mode with charging allowed. No more detour via Holiday first.

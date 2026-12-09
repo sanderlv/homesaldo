@@ -340,3 +340,16 @@ async def test_putting_back_covers_every_kind_and_survives_a_failure(hass: HomeA
         await runtime.async_put_back_all()
     ev_set.assert_awaited_once_with(car, "solar")
     assert switched == [(airco, False)]
+
+
+async def test_the_dashboard_names_who_goes_next(hass: HomeAssistant) -> None:
+    """Too little sun for the boiler: it is next, with the sun it needs and the sun there is."""
+    entry = await _setup(hass, solar_w="800")
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=10)
+    await runtime.async_evaluate()
+    nxt = runtime.as_dict()["next"]
+    assert nxt is not None and nxt["name"] == "Boiler" and nxt["limit"] > nxt["signal"] == 0.8
+    # Manual: it is not waiting for the sun, so nobody is next.
+    next(iter(runtime.components.values())).mode = "off"
+    assert runtime.next_up() is None

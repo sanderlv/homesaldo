@@ -1041,13 +1041,14 @@ async def test_attention_points(hass: HomeAssistant, hass_ws_client) -> None:
     entities = er.async_get(hass)
     entities.async_get_or_create("input_boolean", "test", "boiler", device_id=device.id, suggested_object_id="boiler")
     entities.async_get_or_create("sensor", "test", "plug_watt", device_id=device.id, suggested_object_id="plug_watt")
-    hass.states.async_set("sensor.plug_watt", "0", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.plug_watt", "0", {"unit_of_measurement": "W", "friendly_name": "Plug power"})
     entry = await _setup(hass)
     client = await hass_ws_client(hass)
     await client.send_json({"id": 1, "type": "homesaldo/state"})
     tips = (await client.receive_json())["result"]["tips"]
     tip = next(t for t in tips if t["id"].startswith("power:"))
-    assert "sensor.plug_watt" in tip["text"]
+    # Named as people know it, not by its entity id.
+    assert "Plug power" in tip["text"] and "sensor.plug_watt" not in tip["text"]
     assert tip["action"]["type"] == "patch_appliance"
 
     await client.send_json({"id": 2, "type": "homesaldo/appliance/patch", "subentry_id": tip["action"]["id"], "data": tip["action"]["data"]})

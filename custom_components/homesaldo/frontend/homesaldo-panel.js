@@ -12,6 +12,7 @@ const TEXTS = {
       behaviour: "Language", holiday: "Holiday", backup: "Backup", explain: "Explained",
     },
     st: {
+      next: "Next on", nextAt: (limit, now) => `from ${limit} kW of sun (now ${now})`,
       active: "On", paused: "Off: HomeSaldo touches nothing", holiday: "Holiday", touchesNothing: "off, touches nothing", sim: "Simulation", sun: "Sun now", battery: "Home battery", batteryFirst: "Battery first",
       night: "Room for the sun", today: "Used yourself today", off: "off", on: "on", upTo: (v) => `up to ${v}%`, upToToday: (v) => `up to ${v}%, or earlier when it gets full today anyway`, none: "not set",
       ring: "own power now", simCount: (n, m) => `${n} of ${m} appliances`,
@@ -37,6 +38,8 @@ const TEXTS = {
     phonesOwnHelp: "Nothing chosen: the standard phones under Settings > Notifications.",
     nightKeepHelp: "Below this, HomeSaldo switches nothing on before sunrise. The battery itself keeps delivering to the house, down to its own minimum; keep this above it.",
     nightHelp: "At night your house runs on the battery anyway. This is only about appliances that would otherwise wait for the sun: HomeSaldo switches them on a little earlier, on what is left in the battery, so the battery is empty enough when the sun comes up. Which appliances: tick it at Change of that appliance.",
+    helpBtn: "Explanation", gone: "no longer exists", pick: "Choose…",
+    legMore: "Grey bar: may run. Dashed green: would run (simulation). Orange: the battery charged. Dark block: room for the sun.",
     planHelp: "Today at a glance: what the sun did and will probably do, and when each appliance may run, ran or will probably run. The grey line is the rest of the house, without the appliances below.",
     leg: { forecast: "sun forecast", sun: "sun", house: "rest of the house", surplus: "solar surplus", allowed: "may run", expected: "probably", ran: "ran", batt: "battery charged",
       sim: "would run (simulation)", night: "room for the sun", now: "now" },
@@ -153,7 +156,7 @@ const TEXTS = {
       battery_power_sensor: "Battery power (optional)", battery_charge_positive: "Charging the battery is positive",
       addEntity: "Add", language: "Language of HomeSaldo's texts", langAuto: "Follow Home Assistant",
       battery_first_soc: "Battery first: appliances start from this charge (%, 0 = off)",
-      battery_full_today: "Battery full today: an appliance may go first when today's sun still fills the battery as well",
+      battery_full_today: "Battery full today: appliances may go first when the sun still fills it",
       battery_capacity_kwh: "Battery capacity (kWh)", battery_max_kw: "Most it charges with (kW, empty: learned)", battery_full_margin: "Count with this share of the forecast (%)",
       buffer_degrees: "Solar buffer: degrees further with a lot of sun (0 = off)", notify_default: "Phones for notifications",
       notify_services_own: "Send to (empty: the phones under Settings > Notifications)",
@@ -165,7 +168,7 @@ const TEXTS = {
       run_hours: "How long a run takes (hours)", morning: "Every morning a message with the best time of the day",
       morning_time: "Morning advice at", notify_start: "Notifications from", notify_end: "Notifications until",
       expected_kw: "Power while running (kW)",
-      night_remainder: "Room for the sun: before sunrise, switch on appliances that otherwise wait for the sun, on what is left in the battery",
+      night_remainder: "Before sunrise, use what is left in the battery",
       night_keep_soc: "Stop at battery charge (%)", night_forecast_sensor: "Solar forecast today, kWh (optional)",
       night_refill_kwh: "Only when the forecast is at least (kWh)", night_minutes: "Minutes before sunrise",
       use_night_remainder: "Room for the sun: before sunrise, switch on early on what is left in the battery",
@@ -300,6 +303,7 @@ const TEXTS = {
       behaviour: "Taal", holiday: "Vakantie", backup: "Back-up", explain: "Uitleg",
     },
     st: {
+      next: "Volgende aan", nextAt: (limit, now) => `vanaf ${limit} kW zon (nu ${now})`,
       active: "Aan", paused: "Uit: HomeSaldo raakt niets aan", holiday: "Vakantie", touchesNothing: "uit, raakt niets aan", sim: "Simulatie", sun: "Zon nu", battery: "Thuisbatterij", batteryFirst: "Batterij eerst",
       night: "Ruimte voor de zon", today: "Vandaag zelf gebruikt", off: "uit", on: "aan", upTo: (v) => `tot ${v}%`, upToToday: (v) => `tot ${v}%, of eerder als hij vandaag toch vol wordt`, none: "niet ingesteld",
       ring: "eigen stroom nu", simCount: (n, m) => `${n} van ${m} verbruikers`,
@@ -325,6 +329,8 @@ const TEXTS = {
     phonesOwnHelp: "Niets gekozen: de standaardtelefoons bij Instellingen > Meldingen.",
     nightKeepHelp: "Daaronder zet HomeSaldo voor zonsopkomst niets meer aan. De batterij zelf levert gewoon door aan het huis, tot zijn eigen minimum; houd dit daarboven.",
     nightHelp: "'s Nachts draait je huis toch al op de batterij. Dit gaat alleen over verbruikers die anders op de zon wachten: HomeSaldo zet ze iets eerder aan, op wat er nog in de batterij zit, zodat de batterij leeg genoeg is als de zon opkomt. Welke verbruikers: vink het aan bij Wijzigen van die verbruiker.",
+    helpBtn: "Uitleg", gone: "bestaat niet meer", pick: "Kies…",
+    legMore: "Grijze balk: mag draaien. Groen gestippeld: zou draaien (simulatie). Oranje: de batterij laadde. Donker vlak: ruimte voor de zon.",
     planHelp: "Vandaag in één oogopslag: wat de zon deed en waarschijnlijk nog doet, en wanneer elke verbruiker mag, draaide of waarschijnlijk gaat draaien. De grijze lijn is de rest van het huis, zonder de verbruikers hieronder.",
     leg: { forecast: "verwachting zon", sun: "zon", house: "rest van het huis", surplus: "zonoverschot", allowed: "mag draaien", expected: "waarschijnlijk", ran: "draaide", batt: "batterij laadde",
       sim: "zou draaien (simulatie)", night: "ruimte voor de zon", now: "nu" },
@@ -440,7 +446,7 @@ const TEXTS = {
       battery_power_sensor: "Batterijvermogen (optioneel)", battery_charge_positive: "Laden van de batterij is positief",
       addEntity: "Toevoegen", language: "Taal van de HomeSaldo-teksten", langAuto: "Volg Home Assistant",
       battery_first_soc: "Batterij eerst: verbruikers starten vanaf deze lading (%, 0 = uit)",
-      battery_full_today: "Batterij vandaag vol: een verbruiker mag eerst als de zon van vandaag de batterij ook nog vol krijgt",
+      battery_full_today: "Batterij vandaag vol: verbruikers mogen eerst als de zon hem toch vol krijgt",
       battery_capacity_kwh: "Capaciteit van de batterij (kWh)", battery_max_kw: "Maximaal laadvermogen (kW, leeg: geleerd)", battery_full_margin: "Reken met dit deel van de verwachting (%)",
       buffer_degrees: "Zonnebuffer: graden verder bij veel zon (0 = uit)", notify_default: "Telefoons voor meldingen",
       notify_services_own: "Sturen naar (leeg: de telefoons bij Instellingen > Meldingen)",
@@ -452,7 +458,7 @@ const TEXTS = {
       run_hours: "Hoe lang een keer draaien duurt (uur)", morning: "Elke ochtend een bericht met het beste moment van de dag",
       morning_time: "Ochtendadvies om", notify_start: "Meldingen vanaf", notify_end: "Meldingen tot",
       expected_kw: "Vermogen tijdens draaien (kW)",
-      night_remainder: "Ruimte voor de zon: voor zonsopkomst alvast verbruikers aanzetten die anders op de zon wachten, op wat er nog in de batterij zit",
+      night_remainder: "Voor zonsopkomst gebruiken wat er nog in de batterij zit",
       night_keep_soc: "Stoppen bij batterijstand (%)", night_forecast_sensor: "Zonverwachting vandaag, kWh (optioneel)",
       night_refill_kwh: "Alleen als de verwachting minstens is (kWh)", night_minutes: "Minuten voor zonsopkomst",
       use_night_remainder: "Ruimte voor de zon: voor zonsopkomst alvast aan op wat er nog in de batterij zit",
@@ -646,6 +652,7 @@ class HomeSaldoPanel extends HTMLElement {
     if (first) {
       this._load();
       this._startPolling();
+      this._loadPicker();
     }
     const menu = this.shadowRoot.querySelector("ha-menu-button");
     if (menu) menu.hass = hass;
@@ -683,8 +690,7 @@ class HomeSaldoPanel extends HTMLElement {
         const width = this.clientWidth;
         if (Math.abs(width - (this._width || 0)) < 40) return;
         this._width = width;
-        const active = this.shadowRoot.activeElement;
-        if (this._data && !this._form && !(active && ["INPUT", "SELECT"].includes(active.tagName))) this._render();
+        if (this._data && !this._form && !this._busy()) this._render();
       });
       this._resize.observe(this);
     }
@@ -716,6 +722,30 @@ class HomeSaldoPanel extends HTMLElement {
     return !!this._hass?.user?.is_admin;
   }
 
+  // Home Assistant's own entity picker (search by name, area or device), when the frontend has it.
+  async _loadPicker() {
+    try {
+      if (!customElements.get("ha-entity-picker")) {
+        const helpers = await window.loadCardHelpers?.();
+        const card = helpers && (await helpers.createCardElement({ type: "entities", entities: [] }));
+        await card?.constructor?.getConfigElement?.();
+      }
+      await Promise.race([customElements.whenDefined("ha-entity-picker"), new Promise((r) => setTimeout(r, 4000))]);
+    } catch {
+      // No picker: the plain field with suggestions keeps working.
+    }
+    if (customElements.get("ha-entity-picker")) {
+      this._pickerReady = true;
+      if (this._data) this._render();
+    }
+  }
+
+  // Someone is typing or picking: leave the page alone.
+  _busy() {
+    const active = this.shadowRoot.activeElement;
+    return !!active && (["INPUT", "SELECT", "HA-ENTITY-PICKER"].includes(active.tagName));
+  }
+
   _startPolling() {
     if (!this._timer) this._timer = setInterval(() => this._load(), 5000);
   }
@@ -728,8 +758,7 @@ class HomeSaldoPanel extends HTMLElement {
       this._error = this._errText(err);
     }
     // Leave the page alone while someone is typing or filling in a form.
-    const active = this.shadowRoot.activeElement;
-    if (this._form || this._dragging || (active && ["INPUT", "SELECT"].includes(active.tagName))) return;
+    if (this._form || this._dragging || this._busy()) return;
     this._render(true);
   }
 
@@ -816,6 +845,69 @@ class HomeSaldoPanel extends HTMLElement {
       menu.narrow = this._narrow;
     }
     this._bind();
+    this._hydratePickers();
+  }
+
+  // The fields drawn as placeholders get Home Assistant's picker; the same picker is kept between redraws.
+  _hydratePickers() {
+    if (!this._pickerReady) return;
+    this._pickEls = this._pickEls || new Map();
+    this.shadowRoot.querySelectorAll("[data-pick]").forEach((host) => {
+      const field = host.dataset.pick;
+      const key = `${host.closest(".overlaybox") ? "dlg" : "page"}:${field}`;
+      let picker = this._pickEls.get(key);
+      if (!picker) {
+        picker = document.createElement("ha-entity-picker");
+        picker.addEventListener("value-changed", (ev) => this._picked(field, ev.detail?.value || "", picker));
+        this._pickEls.set(key, picker);
+      }
+      const filter = this._pickFilters?.[field];
+      picker._multiple = host.dataset.multiple === "1";
+      picker.hass = this._hass;
+      picker.entityFilter = filter ? (st) => filter(st.entity_id, st) : undefined;
+      picker.placeholder = this._t.pick;
+      picker.value = picker._multiple ? "" : host.dataset.value || "";
+      if (picker.parentNode !== host) host.replaceChildren(picker);
+    });
+  }
+
+  _picked(field, value, picker) {
+    if (picker._multiple) {
+      if (!value) return;
+      const data = this._formData();
+      data[field] = [...(data[field] || []).filter((v) => v !== value), value];
+      picker.value = "";
+    } else {
+      const current = (this._form ? this._form.data : this._sourcesDraft)?.[field] || "";
+      if (value === current) return;
+      this._setField(field, value);
+    }
+    this._render();
+  }
+
+  // How people know an entity: its name in Home Assistant; the entity id stays in the tooltip.
+  _label(entityId) {
+    return this._hass?.states?.[entityId]?.attributes?.friendly_name || entityId;
+  }
+
+  _stateText(entityId) {
+    const st = this._hass?.states?.[entityId];
+    if (!st || st.state === undefined) return "";
+    const unit = st.attributes?.unit_of_measurement || "";
+    const n = Number(st.state);
+    const whole = Math.abs(n) >= 100 || ["W", "Wh", "%"].includes(unit);
+    if (st.state !== "" && Number.isFinite(n)) return `${this._fmt(n, whole ? 0 : 1)}${unit ? ` ${unit}` : ""}`;
+    return this._hass.formatEntityState ? this._hass.formatEntityState(st) : String(st.state);
+  }
+
+  // An "i" that shows or hides the explanation of a card.
+  _info(key) {
+    const open = !!this._helpOpen?.has(key);
+    return `<button class="infobtn ${open ? "on" : ""}" data-help="${esc(key)}" title="${esc(this._t.helpBtn)}" aria-label="${esc(this._t.helpBtn)}" aria-expanded="${open}">${svgIcon("info")}</button>`;
+  }
+
+  _helpText(key, html) {
+    return this._helpOpen?.has(key) ? `<div class="help helpbox">${html}</div>` : "";
   }
 
   // The inner width of a card, so diagrams are drawn at their real size.
@@ -848,7 +940,7 @@ class HomeSaldoPanel extends HTMLElement {
   }
 
   _ent(entityId) {
-    return entityId ? `<button class="ent" data-more="${esc(entityId)}" title="${esc(this._t.openEntity)}">${esc(entityId)}</button>` : "";
+    return entityId ? `<button class="ent" data-more="${esc(entityId)}" title="${esc(entityId)}">${esc(this._label(entityId))}</button>` : "";
   }
 
   // Changing an appliance happens in a window on top of the page, so the page stays in view.
@@ -1284,6 +1376,9 @@ class HomeSaldoPanel extends HTMLElement {
     const statusRows = [
       row("HomeSaldo", `${hub.paused ? `<span class="swnote">${esc(t.st.touchesNothing)}</span>` : ""}${onOff}`),
       row(t.st.sun, this._moreWrap(`${this._fmt(S)} kW`, (this._data.sources.solar || [])[0]), "sun"),
+      // Who goes next, and from how much sun: the first appliance in the order that waits for more.
+      hub.next ? row(t.st.next, `<span class="openable" data-open="${esc(hub.next.id)}">${esc(hub.next.name)}</span>
+        <span class="nextat">${esc(t.st.nextAt(this._fmt(hub.next.limit), hub.next.signal === null || hub.next.signal === undefined ? "–" : `${this._fmt(hub.next.signal)} kW`))}</span>`) : "",
       row(t.st.battery, hub.has_battery && soc !== null && soc !== undefined
         ? this._moreWrap(`${this._fmt(soc, 0)}% · ${B > 0.03 ? `${t.charging} ${this._fmt(B)} kW` : B < -0.03 ? `${t.discharging} ${this._fmt(-B)} kW` : t.idle}`,
           this._data.sources.battery_soc || this._data.sources.battery_power) : t.st.none),
@@ -1372,7 +1467,7 @@ class HomeSaldoPanel extends HTMLElement {
     const toggle = hub.holiday_entity
       ? `<div class="row"><button class="toggle ${hub.holiday_switch ? "on" : ""}" data-holiday="${hub.holiday_switch ? "off" : "on"}"><span class="knob"></span>${t.holidayNow}</button>
           ${hub.holiday && hub.holiday !== "switch" ? `<span class="help">${esc(t.holidayBy(hub.holiday))}</span>` : ""}</div>` : "";
-    return `<p class="help">${t.holidayHelp}</p>${toggle}
+    return `${toggle}
       ${this._entityField("pause_entity", f.pause_entity, d.pause_entity,
         (id) => ["input_boolean.", "binary_sensor.", "switch.", "input_select."].some((p) => id.startsWith(p)), false)}
       ${rows ? `<div class="field"><span>${t.holidayList}</span>${rows}</div>` : ""}`;
@@ -2034,10 +2129,9 @@ class HomeSaldoPanel extends HTMLElement {
       <div class="tltip" hidden></div></div>`;
     // A swatch and its word stay together when the legend wraps (on a phone).
     const lg = (cls, label) => `<span class="lgi"><span class="sw ${cls}"></span>${label}</span>`;
-    const measured = isTomorrow ? "" : lg("sun", t.leg.sun) + lg("house", t.leg.house) + lg("surplus", t.leg.surplus);
-    const ranLegend = isTomorrow ? "" : lg("ran", t.leg.ran) + (plan.battery ? lg("batt", t.leg.batt) : "") + lg("sim", t.leg.sim);
-    const legend = `<div class="legend3">${lg("fc", t.leg.forecast)}${measured}${lg("allowed", t.leg.allowed)}${lg("expected", t.leg.expected)}${ranLegend}
-      ${plan.night ? lg("night", t.leg.night) : ""}</div>`;
+    // The main swatches only; the rest is in the explanation behind the (i).
+    const measured = isTomorrow ? "" : lg("sun", t.leg.sun) + lg("surplus", t.leg.surplus) + lg("house", t.leg.house);
+    const legend = `<div class="legend3">${lg("fc", t.leg.forecast)}${measured}${lg("expected", t.leg.expected)}${isTomorrow ? "" : lg("ran", t.leg.ran)}</div>`;
     const source = t.forecastSource[plan.forecast_source || "none"];
     const bat = plan.battery;
     const batteryRow = bat ? `<div class="plan-row"><b>${esc(t.st.battery)}</b><span class="help">${esc(bat.expected.length && bat.left_kwh > 0.05
@@ -2059,7 +2153,8 @@ class HomeSaldoPanel extends HTMLElement {
     const daySeg = this._data.plan_tomorrow ? `<span class="segs">${["today", "tomorrow"].map((d) => `<button class="seg ${(isTomorrow ? "tomorrow" : "today") === d ? "active" : ""}" data-planday="${d}">
       ${svgIcon(d === "today" ? "cal" : "clock")}${d === "today" ? t.sect.today : t.sect.tomorrow}</button>`).join("")}</span>` : "";
     const help = isTomorrow ? (plan.forecast.length ? t.planHelpTomorrow : t.planNoTomorrow) : t.planHelp;
-    const today = `<div class="card">${this._sect("plan", isTomorrow ? t.sect.tomorrow : t.sect.today, daySeg)}<p class="help">${help} ${esc(source)}</p>${svg}${legend}${next}</div>`;
+    const today = `<div class="card">${this._sect("plan", isTomorrow ? t.sect.tomorrow : t.sect.today, this._info("plan") + daySeg)}
+      ${this._helpText("plan", `${help} ${esc(source)} ${t.legMore}`)}${svg}${legend}${next}</div>`;
 
     // Simulation report and own sun per appliance stay: they are about HomeSaldo itself.
     const energy = this._data.energy || { today: null, days: [] };
@@ -2216,17 +2311,31 @@ class HomeSaldoPanel extends HTMLElement {
   }
 
   _entityField(field, label, value, filter, multiple) {
+    this._pickFilters = this._pickFilters || {};
+    this._pickFilters[field] = filter;
+    const states = this._hass.states;
+    const chip = (v, i) => `<span class="chip-e ${states[v] ? "" : "gone"}" title="${esc(v)}">
+      <button class="chip-name" data-more="${esc(v)}">${esc(this._label(v))}</button>
+      <span class="chip-v">${esc(states[v] ? this._stateText(v) : this._t.gone)}</span>
+      <button class="x" ${multiple ? `data-chip-remove="${field}" data-index="${i}"` : `data-chip-clear="${field}"`} aria-label="×">×</button></span>`;
+    if (this._pickerReady) {
+      if (!multiple) {
+        return `<div class="field"><span>${label}</span><div class="pick" data-pick="${field}" data-value="${esc(value || "")}"></div></div>`;
+      }
+      return `<div class="field"><span>${label}</span><div class="chips">${(value || []).map(chip).join("")}</div>
+        <div class="pick" data-pick="${field}" data-multiple="1"></div></div>`;
+    }
+    // Without Home Assistant's picker: a field with suggestions by name.
     const list = `dl-${field}`;
     const datalist = `<datalist id="${list}">${this._entities(filter)}</datalist>`;
     if (!multiple) {
-      return `<label class="field"><span>${label}</span>
-        <input list="${list}" data-field="${field}" value="${esc(value || "")}" placeholder="…">${datalist}</label>`;
+      return value
+        ? `<div class="field"><span>${label}</span><div class="chips">${chip(value, 0)}</div></div>`
+        : `<label class="field"><span>${label}</span>
+        <input list="${list}" data-field="${field}" value="" placeholder="${esc(this._t.pick)}">${datalist}</label>`;
     }
-    const chips = (value || [])
-      .map((v, i) => `<span class="chip-e"><code class="more" data-more="${esc(v)}" title="${esc(this._t.openEntity)}">${esc(v)}</code><button class="x" data-chip-remove="${field}" data-index="${i}">×</button></span>`)
-      .join("");
-    return `<div class="field"><span>${label}</span><div class="chips">${chips}</div>
-      <div class="addrow"><input list="${list}" data-chip-input="${field}" placeholder="…">${datalist}
+    return `<div class="field"><span>${label}</span><div class="chips">${(value || []).map(chip).join("")}</div>
+      <div class="addrow"><input list="${list}" data-chip-input="${field}" placeholder="${esc(this._t.pick)}">${datalist}
       <button class="link" data-chip-add="${field}">${this._t.f.addEntity}</button></div></div>`;
   }
 
@@ -2436,11 +2545,14 @@ class HomeSaldoPanel extends HTMLElement {
     // On a phone the cards fold, so the long page becomes a short list of headings.
     const narrow = (this.clientWidth || 900) < 700;
     this._foldOpen = this._foldOpen || new Set(["solar"]);
-    const card = (icon, title, body) => {
-      if (!narrow) return `<div class="card form">${this._sect(icon, title)}${body}</div>`;
+    // The explanation of a card sits behind its (i), so the settings themselves stay in view.
+    const card = (icon, title, body, help = "") => {
+      const info = help ? this._info(icon) : "";
+      const content = `${help ? this._helpText(icon, help) : ""}${body}`;
+      if (!narrow) return `<div class="card form">${this._sect(icon, title, info)}${content}</div>`;
       const open = this._foldOpen.has(icon);
       return `<div class="card form fold ${open ? "" : "shut"}"><div class="foldhead" role="button" tabindex="0" data-fold="${icon}" aria-expanded="${open}">
-        ${this._sect(icon, title, svgIcon("chevron"))}</div><div class="foldbody">${body}</div></div>`;
+        ${this._sect(icon, title, info + svgIcon("chevron"))}</div><div class="foldbody">${content}</div></div>`;
     };
     const explain = (this._data.night_explain || []).map((line) => `<li>${esc(line)}</li>`).join("");
     const notifyRows = this._data.components.filter((c) => c.type === "notify_load").map((c) => {
@@ -2463,27 +2575,25 @@ class HomeSaldoPanel extends HTMLElement {
         ${this._textField("battery_first_soc", f.battery_first_soc, d.battery_first_soc ?? 0, "number", "5")}
         ${Number(d.battery_first_soc) > 0 ? `<div class="two">${this._textField("battery_capacity_kwh", f.battery_capacity_kwh, d.battery_capacity_kwh ?? 0, "number", "0.1")}
           ${this._textField("battery_max_kw", f.battery_max_kw, d.battery_max_kw ?? "", "number", "0.1")}</div>
-          <p class="help">${esc(t.batteryCapHelp(this._data.sources?.battery_max_learned ? this._fmt(this._data.sources.battery_max_learned) : ""))}</p>
           ${this._checkField("battery_full_today", f.battery_full_today, d.battery_full_today)}
           ${d.battery_full_today ? `<div class="two">${this._textField("battery_full_margin", f.battery_full_margin, d.battery_full_margin ?? 70, "number", "5")}<div></div></div>
-            <p class="help">${t.batteryTodayHelp}${this._data.plan?.battery?.today ? esc(this._batteryToday(this._data.plan.battery.today)) : ""}</p>` : ""}` : ""}`)}
+            ${this._data.plan?.battery?.today ? `<p class="help">${esc(this._batteryToday(this._data.plan.battery.today).trim())}</p>` : ""}` : ""}` : ""}`,
+        `${esc(t.batteryCapHelp(this._data.sources?.battery_max_learned ? this._fmt(this._data.sources.battery_max_learned) : ""))} ${t.batteryTodayHelp}`)}
       ${card("night", t.sect.night, `
         ${this._checkField("night_remainder", f.night_remainder, d.night_remainder)}
-        <p class="help">${t.nightHelp}</p>
-        ${d.night_remainder ? `<div class="two"><div class="stack">${this._textField("night_keep_soc", f.night_keep_soc, d.night_keep_soc ?? 30, "number", "5")}
-            <p class="help">${t.nightKeepHelp}</p></div>
+        ${d.night_remainder ? `<div class="two"><div class="stack">${this._textField("night_keep_soc", f.night_keep_soc, d.night_keep_soc ?? 30, "number", "5")}</div>
           ${this._textField("night_minutes", f.night_minutes, d.night_minutes ?? 120, "number", "15")}</div>
           <div class="two">${this._entityField("night_forecast_sensor", f.night_forecast_sensor, d.night_forecast_sensor, kwh, false)}
           ${this._textField("night_refill_kwh", f.night_refill_kwh, d.night_refill_kwh ?? 10, "number", "0.5")}</div>` : ""}
-        ${explain ? `<div class="explain block">${svgIcon("info")}<ul>${explain}</ul></div>` : ""}`)}
-      ${card("bell", t.sect.notifications, `<p class="help">${t.notifyHelp}</p>
+        ${explain && d.night_remainder ? `<div class="explain block">${svgIcon("info")}<ul>${explain}</ul></div>` : ""}`, `${t.nightHelp} ${t.nightKeepHelp}`)}
+      ${card("bell", t.sect.notifications, `
         ${this._phoneField("notify_default", f.notify_default, d.notify_default || [])}
         ${this._testButton("default")}
-        ${notifyRows ? `<div class="field"><span>${t.notifyPer}</span>${notifyRows}</div>` : ""}`)}
-      ${card("beach", t.sect.holiday, this._holidayCard(d, f))}
+        ${notifyRows ? `<div class="field"><span>${t.notifyPer}</span>${notifyRows}</div>` : ""}`, t.notifyHelp)}
+      ${card("beach", t.sect.holiday, this._holidayCard(d, f), t.holidayHelp)}
       ${card("translate", t.sect.behaviour, `
         ${this._selectField("language", f.language, d.language, [["auto", f.langAuto], ["en", "English"], ["nl", "Nederlands"]])}`)}
-      ${card("exportI", t.sect.backup, `<p class="help">${t.backupHelp}</p>
+      ${card("exportI", t.sect.backup, `
         <div class="actions"><button class="secondary" data-export>${svgIcon("exportI")}${t.exportBtn}</button>
           <label class="secondary filebtn">${svgIcon("importI")}${t.importBtn}<input type="file" accept="application/json,.json" data-import-file hidden></label></div>
         ${this._import ? `<div class="import-ask"><b>${esc(t.importTitle(this._import.appliances.length))}</b>
@@ -2491,9 +2601,34 @@ class HomeSaldoPanel extends HTMLElement {
           <ul>${this._import.appliances.map((a) => `<li>${esc(a.title)} <span class="type">${esc(t.types[a.type] || a.type)}</span></li>`).join("")}</ul>
           <div class="actions"><button class="primary" data-import-go="add">${t.importAdd}</button>
             <button class="secondary danger-b" data-import-go="replace">${t.importReplace}</button>
-            <button class="link" data-import-cancel>${t.cancel}</button></div></div>` : ""}`)}
+            <button class="link" data-import-cancel>${t.cancel}</button></div></div>` : ""}`, t.backupHelp)}
     </div>
     <div class="savebar ${this._form?.kind === "sources" ? "show" : ""}"><button class="primary" data-save-sources>${t.save}</button></div>`;
+  }
+
+  _setField(field, value) {
+    const data = this._formData();
+    data[field] = value;
+    if (["night_remainder", "battery_full_today", "battery_first_soc"].includes(field)) this._render();
+    if (field === "component_type") {
+      const base = value === "ev_load" ? EV_DEFAULTS : value === "notify_load" ? NOTIFY_DEFAULTS
+        : value === "heatpump_load" ? { window_start: "10:00:00", window_end: "16:00:00", revert: "midnight", nominal_power_kw: 1 }
+        : { window_start: "08:00:00", window_end: "20:00:00", revert: "midnight", nominal_power_kw: value === "climate_load" ? 1 : 0.4 };
+      Object.assign(data, base);
+      if (value === "ev_load" && data.mode_select) Object.assign(data, this._guessOptions(data.mode_select));
+      this._render();
+    }
+    if (field === "level_sensor" && value) {
+      const unit = this._hass.states[value]?.attributes?.unit_of_measurement || "%";
+      data.level_unit = unit;
+      if (unit === "%") data.level_max = 100;
+      else if (!data.level_max || data.level_max === 100) data.level_max = 450;
+      this._render();
+    }
+    if (field === "mode_select" && value) {
+      Object.assign(data, this._guessOptions(value));
+      this._render();
+    }
   }
 
   _formData() {
@@ -2795,31 +2930,24 @@ class HomeSaldoPanel extends HTMLElement {
         this._form.title = el.value;
         return;
       }
-      const data = this._formData();
       let value = el.type === "checkbox" ? el.checked : el.value;
       if (el.type === "number") value = parseFloat(String(value).replace(",", "."));
       if (el.type === "time" && value) value = `${value}:00`;
-      data[field] = value;
-      if (["night_remainder", "battery_full_today", "battery_first_soc"].includes(field)) this._render();
-      if (field === "component_type") {
-        const base = value === "ev_load" ? EV_DEFAULTS : value === "notify_load" ? NOTIFY_DEFAULTS
-          : value === "heatpump_load" ? { window_start: "10:00:00", window_end: "16:00:00", revert: "midnight", nominal_power_kw: 1 }
-          : { window_start: "08:00:00", window_end: "20:00:00", revert: "midnight", nominal_power_kw: value === "climate_load" ? 1 : 0.4 };
-        Object.assign(data, base);
-        if (value === "ev_load" && data.mode_select) Object.assign(data, this._guessOptions(data.mode_select));
-        this._render();
-      }
-      if (field === "level_sensor") {
-        const unit = this._hass.states[value]?.attributes?.unit_of_measurement || "%";
-        data.level_unit = unit;
-        if (unit === "%") data.level_max = 100;
-        else if (!data.level_max || data.level_max === 100) data.level_max = 450;
-        this._render();
-      }
-      if (field === "mode_select") {
-        Object.assign(data, this._guessOptions(value));
-        this._render();
-      }
+      this._setField(field, value);
+      // A chosen entity shows as its name.
+      if (el.hasAttribute("list")) this._render();
+    });
+    on("[data-chip-clear]", "click", (el) => {
+      this._setField(el.dataset.chipClear, "");
+      this._render();
+    });
+    on("[data-help]", "click", (el, ev) => {
+      ev.stopPropagation();
+      this._helpOpen = this._helpOpen || new Set();
+      const key = el.dataset.help;
+      if (this._helpOpen.has(key)) this._helpOpen.delete(key);
+      else this._helpOpen.add(key);
+      this._render();
     });
     on("input[data-level-rule]", "input", (el) => this._evDrag(el));
     // Charges on sun from: the picture follows while sliding, saved when let go (HomeSaldo then restarts).
@@ -3216,7 +3344,20 @@ const STYLE = `
   .field input, .field select { min-width: 0; width: 100%; box-sizing: border-box; }
   .check { display: flex; gap: 8px; align-items: center; font-size: 14px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip-e { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--divider-color); border-radius: 999px; padding: 2px 4px 2px 10px; }
+  .chip-e { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--divider-color); border-radius: 999px; padding: 2px 4px 2px 12px; max-width: 100%; }
+  .chip-name { background: none; border: none; padding: 0; font: inherit; color: var(--primary-text-color); cursor: pointer; text-align: left;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chip-name:hover { color: var(--primary-color); }
+  .chip-v { color: var(--secondary-text-color); font-size: 12px; white-space: nowrap; }
+  .chip-e.gone { border-color: var(--warning-color, #f4b400); }
+  .chip-e.gone .chip-v { color: var(--warning-color, #f4b400); }
+  .pick { display: block; }
+  .pick ha-entity-picker { display: block; }
+  .infobtn { background: none; border: none; padding: 2px; margin: 0; cursor: pointer; display: inline-flex; border-radius: 50%; }
+  .infobtn svg.ic { width: 18px; height: 18px; fill: var(--secondary-text-color); }
+  .infobtn:hover svg.ic, .infobtn.on svg.ic { fill: var(--primary-color); }
+  .helpbox { background: rgba(127, 127, 127, 0.08); border-radius: 8px; padding: 10px 12px; margin: 0 0 12px; line-height: 1.45; }
+  .nextat { color: var(--secondary-text-color); font-weight: 400; }
   .x { background: none; border: none; color: var(--secondary-text-color); cursor: pointer; font-size: 16px; }
   .addrow { display: flex; gap: 8px; }
   .addrow input { flex: 1; }
@@ -3352,7 +3493,7 @@ const STYLE = `
   .state.more, .more { cursor: pointer; }
   .state.more:hover, .more:hover { text-decoration: underline dotted; text-underline-offset: 4px; }
   .targets { display: flex; flex-wrap: wrap; gap: 6px; }
-  .ent { font-family: var(--code-font-family, monospace); font-size: 12px; color: var(--secondary-text-color); background: rgba(127, 127, 127, 0.1);
+  .ent { font: inherit; font-size: 13px; color: var(--secondary-text-color); background: rgba(127, 127, 127, 0.1);
     border: 1px solid var(--divider-color); border-radius: 6px; padding: 2px 8px; cursor: pointer; }
   .ent:hover { color: var(--primary-color); border-color: var(--primary-color); }
   .hidden-note { margin: -4px 0 0; }

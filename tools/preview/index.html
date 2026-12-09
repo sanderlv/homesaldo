@@ -52,7 +52,7 @@ const NL = {
  "Forecast today 31.0 kWh. Dryer needs about 2.1 kW, the rest of your house 0.35 kW: the sun probably covers that between 11:15 and 15:45. (Hourly forecast of your energy dashboard.)": "Verwachting vandaag 31,0 kWh. Droger heeft ongeveer 2,1 kW nodig, de rest van je huis 0,35 kW: de zon dekt dat waarschijnlijk tussen 11:15 en 15:45. (Verwachting per uur van je energiedashboard.)",
  "Forecast tomorrow 31.0 kWh, at least 10.0 kWh: the sun fills the battery again.": "Verwachting morgen 31,0 kWh, minstens 10,0 kWh: de zon vult de batterij weer.",
  "How: HomeSaldo only switches on Kitchen boiler. Your home battery (zero export) then delivers that power by itself; HomeSaldo never drives the battery.": "Zo werkt het: HomeSaldo zet alleen Keukenboiler aan. Je thuisbatterij (nul op de meter) levert die stroom dan vanzelf; HomeSaldo stuurt de batterij nooit aan.",
- "Kitchen boiler is not measured, but sensor.wallswitch04_watt is on the same device. Use it, then HomeSaldo works with the real power and can suggest thresholds.": "Keukenboiler wordt niet gemeten, maar sensor.wallswitch04_watt zit op hetzelfde apparaat. Gebruik die, dan rekent HomeSaldo met het echte vermogen en kan hij drempels voorstellen.",
+ "Kitchen boiler is not measured, but Wallswitch04 power is on the same device. Use it, then HomeSaldo works with the real power and can suggest thresholds.": "Keukenboiler wordt niet gemeten, maar Wallswitch04 power zit op hetzelfde apparaat. Gebruik die, dan rekent HomeSaldo met het echte vermogen en kan hij drempels voorstellen.",
  "Left alone: back to how they were.": "Met rust laten: terug naar hoe ze stonden.",
  "Manually set to On.": "Handmatig op Aan.",
  "Room for the sun: from 03:42 until sunrise (05:42).": "Ruimte voor de zon: vanaf 03:42 tot zonsopkomst (05:42).",
@@ -152,7 +152,7 @@ const NIGHT_EXPLAIN = [
 ];
 const TIPS = [
   { id: "power:boiler", level: "info", action: { type: "patch_appliance", id: "boiler", data: {} }, action_label: "Use it",
-    text: "Kitchen boiler is not measured, but sensor.wallswitch04_watt is on the same device. Use it, then HomeSaldo works with the real power and can suggest thresholds." },
+    text: "Kitchen boiler is not measured, but Wallswitch04 power is on the same device. Use it, then HomeSaldo works with the real power and can suggest thresholds." },
   { id: "live:boiler", level: "info", action: { type: "go_live", id: "boiler" }, action_label: "Go live",
     text: "Ready to go live? In simulation, Kitchen boiler would have used 6.1 kWh more of your own sun in the last week." },
 ];
@@ -262,10 +262,12 @@ const at = (daysAgo, hm) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${hm}:00`;
 };
 window.SCENES = [
-  { tab: "dashboard", tips: [], hub: { solar_kw: 0.8, grid_kw: 0.25, battery_kw: 0.4, battery_soc: 41, house_kw: 0.65 },
+  { tab: "dashboard", tips: [], hub: { solar_kw: 0.8, grid_kw: 0.25, battery_kw: 0.4, battery_soc: 41, house_kw: 0.65,
+    next: { id: "boiler", name: "Kitchen boiler", limit: 1.5, signal: 0.8, simulation: true } },
     boiler: { mode: "auto", simulation: true, on: false, reason: "Off: sun at 0.8 kW, switches on from 1.5 kW." },
     aircos: { mode: "auto", simulation: false, on: false, reason: "Outside 20.5 °C; cooling only above 23 °C." } },
-  { tab: "dashboard", hub: { solar_kw: 2.4, grid_kw: 0.0, battery_kw: 1.3, battery_soc: 55, house_kw: 1.1 },
+  { tab: "dashboard", hub: { solar_kw: 2.4, grid_kw: 0.0, battery_kw: 1.3, battery_soc: 55, house_kw: 1.1,
+    next: { id: "aircos", name: "Air conditioners", limit: 3.0, signal: 2.4, simulation: false } },
     boiler: { mode: "auto", simulation: true, on: true, reason: "Simulation, would turn on. Sun at 2.4 kW, above 1.5 kW: on." },
     aircos: { mode: "auto", simulation: false, on: false, reason: "Inside 22.5 °C; cooling only above 24.0 °C." } },
   { tab: "dashboard", view: "circles", hub: { solar_kw: 4.6, grid_kw: -0.1, battery_kw: 2.0, battery_soc: 78, house_kw: 2.7 },
@@ -322,6 +324,7 @@ const state = (scene) => {
     if (c.type === "climate_load") c.holiday_temp = 27;
   });
   // On holiday: the air conditioners keep going, the rest is left alone.
+  if (st.hub.next) st.hub.next = { ...st.hub.next, name: tr(st.hub.next.name) };
   if (scene.holiday) {
     st.components.forEach((c) => {
       if (c.id === "aircos") {
@@ -349,12 +352,19 @@ states["sensor.car_range"] = { state: "236", attributes: { unit_of_measurement: 
 states["select.charger_mode"] = { state: "default", attributes: { options: ["custom_solar", "default", "fast_solar", "pure_solar", "scheduled", "smart_solar"], friendly_name: "Charger mode" } };
 states["sensor.energy_production_today"] = { state: "12", attributes: { unit_of_measurement: "kWh", friendly_name: "Forecast today" } };
 states["sensor.energy_production_tomorrow"] = { state: "18", attributes: { unit_of_measurement: "kWh", friendly_name: "Forecast tomorrow" } };
-for (const id of ["sensor.inverter_power", "sensor.envoy_power", "sensor.p1_meter_power", "sensor.battery_net_power",
-  "sensor.boiler_plug_power", "sensor.office_outdoor_power", "sensor.attic_outdoor_power", "sensor.charger_power"]) {
-  states[id] = { attributes: { unit_of_measurement: "W", friendly_name: id } };
+// Names as Home Assistant would show them: the panel shows these instead of entity ids.
+for (const [id, name, w] of [["sensor.inverter_power", "Inverter power", 1450], ["sensor.envoy_power", "Envoy power", 950],
+  ["sensor.p1_meter_power", "P1 meter power", -600], ["sensor.battery_net_power", "Battery power", 0],
+  ["sensor.boiler_plug_power", "Boiler plug power", 0], ["sensor.office_outdoor_power", "Office outdoor unit power", 420],
+  ["sensor.attic_outdoor_power", "Attic outdoor unit power", 480], ["sensor.charger_power", "Charger power", 3600]]) {
+  states[id] = { state: String(w), attributes: { unit_of_measurement: "W", friendly_name: name } };
+}
+for (const [id, name] of [["climate.office", "Office"], ["climate.attic", "Attic"], ["climate.living_room", "Living room"],
+  ["switch.boiler_plug", "Boiler plug"], ["switch.charger_charge", "Charger charging"], ["sensor.heat_pump_power", "Heat pump power"]]) {
+  states[id] = { state: "off", attributes: { friendly_name: name } };
 }
 states["input_boolean.holiday"] = { state: "off", attributes: { friendly_name: "Holiday" } };
-states["sensor.battery_soc"] = { attributes: { unit_of_measurement: "%", friendly_name: "Battery" } };
+states["sensor.battery_soc"] = { state: "64", attributes: { unit_of_measurement: "%", friendly_name: "Battery charge" } };
 const LIGHT = new URLSearchParams(location.search).get("theme") === "light";
 if (LIGHT) document.body.classList.add("light");
 panel.hass = { language: LANG, themes: { darkMode: !LIGHT }, user: { is_admin: true }, states,

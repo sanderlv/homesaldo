@@ -220,6 +220,8 @@ TYPE_RANK: Final = {"ev_load": 0, "switch_load": 1, "climate_load": 2, "heatpump
 
 # Timing
 EVALUATE_INTERVAL: Final = timedelta(seconds=30)
+# Decisions that mean "off, waiting until the sun has enough": the dashboard names the first one as next.
+WAITING_FOR_SUN: Final = ("off_too_little_sun", "rs_wait_sun", "rs_wait_sun_latest", "notify_not_yet")
 # The runtime of an unloaded HomeSaldo, so a removal can still put back what it switched.
 DATA_UNLOADED: Final = "homesaldo_unloaded"
 WARMUP: Final = timedelta(minutes=2)

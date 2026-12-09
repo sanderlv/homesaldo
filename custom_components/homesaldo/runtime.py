@@ -138,6 +138,7 @@ from .const import (
     MISSING_CHECK_AFTER,
     MISSING_CHECK_EVERY,
     SOLAR_GAP_HOLD,
+    WAITING_FOR_SUN,
     WARMUP,
 )
 from .engine import (
@@ -2349,10 +2350,26 @@ class HomeSaldoRuntime:
             blocking=False,
         )
 
+    def next_up(self) -> dict[str, Any] | None:
+        """The first appliance, in priority order, that waits for more sun: who goes next, and from how much."""
+        for component in self.ordered():
+            decision = component.last_decision
+            if (component.mode == MODE_AUTO and decision is not None and decision.reason in WAITING_FOR_SUN
+                    and decision.args.get("limit") is not None):
+                return {
+                    "id": component.subentry_id,
+                    "name": component.name,
+                    "limit": decision.args["limit"],
+                    "signal": decision.args.get("signal"),
+                    "simulation": component.simulation,
+                }
+        return None
+
     def as_dict(self) -> dict[str, Any]:
         """Everything the panel needs, in one dictionary."""
         return {
             "lang": self.lang,
+            "next": self.next_up(),
             "solar_kw": self.solar_kw,
             "grid_kw": self.grid_kw,
             "signal_kw": self.signal_kw,
