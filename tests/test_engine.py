@@ -412,3 +412,26 @@ def test_house_at_night_leaves_out_the_car() -> None:
     assert engine.base_load_kw(engine.rest_of_house(house, [car]), end, night) == 0.4
     # Never below zero when meters disagree a little.
     assert engine.rest_of_house([(start, 0.2)], [[(start, 0.5)]]) == [(start, 0.0)]
+
+
+def test_power_units() -> None:
+    """Only power units count; a kWh meter, NaN or text is not a reading."""
+    from custom_components.homesaldo.engine import kw_factor, reading
+
+    assert kw_factor("W") == 0.001 and kw_factor("Watt") == 0.001 and kw_factor("kW") == 1.0
+    assert kw_factor(None) == 1.0 and kw_factor("MW") == 1000.0
+    assert kw_factor("kWh") is None and kw_factor("%") is None
+    assert reading("1.5") == 1.5 and reading("nan") is None and reading("inf") is None and reading("on") is None
+
+
+def test_quarter_hour_forecast_adds_up_to_whole_hours() -> None:
+    """Forecast.Solar (paid) and Solcast give quarters or half hours: per clock hour they add up to that hour's kW."""
+    from custom_components.homesaldo.forecast import whole_hours
+
+    hours = whole_hours({
+        "2026-06-01T10:00:00+00:00": 500, "2026-06-01T10:15:00+00:00": 500,
+        "2026-06-01T10:30:00+00:00": 500, "2026-06-01T10:45:00+00:00": 500,
+        "2026-06-01T11:00:00+00:00": 3000,
+    })
+    assert [round(kw, 3) for _moment, kw in hours] == [2.0, 3.0]
+    assert whole_hours({}) is None

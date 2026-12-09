@@ -10,7 +10,7 @@ import logging
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
-from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN, UnitOfPower
+from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
@@ -138,6 +138,8 @@ from .const import (
 from .engine import (
     NotifyMemory,
     busy_from,
+    kw_factor,
+    reading,
     decide_notify,
     decide_remote_start,
     rest_of_house,
@@ -239,6 +241,8 @@ class ComponentRuntime:
     hands_off_day: str | None = None
     # When HomeSaldo last asked an air conditioner for something (start, temperature): units take a moment.
     asked_at: datetime | None = None
+    # A device that keeps failing is logged once, not every round.
+    failing: bool = False
     # On holiday and keeping going: the name of what started the holiday.
     holiday: str | None = None
     history: deque[dict[str, Any]] = field(default_factory=lambda: deque(maxlen=HISTORY_LENGTH))
@@ -472,6 +476,10 @@ class HomeSaldoRuntime:
         self._undo_boosts = dict(boosts.get("boosts") or {})
         running = await self._running_store.async_load() or {}
         self._restore_running(dict(running.get("appliances") or {}))
+        # Home Assistant was off at midnight: do now what midnight would have done.
+        saved_day = running.get("day")
+        if saved_day and saved_day != dt_util.now().date().isoformat():
+            self._revert_midnight_modes()
         energy = await self._energy_store.async_load() or {}
         self.days = [DayLedger.from_store(day) for day in energy.get("days", [])][:14]
         samples = energy.get("samples") or {}
@@ -505,6 +513,10 @@ class HomeSaldoRuntime:
 
     async def _async_midnight(self, _now: datetime) -> None:
         """Manual modes that revert at midnight go back to automatic (unless they have their own end time)."""
+        if self._revert_midnight_modes():
+            await self.async_evaluate()
+
+    def _revert_midnight_modes(self) -> bool:
         changed = False
         for component in self.components.values():
             if (
@@ -514,13 +526,21 @@ class HomeSaldoRuntime:
             ):
                 component.mode = MODE_AUTO
                 changed = True
-        if changed:
-            await self.async_evaluate()
+        return changed
 
     @callback
     def notify(self) -> None:
         """Tell the entities to refresh their state."""
         async_dispatcher_send(self.hass, update_signal(self.entry.entry_id))
+
+    def _failed(self, component: ComponentRuntime, what: str, err: Exception) -> None:
+        """A device did not do what was asked: say so on the card, and log it once (the next rounds try again)."""
+        if component.failing:
+            _LOGGER.debug("Still could not %s %s: %s", what, component.name, err)
+        else:
+            _LOGGER.warning("Could not %s %s: %s", what, component.name, err, exc_info=not isinstance(err, HomeAssistantError))
+        component.failing = True
+        component.reason = reason_text(self.lang, "action_failed", {"error": str(err) or type(err).__name__})
 
     def _read_float(self, entity_id: str | None) -> float | None:
         if not entity_id:
@@ -528,21 +548,16 @@ class HomeSaldoRuntime:
         state = self.hass.states.get(entity_id)
         if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
             return None
-        try:
-            return float(state.state)
-        except ValueError:
-            return None
+        return reading(state.state)
 
     def _read_kw(self, entity_id: str) -> float | None:
+        """A power sensor in kW; None when it is not there, or is not a power (a kWh meter, say)."""
         value = self._read_float(entity_id)
-        if value is None:
+        state = self.hass.states.get(entity_id)
+        factor = kw_factor(state.attributes.get("unit_of_measurement")) if state is not None else None
+        if value is None or factor is None:
             return None
-        unit = self.hass.states.get(entity_id).attributes.get("unit_of_measurement")
-        if unit == UnitOfPower.WATT:
-            return value / 1000
-        if unit == UnitOfPower.MEGA_WATT:
-            return value * 1000
-        return value
+        return value * factor
 
     def _read_sources(self) -> None:
         sources = self.sources
@@ -786,7 +801,8 @@ class HomeSaldoRuntime:
 
     async def _async_refresh_forecast(self, now: datetime) -> None:
         """The hourly forecast for today, every 30 minutes."""
-        if self._forecast_at is not None and now - self._forecast_at < timedelta(minutes=30):
+        # Every 30 minutes, and at once on a new day (else "today" is still yesterday for a while).
+        if self._forecast_at is not None and now - self._forecast_at < timedelta(minutes=30) and self._forecast_at.date() == now.date():
             return
         self._forecast_at = now
         hours = await async_hourly_forecast(self.hass)
@@ -1161,6 +1177,7 @@ class HomeSaldoRuntime:
         """Remember the setpoint, then go a little warmer (or cooler) on the sun. The mode stays."""
         boost = float(component.rules.get(RULE_BOOST, 1.0))
         component.snapshot = {}
+        errors: list[HomeAssistantError] = []
         for entity_id in component.target_entities:
             state = self.hass.states.get(entity_id)
             if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
@@ -1169,23 +1186,37 @@ class HomeSaldoRuntime:
             target = heatpump_boost(state.state, float(before) if before is not None else None, boost)
             if target is None:
                 continue
-            component.snapshot[entity_id] = {"before": float(before), "set": target}
-            await self.hass.services.async_call(
-                "climate", "set_temperature", {"entity_id": entity_id, "temperature": target}, blocking=True
-            )
+            try:
+                await self.hass.services.async_call(
+                    "climate", "set_temperature", {"entity_id": entity_id, "temperature": target}, blocking=True
+                )
+            except HomeAssistantError as err:
+                errors.append(err)
+                continue
+            component.snapshot[entity_id] = {"before": float(before), "set": target}  # type: ignore[arg-type]
         component.active = bool(component.snapshot)
         await self._async_save_boosts()
+        if errors and not component.snapshot:
+            raise errors[0]
 
     async def _async_heatpump_restore(self, component: ComponentRuntime) -> None:
         """Back to the setpoint from before, unless someone changed it meanwhile: then that wins."""
+        left: dict[str, dict[str, Any]] = {}
+        errors: list[HomeAssistantError] = []
         for entity_id, item in component.snapshot.items():
             if self._still_set(self.hass.states.get(entity_id), item):
-                await self.hass.services.async_call(
-                    "climate", "set_temperature", {"entity_id": entity_id, "temperature": item["before"]}, blocking=True
-                )
-        component.snapshot = {}
-        component.active = False
+                try:
+                    await self.hass.services.async_call(
+                        "climate", "set_temperature", {"entity_id": entity_id, "temperature": item["before"]}, blocking=True
+                    )
+                except HomeAssistantError as err:
+                    left[entity_id] = item
+                    errors.append(err)
+        component.snapshot = left
+        component.active = bool(left)
         await self._async_save_boosts()
+        if errors:
+            raise errors[0]
 
     async def _async_save_boosts(self) -> None:
         boosts = dict(self._undo_boosts)
@@ -1268,7 +1299,10 @@ class HomeSaldoRuntime:
         for component in self.ordered():
             component.claimed_before_kw = round(claimed, 3)
             component.claimed_by = list(claimed_by)
-            await self._async_evaluate_one(component, now, warming_up)
+            try:
+                await self._async_evaluate_one(component, now, warming_up)
+            except Exception as err:  # noqa: BLE001 - one appliance must never stop the others
+                self._failed(component, "decide for", err)
             take = self._claim_kw(component)
             if take > 0.01:
                 claimed += take
@@ -1356,14 +1390,14 @@ class HomeSaldoRuntime:
                 memory.ran_today = bool(notify.get("ran_today"))
                 memory.sent_live = bool(notify.get("sent_live"))
                 memory.sent_morning = bool(notify.get("sent_morning"))
-        self._running_saved = self._running_state()
+        self._running_saved = None  # the first round writes it, with today as the day
 
     async def _async_save_running(self) -> None:
-        state = self._running_state()
+        state = {"appliances": self._running_state(), "day": dt_util.now().date().isoformat()}
         if state == self._running_saved:
             return
         self._running_saved = state
-        await self._running_store.async_save({"appliances": state})
+        await self._running_store.async_save(state)
 
     def _account(self, now: datetime) -> None:
         """Add the time since the last round to today's kWh."""
@@ -1467,9 +1501,10 @@ class HomeSaldoRuntime:
             return
         try:
             await self._async_switch(component, False)
-        except Exception:  # noqa: BLE001 - one failing device must not stop the loop
-            _LOGGER.exception("Could not put back %s", component.name)
+        except Exception as err:  # noqa: BLE001 - one failing device must not stop the loop
+            self._failed(component, "put back", err)
             return
+        component.failing = False
         component.memory.last_change = now
         text = reason_text(self.lang, "holiday_put_back")
         component.history.appendleft({"time": now.isoformat(timespec="seconds"), "on": False, "simulated": False, "reason": text})
@@ -1900,9 +1935,10 @@ class HomeSaldoRuntime:
             component.simulated_on = None
             try:
                 await self._async_switch(component, decision.target_on)
-            except Exception:  # noqa: BLE001 - one failing device must not stop the loop
-                _LOGGER.exception("Could not switch %s", component.name)
+            except Exception as err:  # noqa: BLE001 - one failing device must not stop the loop
+                self._failed(component, "switch", err)
                 return
+            component.failing = False
 
         component.memory.last_change = now
         component.memory.below_since = None
@@ -1940,9 +1976,10 @@ class HomeSaldoRuntime:
         else:
             try:
                 await self._async_ev_set(component, action)
-            except Exception:  # noqa: BLE001 - one failing device must not stop the loop
-                _LOGGER.exception("Could not set charger %s", component.name)
+            except Exception as err:  # noqa: BLE001 - one failing device must not stop the loop
+                self._failed(component, "set the charger of", err)
                 return
+            component.failing = False
             component.ev_applied = action
             component.ev_applied_at = now
         component.ev_action = action
@@ -2009,38 +2046,54 @@ class HomeSaldoRuntime:
         setpoint = self._climate_setpoint(component)
         component.setpoint_now = setpoint
         component.snapshot = {}
+        errors: list[HomeAssistantError] = []
         for entity_id in component.target_entities:
             state = self.hass.states.get(entity_id)
             if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
                 continue
-            component.snapshot[entity_id] = {
-                "hvac_mode": state.state,
-                "temperature": state.attributes.get("temperature"),
-            }
-            await self.hass.services.async_call(
-                "climate",
-                "set_temperature",
-                {"entity_id": entity_id, "temperature": setpoint, "hvac_mode": hvac_mode},
-                blocking=True,
-            )
+            before = {"hvac_mode": state.state, "temperature": state.attributes.get("temperature")}
+            try:
+                await self.hass.services.async_call(
+                    "climate",
+                    "set_temperature",
+                    {"entity_id": entity_id, "temperature": setpoint, "hvac_mode": hvac_mode},
+                    blocking=True,
+                )
+            except HomeAssistantError as err:
+                # This unit stays as it was; the others go on. Only units really asked are put back later.
+                errors.append(err)
+                continue
+            component.snapshot[entity_id] = before
+        if errors and not component.snapshot:
+            raise errors[0]
         component.active = True
         component.asked_at = dt_util.now()
 
     async def _async_climate_restore(self, component: ComponentRuntime) -> None:
         """Put each unit back the way it was before HomeSaldo started."""
+        left: dict[str, dict[str, Any]] = {}
+        errors: list[HomeAssistantError] = []
         for entity_id, before in component.snapshot.items():
-            if before.get("temperature") is not None and before.get("hvac_mode") not in (None, "off"):
-                await self.hass.services.async_call(
-                    "climate",
-                    "set_temperature",
-                    {"entity_id": entity_id, "temperature": before["temperature"], "hvac_mode": before["hvac_mode"]},
-                    blocking=True,
-                )
-            else:
-                await self.hass.services.async_call(
-                    "climate", "set_hvac_mode", {"entity_id": entity_id, "hvac_mode": before.get("hvac_mode") or "off"},
-                    blocking=True,
-                )
+            try:
+                if before.get("temperature") is not None and before.get("hvac_mode") not in (None, "off"):
+                    await self.hass.services.async_call(
+                        "climate",
+                        "set_temperature",
+                        {"entity_id": entity_id, "temperature": before["temperature"], "hvac_mode": before["hvac_mode"]},
+                        blocking=True,
+                    )
+                else:
+                    await self.hass.services.async_call(
+                        "climate", "set_hvac_mode", {"entity_id": entity_id, "hvac_mode": before.get("hvac_mode") or "off"},
+                        blocking=True,
+                    )
+            except HomeAssistantError as err:
+                left[entity_id] = before
+                errors.append(err)
+        if errors:
+            # The ones that failed stay remembered, so the next round puts them back too.
+            component.snapshot = left
+            raise errors[0]
         component.snapshot = {}
         component.active = False
         component.setpoint_now = None
@@ -2120,9 +2173,8 @@ class HomeSaldoRuntime:
                 _LOGGER.debug("Could not read the history of %s", sensor, exc_info=True)
                 continue
             for state in reversed(states.get(sensor, [])):
-                try:
-                    value = float(state.state)
-                except (TypeError, ValueError):
+                value = reading(state.state)  # type: ignore[union-attr]
+                if value is None:
                     continue
                 component.ev_known_level = value
                 component.ev_known_at = dt_util.as_local(state.last_updated)
@@ -2148,15 +2200,13 @@ class HomeSaldoRuntime:
         result: dict[str, Series] = {}
         for entity_id, rows in states.items():
             current = self.hass.states.get(entity_id)
-            unit = current.attributes.get("unit_of_measurement") if current else None
-            factor = 0.001 if unit == UnitOfPower.WATT else 1000.0 if unit == UnitOfPower.MEGA_WATT else 1.0
+            factor = kw_factor(current.attributes.get("unit_of_measurement") if current else None)
+            if factor is None:
+                continue
             series: Series = []
             for state in rows:
-                try:
-                    kw = float(state.state) * factor
-                except (TypeError, ValueError):
-                    kw = 0.0
-                series.append((state.last_updated.timestamp(), kw))
+                value = reading(state.state)  # type: ignore[union-attr]
+                series.append((state.last_updated.timestamp(), value * factor if value is not None else 0.0))  # type: ignore[union-attr]
             result[entity_id] = series
         return result
 

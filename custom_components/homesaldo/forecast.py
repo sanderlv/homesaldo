@@ -49,12 +49,23 @@ async def async_hourly_forecast(hass: HomeAssistant) -> Hours | None:
     except Exception:  # noqa: BLE001 - the forecast is a nice-to-have
         _LOGGER.debug("No hourly solar forecast", exc_info=True)
         return None
-    hours = []
-    for timestamp, wh in totals.items():
+    return whole_hours(totals)
+
+
+def whole_hours(wh_by_start: dict[str, float]) -> Hours | None:
+    """Wh per period into kW per clock hour.
+
+    Some forecasts come in quarters or half hours (a paid Forecast.Solar account, Solcast);
+    the Wh of all periods that start in the same hour add up to that hour's average kW.
+    """
+    buckets: dict[datetime, float] = {}
+    for timestamp, wh in wh_by_start.items():
         moment = dt_util.parse_datetime(timestamp)
-        if moment is not None:
-            hours.append((dt_util.as_local(moment), wh / 1000))
-    return sorted(hours) or None
+        if moment is None:
+            continue
+        hour = dt_util.as_utc(moment).replace(minute=0, second=0, microsecond=0)
+        buckets[hour] = buckets.get(hour, 0.0) + wh
+    return sorted((dt_util.as_local(hour), wh / 1000) for hour, wh in buckets.items()) or None
 
 
 def sine_hours(sunrise: datetime, sunset: datetime, forecast_kwh: float) -> Hours:

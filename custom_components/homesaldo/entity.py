@@ -56,17 +56,19 @@ class HomeSaldoComponentEntity(HomeSaldoEntity):
         super().__init__(runtime, key)
         self.component = component
         self._attr_unique_id = f"{component.subentry_id}_{key}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, component.subentry_id)},
-            name=f"{NAME} {component.name}",
-            manufacturer=NAME,
-            model={"climate_load": "Climate", "heatpump_load": "Heat pump", "ev_load": "EV charger", "notify_load": "Notification"}.get(
+        info: dict[str, object] = {
+            "identifiers": {(DOMAIN, component.subentry_id)},
+            "name": f"{NAME} {component.name}",
+            "manufacturer": NAME,
+            "model": {"climate_load": "Climate", "heatpump_load": "Heat pump", "ev_load": "EV charger", "notify_load": "Notification"}.get(
                 component.ctype, "Switch"
             ),
-            entry_type=DeviceEntryType.SERVICE,
-        )
+            "entry_type": DeviceEntryType.SERVICE,
+        }
         if _VIA_DEVICE_ID:
             if runtime.hub_device_id:
-                self._attr_device_info["via_device_id"] = runtime.hub_device_id  # type: ignore[typeddict-unknown-key]
+                info["via_device_id"] = runtime.hub_device_id
         else:
-            self._attr_device_info["via_device"] = (DOMAIN, runtime.entry.entry_id)
+            info["via_device"] = (DOMAIN, runtime.entry.entry_id)
+        # Built in one go: from 2026.12 a DeviceInfo is a dataclass, and setting it like a dict is deprecated.
+        self._attr_device_info = DeviceInfo(**info)  # type: ignore[typeddict-item]

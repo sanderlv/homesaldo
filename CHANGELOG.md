@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.23.1
+
+A deeper bug hunt: tested against Home Assistant 2026.12, plus what can go wrong with devices, sensors and restarts.
+
+- **Ready for Home Assistant 2026.12.** The appliance devices no longer use the device info "like a dict", which 2026.12 warns about at every start and which stops working in 2027.12.
+- **A device that fails no longer goes unnoticed.** When a switch, air conditioner or charger refuses an action (offline, out of range), the card says *"That did not work: … HomeSaldo tries again in a moment."*, the log gets one line instead of one every 30 seconds, and the other appliances carry on. With several air conditioners, only the units that really changed are put back later; a unit that could not be put back is tried again.
+- **Everyone in the house can change a mode.** *On now*, *Start now* or *Charge now* in the panel needed an admin account (the mode entity itself never did). Settings stay admin-only.
+- **Midnight is caught up after a restart.** When Home Assistant was off at midnight, manual modes that should go back to automatic at midnight now do so when it starts again.
+- **Quarter-hour and half-hour forecasts.** A paid Forecast.Solar account and Solcast give the forecast per 15 or 30 minutes. HomeSaldo read each period as a whole hour, so the sun per hour looked half (or a quarter) as strong: fewer green hours for the car. Now the periods add up per clock hour. Just after midnight the forecast also switches to the new day at once.
+- **A wrong sensor reads as "not available", not as a wild number.** An energy meter (kWh) picked as a power sensor, or a value like *NaN*, no longer counts as thousands of kW. *Watt* written out in a template sensor now also counts as W.
+
 ## 0.23.0
 
 Bug fixes, after comparing HomeSaldo with evcc, Solar Optimizer and PV Excess Control and the problems their users run into.

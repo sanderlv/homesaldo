@@ -219,6 +219,34 @@ def control_signal_kw(
 # ---------- notifications ----------
 
 
+def kw_factor(unit: str | None) -> float | None:
+    """What to multiply a power reading by to get kW; None when the unit is not a power at all.
+
+    No unit counts as kW. An energy meter (kWh) or anything else picked by mistake gives None,
+    so it reads as "not available" instead of a wild number.
+    """
+    text = (unit or "").strip()
+    if not text:
+        return 1.0
+    if text in ("MW", "megawatt"):
+        return 1000.0
+    lower = text.lower()
+    if lower in ("w", "watt", "watts"):
+        return 0.001
+    if lower in ("kw", "kilowatt", "kilowatts"):
+        return 1.0
+    return None
+
+
+def reading(value: str | None) -> float | None:
+    """A sensor state as a number; None for text, NaN or infinity."""
+    try:
+        number = float(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
 def busy_from(state: str | None, unit: str | None) -> bool | None:
     """Is the appliance running? From a binary sensor, or a power sensor above 50 W."""
     if state is None or state.lower() in _UNKNOWN:

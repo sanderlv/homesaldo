@@ -1207,7 +1207,10 @@ async def test_appliance_devices_hang_under_the_homesaldo_device(hass: HomeAssis
     hub = registry.async_get(runtime.hub_device_id)
     assert hub is not None and hub.name == "HomeSaldo"
     sid = next(iter(runtime.components))
-    device = registry.async_get_device(identifiers={(DOMAIN, sid)})
+    if hasattr(registry, "async_get_device_by_identifier"):
+        device = registry.async_get_device_by_identifier((DOMAIN, sid), entry.entry_id)
+    else:
+        device = registry.async_get_device(identifiers={(DOMAIN, sid)})
     assert device is not None and device.via_device_id == hub.id
 
 
@@ -1359,3 +1362,82 @@ async def test_air_conditioner_changed_by_someone_else(hass: HomeAssistant) -> N
     await runtime.async_evaluate()
     await hass.async_block_till_done()
     assert calls == []
+
+
+async def test_a_failing_device_is_shown_and_does_not_stop_the_loop(hass: HomeAssistant, caplog) -> None:
+    """A switch whose action fails: the card says so, it is logged once, and the next round tries again."""
+    from homeassistant.exceptions import HomeAssistantError
+
+    tries: list = []
+
+    def fail(call) -> None:
+        tries.append(call)
+        raise HomeAssistantError("device offline")
+
+    hass.services.async_register("input_boolean", "turn_on", fail)
+    entry = await _setup(hass)
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=5)
+    component = next(iter(runtime.components.values()))
+    component.simulation = False
+    await runtime.async_evaluate()
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert len(tries) == 2 and component.failing is True
+    assert component.reason.startswith("That did not work: device offline")
+    assert caplog.text.count("Could not switch Boiler") == 1
+    # The day's bookkeeping still ran.
+    assert runtime._last_account is not None
+
+
+async def test_an_energy_meter_is_not_read_as_power(hass: HomeAssistant) -> None:
+    """A kWh sensor picked by mistake reads as "not there", never as thousands of kW."""
+    entry = await _setup(hass)
+    runtime = entry.runtime_data
+    hass.states.async_set("sensor.grid", "12345", {"unit_of_measurement": "kWh"})
+    hass.states.async_set("sensor.solar", "nan", {"unit_of_measurement": "W"})
+    await runtime.async_evaluate()
+    assert runtime.grid_kw is None and runtime.solar_kw is None
+
+
+async def test_everyone_may_change_a_mode(hass: HomeAssistant, hass_ws_client, hass_admin_user) -> None:
+    """A household member without admin rights can still say "on now"; changing settings stays admin-only."""
+    hass_admin_user.groups = []
+    entry = await _setup(hass)
+    component = next(iter(entry.runtime_data.components.values()))
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "homesaldo/appliance/mode", "subentry_id": component.subentry_id, "mode": "on"})
+    assert (await client.receive_json())["success"]
+    assert component.mode == "on"
+    await client.send_json({"id": 2, "type": "homesaldo/order", "ids": []})
+    assert not (await client.receive_json())["success"]
+
+
+async def test_a_missed_midnight_is_caught_up_after_a_restart(hass: HomeAssistant, hass_storage) -> None:
+    """Home Assistant was off at midnight: a manual mode from yesterday goes back to automatic at the start."""
+    yesterday = (dt_util.now().date() - timedelta(days=1)).isoformat()
+    hass_storage[f"{DOMAIN}.running"] = {"version": 1, "key": f"{DOMAIN}.running", "data": {"appliances": {}, "day": yesterday}}
+    entry = _entry()
+    entry.add_to_hass(hass)
+    hass.states.async_set("sensor.solar", "0", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.grid", "0", {"unit_of_measurement": "W"})
+    hass.states.async_set("input_boolean.boiler", "off")
+
+    from custom_components.homesaldo.runtime import HomeSaldoRuntime
+
+    original = HomeSaldoRuntime.async_start
+
+    async def start_with_a_manual_mode(self) -> None:
+        for component in self.components.values():
+            component.mode = "on"  # as the mode entity restores it
+        await original(self)
+
+    HomeSaldoRuntime.async_start = start_with_a_manual_mode
+    try:
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    finally:
+        HomeSaldoRuntime.async_start = original
+    component = next(iter(entry.runtime_data.components.values()))
+    assert component.mode == "auto"
+    assert hass_storage[f"{DOMAIN}.running"]["data"]["day"] == dt_util.now().date().isoformat()

@@ -380,7 +380,7 @@ async def ws_visible(hass: HomeAssistant, connection: websocket_api.ActiveConnec
     connection.send_result(msg["id"], {"ok": True})
 
 
-@websocket_api.require_admin
+# Not admin-only: anyone in the house may say "on now" or "Start now", just as with the mode entity itself.
 @websocket_api.websocket_command(
     {
         vol.Required("type"): "homesaldo/appliance/mode",
