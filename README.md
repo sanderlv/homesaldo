@@ -252,6 +252,8 @@ GPL-3.0. See [LICENSE](LICENSE).
 
 Als de salderingsregeling stopt, levert elke teruggeleverde kWh weinig op en kost elke kWh uit het net de volle prijs. HomeSaldo is een integratie voor Home Assistant die je apparaten op je eigen zon laat draaien: het zet de boiler aan, laat de airco's koelen, kiest hoe de auto laadt en meldt wanneer je de droger kunt starten. Bij elke beslissing staat een uitleg in gewone taal.
 
+![Het HomeSaldo-paneel](images/preview-nl.gif)
+
 > **Status: alfa.** Vijf soorten verbruikers (Schakelaar, Klimaat, Warmtepomp, Laadpunt en Melding) en een eigen paneel in de zijbalk. Alles begint in simulatie, dus er schakelt niets tot jij dat wilt. Wat er per versie veranderde staat in de [changelog](CHANGELOG.md).
 
 ### Wat HomeSaldo wel doet, en wat het laat
