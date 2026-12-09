@@ -10,6 +10,11 @@
     "recorder",
     "websocket_api"
   ],
+  "categories": [
+    "energy.solar_batteries",
+    "energy.ev_charging",
+    "climate.heat_pumps_air_conditioning"
+  ],
   "codeowners": [
     "@sanderlv"
   ],
@@ -21,5 +26,5 @@
   "issue_tracker": "https://github.com/sanderlv/homesaldo/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.24.0"
+  "version": "0.24.1"
 }

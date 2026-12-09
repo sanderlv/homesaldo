@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.1
+
+- **Listed in the right Marketplace categories.** The manifest now names its categories (solar and batteries, EV charging, heat pumps and air conditioning), so HomeSaldo shows up under those filters in the Home Assistant Marketplace.
+
 ## 0.24.0
 
 A second bug hunt, this time from other sources: Home Assistant's own quality rules and developer notes, the recorder, extra checks on the code, and the installation it runs in.
