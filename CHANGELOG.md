@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.23.2
+
+- **Fix: the day chart no longer counts the car as house use.** The grey line on **Now & next** was the whole house, so a car charging at 11 kW stretched the scale to 15 kW: the sun became a flat line and the surplus disappeared. The line is now **the rest of the house**, without the appliances in the rows below (as the car's window and the learning already did since 0.22.3). Pointing at the chart shows the rest of the house and each appliance that ran with its own kW, which together make the whole house.
+
 ## 0.23.1
 
 A deeper bug hunt: tested against Home Assistant 2026.12, plus what can go wrong with devices, sensors and restarts.

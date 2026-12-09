@@ -29,8 +29,8 @@ const TEXTS = {
     phonesOwnHelp: "Nothing chosen: the standard phones under Settings > Notifications.",
     nightKeepHelp: "Below this, HomeSaldo switches nothing on before sunrise. The battery itself keeps delivering to the house, down to its own minimum; keep this above it.",
     nightHelp: "At night your house runs on the battery anyway. This is only about appliances that would otherwise wait for the sun: HomeSaldo switches them on a little earlier, on what is left in the battery, so the battery is empty enough when the sun comes up. Which appliances: tick it at Change of that appliance.",
-    planHelp: "Today at a glance: what the sun did and will probably do, and when each appliance may run, ran or will probably run.",
-    leg: { forecast: "sun forecast", sun: "sun", house: "house use", surplus: "solar surplus", allowed: "may run", expected: "probably", ran: "ran", batt: "battery charged",
+    planHelp: "Today at a glance: what the sun did and will probably do, and when each appliance may run, ran or will probably run. The grey line is the rest of the house, without the appliances below.",
+    leg: { forecast: "sun forecast", sun: "sun", house: "rest of the house", surplus: "solar surplus", allowed: "may run", expected: "probably", ran: "ran", batt: "battery charged",
       sim: "would run (simulation)", night: "room for the sun", now: "now" },
     expectedNext: (w) => `Probably enough sun: ${w}`, nothingExpected: "Today there is probably not enough sun for this appliance.", nothingTomorrow: "Tomorrow there is probably not enough sun for this appliance.",
     nothingExpectedMany: "Today there is probably not enough sun for these.", nothingTomorrowMany: "Tomorrow there is probably not enough sun for these.",
@@ -187,7 +187,7 @@ const TEXTS = {
     advanced: "Advanced",
     advancedHint: { outside: "outside temperature and solar buffer", delays: "delays", power: "measured power", night: "Room for the sun",
       phones: "phones", morning: "morning message", plug: "plug sensor, full car, charges on sun from", forecast: "forecast", revert: "when a manual mode ends" },
-    tl: { sun: "Sun", house: "House use", forecast: "Sun forecast", surplus: "Solar surplus", on: "On", sim: "Would run", nothing: "Nothing measured yet" },
+    tl: { sun: "Sun", house: "Rest of the house", forecast: "Sun forecast", surplus: "Solar surplus", on: "On", sim: "Would run", nothing: "Nothing measured yet" },
     log: { all: "All", today: "Today", yesterday: "Yesterday" },
     holidayStart: "Turn on", holidayStop: "Turn off", holidayNow: "On holiday now", holidayBy: (n) => `because ${n} is on`,
     holidayKeeps: (list) => `On · keeps going: ${list}`, holidayAllAlone: "On · everything left alone",
@@ -309,8 +309,8 @@ const TEXTS = {
     phonesOwnHelp: "Niets gekozen: de standaardtelefoons bij Instellingen > Meldingen.",
     nightKeepHelp: "Daaronder zet HomeSaldo voor zonsopkomst niets meer aan. De batterij zelf levert gewoon door aan het huis, tot zijn eigen minimum; houd dit daarboven.",
     nightHelp: "'s Nachts draait je huis toch al op de batterij. Dit gaat alleen over verbruikers die anders op de zon wachten: HomeSaldo zet ze iets eerder aan, op wat er nog in de batterij zit, zodat de batterij leeg genoeg is als de zon opkomt. Welke verbruikers: vink het aan bij Wijzigen van die verbruiker.",
-    planHelp: "Vandaag in één oogopslag: wat de zon deed en waarschijnlijk nog doet, en wanneer elke verbruiker mag, draaide of waarschijnlijk gaat draaien.",
-    leg: { forecast: "verwachting zon", sun: "zon", house: "huisverbruik", surplus: "zonoverschot", allowed: "mag draaien", expected: "waarschijnlijk", ran: "draaide", batt: "batterij laadde",
+    planHelp: "Vandaag in één oogopslag: wat de zon deed en waarschijnlijk nog doet, en wanneer elke verbruiker mag, draaide of waarschijnlijk gaat draaien. De grijze lijn is de rest van het huis, zonder de verbruikers hieronder.",
+    leg: { forecast: "verwachting zon", sun: "zon", house: "rest van het huis", surplus: "zonoverschot", allowed: "mag draaien", expected: "waarschijnlijk", ran: "draaide", batt: "batterij laadde",
       sim: "zou draaien (simulatie)", night: "ruimte voor de zon", now: "nu" },
     expectedNext: (w) => `Waarschijnlijk genoeg zon: ${w}`, nothingExpected: "Vandaag komt er waarschijnlijk niet genoeg zon voor deze verbruiker.", nothingTomorrow: "Morgen komt er waarschijnlijk niet genoeg zon voor deze verbruiker.",
     nothingExpectedMany: "Vandaag komt er waarschijnlijk niet genoeg zon voor deze verbruikers.", nothingTomorrowMany: "Morgen komt er waarschijnlijk niet genoeg zon voor deze verbruikers.",
@@ -466,7 +466,7 @@ const TEXTS = {
     advanced: "Geavanceerd",
     advancedHint: { outside: "buitentemperatuur en zonnebuffer", delays: "vertragingen", power: "gemeten vermogen", night: "ruimte voor de zon",
       phones: "telefoons", morning: "ochtendbericht", plug: "stekkersensor, volle auto, laadt op zon vanaf", forecast: "verwachting", revert: "wanneer een handmatige stand stopt" },
-    tl: { sun: "Zon", house: "Huisverbruik", forecast: "Verwachting zon", surplus: "Zonoverschot", on: "Aan", sim: "Zou draaien", nothing: "Nog niets gemeten" },
+    tl: { sun: "Zon", house: "Rest van het huis", forecast: "Verwachting zon", surplus: "Zonoverschot", on: "Aan", sim: "Zou draaien", nothing: "Nog niets gemeten" },
     log: { all: "Alles", today: "Vandaag", yesterday: "Gisteren" },
     holidayStart: "Aanzetten", holidayStop: "Uitzetten", holidayNow: "Nu op vakantie", holidayBy: (n) => `omdat ${n} aan staat`,
     holidayKeeps: (list) => `Aan · gaat door: ${list}`, holidayAllAlone: "Aan · alles met rust gelaten",
@@ -709,6 +709,13 @@ class HomeSaldoPanel extends HTMLElement {
     const active = this.shadowRoot.activeElement;
     if (this._form || this._dragging || (active && ["INPUT", "SELECT"].includes(active.tagName))) return;
     this._render(true);
+  }
+
+  // What the house used without the appliances that measure themselves (a charging car, a heat pump).
+  _restKw(p) {
+    if (typeof p.h !== "number" || !Number.isFinite(p.h)) return null;
+    const own = Object.values(p.a || {}).reduce((sum, kw) => sum + (Number(kw) || 0), 0);
+    return Math.max(0, p.h - own);
   }
 
   _fmt(value, digits = 1) {
@@ -1931,8 +1938,11 @@ class HomeSaldoPanel extends HTMLElement {
     const f = (v) => v.toFixed(1);
     // The scale follows the sun and, by day, the house use, so sun and house compare on one scale.
     // Only at night (a car charging, say) the house line may be cut off at the top.
-    const dayHouse = plan.samples.filter((p) => (p.s || 0) > 0.02).map((p) => p.h || 0);
-    const peak = Math.max(1, ...plan.forecast.map((p) => p[1]), ...plan.samples.map((p) => p.s || 0), ...dayHouse) * 1.1;
+    // The grey line is the rest of the house: without what the appliances below use themselves,
+    // so a car charging at 11 kW does not flatten the sun or swallow the surplus.
+    const S = plan.samples.map((p) => ({ ...p, r: this._restKw(p) }));
+    const dayHouse = S.filter((p) => (p.s || 0) > 0.02).map((p) => p.r || 0);
+    const peak = Math.max(1, ...plan.forecast.map((p) => p[1]), ...S.map((p) => p.s || 0), ...dayHouse) * 1.1;
     const y = (kw) => top + chartH - (chartH * kw) / peak;
     // One line per row: the home battery first (it gets the sun first), then the appliances in order.
     const lines = [
@@ -1962,12 +1972,11 @@ class HomeSaldoPanel extends HTMLElement {
     const area = fc.length
       ? `<path class="tl-fc" d="M${f(x(fc[0][0] - 30))},${f(y(0))} ${fc.map(([m, kw]) => `L${f(x(m))},${f(y(kw))}`).join(" ")} L${f(x(fc[fc.length - 1][0] + 30))},${f(y(0))}"/>` : "";
     const val = (p, key) => Math.min(Math.max(0, p[key] || 0), peak);
-    const S = plan.samples;
     const line = (key, cls) => S.length ? `<path class="${cls}" d="${S.map((p, i) => `${i ? "L" : "M"}${f(x(p.m))},${f(y(val(p, key)))}`).join(" ")}"/>` : "";
     const sunArea = S.length
       ? `<path class="tl-sunarea" d="M${f(x(S[0].m))},${f(y(0))} ${S.map((p) => `L${f(x(p.m))},${f(y(val(p, "s")))}`).join(" ")} L${f(x(S[S.length - 1].m))},${f(y(0))} Z"/>` : "";
     const surplus = S.length
-      ? `<path class="tl-surplus" d="M${S.map((p) => `${f(x(p.m))},${f(y(Math.max(val(p, "s"), val(p, "h"))))}`).join(" L")} L${[...S].reverse().map((p) => `${f(x(p.m))},${f(y(val(p, "h")))}`).join(" L")} Z"/>` : "";
+      ? `<path class="tl-surplus" d="M${S.map((p) => `${f(x(p.m))},${f(y(Math.max(val(p, "s"), val(p, "r"))))}`).join(" L")} L${[...S].reverse().map((p) => `${f(x(p.m))},${f(y(val(p, "r")))}`).join(" L")} Z"/>` : "";
     const now = minutes(plan.now);
     let rows = "";
     lines.forEach((l, i) => {
@@ -1996,7 +2005,7 @@ class HomeSaldoPanel extends HTMLElement {
     const H = top + chartH + 10 + lines.length * rowH + 26;
     this._tlGeo = { W, H, left, right, top };
     const hover = `<line class="tl-hover" x1="0" x2="0" y1="${top}" y2="${top + chartH + 8 + lines.length * rowH}" visibility="hidden"/>`;
-    const svg = `<div class="tlwrap"><svg class="timeline" viewBox="0 0 ${W} ${H}" style="max-width:${W}px">${grid}${marks}${sunArea}${surplus}${area}${line("h", "tl-house")}${rows}${nowLine}${kwLabel}${hover}</svg>
+    const svg = `<div class="tlwrap"><svg class="timeline" viewBox="0 0 ${W} ${H}" style="max-width:${W}px">${grid}${marks}${sunArea}${surplus}${area}${line("r", "tl-house")}${rows}${nowLine}${kwLabel}${hover}</svg>
       <div class="tltip" hidden></div></div>`;
     // A swatch and its word stay together when the legend wraps (on a phone).
     const lg = (cls, label) => `<span class="lgi"><span class="sw ${cls}"></span>${label}</span>`;
@@ -2096,13 +2105,15 @@ class HomeSaldoPanel extends HTMLElement {
     const rows = [];
     if (p && num(p.s)) rows.push([t.tl.sun, `${this._fmt(p.s)} kW`, "sun"]);
     if (fc) rows.push([t.tl.forecast, `${this._fmt(fc[1])} kW`, "fc"]);
-    if (p && num(p.h)) rows.push([t.tl.house, `${this._fmt(p.h)} kW`, "house"]);
-    if (p && num(p.s) && num(p.h)) rows.push([t.tl.surplus, `${this._fmt(Math.max(0, p.s - p.h))} kW`, "surplus"]);
+    const rest = p ? this._restKw(p) : null;
+    if (num(rest)) rows.push([t.tl.house, `${this._fmt(rest)} kW`, "house"]);
+    if (p && num(p.s) && num(rest)) rows.push([t.tl.surplus, `${this._fmt(Math.max(0, p.s - rest))} kW`, "surplus"]);
     if (p && num(p.b) && Math.abs(p.b) > 0.05) rows.push([t.st.battery, `${p.b > 0 ? t.charging : t.discharging} ${this._fmt(Math.abs(p.b))} kW`, "batt"]);
     const comps = this._data.components;
     const on = p ? comps.filter((c) => p.a && p.a[c.id] > 0.05) : [];
     const sim = p ? comps.filter((c) => (p.sim || []).includes(c.id) && !on.includes(c)) : [];
-    if (on.length) rows.push([t.tl.on, on.map((c) => c.name).join(", "), "ran"]);
+    // Each appliance that ran, with what it used: together with the rest of the house that is the whole house.
+    for (const c of on) rows.push([c.name, `${this._fmt(p.a[c.id])} kW`, "ran"]);
     if (sim.length) rows.push([t.tl.sim, sim.map((c) => c.name).join(", "), "sim"]);
     const time = `${String(hour).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
     tip.innerHTML = `<b class="tt">${time}</b>${rows.map(([k, v, cls]) => `<div><span><i class="sw ${cls}"></i>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}
