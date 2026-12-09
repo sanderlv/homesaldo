@@ -44,11 +44,56 @@
           "battery_full_margin": "Forecasts are often too sunny: HomeSaldo only counts on this share of it.",
           "night_keep_soc": "Below this charge HomeSaldo switches nothing on before sunrise. The battery itself keeps delivering to the house, down to its own minimum."
         }
+      },
+      "reconfigure": {
+        "title": "Change energy sources",
+        "description": "Change where HomeSaldo sees your solar power, the grid and the battery. Your appliances stay as they are.",
+        "data": {
+          "solar_sensors": "Solar power sensors",
+          "grid_sensor": "Grid power sensor",
+          "grid_import_positive": "Import from the grid is positive",
+          "control_signal": "What the rules look at",
+          "battery_soc_sensor": "Battery charge (%)",
+          "battery_power_sensor": "Battery power",
+          "battery_charge_positive": "Charging the battery is positive",
+          "language": "Language of HomeSaldo's texts",
+          "battery_first_soc": "Battery first up to",
+          "night_remainder": "Room for the sun",
+          "night_keep_soc": "Room for the sun: stop at battery charge",
+          "night_forecast_sensor": "Room for the sun: solar forecast today (kWh)",
+          "night_refill_kwh": "Room for the sun: only when the forecast is at least",
+          "night_minutes": "Room for the sun: minutes before sunrise",
+          "pause_entity": "On holiday when this is on (optional)",
+          "notify_default": "Notifications to",
+          "battery_full_today": "Battery full today",
+          "battery_capacity_kwh": "Battery capacity",
+          "battery_max_kw": "Most the battery charges with",
+          "battery_full_margin": "Count with this share of the forecast"
+        },
+        "data_description": {
+          "solar_sensors": "One or more sensors in W or kW; HomeSaldo adds them up.",
+          "grid_sensor": "Usually your P1 meter, in W or kW.",
+          "grid_import_positive": "Turn off if your meter shows import as a negative number.",
+          "control_signal": "With a home battery that keeps the grid at zero, choose solar power.",
+          "battery_soc_sensor": "Optional, for the dashboard.",
+          "battery_power_sensor": "Optional, in W or kW. Used for the dashboard and to calculate the house use.",
+          "language": "The panel and the reasons. Entity names follow the language of Home Assistant.",
+          "battery_first_soc": "Appliances only start once the home battery is this full. 0 turns this off.",
+          "night_remainder": "Before sunrise, switch on appliances that otherwise wait for the sun (such as a boiler), on what is left in the home battery, when the sun fills it again today. Which appliances: tick it at each appliance.",
+          "pause_entity": "For example your own holiday mode. On holiday HomeSaldo leaves appliances alone, except the ones you tick on the Holiday card of the panel.",
+          "notify_default": "The standard phones for every notification. An appliance can have its own phones instead; then only those get its notifications.",
+          "battery_full_today": "With Battery first: an appliance may go first when the sun that is left today still fills the battery as well.",
+          "battery_capacity_kwh": "How much the home battery stores when full (kWh). Needed for Battery full today.",
+          "battery_max_kw": "Optional (kW). The most the home battery charges with, for example 3 for three units of 1 kW. Empty: learned from its power sensor. Above this, the sun is there for the appliances.",
+          "battery_full_margin": "Forecasts are often too sunny: HomeSaldo only counts on this share of it.",
+          "night_keep_soc": "Below this charge HomeSaldo switches nothing on before sunrise. The battery itself keeps delivering to the house, down to its own minimum."
+        }
       }
     },
     "abort": {
       "already_configured": "HomeSaldo is already set up.",
-      "single_instance_allowed": "HomeSaldo is already set up."
+      "single_instance_allowed": "HomeSaldo is already set up.",
+      "reconfigure_successful": "The energy sources have been changed."
     }
   },
   "options": {
@@ -415,6 +460,12 @@
       "grey_night_level": {
         "name": "Night level before a grey day"
       }
+    }
+  },
+  "issues": {
+    "entity_missing": {
+      "title": "{name} uses an entity that no longer exists",
+      "description": "{name} uses {entity}, but Home Assistant does not know it (any more). It may have been renamed or removed. Pick it again in the HomeSaldo panel (Appliances or Settings); until then HomeSaldo cannot read or switch it."
     }
   }
 }

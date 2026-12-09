@@ -20,11 +20,27 @@ jobs:
           category: integration
 
   tests:
+    # Python 3.13 gets an older Home Assistant, 3.14 the newest the test plugin supports.
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.13", "3.14"]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.13"
+          python-version: ${{ matrix.python-version }}
       - run: pip install -r requirements_test.txt
-      - run: pytest
+      - run: pytest --cov=custom_components/homesaldo --cov-report=term --cov-fail-under=95
+
+  typing:
+    # Strict typing against the newest Home Assistant.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: pip install homeassistant==2026.12.0 mypy==2.4.1
+      - run: mypy custom_components/homesaldo --strict --ignore-missing-imports

@@ -541,7 +541,7 @@ def decide_ev(
 
     if night and level < target_value:
         if sunny:
-            return EvDecision(EV_FULL, "ev_night_sunny", {**whole, "forecast": float(forecast_kwh)})
+            return EvDecision(EV_FULL, "ev_night_sunny", {**whole, "forecast": float(forecast_kwh or 0.0)})
         if grey:
             return EvDecision(EV_FULL, "ev_night_grey", whole)
         return EvDecision(EV_FULL, "ev_night_min", whole)

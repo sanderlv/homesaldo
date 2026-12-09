@@ -103,3 +103,56 @@ async def test_climate_component(hass: HomeAssistant) -> None:
     assert component.ctype == "climate_load"
     assert component.modes == ["auto", "leave"]
     assert component.rules["setpoint"] == 23.0
+
+
+async def test_options_reconfigure_and_every_appliance_form(hass: HomeAssistant) -> None:
+    """Sources can be changed twice over (options and reconfigure); each appliance type has its form; an appliance can be changed."""
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    hass.states.async_set("sensor.solar", "0", {"unit_of_measurement": "W", "device_class": "power"})
+    hass.states.async_set("sensor.grid", "0", {"unit_of_measurement": "W", "device_class": "power"})
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=DOMAIN, data=SOURCES)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.FORM
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {**SOURCES, CONF_GRID_SENSOR: "sensor.grid"})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+    result = await entry.start_reconfigure_flow(hass)
+    assert result["type"] is FlowResultType.FORM and result["step_id"] == "reconfigure"
+    hass.states.async_set("sensor.p1", "0", {"unit_of_measurement": "W", "device_class": "power"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {**SOURCES, CONF_GRID_SENSOR: "sensor.p1"})
+    assert result["type"] is FlowResultType.ABORT and result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+    assert entry.options[CONF_GRID_SENSOR] == "sensor.p1"
+
+    for ctype in ("heatpump_load", "notify_load", "climate_load", "ev_load"):
+        result = await hass.config_entries.subentries.async_init(
+            (entry.entry_id, SUBENTRY_COMPONENT), context={"source": config_entries.SOURCE_USER}
+        )
+        result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"name": ctype, "component_type": ctype})
+        assert result["type"] is FlowResultType.FORM and result["step_id"] == "details"
+
+    hass.states.async_set("input_boolean.boiler", "off")
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, SUBENTRY_COMPONENT), context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"name": "Boiler", "component_type": "switch_load"})
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {
+        "target_entity": "input_boolean.boiler", "window_start": "08:00:00", "window_end": "20:00:00",
+        "min_on_minutes": 5, "min_off_minutes": 5, "nominal_power_kw": 0.4, "revert": "midnight",
+    })
+    await hass.async_block_till_done()
+    subentry = next(iter(entry.subentries.values()))
+    result = await entry.start_subentry_reconfigure_flow(hass, subentry.subentry_id)
+    assert result["type"] is FlowResultType.FORM
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {
+        "target_entity": "input_boolean.boiler", "window_start": "09:00:00", "window_end": "20:00:00",
+        "min_on_minutes": 5, "min_off_minutes": 5, "nominal_power_kw": 0.5, "revert": "midnight",
+    })
+    assert result["type"] is FlowResultType.ABORT and result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+    assert entry.subentries[subentry.subentry_id].data["nominal_power_kw"] == 0.5

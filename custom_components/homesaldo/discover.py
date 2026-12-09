@@ -64,7 +64,7 @@ PROGRAMME_WORDS = (
 )
 
 
-def _store(hass: HomeAssistant) -> Store:
+def _store(hass: HomeAssistant) -> Store[dict[str, Any]]:
     from .runtime import shared_store
 
     return shared_store(hass, "discover")
@@ -117,9 +117,9 @@ async def async_discover(hass: HomeAssistant, runtime: HomeSaldoRuntime) -> dict
     registry = er.async_get(hass)
     devices = dr.async_get(hass)
     by_device: dict[str, list[er.RegistryEntry]] = defaultdict(list)
-    for entry in registry.entities.values():
-        if entry.device_id and not entry.disabled_by:
-            by_device[entry.device_id].append(entry)
+    for reg_entry in registry.entities.values():
+        if reg_entry.device_id and not reg_entry.disabled_by:
+            by_device[reg_entry.device_id].append(reg_entry)
 
     def unit(entity_id: str) -> str | None:
         state = hass.states.get(entity_id)
@@ -141,9 +141,9 @@ async def async_discover(hass: HomeAssistant, runtime: HomeSaldoRuntime) -> dict
         if not device_id:
             return []
         return sorted(
-            entry.entity_id
-            for entry in by_device[device_id]
-            if entry.domain == "sensor" and unit(entry.entity_id) in POWER_UNITS
+            sibling.entity_id
+            for sibling in by_device[device_id]
+            if sibling.domain == "sensor" and unit(sibling.entity_id) in POWER_UNITS
         )
 
     used = _used_entities(runtime)
@@ -197,7 +197,7 @@ async def async_discover(hass: HomeAssistant, runtime: HomeSaldoRuntime) -> dict
     for state in hass.states.async_all("select"):
         options = options_of(state.entity_id)
         entry = registry.async_get(state.entity_id)
-        solar = next((o for o in ("custom_solar", "smart_solar", "solar", "pv") if o in options), None) or next(
+        solar: str | None = next((o for o in ("custom_solar", "smart_solar", "solar", "pv") if o in options), None) or next(
             (o for o in options if "solar" in o.lower()), None
         )
         if solar is None or entry is None or entry.platform == DOMAIN:
@@ -214,7 +214,7 @@ async def async_discover(hass: HomeAssistant, runtime: HomeSaldoRuntime) -> dict
         # Only a real charger: it has a charge switch or tells whether a car is connected.
         if switch is None and plug is None:
             continue
-        full = next((o for o in ("default", "fast", "normal", "now") if o in options), None) or next(
+        full: str = next((o for o in ("default", "fast", "normal", "now") if o in options), None) or next(
             (o for o in options if o != solar), "default"
         )
         data: dict[str, Any] = {
@@ -289,14 +289,14 @@ async def async_discover(hass: HomeAssistant, runtime: HomeSaldoRuntime) -> dict
         if not starts:
             continue
         status = [e for e in siblings if e.domain == "sensor" and e.entity_id.endswith("operation_state")]
-        data: dict[str, Any] = {CONF_START_ENTITY: starts[0].entity_id, CONF_READY_SENSOR: state.entity_id}
+        remote: dict[str, Any] = {CONF_START_ENTITY: starts[0].entity_id, CONF_READY_SENSOR: state.entity_id}
         if status:
-            data[CONF_BUSY_SENSOR] = status[0].entity_id
+            remote[CONF_BUSY_SENSOR] = status[0].entity_id
         power = power_sensors(entry.device_id)
         if power:
-            data[CONF_POWER_SENSORS] = power
+            remote[CONF_POWER_SENSORS] = power
         candidates.append(
-            {"key": starts[0].entity_id, "type": TYPE_NOTIFY_LOAD, "name": device_name(entry, name(starts[0].entity_id)), "data": data}
+            {"key": starts[0].entity_id, "type": TYPE_NOTIFY_LOAD, "name": device_name(entry, name(starts[0].entity_id)), "data": remote}
         )
 
     def on_used_device(candidate: dict[str, Any]) -> bool:

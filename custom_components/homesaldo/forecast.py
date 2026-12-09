@@ -7,6 +7,8 @@ from sunrise to sunset, scaled to the forecast total of the day.
 
 from __future__ import annotations
 
+from typing import Any
+
 from datetime import datetime, timedelta
 import logging
 import math
@@ -28,7 +30,7 @@ async def async_hourly_forecast(hass: HomeAssistant) -> Hours | None:
         return None
     try:
         manager = await async_get_manager(hass)
-        prefs = manager.data or {}
+        prefs: dict[str, Any] = dict(manager.data or {})
         entry_ids = {
             entry_id
             for source in prefs.get("energy_sources", [])
@@ -43,8 +45,8 @@ async def async_hourly_forecast(hass: HomeAssistant) -> Hours | None:
             entry = hass.config_entries.async_get_entry(entry_id)
             if entry is None or entry.domain not in platforms:
                 continue
-            forecast = await platforms[entry.domain](hass, entry_id)
-            for timestamp, wh in ((forecast or {}).get("wh_hours") or {}).items():
+            forecast: dict[str, Any] = dict(await platforms[entry.domain](hass, entry_id) or {})
+            for timestamp, wh in (forecast.get("wh_hours") or {}).items():
                 totals[timestamp] = totals.get(timestamp, 0.0) + float(wh)
     except Exception:  # noqa: BLE001 - the forecast is a nice-to-have
         _LOGGER.debug("No hourly solar forecast", exc_info=True)

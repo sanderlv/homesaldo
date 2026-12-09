@@ -1,0 +1,102 @@
+# HomeSaldo against Home Assistant's Integration Quality Scale
+# https://developers.home-assistant.io/docs/core/integration-quality-scale/
+#
+# Self-assessed: the official tiers are only given to integrations inside
+# Home Assistant itself. Every rule up to and including Platinum is done or
+# does not apply (exempt, with the reason).
+rules:
+  # Bronze
+  action-setup:
+    status: exempt
+    comment: HomeSaldo has no actions of its own; everything goes through its entities and panel.
+  appropriate-polling:
+    status: done
+    comment: Entities do not poll. One evaluation every 30 seconds reads states Home Assistant already has.
+  brands: done
+  common-modules: done
+  config-flow-test-coverage: done
+  config-flow: done
+  dependency-transparency:
+    status: exempt
+    comment: No requirements; HomeSaldo uses no external library.
+  docs-actions:
+    status: exempt
+    comment: No actions (the README says so).
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  entity-event-setup: done
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data: done
+  test-before-configure:
+    status: exempt
+    comment: Nothing to connect to. The setup only offers entities that exist, through selectors.
+  test-before-setup:
+    status: exempt
+    comment: Nothing to connect to. Sensors that are missing show as a Repairs issue and on the dashboard.
+  unique-config-entry: done
+
+  # Silver
+  action-exceptions:
+    status: exempt
+    comment: No actions. A failed switch or start is logged once and shown as the appliance's reason.
+  config-entry-unloading: done
+  docs-configuration-parameters: done
+  docs-installation-parameters: done
+  entity-unavailable:
+    status: done
+    comment: Values become unknown when the sensors they come from have no value.
+  integration-owner: done
+  log-when-unavailable:
+    status: done
+    comment: One log line when the solar or grid sensor gives no value, one when it is back.
+  parallel-updates: done
+  reauthentication-flow:
+    status: exempt
+    comment: No credentials.
+  test-coverage: done
+
+  # Gold
+  devices: done
+  diagnostics: done
+  discovery-update-info:
+    status: exempt
+    comment: No network devices. HomeSaldo only uses entities Home Assistant already has.
+  discovery:
+    status: exempt
+    comment: Nothing to find on the network. Discover in the panel suggests appliances from existing entities.
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
+  docs-supported-devices: done
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
+  dynamic-devices:
+    status: done
+    comment: An appliance added in the panel gets its device and entities right away, without a restart.
+  entity-category: done
+  entity-device-class: done
+  entity-disabled-by-default:
+    status: done
+    comment: The control signal (a copy of what the panel shows) starts disabled.
+  entity-translations: done
+  exception-translations:
+    status: done
+    comment: No exceptions reach the user from Home Assistant; the panel shows every error in English or Dutch.
+  icon-translations: done
+  reconfiguration-flow: done
+  repair-issues: done
+  stale-devices:
+    status: done
+    comment: Removing an appliance removes its device and entities.
+
+  # Platinum
+  async-dependency:
+    status: exempt
+    comment: No external library.
+  inject-websession:
+    status: exempt
+    comment: HomeSaldo makes no HTTP requests.
+  strict-typing: done

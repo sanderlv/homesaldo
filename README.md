@@ -226,6 +226,76 @@ This makes it easy to keep a backup, move to another Home Assistant, or get help
 | On holiday when this is on | Optional, for example your own holiday mode. |
 | Language | Follow Home Assistant, English or Dutch. |
 
+## Entities
+
+HomeSaldo makes one device for itself and one per appliance. You do not need them for the panel; they are there for your own dashboards and automations.
+
+| Device | Entities |
+|---|---|
+| HomeSaldo | Solar power, grid power and house power (kW); solar used, exported and simulation extra today (kWh); self-consumption today (%); the switches **On/Off** and **Holiday**; *Control signal* (diagnostic: what the rules look at) |
+| Each appliance | **Status** and **Reason** (diagnostic); **Mode** (Automatic, On, Off, Leave alone and so on); **Simulation** and the numbers of its rules (configuration) |
+
+HomeSaldo has no actions of its own: everything goes through these entities and the panel.
+
+## How it keeps up to date
+
+- **Every 30 seconds** HomeSaldo reads its sensors and decides. It switches at most a few times an hour, because every rule has a delay. Entities update the moment a decision changes; nothing polls your devices.
+- **At night (03:17)** it learns from the recorder what each appliance uses and what the house uses without them. The first time a few minutes after installing.
+- **The solar forecast** comes from your energy dashboard and is read again on a new day.
+- **After a restart** it waits two minutes before switching, so other integrations can load first. A solar sensor that drops out for a moment is bridged for up to 10 minutes with its last value.
+
+## Examples
+
+- **Boiler on a smart plug** (Switch): on above 1.5 kW of sun between 08:00 and 20:00, off below 0.8 kW for 15 minutes. With **Battery first**, only once the battery has 80%.
+- **Three air conditioners on one outdoor unit** (Climate): cool on the sun when the warmest room is above 24 °C, to 23 °C, and a degree further with a lot of sun left.
+- **Car at a Peblar** (EV charger): the charger's solar mode by day; at night only up to 40% on a normal day, 60% before a day without sun, 30% before a sunny one.
+- **Washer and dryer** (Notification or Remote start): a message in the morning with the best time, or a start on the sun when it is made ready with Remote Start.
+
+## Supported devices
+
+HomeSaldo works with what Home Assistant already knows; it talks to no device or cloud itself.
+
+| Needed | Works with |
+|---|---|
+| Solar power | Any power sensor in W or kW (inverter, P1 meter, Enphase, Growatt, SolarEdge and so on), several added up |
+| Grid power | Any power sensor, usually the P1 meter; import positive or negative |
+| Switch | Any `switch`, `light` or `input_boolean` |
+| Climate | `climate` entities with a cool or heat mode (MHI, Daikin, Midea and so on), optionally with a power sensor per outdoor unit |
+| Heat pump | A `climate` thermostat with a target temperature |
+| EV charger | A charger with a solar mode as a `select` (for example Peblar) or a charging switch, optionally the car's level |
+| Notification | The `notify` services of the Home Assistant app on your phones |
+| Remote start | A start `button` (for example Home Connect), optionally a ready sensor |
+| Battery (optional) | A charge sensor (%) and a power sensor; HomeSaldo never controls the battery |
+
+## Known limitations
+
+- One HomeSaldo per Home Assistant.
+- No prices or dynamic tariffs, on purpose.
+- HomeSaldo never sets battery power or charge current; a charger without its own solar mode can only be allowed or stopped.
+- Learning needs the recorder. Without history HomeSaldo uses the fixed power you enter.
+- A car that sleeps reports no level; HomeSaldo uses the last known one and says how old it is.
+- The panel is in English and Dutch.
+
+## Troubleshooting
+
+- **Nothing switches.** Look at the appliance's reason. Usual causes: it is still in **simulation**, HomeSaldo is **off**, it is on **holiday**, a **manual mode** is set, or someone switched it by hand (then HomeSaldo leaves it alone until midnight).
+- **Numbers look wrong.** Check the sign of the grid meter (**Import is positive**) and that solar and grid sensors are in W or kW.
+- **"Uses an entity that no longer exists"** under Repairs or on the dashboard: pick the entity again in the panel. Renamed entities are followed by themselves.
+- **The panel looks old after an update.** Reload the page without cache (Ctrl+F5, or pull down in the app).
+- **More detail.** **Settings > Devices & services > HomeSaldo > ⋮ > Enable debug logging**, reproduce it, then disable it again to download the log. Add the diagnostics to an issue.
+
+## Removing HomeSaldo
+
+HomeSaldo puts nothing back when it is removed: an appliance it switched on stays on, an air conditioner keeps its setpoint, the charger keeps its mode. To leave everything as it was:
+
+1. Turn on **Holiday**, with nothing ticked on the Holiday card, and wait a minute: HomeSaldo puts back what it switched on itself.
+2. **Settings > Devices & services > HomeSaldo > ⋮ > Delete**. Its devices and entities go with it.
+3. In HACS, open HomeSaldo, choose **Remove** and restart Home Assistant.
+
+## Quality
+
+HomeSaldo follows every rule of Home Assistant's [Integration Quality Scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/), Bronze through **Platinum**: a UI setup that can be changed later, translated texts, entities with categories and icons, diagnostics, Repairs, strict typing and tests for nearly every line (about 98%). Every change is tested automatically on two Home Assistant versions and type-checked against the newest. The official tiers are only given to integrations inside Home Assistant itself, so this is self-assessed; the checklist per rule is in [quality_scale.yaml](quality_scale.yaml).
+
 ## Help and bugs
 
 Questions: the [topic on the Home Assistant forum](https://community.home-assistant.io/). Bugs and ideas: [GitHub issues](https://github.com/sanderlv/homesaldo/issues). Please attach the diagnostics (**Settings > Devices & services > HomeSaldo > ⋮ > Download diagnostics**), and if it helps, your exported configuration.
@@ -346,6 +416,22 @@ Een nieuwe installatie begint met een korte kaart **Aan de slag** op het dashboa
 ### Back-up en delen
 
 **Instellingen > Back-up** exporteert één leesbaar JSON-bestand met je energiebronnen en alle verbruikers met hun getallen. Importeren voegt verbruikers toe of vervangt alles; geïmporteerde verbruikers beginnen altijd in simulatie. Handig als back-up, bij een nieuwe Home Assistant, of om hulp te vragen: deel het bestand op het forum of geef het aan een AI-assistent.
+
+### Bijwerken, beperkingen en problemen
+
+- **Elke 30 seconden** leest HomeSaldo zijn sensoren en beslist; door de vertragingen in de regels schakelt hij hooguit een paar keer per uur. **'s Nachts (03:17)** leert hij uit de history wat elk apparaat en het huis gebruiken. Na een herstart wacht hij twee minuten met schakelen.
+- **Geen prijzen of dynamische tarieven**, bewust. HomeSaldo stuurt nooit het vermogen van de batterij of de laadstroom. Eén HomeSaldo per Home Assistant.
+- **Er schakelt niets?** Kijk naar de reden bij de verbruiker: staat hij nog in **simulatie**, staat HomeSaldo **uit**, op **vakantie**, in een **handmatige stand**, of zette iemand hem zelf om (dan blijft HomeSaldo er tot middernacht af)?
+- **"Gebruikt een entity die niet meer bestaat"** onder Repairs of op het dashboard: kies de entity opnieuw in het paneel. Een hernoemde entity volgt HomeSaldo vanzelf.
+- **Paneel oud na een update?** Ververs zonder cache (Ctrl+F5, of trek omlaag in de app).
+
+### Verwijderen
+
+HomeSaldo zet bij verwijderen niets terug. Wil je alles laten zoals het was: zet eerst **Vakantie** aan, zonder vinkjes op de kaart Vakantie, en wacht een minuut. Daarna **Settings > Devices & services > HomeSaldo > ⋮ > Delete**, en in HACS **Remove**, en herstart Home Assistant.
+
+### Kwaliteit
+
+HomeSaldo volgt alle regels van de [Integration Quality Scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/) van Home Assistant, Brons tot en met **Platinum**: instellen en later wijzigen via de UI, vertaalde teksten, diagnostics, Repairs, strikte typing en tests voor bijna elke regel (ongeveer 98%). De officiële niveaus krijgen alleen integraties die in Home Assistant zelf zitten, dus dit is een eigen beoordeling; de lijst per regel staat in [quality_scale.yaml](quality_scale.yaml).
 
 ### Hulp en bugs
 

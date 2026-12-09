@@ -44,11 +44,56 @@
           "battery_full_margin": "Zonverwachtingen zijn vaak te rooskleurig: HomeSaldo rekent maar met dit deel ervan.",
           "night_keep_soc": "Onder deze stand zet HomeSaldo voor zonsopkomst niets meer aan. De batterij zelf levert gewoon aan het huis, tot zijn eigen minimum."
         }
+      },
+      "reconfigure": {
+        "title": "Energiebronnen wijzigen",
+        "description": "Wijzig waar HomeSaldo je zonnestroom, het net en de batterij ziet. Je verbruikers blijven zoals ze zijn.",
+        "data": {
+          "solar_sensors": "Sensoren zonnevermogen",
+          "grid_sensor": "Sensor netvermogen",
+          "grid_import_positive": "Afnemen van het net is positief",
+          "control_signal": "Waar de spelregels naar kijken",
+          "battery_soc_sensor": "Batterijlading (%)",
+          "battery_power_sensor": "Batterijvermogen",
+          "battery_charge_positive": "Laden van de batterij is positief",
+          "language": "Taal van de HomeSaldo-teksten",
+          "battery_first_soc": "Batterij eerst tot",
+          "night_remainder": "Ruimte voor de zon",
+          "night_keep_soc": "Ruimte voor de zon: stoppen bij batterijstand",
+          "night_forecast_sensor": "Ruimte voor de zon: zonverwachting vandaag (kWh)",
+          "night_refill_kwh": "Ruimte voor de zon: alleen als de verwachting minstens is",
+          "night_minutes": "Ruimte voor de zon: minuten voor zonsopkomst",
+          "pause_entity": "Op vakantie als dit aan staat (optioneel)",
+          "notify_default": "Meldingen naar",
+          "battery_full_today": "Batterij vandaag vol",
+          "battery_capacity_kwh": "Capaciteit van de batterij",
+          "battery_max_kw": "Maximaal laadvermogen van de batterij",
+          "battery_full_margin": "Reken met dit deel van de verwachting"
+        },
+        "data_description": {
+          "solar_sensors": "Een of meer sensoren in W of kW; HomeSaldo telt ze op.",
+          "grid_sensor": "Meestal je P1-meter, in W of kW.",
+          "grid_import_positive": "Zet uit als je meter afnemen als negatief getal toont.",
+          "control_signal": "Met een thuisbatterij die de meter op nul houdt, kies je zonvermogen.",
+          "battery_soc_sensor": "Optioneel, voor het dashboard.",
+          "battery_power_sensor": "Optioneel, in W of kW. Voor het dashboard en om het verbruik van het huis te berekenen.",
+          "language": "Het paneel en de uitleg. Namen van entiteiten volgen de taal van Home Assistant.",
+          "battery_first_soc": "Verbruikers starten pas als de thuisbatterij zo vol is. 0 zet dit uit.",
+          "night_remainder": "Voor zonsopkomst alvast verbruikers aanzetten die anders op de zon wachten (zoals een boiler), op wat er nog in de thuisbatterij zit, als de zon hem die dag weer vult. Welke verbruikers: vink het aan bij elke verbruiker.",
+          "pause_entity": "Bijvoorbeeld je eigen vakantiestand. Op vakantie laat HomeSaldo de verbruikers met rust, behalve wat je aanvinkt op de kaart Vakantie in het paneel.",
+          "notify_default": "De standaardtelefoons voor alle meldingen. Een verbruiker kan eigen telefoons krijgen; dan krijgen alleen die zijn meldingen.",
+          "battery_full_today": "Bij Batterij eerst: een verbruiker mag eerst als de zon die vandaag nog komt de batterij ook nog vol krijgt.",
+          "battery_capacity_kwh": "Hoeveel de thuisbatterij opslaat als hij vol is (kWh). Nodig voor Batterij vandaag vol.",
+          "battery_max_kw": "Optioneel (kW). Het meeste waarmee de thuisbatterij laadt, bijvoorbeeld 3 bij drie units van 1 kW. Leeg: geleerd van de vermogenssensor. Wat daarboven zit, is er voor de verbruikers.",
+          "battery_full_margin": "Zonverwachtingen zijn vaak te rooskleurig: HomeSaldo rekent maar met dit deel ervan.",
+          "night_keep_soc": "Onder deze stand zet HomeSaldo voor zonsopkomst niets meer aan. De batterij zelf levert gewoon aan het huis, tot zijn eigen minimum."
+        }
       }
     },
     "abort": {
       "already_configured": "HomeSaldo is al ingesteld.",
-      "single_instance_allowed": "HomeSaldo is al ingesteld."
+      "single_instance_allowed": "HomeSaldo is al ingesteld.",
+      "reconfigure_successful": "De energiebronnen zijn gewijzigd."
     }
   },
   "options": {
@@ -415,6 +460,12 @@
       "grey_night_level": {
         "name": "Nachtniveau voor een grijze dag"
       }
+    }
+  },
+  "issues": {
+    "entity_missing": {
+      "title": "{name} gebruikt een entity die niet meer bestaat",
+      "description": "{name} gebruikt {entity}, maar Home Assistant kent die niet (meer). Misschien is hij hernoemd of verwijderd. Kies hem opnieuw in het HomeSaldo-paneel (Verbruikers of Instellingen); tot dan kan HomeSaldo hem niet lezen of schakelen."
     }
   }
 }

@@ -23,6 +23,14 @@ const TEXTS = {
     importHelp: "Add them to the appliances you have, or replace everything. The energy sources from the file are taken over too. Everything imported starts in simulation.",
     importAdd: "Add", importReplace: "Replace everything",
     importDone: (a, r) => `Imported: ${a} added${r ? `, ${r} removed` : ""}.`, importBad: "This file is not a HomeSaldo configuration.",
+    errors: {
+      not_loaded: "HomeSaldo is not running right now. Reload it under Settings → Devices & services.",
+      not_found: "That appliance no longer exists. Refresh the page.",
+      invalid_type: "That kind of appliance is not known.",
+      invalid: "Not saved, something does not fit",
+      invalid_data: "Not saved, something does not fit",
+      unauthorized: "Only an administrator can change this.",
+    },
     notifyHelp: "The standard phones for every notification. An appliance can have its own phones instead (at Change); then only those get its notifications.",
     notifyPer: "Per appliance", notifyStandard: "standard phones", notifyTo: "Notifications go to",
     usingStandard: "The standard phones (Settings > Notifications). Tap a phone to choose for this appliance.", backToStandard: "Back to the standard phones", noPhones: "No phones with the Home Assistant app found.",
@@ -56,7 +64,7 @@ const TEXTS = {
     goLive: "Switch to live", goLiveConfirm: (n) => `Switch ${n} to live? From then on HomeSaldo really switches it.`,
     noData: "No measurements yet today.", legendUsed: "used yourself", legendExported: "exported",
     sun: "Sun", grid: "Grid", home: "Meter cupboard", homeSub: "house use", battery: "Battery",
-    noBattery: "Not set up", importing: "importing", exporting: "exporting", balanced: "no import or export",
+    noBattery: "Not set up", importing: "importing", exporting: "exporting", balanced: "in balance",
     charging: "charging", discharging: "discharging", idle: "idle",
     views: { flows: "Flows", circles: "Circles" },
     house: "House", export: "Export", exportShort: "To grid", restOfHouse: "Rest of the house", sunWord: "sun", simWouldRun: "would run",
@@ -303,6 +311,14 @@ const TEXTS = {
     importHelp: "Voeg ze toe aan je huidige verbruikers, of vervang alles. De energiebronnen uit het bestand worden ook overgenomen. Alles wat je importeert begint in simulatie.",
     importAdd: "Toevoegen", importReplace: "Alles vervangen",
     importDone: (a, r) => `Geïmporteerd: ${a} toegevoegd${r ? `, ${r} verwijderd` : ""}.`, importBad: "Dit bestand is geen HomeSaldo-configuratie.",
+    errors: {
+      not_loaded: "HomeSaldo draait nu niet. Herlaad hem onder Settings → Devices & services.",
+      not_found: "Die verbruiker bestaat niet meer. Ververs de pagina.",
+      invalid_type: "Dat soort verbruiker is niet bekend.",
+      invalid: "Niet opgeslagen, er klopt iets niet",
+      invalid_data: "Niet opgeslagen, er klopt iets niet",
+      unauthorized: "Alleen een beheerder kan dit wijzigen.",
+    },
     notifyHelp: "De standaardtelefoons voor alle meldingen. Een verbruiker kan eigen telefoons krijgen (bij Wijzigen); dan krijgen alleen die zijn meldingen.",
     notifyPer: "Per verbruiker", notifyStandard: "standaardtelefoons", notifyTo: "Meldingen gaan naar",
     usingStandard: "De standaardtelefoons (Instellingen > Meldingen). Tik op een telefoon om voor deze verbruiker te kiezen.", backToStandard: "Terug naar de standaardtelefoons", noPhones: "Geen telefoons met de Home Assistant-app gevonden.",
@@ -336,7 +352,7 @@ const TEXTS = {
     goLive: "Live zetten", goLiveConfirm: (n) => `${n} live zetten? Vanaf dan schakelt HomeSaldo hem echt.`,
     noData: "Vandaag nog geen metingen.", legendUsed: "zelf gebruikt", legendExported: "teruggeleverd",
     sun: "Zon", grid: "Net", home: "Meterkast", homeSub: "verbruik huis", battery: "Batterij",
-    noBattery: "Niet ingesteld", importing: "afnemen", exporting: "terugleveren", balanced: "geen afname of teruglevering",
+    noBattery: "Niet ingesteld", importing: "afnemen", exporting: "terugleveren", balanced: "in balans",
     charging: "laadt", discharging: "levert", idle: "staat stil",
     views: { flows: "Stromen", circles: "Bolletjes" },
     house: "Huis", export: "Teruglevering", exportShort: "Naar net", restOfHouse: "Rest van het huis", sunWord: "zon", simWouldRun: "zou aan staan",
@@ -617,7 +633,7 @@ class HomeSaldoPanel extends HTMLElement {
     this._view = "flows";
     try {
       this._view = window.localStorage.getItem("homesaldo.view") || "flows";
-    } catch (err) {
+    } catch {
       // No storage available: just use the default.
     }
   }
@@ -688,6 +704,13 @@ class HomeSaldoPanel extends HTMLElement {
     const lang = this._data?.hub?.lang || this._hass?.language || "en";
     return lang.toLowerCase().startsWith("nl") ? TEXTS.nl : TEXTS.en;
   }
+  /** An error from Home Assistant in the panel's own language; the technical detail only where it helps. */
+  _errText(err) {
+    const text = this._t.errors?.[err?.code];
+    if (!text) return err?.message || String(err);
+    return ["invalid", "invalid_data"].includes(err.code) && err.message ? `${text}: ${err.message}` : text;
+  }
+
 
   get _isAdmin() {
     return !!this._hass?.user?.is_admin;
@@ -702,7 +725,7 @@ class HomeSaldoPanel extends HTMLElement {
       this._data = await this._hass.callWS({ type: "homesaldo/state" });
       this._error = null;
     } catch (err) {
-      this._error = err?.message || String(err);
+      this._error = this._errText(err);
     }
     // Leave the page alone while someone is typing or filling in a form.
     const active = this.shadowRoot.activeElement;
@@ -740,7 +763,7 @@ class HomeSaldoPanel extends HTMLElement {
         this._load();
       }, 2500);
     } catch (err) {
-      this._notice = `⚠ ${err?.message || err}`;
+      this._notice = `⚠ ${this._errText(err)}`;
       this._render();
     }
   }
@@ -970,7 +993,7 @@ class HomeSaldoPanel extends HTMLElement {
     try {
       await this._hass.callWS({ type: "homesaldo/appliance/mode", subentry_id: id, mode, ...(minutes ? { minutes } : {}) });
     } catch (err) {
-      this._error = err?.message || String(err);
+      this._error = this._errText(err);
     }
     await this._load();
   }
@@ -1362,7 +1385,7 @@ class HomeSaldoPanel extends HTMLElement {
     try {
       await this._hass.callWS({ type: "homesaldo/appliance/patch", subentry_id: id, data });
     } catch (err) {
-      this._notice = `⚠ ${err?.message || err}`;
+      this._notice = `⚠ ${this._errText(err)}`;
     }
     setTimeout(() => this._load(), 800);
   }
@@ -1531,11 +1554,14 @@ class HomeSaldoPanel extends HTMLElement {
       const color = c.mode !== "auto" ? COLORS.manual : c.on ? COLORS.on : "var(--secondary-text-color)";
       const name = c.name.length > maxChars ? `${c.name.slice(0, maxChars - 1)}…` : c.name;
       const labelY = r + 14;
+      // Keep the name inside the picture: a long name on the outer circles leans inwards instead of being cut off.
+      const half = (name.length * charW) / 2;
+      const lx = x + half > 434 ? 434 - x - half : x - half < 6 ? 6 - x + half : 0;
       svg += `<g transform="translate(${x},${y})" class="app" data-jump="${esc(c.id)}">
         <circle r="${r}" class="nd ${c.simulation ? "sim" : ""}" style="stroke:${color}"/>
         ${icon(c.type, color, r > 24 ? 20 : 15, r > 24 ? -18 : -17)}
         <text y="${r > 24 ? 15 : 13}" class="val small">${c.power_kw > 0.01 ? `${this._fmt(c.power_kw)} kW` : c.on === null ? "–" : c.on ? t.on : t.off}</text>
-        <text y="${labelY}" class="lbl"><title>${esc(c.name)}</title>${esc(name)}</text>
+        <text x="${lx.toFixed(1)}" y="${labelY}" class="lbl"><title>${esc(c.name)}</title>${esc(name)}</text>
         ${c.simulation ? `<svg x="${(r * 0.6).toFixed(1)}" y="${(-r * 0.95).toFixed(1)}" width="13" height="13" viewBox="0 0 24 24" class="simtag-i"><title>${esc(t.st.sim)}</title><path d="${UI2.flask}"/></svg>` : ""}</g>`;
     });
 
@@ -2275,7 +2301,7 @@ class HomeSaldoPanel extends HTMLElement {
       show([result.sent.length ? t.testSent(names(result.sent)) : "", result.failed.length ? t.testFailed(names(result.failed)) : ""]
         .filter(Boolean).join(" "));
     } catch (err) {
-      show(`⚠ ${err?.message || err}`);
+      show(`⚠ ${this._errText(err)}`);
     }
   }
 
@@ -2286,7 +2312,7 @@ class HomeSaldoPanel extends HTMLElement {
     try {
       await this._hass.callWS({ type: "homesaldo/appliance/patch", subentry_id: id, data: { notify_services: list } });
     } catch (err) {
-      this._notice = `⚠ ${err?.message || err}`;
+      this._notice = `⚠ ${this._errText(err)}`;
     }
     setTimeout(() => this._load(), 800);
   }
@@ -2580,7 +2606,7 @@ class HomeSaldoPanel extends HTMLElement {
         const config = JSON.parse(await file.text());
         if (config.format !== "homesaldo-config") throw new Error("format");
         this._import = { config, appliances: config.appliances || [] };
-      } catch (err) {
+      } catch {
         this._notice = this._t.importBad;
       }
       this._render();
@@ -2591,7 +2617,7 @@ class HomeSaldoPanel extends HTMLElement {
         const result = await this._hass.callWS({ type: "homesaldo/config/import", config: this._import.config, replace: el.dataset.importGo === "replace" });
         this._notice = this._t.importDone(result.added, result.removed);
       } catch (err) {
-        this._notice = `⚠ ${err?.message || err}`;
+        this._notice = `⚠ ${this._errText(err)}`;
       }
       this._import = null;
       this._form = null;
@@ -2679,7 +2705,7 @@ class HomeSaldoPanel extends HTMLElement {
       this._view = el.dataset.view;
       try {
         window.localStorage.setItem("homesaldo.view", this._view);
-      } catch (err) {
+      } catch {
         // Not remembered, but the view still changes.
       }
       this._render();
@@ -2901,7 +2927,7 @@ class HomeSaldoPanel extends HTMLElement {
     try {
       await this._hass.callWS(message);
     } catch (err) {
-      this._notice = `⚠ ${err?.message || err}`;
+      this._notice = `⚠ ${this._errText(err)}`;
       this._render();
     }
     setTimeout(() => this._load(), 800);

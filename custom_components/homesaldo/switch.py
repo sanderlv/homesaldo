@@ -5,13 +5,16 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.components.switch import SwitchEntity
-from homeassistant.const import STATE_OFF, STATE_ON
+from homeassistant.const import STATE_OFF, STATE_ON, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import HomeSaldoConfigEntry
 from .entity import HomeSaldoComponentEntity, HomeSaldoHubEntity
+
+# Nothing polls: HomeSaldo pushes its own state, so no limit on parallel updates.
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
@@ -29,6 +32,7 @@ async def async_setup_entry(
 
 
 class SimulationSwitch(HomeSaldoComponentEntity, SwitchEntity, RestoreEntity):
+    _attr_entity_category = EntityCategory.CONFIG
     """New components start in simulation; nothing switches until you turn this off."""
 
     async def async_added_to_hass(self) -> None:

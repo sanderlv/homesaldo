@@ -435,3 +435,34 @@ def test_quarter_hour_forecast_adds_up_to_whole_hours() -> None:
     })
     assert [round(kw, 3) for _moment, kw in hours] == [2.0, 3.0]
     assert whole_hours({}) is None
+
+
+def test_edges_of_messages_remote_start_and_room_for_the_sun() -> None:
+    """Off, already sent, no signal, no sunrise or no battery level: each says so instead of acting."""
+    from datetime import time, timedelta
+
+    from custom_components.homesaldo import engine
+
+    now = datetime(2026, 6, 1, 12, 0)
+    day = (time(0, 0), time(0, 0))
+    memory = engine.NotifyMemory()
+    assert engine.decide_notify(now, "off", False, 3.0, 1.0, timedelta(0), *day, memory)[1] == "notify_off"
+    assert engine.decide_notify(now, "auto", False, None, 1.0, timedelta(0), *day, memory)[1] == "signal_unavailable"
+    memory.ran_today = True
+    assert engine.decide_notify(now, "auto", False, 3.0, 1.0, timedelta(0), *day, memory)[1] == "notify_done_today"
+    rs = engine.NotifyMemory()
+    assert engine.decide_remote_start(now, "off", False, True, 3.0, 1.0, timedelta(0), *day, None, rs)[1] == "rs_off"
+    assert engine.decide_remote_start(now, "auto", False, True, None, 1.0, timedelta(0), *day, None, rs)[1] == "signal_unavailable"
+    assert engine.night_remainder(now, None, 120, 60, 30, 18, 10)[1] == "night_no_sun"
+    sunrise = now + timedelta(minutes=30)
+    assert engine.night_remainder(now, sunrise, 120, None, 30, 18, 10)[1] == "night_no_soc"
+
+
+def test_small_helpers_at_their_edges() -> None:
+    from custom_components.homesaldo import engine
+
+    house = [(0.0, 1.0), (60.0, 2.0)]
+    assert engine.rest_of_house(house, []) == house
+    assert engine.weighted_quantile([], 0.5) is None
+    assert engine.weighted_quantile([(1.0, 0.0), (2.0, 0.0)], 0.99) is None or engine.weighted_quantile([(1.0, 0.0), (2.0, 0.0)], 0.99) == 2.0
+    assert engine.busy_from("lots", "W") is None

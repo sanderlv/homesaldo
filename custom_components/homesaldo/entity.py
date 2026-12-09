@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -64,19 +66,25 @@ class HomeSaldoComponentEntity(HomeSaldoEntity):
         super().__init__(runtime, key)
         self.component = component
         self._attr_unique_id = f"{component.subentry_id}_{key}"
-        info: dict[str, object] = {
-            "identifiers": {(DOMAIN, component.subentry_id)},
-            "name": f"{NAME} {component.name}",
-            "manufacturer": NAME,
-            "model": {"climate_load": "Climate", "heatpump_load": "Heat pump", "ev_load": "EV charger", "notify_load": "Notification"}.get(
-                component.ctype, "Switch"
-            ),
-            "entry_type": DeviceEntryType.SERVICE,
-        }
-        if _VIA_DEVICE_ID:
-            if runtime.hub_device_id:
-                info["via_device_id"] = runtime.hub_device_id
-        else:
-            info["via_device"] = (DOMAIN, runtime.entry.entry_id)
+        model = {"climate_load": "Climate", "heatpump_load": "Heat pump", "ev_load": "EV charger", "notify_load": "Notification"}.get(
+            component.ctype, "Switch"
+        )
+        identifiers = {(DOMAIN, component.subentry_id)}
+        name = f"{NAME} {component.name}"
         # Built in one go: from 2026.12 a DeviceInfo is a dataclass, and setting it like a dict is deprecated.
-        self._attr_device_info = DeviceInfo(**info)  # type: ignore[typeddict-item]
+        if _VIA_DEVICE_ID and runtime.hub_device_id:
+            self._attr_device_info = DeviceInfo(
+                identifiers=identifiers, name=name, manufacturer=NAME, model=model,
+                entry_type=DeviceEntryType.SERVICE, via_device_id=runtime.hub_device_id,
+            )
+        elif _VIA_DEVICE_ID:
+            self._attr_device_info = DeviceInfo(
+                identifiers=identifiers, name=name, manufacturer=NAME, model=model, entry_type=DeviceEntryType.SERVICE
+            )
+        else:
+            # Home Assistant before via_device_id: link to the hub by its identifiers.
+            legacy: Any = DeviceInfo
+            self._attr_device_info = legacy(
+                identifiers=identifiers, name=name, manufacturer=NAME, model=model,
+                entry_type=DeviceEntryType.SERVICE, via_device=(DOMAIN, runtime.entry.entry_id),
+            )

@@ -5,7 +5,10 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import Any
 
-import voluptuous as vol
+try:
+    import probatio as vol  # Home Assistant 2026.10 and newer validate with probatio
+except ImportError:  # older Home Assistant
+    import voluptuous as vol  # type: ignore[no-redef]
 
 import logging
 
@@ -93,7 +96,8 @@ async def _hidden_tips(hass: HomeAssistant) -> set[str]:
     key = f"{DOMAIN}_hidden_tips"
     if key not in hass.data:
         hass.data[key] = set((await shared_store(hass, "tips").async_load() or {}).get("hidden", []))
-    return hass.data[key]
+    hidden: set[str] = hass.data[key]
+    return hidden
 
 
 @websocket_api.websocket_command({vol.Required("type"): "homesaldo/state"})
@@ -394,7 +398,7 @@ async def ws_mode(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
     """Set a mode, optionally for a while: after that it goes back to automatic by itself."""
     entry = _loaded_entry(hass)
     component = entry.runtime_data.components.get(msg["subentry_id"]) if entry else None
-    if component is None:
+    if entry is None or component is None:
         connection.send_error(msg["id"], "not_found", "Unknown appliance")
         return
     await entry.runtime_data.async_set_mode(component, msg["mode"], msg.get("minutes"))

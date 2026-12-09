@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
-from homeassistant.const import PERCENTAGE, UnitOfEnergy, UnitOfPower
+from homeassistant.const import EntityCategory, PERCENTAGE, UnitOfEnergy, UnitOfPower
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import HomeSaldoConfigEntry
 from .entity import HomeSaldoComponentEntity, HomeSaldoHubEntity
 from .runtime import HomeSaldoRuntime
+
+# Nothing polls: HomeSaldo pushes its own state, so no limit on parallel updates.
+PARALLEL_UPDATES = 0
 
 STATUS_ON = "on"
 STATUS_OFF = "off"
@@ -53,9 +57,13 @@ class HubPowerSensor(HomeSaldoHubEntity, SensorEntity):
     _attr_native_unit_of_measurement = UnitOfPower.KILO_WATT
     _attr_suggested_display_precision = 1
 
-    def __init__(self, runtime: HomeSaldoRuntime, key: str, value) -> None:
+    def __init__(self, runtime: HomeSaldoRuntime, key: str, value: Callable[[HomeSaldoRuntime], float | None]) -> None:
         super().__init__(runtime, key)
         self._value = value
+        if key == "control_signal":
+            # What the rules look at: useful when something seems off, not on a dashboard (the panel has its own copy).
+            self._attr_entity_category = EntityCategory.DIAGNOSTIC
+            self._attr_entity_registry_enabled_default = False
 
     @property
     def native_value(self) -> float | None:
@@ -70,13 +78,13 @@ class HubEnergySensor(HomeSaldoHubEntity, SensorEntity):
     _attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
     _attr_suggested_display_precision = 1
 
-    def __init__(self, runtime: HomeSaldoRuntime, key: str, value) -> None:
+    def __init__(self, runtime: HomeSaldoRuntime, key: str, value: Callable[[dict[str, Any]], Any]) -> None:
         super().__init__(runtime, key)
         self._value = value
 
     @property
     def native_value(self) -> float:
-        return self._value(self.runtime.today.summary())
+        return float(self._value(self.runtime.today.summary()))
 
 
 class SelfConsumptionSensor(HomeSaldoHubEntity, SensorEntity):
@@ -87,7 +95,8 @@ class SelfConsumptionSensor(HomeSaldoHubEntity, SensorEntity):
 
     @property
     def native_value(self) -> int | None:
-        return self.runtime.today.summary()["self_consumption"]
+        share = self.runtime.today.summary()["self_consumption"]
+        return int(share) if share is not None else None
 
 
 class StatusSensor(HomeSaldoComponentEntity, SensorEntity):
@@ -105,6 +114,7 @@ class StatusSensor(HomeSaldoComponentEntity, SensorEntity):
 
 
 class ReasonSensor(HomeSaldoComponentEntity, SensorEntity):
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
     """One sentence: what HomeSaldo does now and why."""
 
     @property

@@ -210,6 +210,9 @@ PROFILE_DAYS: Final = 14
 PROFILE_FIRST_RUN: Final = timedelta(minutes=3)
 # How long a missing one of several solar sensors holds the decisions, before the rest counts alone.
 SOLAR_GAP_HOLD: Final = timedelta(minutes=10)
+# Entities that no longer exist: first looked for 5 minutes after a start, then every 10 minutes.
+MISSING_CHECK_AFTER: Final = timedelta(minutes=5)
+MISSING_CHECK_EVERY: Final = timedelta(minutes=10)
 RUNNING_KW: Final = 0.05
 
 # Who gets the sun first when no order was saved: the car, then switches, then climate.

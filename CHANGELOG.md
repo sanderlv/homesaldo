@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.25.0
+
+**Platinum.** HomeSaldo now follows every rule of Home Assistant's Integration Quality Scale, Bronze through Platinum. The official tiers only go to integrations inside Home Assistant itself, so this is self-assessed; [quality_scale.yaml](quality_scale.yaml) has the checklist per rule.
+
+- **Repairs.** A sensor or switch that no longer exists now also shows under **Settings > Repairs**, naming the appliance and the entity, even when you never open the panel. It goes away by itself once the entity is back or picked again.
+- **Change the energy sources from the integration page.** **Settings > Devices & services > HomeSaldo > ⋮ > Reconfigure** opens the same form as the first setup.
+- **Tidier entity lists.** The numbers of the rules and the Simulation switch are now *configuration*, the Reason *diagnostic*, and every entity has its own icon. The *Control signal* sensor (a copy of what the panel shows) starts disabled on new installations.
+- **Errors in your language.** When the panel cannot save something, it says so in English or Dutch instead of Home Assistant's English error text.
+- **One log line when the sensors go away.** When the solar or grid sensor gives no value, HomeSaldo logs that once, and once more when it is back.
+- **Strict typing and tests for nearly every line** (about 98%). Every change is now tested on two Home Assistant versions and type-checked against the newest.
+- **Fix: a failed remote start is tried again.** When pressing the start button failed, HomeSaldo counted it as pressed and did not try again that day.
+- **Ready for Home Assistant 2026.12**, including its new way of keeping entity states over a restart.
+- **Fix: long names on the outer circles are no longer cut off** (for example *Wasmachine* in **Circles**); they lean inwards.
+- **Shorter grid text in the flow chart:** *in balance* (*in balans*) instead of a cut-off *no import or export*.
+- **README:** new sections on the entities, how HomeSaldo keeps up to date, examples, supported devices, known limitations, troubleshooting and removal.
+
 ## 0.24.1
 
 - **Listed in the right Marketplace categories.** The manifest now names its categories (solar and batteries, EV charging, heat pumps and air conditioning), so HomeSaldo shows up under those filters in the Home Assistant Marketplace.

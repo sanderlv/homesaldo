@@ -1,0 +1,122 @@
+{
+  "entity": {
+    "sensor": {
+      "solar_power": {
+        "default": "mdi:solar-power"
+      },
+      "grid_power": {
+        "default": "mdi:transmission-tower"
+      },
+      "control_signal": {
+        "default": "mdi:sine-wave"
+      },
+      "status": {
+        "default": "mdi:power",
+        "state": {
+          "on": "mdi:power-plug",
+          "off": "mdi:power-plug-off",
+          "unavailable": "mdi:power-plug-off-outline"
+        }
+      },
+      "reason": {
+        "default": "mdi:comment-text-outline"
+      },
+      "house_power": {
+        "default": "mdi:home-lightning-bolt"
+      },
+      "solar_used_today": {
+        "default": "mdi:solar-power-variant"
+      },
+      "exported_today": {
+        "default": "mdi:transmission-tower-export"
+      },
+      "simulation_extra_today": {
+        "default": "mdi:flask-outline"
+      },
+      "self_consumption_today": {
+        "default": "mdi:home-percent"
+      }
+    },
+    "select": {
+      "mode": {
+        "default": "mdi:tune-variant",
+        "state": {
+          "auto": "mdi:auto-mode",
+          "on": "mdi:power-plug",
+          "off": "mdi:power-plug-off",
+          "leave": "mdi:hand-back-left"
+        }
+      },
+      "ev_mode": {
+        "default": "mdi:ev-station"
+      },
+      "notify_mode": {
+        "default": "mdi:bell-cog"
+      }
+    },
+    "switch": {
+      "simulation": {
+        "default": "mdi:flask",
+        "state": {
+          "off": "mdi:flask-off"
+        }
+      },
+      "active": {
+        "default": "mdi:home-lightning-bolt",
+        "state": {
+          "off": "mdi:pause-circle"
+        }
+      },
+      "holiday": {
+        "default": "mdi:palm-tree"
+      }
+    },
+    "number": {
+      "on_above": {
+        "default": "mdi:arrow-up-bold"
+      },
+      "off_below": {
+        "default": "mdi:arrow-down-bold"
+      },
+      "off_delay": {
+        "default": "mdi:timer-sand"
+      },
+      "inside_limit": {
+        "default": "mdi:home-thermometer"
+      },
+      "outside_limit": {
+        "default": "mdi:thermometer"
+      },
+      "setpoint": {
+        "default": "mdi:thermostat"
+      },
+      "min_level": {
+        "default": "mdi:battery-low"
+      },
+      "sunny_night_level": {
+        "default": "mdi:weather-night"
+      },
+      "solar_max": {
+        "default": "mdi:battery-charging-high"
+      },
+      "sunny_kwh": {
+        "default": "mdi:weather-sunny"
+      },
+      "steady_minutes": {
+        "default": "mdi:timer-outline"
+      },
+      "buffer_above": {
+        "default": "mdi:thermometer-plus"
+      },
+      "boost": {
+        "default": "mdi:thermometer-chevron-up"
+      },
+      "hp_min_kw": {
+        "default": "mdi:heat-pump"
+      },
+      "grey_night_level": {
+        "default": "mdi:weather-cloudy"
+      }
+    }
+  }
+}

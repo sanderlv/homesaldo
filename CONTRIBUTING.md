@@ -18,8 +18,10 @@ Thank you for wanting to help.
 
 ```bash
 pip install -r requirements_test.txt
-pytest
+pytest --cov=custom_components/homesaldo --cov-fail-under=95
 ```
+
+- HomeSaldo follows the [Integration Quality Scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/) up to Platinum (see `quality_scale.yaml`). Keep it that way: typed code that passes `mypy --strict` against the newest Home Assistant, texts in `strings.json` and both translations, and a test for every new path.
 
 ## Releasing
 

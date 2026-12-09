@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-import voluptuous as vol
+try:
+    import probatio as vol  # Home Assistant 2026.10 and newer validate with probatio
+except ImportError:  # older Home Assistant
+    import voluptuous as vol  # type: ignore[no-redef]
 
 from homeassistant.config_entries import (
     ConfigEntry,
@@ -199,6 +202,16 @@ class HomeSaldoConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             return self.async_create_entry(title=NAME, data=user_input)
         return self.async_show_form(step_id="user", data_schema=_sources_schema({}))
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Change the energy sources without removing HomeSaldo (also possible in the panel)."""
+        entry = self._get_reconfigure_entry()
+        if user_input is not None:
+            return self.async_update_and_abort(
+                entry, options={**entry.options, **user_input}, reason="reconfigure_successful"
+            )
+        current = {**entry.data, **entry.options}
+        return self.async_show_form(step_id="reconfigure", data_schema=_sources_schema(current))
 
     @staticmethod
     @callback

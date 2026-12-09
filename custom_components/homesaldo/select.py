@@ -12,6 +12,9 @@ from . import HomeSaldoConfigEntry
 from .const import MODE_AUTO, TYPE_EV_LOAD, TYPE_NOTIFY_LOAD
 from .entity import HomeSaldoComponentEntity
 
+# Nothing polls: HomeSaldo pushes its own state, so no limit on parallel updates.
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant,

@@ -14,6 +14,7 @@ from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later, async_track_time_change, async_track_time_interval
 from homeassistant.helpers.storage import Store
@@ -133,6 +134,8 @@ from .const import (
     RULE_BOOST,
     RULE_HP_MIN,
     TYPE_SWITCH_LOAD,
+    MISSING_CHECK_AFTER,
+    MISSING_CHECK_EVERY,
     SOLAR_GAP_HOLD,
     WARMUP,
 )
@@ -167,7 +170,7 @@ from .engine import (
     suggest_thresholds,
 )
 from .forecast import Hours, async_hourly_forecast, longest, sine_hours, windows_above
-from .texts import ev_simulation_prefix, explain_text, language, notify_text, reason_text, simulation_prefix
+from .texts import ev_simulation_prefix, explain_text, language, notify_text, reason_text, simulation_prefix, tip_text
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -177,10 +180,10 @@ def update_signal(entry_id: str) -> str:
     return f"{DOMAIN}_{entry_id}_update"
 
 
-def shared_store(hass: HomeAssistant, key: str) -> Store:
+def shared_store(hass: HomeAssistant, key: str) -> Store[dict[str, Any]]:
     """One Store per file for the whole run of Home Assistant, also across reloads,
     so a delayed save from before a reload can never overwrite newer data."""
-    stores: dict[str, Store] = hass.data.setdefault(f"{DOMAIN}_stores", {})
+    stores: dict[str, Store[dict[str, Any]]] = hass.data.setdefault(f"{DOMAIN}_stores", {})
     if key not in stores:
         stores[key] = Store(hass, 1, f"{DOMAIN}.{key}")
     return stores[key]
@@ -321,7 +324,7 @@ class ComponentRuntime:
 
     @property
     def ctype(self) -> str:
-        return self.config.get(CONF_COMPONENT_TYPE, TYPE_SWITCH_LOAD)
+        return str(self.config.get(CONF_COMPONENT_TYPE, TYPE_SWITCH_LOAD))
 
     @property
     def modes(self) -> list[str]:
@@ -337,7 +340,7 @@ class ComponentRuntime:
 
     @property
     def target_entity(self) -> str:
-        return self.config.get(CONF_TARGET_ENTITY, "")
+        return str(self.config.get(CONF_TARGET_ENTITY) or "")
 
     @property
     def target_entities(self) -> list[str]:
@@ -388,21 +391,23 @@ class HomeSaldoRuntime:
         self.battery_max_learned: float | None = None
         self.learned_at: datetime | None = None
         self._solar_gap_since: datetime | None = None
+        self._missing_checked_at: datetime | None = None
+        self._sources_lost = False
         self.components: dict[str, ComponentRuntime] = {}
         self.order: list[str] = []
         # Appliances the user hid from the dashboard (the eye in the order list).
         self.hidden: set[str] = set()
-        self._order_store: Store = shared_store(hass, "order")
+        self._order_store: Store[dict[str, Any]] = shared_store(hass, "order")
         # kWh per day, kept for two weeks.
         self.today = DayLedger(dt_util.now().date().isoformat())
         self.days: list[DayLedger] = []
-        self._energy_store: Store = shared_store(hass, "energy")
+        self._energy_store: Store[dict[str, Any]] = shared_store(hass, "energy")
         # Heat pump thermostats HomeSaldo raised, kept on disk so a restart can put them back.
-        self._boost_store: Store = shared_store(hass, "boost")
+        self._boost_store: Store[dict[str, Any]] = shared_store(hass, "boost")
         self._undo_boosts: dict[str, dict[str, float]] = {}
         # What HomeSaldo has running: air conditioners it started (and how they were before), a switch it
         # turned on, and the messages sent today. On disk, so a restart or a reload does not forget it.
-        self._running_store: Store = shared_store(hass, "running")
+        self._running_store: Store[dict[str, Any]] = shared_store(hass, "running")
         # The HomeSaldo device in the device registry, which each appliance's device links to.
         self.hub_device_id: str | None = None
         self._running_saved: dict[str, Any] | None = None
@@ -526,6 +531,33 @@ class HomeSaldoRuntime:
 
     async def _async_tick(self, _now: datetime) -> None:
         await self.async_evaluate()
+        now = dt_util.utcnow()
+        # Every 10 minutes (not right after a start, while other integrations still load): entities that are gone.
+        if now - self.started >= MISSING_CHECK_AFTER and (
+            self._missing_checked_at is None or now - self._missing_checked_at >= MISSING_CHECK_EVERY
+        ):
+            self._missing_checked_at = now
+            self.async_check_missing()
+
+    @callback
+    def async_check_missing(self) -> None:
+        """A Repairs issue for each appliance (or the settings) that uses an entity that no longer exists."""
+        from .tips import missing_entities
+
+        owners = [(c.subentry_id, c.name, c.config) for c in self.components.values()]
+        owners.append(("sources", tip_text(self.lang, "settings_name"), self.sources))
+        wanted: set[str] = set()
+        for owner_id, name, settings in owners:
+            issue_id = f"missing_{owner_id}"
+            if gone := missing_entities(self.hass, settings):
+                wanted.add(issue_id)
+                ir.async_create_issue(
+                    self.hass, DOMAIN, issue_id, is_fixable=False, severity=ir.IssueSeverity.WARNING,
+                    translation_key="entity_missing", translation_placeholders={"name": name, "entity": ", ".join(gone[:3])},
+                )
+        for domain, issue_id in list(ir.async_get(self.hass).issues):
+            if domain == DOMAIN and issue_id.startswith("missing_") and issue_id not in wanted:
+                ir.async_delete_issue(self.hass, DOMAIN, issue_id)
 
     async def _async_midnight(self, _now: datetime) -> None:
         """Manual modes that revert at midnight go back to automatic (unless they have their own end time)."""
@@ -623,6 +655,13 @@ class HomeSaldoRuntime:
         self.signal_kw = control_signal_kw(
             sources.get(CONF_CONTROL_SIGNAL, SIGNAL_SOLAR_POWER), self.solar_kw, self.grid_kw, own_load_kw
         )
+        # Log once when the sensors the rules look at go away, and once when they are back (not while starting up).
+        if self.signal_kw is None and not self._sources_lost and dt_util.utcnow() - self.started >= WARMUP:
+            self._sources_lost = True
+            _LOGGER.info("No value from the solar or grid sensor; HomeSaldo waits and switches nothing new")
+        elif self.signal_kw is not None and self._sources_lost:
+            self._sources_lost = False
+            _LOGGER.info("The solar and grid sensors give values again")
 
     def _read_power(self, component: ComponentRuntime) -> None:
         """What the appliance uses now: measured, or its fixed power when it runs."""
@@ -913,7 +952,7 @@ class HomeSaldoRuntime:
         for c in self.ordered():
             start = _parse_time(c.config.get(CONF_WINDOW_START), DEFAULT_WINDOW_START)
             end = _parse_time(c.config.get(CONF_WINDOW_END), DEFAULT_WINDOW_END)
-            expected: list[list[str]] = []
+            expected: list[list[str | None]] = []
             if c.ctype in (TYPE_SWITCH_LOAD, TYPE_CLIMATE_LOAD, TYPE_HEATPUMP_LOAD):
                 need = float(c.rules.get(RULE_ON_ABOVE, 1.5))
                 if self.sources.get(CONF_CONTROL_SIGNAL) == "grid_export":
@@ -1126,7 +1165,7 @@ class HomeSaldoRuntime:
             state = self.hass.states.get(entity_id) if entity_id else None
             value = state.attributes.get("current_temperature") if state is not None else None
             try:
-                temps.append(float(value))
+                temps.append(float(value))  # type: ignore[arg-type]  # None or text is caught below
             except (TypeError, ValueError):
                 continue
         if not temps:
@@ -1274,7 +1313,7 @@ class HomeSaldoRuntime:
 
     def _claim_kw(self, component: ComponentRuntime) -> float:
         """What this appliance takes from the sun for the ones after it."""
-        if (component.power_kw or 0.0) > 0.01:
+        if component.power_kw is not None and component.power_kw > 0.01:
             return float(component.power_kw)
         if component.simulation and component.mode != MODE_LEAVE and component.simulated_on:
             return component.expected_kw
@@ -1454,9 +1493,9 @@ class HomeSaldoRuntime:
             self.samples = []
         self._sample(now)
         flows = split_flows(self.solar_kw or 0.0, self.grid_kw or 0.0, self.battery_kw or 0.0)
-        appliances = [(c.subentry_id, c.power_kw) for c in self.components.values() if (c.power_kw or 0.0) > 0.01]
+        appliances = [(c.subentry_id, c.power_kw) for c in self.components.values() if c.power_kw is not None and c.power_kw > 0.01]
         simulated = [
-            (c.subentry_id, c.expected_kw)
+            (c.subentry_id, c.expected_kw or 0.0)
             for c in self.ordered()
             if c.simulation and c.mode == MODE_AUTO and c.simulated_on
         ]
@@ -1474,7 +1513,7 @@ class HomeSaldoRuntime:
                 "s": round(self.solar_kw or 0.0, 2),
                 "h": round(self.house_kw or 0.0, 2),
                 "b": round(self.battery_kw or 0.0, 2),
-                "a": {c.subentry_id: round(c.power_kw, 2) for c in self.components.values() if (c.power_kw or 0) > 0.01},
+                "a": {c.subentry_id: round(c.power_kw, 2) for c in self.components.values() if c.power_kw is not None and c.power_kw > 0.01},
                 "sim": [c.subentry_id for c in self.components.values() if c.simulation and c.simulated_on],
             }
         )
@@ -1584,7 +1623,7 @@ class HomeSaldoRuntime:
         signal = round(self.signal_kw - component.claimed_before_kw, 3) if self.signal_kw is not None else None
         # What the appliances above take can use up the sun, but never make it less than nothing.
         if signal is not None and component.claimed_before_kw > 0:
-            signal = max(signal, min(self.signal_kw, 0.0))
+            signal = max(signal, min(self.signal_kw or 0.0, 0.0))
         if component.ctype == TYPE_NOTIFY_LOAD:
             await self._async_notify_one(component, now, signal, warming_up)
             return
@@ -1827,9 +1866,14 @@ class HomeSaldoRuntime:
             try:
                 await self.hass.services.async_call(domain, service, {"entity_id": entity_id}, blocking=True)
             except HomeAssistantError as err:
-                _LOGGER.warning("%s: could not start %s: %s", component.name, entity_id, err)
+                # Not started after all: try again next round, instead of waiting for a program that never began.
+                memory.pressed_at = pressed_before
+                if not component.failing:
+                    _LOGGER.warning("%s: could not start %s: %s", component.name, entity_id, err)
+                component.failing = True
                 component.reason = reason_text(self.lang, "rs_failed", {"error": str(err)})
                 return
+            component.failing = False
         message_key = {"rs_start_now": "rs_started_now", "rs_start_latest": "rs_started_latest"}.get(key, "rs_started_sun")
         message = notify_text(self.lang, message_key, name=component.name, signal=signal or 0.0, time=latest or now.time())
         if simulated:
@@ -2213,7 +2257,7 @@ class HomeSaldoRuntime:
                 _LOGGER.debug("Could not read the history of %s", sensor, exc_info=True)
                 continue
             for state in reversed(states.get(sensor, [])):
-                value = reading(state.state)  # type: ignore[union-attr]
+                value = reading(state.state)
                 if value is None:
                     continue
                 component.ev_known_level = value

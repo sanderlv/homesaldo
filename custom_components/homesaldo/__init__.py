@@ -6,7 +6,7 @@ fast control loops to the devices themselves, and explains every decision.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 import logging
 from pathlib import Path
 from typing import Any
@@ -16,6 +16,7 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
@@ -73,12 +74,14 @@ def _renamed(data: Mapping[str, Any], old: str, new: str) -> dict[str, Any] | No
     return result if changed else None
 
 
-def _follow_renames(hass: HomeAssistant, entry: HomeSaldoConfigEntry):
+def _follow_renames(
+    hass: HomeAssistant, entry: HomeSaldoConfigEntry
+) -> Callable[[Event[er.EventEntityRegistryUpdatedData]], None]:
     """Follow a sensor or switch that gets a new entity id, so HomeSaldo does not lose it."""
 
     @callback
-    def renamed(event: Event) -> None:
-        data = event.data
+    def renamed(event: Event[er.EventEntityRegistryUpdatedData]) -> None:
+        data: Mapping[str, Any] = event.data
         old, new = data.get("old_entity_id"), data.get("entity_id")
         if data.get("action") != "update" or not old or not new or old == new:
             return
@@ -131,3 +134,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: HomeSaldoConfigEntry) -
     """Unload a config entry; keep today's kWh."""
     await entry.runtime_data.async_save_energy()
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: HomeSaldoConfigEntry) -> None:
+    """HomeSaldo removed: its Repairs issues go with it."""
+    for domain, issue_id in list(ir.async_get(hass).issues):
+        if domain == DOMAIN:
+            ir.async_delete_issue(hass, DOMAIN, issue_id)

@@ -6,6 +6,7 @@ language and, where possible, an action the panel can do in one click.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant
@@ -47,6 +48,18 @@ ENTITY_DOMAINS = ("sensor", "binary_sensor", "switch", "select", "climate", "but
 TEMPERATURE_UNITS = ("°C", "°F")
 
 
+def missing_entities(hass: HomeAssistant, settings: Mapping[str, Any]) -> list[str]:
+    """Entities in the settings that Home Assistant does not know (any more): renamed or removed."""
+    registry = er.async_get(hass)
+    found: list[str] = []
+    for value in settings.values():
+        for item in value if isinstance(value, list) else [value]:
+            if (isinstance(item, str) and "." in item and item.split(".", 1)[0] in ENTITY_DOMAINS
+                    and hass.states.get(item) is None and registry.async_get(item) is None):
+                found.append(item)
+    return found
+
+
 def collect_tips(hass: HomeAssistant, runtime: HomeSaldoRuntime, hidden: set[str]) -> list[dict[str, Any]]:
     """All attention points that are not hidden, the most useful first."""
     registry = er.async_get(hass)
@@ -62,7 +75,7 @@ def collect_tips(hass: HomeAssistant, runtime: HomeSaldoRuntime, hidden: set[str
         entry = registry.async_get(entity_id)
         if entry is None or not entry.device_id:
             return []
-        return [e.entity_id for e in registry.entities.values() if e.device_id == entry.device_id and not e.disabled_by]
+        return [e.entity_id for e in er.async_entries_for_device(registry, entry.device_id)]
 
     def forecast_sensor(suffix: str) -> str | None:
         return next(
@@ -80,21 +93,11 @@ def collect_tips(hass: HomeAssistant, runtime: HomeSaldoRuntime, hidden: set[str
     if not runtime.components:
         add("discover", "discover_first", "info", {}, {"type": "discover"})
 
-    def missing(settings: dict[str, Any]) -> list[str]:
-        """Entities in the settings that Home Assistant does not know (any more): renamed or removed."""
-        found: list[str] = []
-        for value in settings.values():
-            for item in value if isinstance(value, list) else [value]:
-                if (isinstance(item, str) and item.split(".", 1)[0] in ENTITY_DOMAINS and "." in item
-                        and hass.states.get(item) is None and registry.async_get(item) is None):
-                    found.append(item)
-        return found
-
     for c in runtime.ordered():
-        if gone := missing(c.config):
+        if gone := missing_entities(hass, c.config):
             add(f"missing:{c.subentry_id}:{gone[0]}", "entity_missing", "warn",
                 {"name": c.name, "entity": ", ".join(gone[:3])}, {"type": "edit", "id": c.subentry_id})
-    if gone := missing(dict(sources)):
+    if gone := missing_entities(hass, sources):
         add(f"missing:sources:{gone[0]}", "entity_missing", "warn",
             {"name": tip_text(lang, "settings_name"), "entity": ", ".join(gone[:3])}, {"type": "settings"})
 

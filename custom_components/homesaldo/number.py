@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from homeassistant.components.number import NumberEntityDescription, NumberMode, RestoreNumber
-from homeassistant.const import UnitOfEnergy, UnitOfPower, UnitOfTemperature, UnitOfTime
+from homeassistant.const import EntityCategory, UnitOfEnergy, UnitOfPower, UnitOfTemperature, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -30,6 +30,9 @@ from .const import (
 )
 from .entity import HomeSaldoComponentEntity
 from .runtime import ComponentRuntime, HomeSaldoRuntime
+
+# Nothing polls: HomeSaldo pushes its own state, so no limit on parallel updates.
+PARALLEL_UPDATES = 0
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -150,6 +153,7 @@ async def async_setup_entry(
 
 
 class RuleNumber(HomeSaldoComponentEntity, RestoreNumber):
+    _attr_entity_category = EntityCategory.CONFIG
     """A number used by the rules of one component."""
 
     def __init__(
