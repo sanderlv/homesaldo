@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.24.0
+
+A second bug hunt, this time from other sources: Home Assistant's own quality rules and developer notes, the recorder, extra checks on the code, and the installation it runs in.
+
+- **A renamed sensor or switch is followed.** Give an entity a new entity id and HomeSaldo now uses the new one by itself, in the settings and in every appliance. Before, it kept the old id and quietly stopped reading or switching it.
+- **A sensor or switch that no longer exists is pointed out.** An attention point says which appliance uses it, with a button to pick another one. Until then, the card no longer pretends that switching worked.
+- **Learning no longer starts over after every restart.** What HomeSaldo learned (what the house and each appliance use, the battery's most) is kept, so the cards no longer say *still learning* after a restart or update, and the history is not read again each time.
+- **Lighter on small machines.** The nightly learning reads two weeks of history. It now reads it in the recorder's compact form instead of building a full state for each of the hundreds of thousands of values a P1 meter leaves behind.
+- **No warm-up after a settings change.** Moving a slider or adding an appliance reloads HomeSaldo; it now goes on at once instead of only watching for two minutes. After a restart of Home Assistant it still warms up.
+- **One of several inverters dropping out for a moment no longer looks like less sun.** HomeSaldo holds for up to 10 minutes; an inverter that stays away (switched off or removed) is then left out.
+- **Ready for in-place entity renames** (Home Assistant 2026.11+): HomeSaldo's own entities can now get a new entity id without being removed and added again.
+
 ## 0.23.3
 
 Found by walking through every page and window of the panel with real data from a running installation.

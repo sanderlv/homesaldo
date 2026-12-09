@@ -133,6 +133,7 @@ from .const import (
     RULE_BOOST,
     RULE_HP_MIN,
     TYPE_SWITCH_LOAD,
+    SOLAR_GAP_HOLD,
     WARMUP,
 )
 from .engine import (
@@ -386,6 +387,7 @@ class HomeSaldoRuntime:
         # The most the home battery was seen charging with (kW), learned with the profiles.
         self.battery_max_learned: float | None = None
         self.learned_at: datetime | None = None
+        self._solar_gap_since: datetime | None = None
         self.components: dict[str, ComponentRuntime] = {}
         self.order: list[str] = []
         # Appliances the user hid from the dashboard (the eye in the order list).
@@ -480,6 +482,19 @@ class HomeSaldoRuntime:
         saved_day = running.get("day")
         if saved_day and saved_day != dt_util.now().date().isoformat():
             self._revert_midnight_modes()
+        # What was learned last night is still good: no "still learning" and no heavy history read after a restart.
+        learned = running.get("learned") or {}
+        learned_at = dt_util.parse_datetime(learned.get("at") or "")
+        if learned_at is not None and dt_util.utcnow() - learned_at < timedelta(hours=26):
+            self.learned_at = learned_at
+            self.base_kw = learned.get("base_kw")
+            self.battery_max_learned = learned.get("battery_max")
+        # The two-minute warm-up is for sensors that are still starting. After a settings change
+        # (a reload while Home Assistant keeps running) they are live, so HomeSaldo goes on at once.
+        started_before = self.hass.data.setdefault(f"{DOMAIN}_started", set())
+        if self.entry.entry_id in started_before:
+            self.started = dt_util.utcnow() - WARMUP
+        started_before.add(self.entry.entry_id)
         energy = await self._energy_store.async_load() or {}
         self.days = [DayLedger.from_store(day) for day in energy.get("days", [])][:14]
         samples = energy.get("samples") or {}
@@ -499,10 +514,11 @@ class HomeSaldoRuntime:
         )
         # A sleeping car: start from the last level the recorder knows.
         self.entry.async_create_background_task(self.hass, self._async_restore_levels(), "homesaldo_levels")
-        # Learn what the appliances use: shortly after starting, then every night.
-        self.entry.async_on_unload(
-            async_call_later(self.hass, PROFILE_FIRST_RUN, self._async_learn_job)
-        )
+        # Learn what the appliances use: shortly after starting (unless still known), then every night.
+        if self.learned_at is None:
+            self.entry.async_on_unload(
+                async_call_later(self.hass, PROFILE_FIRST_RUN, self._async_learn_job)
+            )
         self.entry.async_on_unload(
             async_track_time_change(self.hass, self._async_learn_job, hour=3, minute=17, second=0)
         )
@@ -564,6 +580,15 @@ class HomeSaldoRuntime:
         solar_values = [self._read_kw(entity_id) for entity_id in sources.get(CONF_SOLAR_SENSORS, [])]
         known = [value for value in solar_values if value is not None]
         self.solar_kw = round(sum(known), 3) if known else None
+        # One of several inverters briefly gone (a restart, a reconnect): the sum would look like less sun.
+        # Hold for a few minutes; one that stays away (switched off, removed) is left out after that.
+        if known and len(known) < len(solar_values):
+            now = dt_util.utcnow()
+            self._solar_gap_since = self._solar_gap_since or now
+            if now - self._solar_gap_since < SOLAR_GAP_HOLD:
+                self.solar_kw = None
+        else:
+            self._solar_gap_since = None
 
         grid = self._read_kw(sources[CONF_GRID_SENSOR]) if sources.get(CONF_GRID_SENSOR) else None
         if grid is not None and not sources.get(CONF_GRID_IMPORT_POSITIVE, True):
@@ -1346,6 +1371,8 @@ class HomeSaldoRuntime:
             # The panel's logbook: without this it was empty after every restart or update.
             if component.history:
                 item["history"] = [dict(row) for row in component.history]
+            if component.profile is not None:
+                item["profile"] = asdict(component.profile)
             if component.ctype == TYPE_CLIMATE_LOAD and component.active and component.snapshot:
                 item["climate"] = {
                     "snapshot": {entity_id: dict(before) for entity_id, before in component.snapshot.items()},
@@ -1386,6 +1413,11 @@ class HomeSaldoRuntime:
                 component.switched_on = True
             if item.get("hands_off_day") == today:
                 component.hands_off_day = today
+            if isinstance(item.get("profile"), dict) and component.profile is None:
+                try:
+                    component.profile = PowerProfile(**item["profile"])
+                except TypeError:
+                    pass  # an older shape: learned again tonight
             rows = item.get("history")
             if isinstance(rows, list) and not component.history:
                 component.history.extend(row for row in rows[:HISTORY_LENGTH] if isinstance(row, dict))
@@ -1399,7 +1431,9 @@ class HomeSaldoRuntime:
         self._running_saved = None  # the first round writes it, with today as the day
 
     async def _async_save_running(self) -> None:
-        state = {"appliances": self._running_state(), "day": dt_util.now().date().isoformat()}
+        state: dict[str, Any] = {"appliances": self._running_state(), "day": dt_util.now().date().isoformat()}
+        if self.learned_at is not None:
+            state["learned"] = {"at": self.learned_at.isoformat(), "base_kw": self.base_kw, "battery_max": self.battery_max_learned}
         if state == self._running_saved:
             return
         self._running_saved = state
@@ -2192,6 +2226,8 @@ class HomeSaldoRuntime:
             return {}
         from homeassistant.components.recorder import get_instance, history
 
+        # The compact form (plain values and timestamps, no State objects): 14 days of a P1 meter
+        # that reports every few seconds are hundreds of thousands of rows, too heavy for a small box.
         states = await get_instance(self.hass).async_add_executor_job(
             partial(
                 history.get_significant_states,
@@ -2200,7 +2236,9 @@ class HomeSaldoRuntime:
                 end,
                 entity_ids,
                 significant_changes_only=False,
+                minimal_response=True,
                 no_attributes=True,
+                compressed_state_format=True,
             )
         )
         result: dict[str, Series] = {}
@@ -2210,9 +2248,15 @@ class HomeSaldoRuntime:
             if factor is None:
                 continue
             series: Series = []
-            for state in rows:
-                value = reading(state.state)  # type: ignore[union-attr]
-                series.append((state.last_updated.timestamp(), value * factor if value is not None else 0.0))  # type: ignore[union-attr]
+            for row in rows:
+                if isinstance(row, dict):
+                    ts, text = row.get("lu") or row.get("lc"), row.get("s")
+                else:
+                    ts, text = row.last_updated.timestamp(), row.state
+                if ts is None:
+                    continue
+                value = reading(text)
+                series.append((float(ts), value * factor if value is not None else 0.0))
             result[entity_id] = series
         return result
 

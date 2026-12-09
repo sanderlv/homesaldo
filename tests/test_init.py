@@ -7,6 +7,7 @@ from types import MappingProxyType
 
 from homeassistant.config_entries import ConfigSubentry, ConfigSubentryData
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -512,6 +513,7 @@ async def test_ev_charger(hass: HomeAssistant) -> None:
     hass.states.async_set("switch.charger_charge", "off")
     hass.states.async_set("sensor.charger_state", "suspended")
     entry = await _setup(hass)
+    hass.data.pop("homesaldo_started", None)  # the reload below counts as a fresh start: nothing decided yet
     hass.config_entries.async_add_subentry(
         entry,
         ConfigSubentry(
@@ -589,6 +591,7 @@ async def test_ev_charger(hass: HomeAssistant) -> None:
     plan = runtime.plan_today(now, tomorrow=now.hour >= 12)
     windows = plan["appliances"][car.subentry_id]["expected"]
     assert all(w[0] >= day["hours"][2][0] for w in windows)
+    await hass.async_block_till_done()  # let the reloads of the two setting changes above finish
 
 
 async def test_discover_suggests_and_merges_shared_units(hass: HomeAssistant, hass_ws_client) -> None:
@@ -655,6 +658,7 @@ async def test_priority_and_battery_first(hass: HomeAssistant) -> None:
     """The first appliance takes its share of the sun; the battery can go before all of them."""
     hass.states.async_set("input_boolean.heater", "off")
     entry = await _setup(hass, solar_w="2000")
+    hass.data.pop("homesaldo_started", None)  # the reload below counts as a fresh start: nothing decided yet
     hass.config_entries.async_add_subentry(
         entry,
         ConfigSubentry(
@@ -687,9 +691,9 @@ async def test_priority_and_battery_first(hass: HomeAssistant) -> None:
     await runtime.async_set_order([heater.subentry_id, boiler.subentry_id])
     assert [c.name for c in runtime.ordered()] == ["Heater", "Boiler"]
 
+    hass.states.async_set("sensor.soc", "55", {"unit_of_measurement": "%"})  # the battery is there before the setting
     hass.config_entries.async_update_entry(entry, options={**entry.data, "battery_first_soc": 80, "battery_soc_sensor": "sensor.soc"})
     await hass.async_block_till_done()
-    hass.states.async_set("sensor.soc", "55", {"unit_of_measurement": "%"})
     runtime = entry.runtime_data
     runtime.started = dt_util.utcnow() - timedelta(minutes=5)
     await runtime.async_evaluate()
@@ -1459,3 +1463,62 @@ async def test_the_logbook_survives_a_restart(hass: HomeAssistant) -> None:
     component = next(iter(entry.runtime_data.components.values()))
     after = list(component.history)
     assert all(row in after for row in before)
+
+
+async def test_a_renamed_switch_is_followed(hass: HomeAssistant) -> None:
+    """You give the boiler's switch a new entity id: HomeSaldo keeps using it, nothing to pick again."""
+    registry = er.async_get(hass)
+    registry.async_get_or_create("input_boolean", "test", "boiler", suggested_object_id="boiler")
+    entry = await _setup(hass)
+    registry.async_update_entity("input_boolean.boiler", new_entity_id="input_boolean.kitchen_boiler")
+    await hass.async_block_till_done()
+    subentry = next(iter(entry.subentries.values()))
+    assert subentry.data[CONF_TARGET_ENTITY] == "input_boolean.kitchen_boiler"
+    component = next(iter(entry.runtime_data.components.values()))
+    assert component.config[CONF_TARGET_ENTITY] == "input_boolean.kitchen_boiler"
+
+
+async def test_a_removed_switch_is_pointed_out(hass: HomeAssistant) -> None:
+    """A switch that no longer exists gets an attention point, with a way to pick it again."""
+    from custom_components.homesaldo.tips import collect_tips
+
+    entry = await _setup(hass)
+    runtime = entry.runtime_data
+    assert not [t for t in collect_tips(hass, runtime, set()) if t["id"].startswith("missing:")]
+    hass.states.async_remove("input_boolean.boiler")
+    tips = [t for t in collect_tips(hass, runtime, set()) if t["id"].startswith("missing:")]
+    assert len(tips) == 1 and tips[0]["level"] == "warn" and "input_boolean.boiler" in tips[0]["text"]
+    assert tips[0]["action"]["type"] == "edit"
+
+
+async def test_a_settings_change_needs_no_warm_up_and_keeps_what_was_learned(hass: HomeAssistant) -> None:
+    """After a reload (a slider, a new appliance) HomeSaldo goes on at once and still knows what it learned."""
+    entry = await _setup(hass)
+    runtime = entry.runtime_data
+    runtime.learned_at = dt_util.utcnow()
+    runtime.base_kw = 0.42
+    await runtime.async_evaluate()  # saves what was learned with the running state
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    runtime = entry.runtime_data
+    assert runtime.base_kw == 0.42 and runtime.learned_at is not None
+    assert dt_util.utcnow() - runtime.started >= timedelta(minutes=2)  # no warm-up after a reload
+
+
+async def test_one_of_two_solar_sensors_gone_holds_briefly(hass: HomeAssistant, freezer) -> None:
+    """A second inverter that drops out for a moment does not look like less sun; one that stays away is left out."""
+    entry = await _setup(hass)
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "solar_sensors": ["sensor.solar", "sensor.solar2"]})
+    await hass.async_block_till_done()
+    runtime = entry.runtime_data
+    hass.states.async_set("sensor.solar", "2000", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.solar2", "1000", {"unit_of_measurement": "W"})
+    runtime._read_sources()
+    assert runtime.solar_kw == 3.0
+    hass.states.async_set("sensor.solar2", "unavailable")
+    runtime._read_sources()
+    assert runtime.solar_kw is None  # held, not 2.0
+    freezer.tick(timedelta(minutes=11))
+    runtime._read_sources()
+    assert runtime.solar_kw == 2.0  # still away: the other one counts alone

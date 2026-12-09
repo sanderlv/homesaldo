@@ -6,12 +6,16 @@ fast control loops to the devices themselves, and explains every decision.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+import logging
 from pathlib import Path
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
@@ -24,6 +28,7 @@ type HomeSaldoConfigEntry = ConfigEntry[HomeSaldoRuntime]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 _STATIC_REGISTERED = f"{DOMAIN}_static_registered"
+_LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -50,7 +55,43 @@ async def async_setup_entry(hass: HomeAssistant, entry: HomeSaldoConfigEntry) ->
     await runtime.async_start()
     await _async_register_panel(hass)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
+    entry.async_on_unload(hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, _follow_renames(hass, entry)))
     return True
+
+
+def _renamed(data: Mapping[str, Any], old: str, new: str) -> dict[str, Any] | None:
+    """The settings with one entity id swapped for another; None when it was not used."""
+    changed = False
+    result = dict(data)
+    for key, value in data.items():
+        if value == old:
+            result[key] = new
+            changed = True
+        elif isinstance(value, list) and old in value:
+            result[key] = [new if item == old else item for item in value]
+            changed = True
+    return result if changed else None
+
+
+def _follow_renames(hass: HomeAssistant, entry: HomeSaldoConfigEntry):
+    """Follow a sensor or switch that gets a new entity id, so HomeSaldo does not lose it."""
+
+    @callback
+    def renamed(event: Event) -> None:
+        data = event.data
+        old, new = data.get("old_entity_id"), data.get("entity_id")
+        if data.get("action") != "update" or not old or not new or old == new:
+            return
+        if (options := _renamed(entry.options, old, new)) is not None:
+            hass.config_entries.async_update_entry(entry, options=options)
+        if (entry_data := _renamed(entry.data, old, new)) is not None:
+            hass.config_entries.async_update_entry(entry, data=entry_data)
+        for subentry in list(entry.subentries.values()):
+            if (sub := _renamed(subentry.data, old, new)) is not None:
+                hass.config_entries.async_update_subentry(entry, subentry, data=sub)
+                _LOGGER.info("%s now uses %s (was %s)", subentry.title, new, old)
+
+    return renamed
 
 
 async def _async_register_panel(hass: HomeAssistant) -> None:

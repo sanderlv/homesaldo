@@ -250,6 +250,8 @@ TIPS: dict[str, dict[str, str]] = {
     "en": {
         "discover_first": "No appliances yet. Press Discover: HomeSaldo looks for what could run on your sun.",
         "power_available": "{name} is not measured, but {sensor} is on the same device. Use it, then HomeSaldo works with the real power and can suggest the numbers.",
+        "entity_missing": "{name} uses {entity}, but Home Assistant does not know it (any more). Renamed or removed? Pick it again, until then HomeSaldo cannot read or switch it.",
+        "settings_name": "Settings",
         "outside_available": "{name} could use the outside temperature of the unit itself ({sensor}), so it only cools when it is warm outside.",
         "ev_level_unknown": "The charge of {name} is unknown: {sensor} says '{state}'. A sleeping car often does this; once it reports a value, HomeSaldo remembers it.",
         "ev_forecast_available": "{name} has no solar forecast yet. With it, the car charges less at night before a sunny day.",
@@ -272,6 +274,8 @@ TIPS: dict[str, dict[str, str]] = {
     "nl": {
         "discover_first": "Nog geen verbruikers. Druk op Ontdekken: HomeSaldo zoekt wat op je zon kan draaien.",
         "power_available": "{name} wordt niet gemeten, maar {sensor} zit op hetzelfde apparaat. Gebruik die, dan rekent HomeSaldo met het echte vermogen en kan hij de getallen voorstellen.",
+        "entity_missing": "{name} gebruikt {entity}, maar Home Assistant kent die niet (meer). Hernoemd of verwijderd? Kies hem opnieuw, tot dan kan HomeSaldo hem niet lezen of schakelen.",
+        "settings_name": "Instellingen",
         "outside_available": "{name} kan de buitentemperatuur van de unit zelf gebruiken ({sensor}), zodat hij alleen koelt als het buiten warm is.",
         "ev_level_unknown": "De lading van {name} is onbekend: {sensor} zegt '{state}'. Een slapende auto doet dat vaak; zodra er een waarde is, onthoudt HomeSaldo die.",
         "ev_forecast_available": "{name} heeft nog geen zonverwachting. Daarmee laadt de auto 's nachts minder voor een zonnige dag.",

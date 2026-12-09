@@ -74,7 +74,7 @@ A new installation opens with a short **Getting started** card on the dashboard:
 1. **Discover.** On the Appliances tab, press **Discover**. HomeSaldo looks through your devices and suggests the biggest users first. Add the ones you want, or press **Add appliance**.
 2. **Put them in order.** Who gets the sun first? Drag the handles (≡) on the Appliances tab.
 3. **Watch the simulation.** For a few sunny days HomeSaldo decides and explains, without switching. The dashboard shows what it would do; the simulation report on **Now & next** shows how much more of your own sun it would have used.
-4. **Follow the points of attention.** Missing a power sensor, a forecast or a phone for notifications? The dashboard says so, with a button that fills it in.
+4. **Follow the points of attention.** Missing a power sensor, a forecast or a phone for notifications? A sensor or switch that no longer exists? The dashboard says so, with a button that fills it in. Give a sensor or switch a new entity id and HomeSaldo follows it by itself.
 5. **Go live**, one appliance at a time.
 
 ## The panel
@@ -313,7 +313,7 @@ Een nieuwe installatie begint met een korte kaart **Aan de slag** op het dashboa
 1. **Ontdekken.** Druk op het tabblad Verbruikers op **Ontdekken**. HomeSaldo zoekt in je apparaten en stelt de grootste verbruikers eerst voor. Voeg toe wat je wilt, of druk op **Verbruiker toevoegen**.
 2. **Op volgorde zetten.** Wie krijgt de zon als eerste? Sleep de handvatten (≡) op het tabblad Verbruikers.
 3. **Simulatie bekijken.** Een paar zonnige dagen beslist en verklaart HomeSaldo zonder te schakelen. Het simulatierapport op **Nu & straks** laat zien hoeveel meer eigen zon het had gebruikt.
-4. **Aandachtspunten volgen.** Mist er een vermogenssensor, een zonverwachting of een telefoon voor meldingen? Het dashboard zegt het, met een knop die het invult.
+4. **Aandachtspunten volgen.** Mist er een vermogenssensor, een zonverwachting of een telefoon voor meldingen? Bestaat een sensor of schakelaar niet meer? Het dashboard zegt het, met een knop die het invult. Geef je een sensor of schakelaar een nieuwe entity-ID, dan volgt HomeSaldo die vanzelf.
 5. **Live gaan**, één verbruiker tegelijk.
 
 ### Het paneel

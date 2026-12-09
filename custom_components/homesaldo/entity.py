@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import Entity
@@ -18,6 +19,13 @@ class HomeSaldoEntity(Entity):
     """Entity that refreshes when the HomeSaldo loop has run."""
 
     _attr_has_entity_name = True
+
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Nothing here depends on our own entity id, so a rename can happen in place (HA 2026.11+)."""
+        parent = getattr(super(), "async_entity_id_changed", None)
+        if parent is not None:
+            parent(old_entity_id)
     _attr_should_poll = False
 
     def __init__(self, runtime: HomeSaldoRuntime, key: str) -> None:

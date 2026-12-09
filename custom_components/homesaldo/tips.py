@@ -41,6 +41,9 @@ if TYPE_CHECKING:
     from .runtime import HomeSaldoRuntime
 
 POWER_UNITS = ("W", "kW")
+# Domains of the entities HomeSaldo reads or switches (phones are services, not entities).
+ENTITY_DOMAINS = ("sensor", "binary_sensor", "switch", "select", "climate", "button", "input_button",
+                  "input_boolean", "number", "script", "light", "fan", "water_heater")
 TEMPERATURE_UNITS = ("°C", "°F")
 
 
@@ -76,6 +79,24 @@ def collect_tips(hass: HomeAssistant, runtime: HomeSaldoRuntime, hidden: set[str
 
     if not runtime.components:
         add("discover", "discover_first", "info", {}, {"type": "discover"})
+
+    def missing(settings: dict[str, Any]) -> list[str]:
+        """Entities in the settings that Home Assistant does not know (any more): renamed or removed."""
+        found: list[str] = []
+        for value in settings.values():
+            for item in value if isinstance(value, list) else [value]:
+                if (isinstance(item, str) and item.split(".", 1)[0] in ENTITY_DOMAINS and "." in item
+                        and hass.states.get(item) is None and registry.async_get(item) is None):
+                    found.append(item)
+        return found
+
+    for c in runtime.ordered():
+        if gone := missing(c.config):
+            add(f"missing:{c.subentry_id}:{gone[0]}", "entity_missing", "warn",
+                {"name": c.name, "entity": ", ".join(gone[:3])}, {"type": "edit", "id": c.subentry_id})
+    if gone := missing(dict(sources)):
+        add(f"missing:sources:{gone[0]}", "entity_missing", "warn",
+            {"name": tip_text(lang, "settings_name"), "entity": ", ".join(gone[:3])}, {"type": "settings"})
 
     today_forecast = forecast_sensor("energy_production_today")
     tomorrow_forecast = forecast_sensor("energy_production_tomorrow")
