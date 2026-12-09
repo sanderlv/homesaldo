@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.3
+
+- **Fix: "the house" no longer includes the car.** What the house uses anyway is learned at night (01:00–05:00). That included a car charging at night, a heat pump and every other appliance HomeSaldo measures itself, so the house could look like 1.6 kW instead of 0.4 kW. Then the sun seemed to cover less: fewer green hours for the car (more nights charged to the *Day without sun* level) and no morning advice for the washer. Now HomeSaldo takes its own measured appliances out first. No extra sensor needed. The texts say *the rest of your house*.
+
 ## 0.22.2
 
 - **The good-moment message of a washer that was not made ready** now also says you can start it yourself: *"Washer: now is a good moment, the sun delivers 2.4 kW. Start it yourself, or make it ready with Remote Start and HomeSaldo starts it."*

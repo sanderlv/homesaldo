@@ -112,7 +112,7 @@ const TEXTS = {
       day: { today: "Today", tomorrow: "Tomorrow" }, tag: { today: "today", tomorrow: "tomorrow" },
       drag: "drag the dots",
       legSun: "sun (forecast)", legGreen: "hour the car can charge on sun", legBatt: (soc) => `home battery first, up to ${soc}%`,
-      legHouse: "house", legLine: "the car charges on sun above this line",
+      legHouse: "rest of the house", legLine: "the car charges on sun above this line",
       start: "Charges on sun from", learned: "learned", phase1: "1 phase", phase3: "3 phases",
       startHelp: "The least a charger charges with is 6 A: about 1.4 kW on one phase, 4.2 kW on three.",
       battery: (soc, need, first, day) =>
@@ -390,7 +390,7 @@ const TEXTS = {
       day: { today: "Vandaag", tomorrow: "Morgen" }, tag: { today: "vandaag", tomorrow: "morgen" },
       drag: "sleep de bolletjes",
       legSun: "zon (verwachting)", legGreen: "uur waarin de auto op zon kan laden", legBatt: (soc) => `thuisbatterij eerst, tot ${soc}%`,
-      legHouse: "huis", legLine: "boven deze lijn laadt de auto op zon",
+      legHouse: "rest van het huis", legLine: "boven deze lijn laadt de auto op zon",
       start: "Laadt op zon vanaf", learned: "geleerd", phase1: "1 fase", phase3: "3 fasen",
       startHelp: "Het minste waarmee een laadpaal laadt is 6 A: ongeveer 1,4 kW op één fase, 4,2 kW op drie.",
       battery: (soc, need, first, day) =>

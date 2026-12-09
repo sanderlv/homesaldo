@@ -286,8 +286,8 @@ TIPS: dict[str, dict[str, str]] = {
 
 EXPLAIN: dict[str, dict[str, str]] = {
     "en": {
-        "morning_window": "Forecast today {forecast} kWh. {name} needs about {need} kW, your house {base} kW: the sun probably covers that between {start} and {end}.",
-        "morning_none": "Forecast today {forecast} kWh. {name} needs about {need} kW, your house {base} kW: the sun probably does not cover that for long enough today, so no advice.",
+        "morning_window": "Forecast today {forecast} kWh. {name} needs about {need} kW, the rest of your house {base} kW: the sun probably covers that between {start} and {end}.",
+        "morning_none": "Forecast today {forecast} kWh. {name} needs about {need} kW, the rest of your house {base} kW: the sun probably does not cover that for long enough today, so no advice.",
         "morning_no_forecast": "No solar forecast found, so no morning advice. Add a forecast sensor at this appliance.",
         "morning_source_energy": "(Hourly forecast of your energy dashboard.)",
         "morning_source_estimate": "(Estimate: the day total spread over the day like the sun goes.)",
@@ -304,8 +304,8 @@ EXPLAIN: dict[str, dict[str, str]] = {
         "day_tomorrow": "tomorrow",
     },
     "nl": {
-        "morning_window": "Verwachting vandaag {forecast} kWh. {name} heeft ongeveer {need} kW nodig, je huis {base} kW: de zon dekt dat waarschijnlijk tussen {start} en {end}.",
-        "morning_none": "Verwachting vandaag {forecast} kWh. {name} heeft ongeveer {need} kW nodig, je huis {base} kW: de zon dekt dat vandaag waarschijnlijk niet lang genoeg, dus geen advies.",
+        "morning_window": "Verwachting vandaag {forecast} kWh. {name} heeft ongeveer {need} kW nodig, de rest van je huis {base} kW: de zon dekt dat waarschijnlijk tussen {start} en {end}.",
+        "morning_none": "Verwachting vandaag {forecast} kWh. {name} heeft ongeveer {need} kW nodig, de rest van je huis {base} kW: de zon dekt dat vandaag waarschijnlijk niet lang genoeg, dus geen advies.",
         "morning_no_forecast": "Geen zonverwachting gevonden, dus geen ochtendadvies. Voeg bij deze verbruiker een verwachting toe.",
         "morning_source_energy": "(Verwachting per uur van je energiedashboard.)",
         "morning_source_estimate": "(Schatting: het dagtotaal verdeeld over de dag, zoals de zon loopt.)",

@@ -567,6 +567,18 @@ def combine_series(series: list[Series]) -> Series:
     return combined
 
 
+def rest_of_house(house: Series, appliances: list[Series]) -> Series:
+    """The house without the appliances HomeSaldo measures itself (car, heat pump, air conditioners...).
+
+    The house figure is everything behind the meter; what HomeSaldo plans for separately
+    must not count as "what the house uses anyway".
+    """
+    negative = [[(ts, -kw) for ts, kw in rows] for rows in appliances if rows]
+    if not negative:
+        return house
+    return [(ts, max(0.0, kw)) for ts, kw in combine_series([house, *negative])]
+
+
 def _segments(rows: Series, end_ts: float) -> list[tuple[float, float, float]]:
     """(start, duration, kW) for every value in the series."""
     segments = []

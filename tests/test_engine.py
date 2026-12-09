@@ -393,3 +393,22 @@ def test_remote_start_latest_time_and_once_a_day() -> None:
     assert first[0] and not again[0] and again[1] == "rs_pressed"
     assert engine.busy_from("BSH.Common.EnumType.OperationState.Run", None) is True
     assert engine.busy_from("ready", None) is False
+
+
+def test_house_at_night_leaves_out_the_car() -> None:
+    """A car charging at night is not 'what the house uses': it is taken out before learning the base."""
+    start = datetime(2027, 1, 4, 0, 0).timestamp()
+    hour = 3600.0
+    # Night by night: the house meter shows 0.4 kW, plus 11 kW on the nights the car charges (4 of 7).
+    house, car = [], []
+    for night in range(7):
+        t = start + night * 24 * hour
+        charging = night % 2 == 0
+        house += [(t, 11.4 if charging else 0.4), (t + 6 * hour, 0.4)]
+        car += [(t, 11.0 if charging else 0.0), (t + 6 * hour, 0.0)]
+    end = start + 7 * 24 * hour
+    night = lambda ts: (ts - start) % (24 * hour) < 6 * hour  # noqa: E731
+    assert engine.base_load_kw(house, end, night) == 11.4
+    assert engine.base_load_kw(engine.rest_of_house(house, [car]), end, night) == 0.4
+    # Never below zero when meters disagree a little.
+    assert engine.rest_of_house([(start, 0.2)], [[(start, 0.5)]]) == [(start, 0.0)]

@@ -139,6 +139,7 @@ from .engine import (
     busy_from,
     decide_notify,
     decide_remote_start,
+    rest_of_house,
     DayLedger,
     night_remainder,
     Decision,
@@ -1992,7 +1993,11 @@ class HomeSaldoRuntime:
             def at_night(ts: float) -> bool:
                 return 1 <= dt_util.as_local(datetime.fromtimestamp(ts, UTC)).hour < 5
 
-            self.base_kw = base_load_kw(series[house], end_ts, at_night)
+            # What the house uses at night without HomeSaldo's own appliances: a car charging
+            # at night or a heat pump would otherwise count as "the house" all day.
+            measured = sorted({entity_id for c in self.components.values() for entity_id in c.power_sensors})
+            rest = rest_of_house(series[house], [series.get(entity_id, []) for entity_id in measured])
+            self.base_kw = base_load_kw(rest, end_ts, at_night)
         self.learned_at = end
         self.notify()
 
