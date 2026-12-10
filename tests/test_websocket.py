@@ -107,3 +107,30 @@ async def test_a_phone_that_fails_the_test_is_named(hass: HomeAssistant, hass_ws
     reply = await _send(client, {"type": "homesaldo/notify/test", "services": ["notify.good_phone", "notify.bad_phone"]}, [0])
     assert reply["success"] and received
     assert "notify.bad_phone" in str(reply["result"])
+
+
+async def test_each_viewer_gets_the_sentences_in_their_own_language(hass: HomeAssistant, hass_ws_client) -> None:
+    """On Automatic the panel's viewer decides the language; a chosen language holds for everyone."""
+    entry = await _setup(hass)
+    runtime = entry.runtime_data
+    client = await hass_ws_client(hass)
+    counter = [0]
+
+    def reason(reply: dict[str, Any]) -> str:
+        return str(reply["result"]["components"][0]["reason"])
+
+    nl = await _send(client, {"type": "homesaldo/state", "language": "nl-NL"}, counter)
+    assert nl["result"]["hub"]["lang"] == "nl"
+    assert reason(nl).startswith("Net opgestart")
+    en = await _send(client, {"type": "homesaldo/state", "language": "en-GB"}, counter)
+    assert en["result"]["hub"]["lang"] == "en"
+    assert reason(en).startswith("Just started")
+    own = await _send(client, {"type": "homesaldo/state"}, counter)
+    assert own["result"]["hub"]["lang"] == runtime.lang
+    # The entity keeps HomeSaldo's own language, like the logbook.
+    assert str(runtime.components[next(iter(runtime.components))].reason).startswith("Just started")
+
+    runtime.fixed_lang = "en"
+    fixed = await _send(client, {"type": "homesaldo/state", "language": "nl"}, counter)
+    assert fixed["result"]["hub"]["lang"] == "en"
+    assert reason(fixed).startswith("Just started")

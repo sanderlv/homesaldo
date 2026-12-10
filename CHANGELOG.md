@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.0
+
+- **Everyone in their own language.** With the language on *Follow Home Assistant* (the default), the panel and every reason, explanation and point of attention now come in the Home Assistant language of whoever looks, English or Dutch. Two people in one house, or visitors of the live demo, each read their own. The logbook and the messages on your phone keep the language of Home Assistant, like the entity names. A language you choose in Settings still holds for everyone.
+
 ## 0.26.1
 
 - **Fix: air conditioners that only take the mode on its own now start.** HomeSaldo sent the cool or heat mode along with the new setpoint, but not every integration takes it there (Generic thermostat, for one, ignores it), so such a unit stayed off. HomeSaldo now sets the mode first and then the setpoint, and does the same when it puts a unit back the way it was.

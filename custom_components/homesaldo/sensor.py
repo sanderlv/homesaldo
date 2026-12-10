@@ -13,6 +13,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from . import HomeSaldoConfigEntry
 from .entity import HomeSaldoComponentEntity, HomeSaldoHubEntity
 from .runtime import HomeSaldoRuntime
+from .texts import localize
 
 # Nothing polls: HomeSaldo pushes its own state, so no limit on parallel updates.
 PARALLEL_UPDATES = 0
@@ -128,5 +129,6 @@ class ReasonSensor(HomeSaldoComponentEntity, SensorEntity):
             "simulation": self.component.simulation,
             "mode": self.component.mode,
             "reason_key": decision.reason if decision else None,
-            "history": list(self.component.history),
+            # Plain text in HomeSaldo's own language, like the logbook.
+            "history": localize(list(self.component.history), self.runtime.lang),
         }

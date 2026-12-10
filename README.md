@@ -227,7 +227,7 @@ This makes it easy to keep a backup, move to another Home Assistant, or get help
 | Room for the sun | Optional. The battery charge where HomeSaldo stops, minutes before sunrise, and the forecast it needs. |
 | Phones for notifications | The notify services of your phones, used by every notification appliance unless it has its own. |
 | On holiday when this is on | Optional, for example your own holiday mode. |
-| Language | Follow Home Assistant, English or Dutch. |
+| Language | Follow Home Assistant, English or Dutch. On Follow Home Assistant everyone sees the panel and the reasons in their own Home Assistant language; the logbook and phone messages use the language of Home Assistant. |
 
 ## Entities
 
@@ -277,7 +277,7 @@ HomeSaldo works with what Home Assistant already knows; it talks to no device or
 - HomeSaldo never sets battery power or charge current; a charger without its own solar mode can only be allowed or stopped.
 - Learning needs the recorder. Without history HomeSaldo uses the fixed power you enter.
 - A car that sleeps reports no level; HomeSaldo uses the last known one and says how old it is.
-- The panel is in English and Dutch.
+- The panel and the reasons are in English and Dutch.
 
 ## Troubleshooting
 
@@ -397,7 +397,7 @@ Een nieuwe installatie begint met een korte kaart **Aan de slag** op het dashboa
 - **Dashboard**: de status van HomeSaldo, hoeveel van het huis nu op eigen zon of batterij draait, welke verbruiker als volgende aangaat en vanaf hoeveel zon, de aandachtspunten, en waar je stroom heen gaat (als **Stromen** of als **Bolletjes**). Eén regel bovenaan zegt hoeveel verbruikers nog in simulatie staan en hoeveel er klaar zijn om live te gaan, en de status laat zien hoeveel eigen zon er vandaag in je verbruikers ging. De tegels blijven rustig: de stand, een korte reden en één knop met de modus. Een handmatige stand vraagt hoe lang: 1 uur, 3 uur of tot middernacht (bij een auto: tot afkoppelen); daarna gaat hij vanzelf terug naar Automatisch. In simulatie schakelt HomeSaldo niets, ook niet met een handmatige stand: de tegel zegt wat hij *zou* doen (*Zou aan staan*). In simulatie laat het venster zien wat hij de afgelopen 7 dagen aan eigen zon had gebruikt, met een knop om live te gaan. Klik op een tegel en die verbruiker opent in een venster met schuifjes, simulatie en alle modi; klik op een stand, sensorwaarde of entity-naam voor het gewone Home Assistant-venster van die entity. Het paneel volgt je Home Assistant-thema, licht of donker.
 - **Verbruikers**: **Volgorde bij zonoverschot**, als één lijst. Zonoverschot is zon die het huis niet zelf gebruikt; daarmee zet HomeSaldo verbruikers aan, van boven naar beneden: de bovenste eerst, de volgende pas als er dan nog genoeg over is. Bovenaan het zonoverschot, dan de thuisbatterij als die eerst laadt, je verbruikers op volgorde, en onderaan wat er naar het net gaat. Per verbruiker één regel met de belangrijkste getallen. Sleep het handvat (≡) om de volgorde te wijzigen; het oogje toont of verbergt een verbruiker op het dashboard. Tik op een verbruiker en zijn venster opent, net als vanaf het dashboard: de regels in een paar korte zinnen met de getallen erin (**Wanneer**, **Aan**, **Uit**; bij een auto het niveau in de ochtend op een zonnige, gewone of grijze dag, en hoe ver hij op zon laadt), en onderaan **Verwijderen** en **Wijzigen**.
 - **Nu & straks**: vandaag op één lijn (of morgen, met de knop **Vandaag / Morgen**): zonverwachting, gemeten zon en huis, ruimte voor de zon, de thuisbatterij (wanneer hij waarschijnlijk laadt en hoeveel zon er voor hem over is), en per verbruiker wanneer hij mag, wanneer hij waarschijnlijk draait en wanneer hij echt draaide. Wijs (of tik) op de tijdlijn voor dat moment: tijd, zon, huis, batterij, verwachting en wat er aan stond; klik op een rij om die verbruiker te openen. Met het simulatierapport en per verbruiker het deel eigen zon. De kWh-geschiedenis laat HomeSaldo aan het energiedashboard van Home Assistant.
-- **Instellingen**: energiebronnen, thuisbatterij, ruimte voor de zon (met in getallen wat er vannacht gebeurt), telefoons voor meldingen (met **Stuur testmelding**), vakantie, taal en back-up. Sensoren en schakelaars staan er met hun naam en waarde; kiezen gaat met de zoekfunctie van Home Assistant zelf (op naam, ruimte of apparaat). De uitleg van elke kaart zit achter de **ⓘ**. Op de telefoon klappen de kaarten open en dicht.
+- **Instellingen**: energiebronnen, thuisbatterij, ruimte voor de zon (met in getallen wat er vannacht gebeurt), telefoons voor meldingen (met **Stuur testmelding**), vakantie, taal en back-up. Staat de taal op **Volg Home Assistant**, dan ziet ieder het paneel en de uitleg in zijn eigen taal. Sensoren en schakelaars staan er met hun naam en waarde; kiezen gaat met de zoekfunctie van Home Assistant zelf (op naam, ruimte of apparaat). De uitleg van elke kaart zit achter de **ⓘ**. Op de telefoon klappen de kaarten open en dicht.
 - **Logboek**: elke actie, echt of gesimuleerd, met de reden, per dag. Met de knopjes bovenaan zie je één verbruiker tegelijk.
 
 ### Soorten verbruikers

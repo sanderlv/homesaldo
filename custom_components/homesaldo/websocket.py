@@ -21,7 +21,7 @@ from homeassistant.util import dt as dt_util
 from .config_flow import SCHEMAS, _sources_schema, validate_appliance
 from .discover import async_discover, async_ignored, async_set_ignored
 from .runtime import shared_store
-from .texts import notify_text
+from .texts import language, localize, notify_text
 from .tips import collect_tips
 from .const import (
     CONF_BATTERY_CHARGE_POSITIVE,
@@ -100,10 +100,14 @@ async def _hidden_tips(hass: HomeAssistant) -> set[str]:
     return hidden
 
 
-@websocket_api.websocket_command({vol.Required("type"): "homesaldo/state"})
+@websocket_api.websocket_command({vol.Required("type"): "homesaldo/state", vol.Optional("language"): str})
 @websocket_api.async_response
 async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """Return the current state of HomeSaldo."""
+    """Return the current state of HomeSaldo, with its sentences in the viewer's language.
+
+    A language chosen in HomeSaldo's settings holds for everyone. On Automatic the panel sends
+    the language of whoever looks; without it, HomeSaldo's own language is used.
+    """
     entries = [e for e in hass.config_entries.async_entries(DOMAIN) if e.state is ConfigEntryState.LOADED]
     if not entries:
         connection.send_result(msg["id"], {"configured": False})
@@ -191,13 +195,15 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
 
     sources = runtime.sources
     hidden_tips = await _hidden_tips(hass)
+    view_lang = runtime.fixed_lang or (language(msg["language"]) if msg.get("language") else runtime.lang)
     connection.send_result(
         msg["id"],
-        {
+        localize({
             "configured": True,
             "entry_id": entry.entry_id,
             "hub": {
                 **runtime.as_dict(),
+                "lang": view_lang,
                 "active_entity": entity_id("switch", f"{entry.entry_id}_active"),
                 "holiday_entity": entity_id("switch", f"{entry.entry_id}_holiday"),
             },
@@ -231,7 +237,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
                 "language": sources.get(CONF_LANGUAGE, LANGUAGE_AUTO),
             },
             "components": components,
-        },
+        }, view_lang),
     )
 
 
@@ -431,7 +437,7 @@ async def ws_notify_test(hass: HomeAssistant, connection: websocket_api.ActiveCo
             failed.append(service)
             continue
         try:
-            await hass.services.async_call("notify", name, {"title": NAME, "message": message}, blocking=True)
+            await hass.services.async_call("notify", name, {"title": NAME, "message": str(message)}, blocking=True)
         except Exception:  # noqa: BLE001 - one phone that is away must not hide the others
             _LOGGER.exception("Could not send a test to %s", service)
             failed.append(service)

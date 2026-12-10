@@ -33,7 +33,7 @@
           "control_signal": "With a home battery that keeps the grid at zero, choose solar power.",
           "battery_soc_sensor": "Optional, for the dashboard.",
           "battery_power_sensor": "Optional, in W or kW. Used for the dashboard and to calculate the house use.",
-          "language": "The panel and the reasons. Entity names follow the language of Home Assistant.",
+          "language": "The panel and the reasons. On Follow Home Assistant everyone sees them in their own language; the logbook and phone messages use the language of Home Assistant, like the entity names.",
           "battery_first_soc": "Appliances only start once the home battery is this full. 0 turns this off.",
           "night_remainder": "Before sunrise, switch on appliances that otherwise wait for the sun (such as a boiler), on what is left in the home battery, when the sun fills it again today. Which appliances: tick it at each appliance.",
           "pause_entity": "For example your own holiday mode. On holiday HomeSaldo leaves appliances alone, except the ones you tick on the Holiday card of the panel.",
@@ -77,7 +77,7 @@
           "control_signal": "With a home battery that keeps the grid at zero, choose solar power.",
           "battery_soc_sensor": "Optional, for the dashboard.",
           "battery_power_sensor": "Optional, in W or kW. Used for the dashboard and to calculate the house use.",
-          "language": "The panel and the reasons. Entity names follow the language of Home Assistant.",
+          "language": "The panel and the reasons. On Follow Home Assistant everyone sees them in their own language; the logbook and phone messages use the language of Home Assistant, like the entity names.",
           "battery_first_soc": "Appliances only start once the home battery is this full. 0 turns this off.",
           "night_remainder": "Before sunrise, switch on appliances that otherwise wait for the sun (such as a boiler), on what is left in the home battery, when the sun fills it again today. Which appliances: tick it at each appliance.",
           "pause_entity": "For example your own holiday mode. On holiday HomeSaldo leaves appliances alone, except the ones you tick on the Holiday card of the panel.",
@@ -129,7 +129,7 @@
           "control_signal": "With a home battery that keeps the grid at zero, choose solar power.",
           "battery_soc_sensor": "Optional, for the dashboard.",
           "battery_power_sensor": "Optional, in W or kW. Used for the dashboard and to calculate the house use.",
-          "language": "The panel and the reasons. Entity names follow the language of Home Assistant.",
+          "language": "The panel and the reasons. On Follow Home Assistant everyone sees them in their own language; the logbook and phone messages use the language of Home Assistant, like the entity names.",
           "battery_first_soc": "Appliances only start once the home battery is this full. 0 turns this off.",
           "night_remainder": "Before sunrise, switch on appliances that otherwise wait for the sun (such as a boiler), on what is left in the home battery, when the sun fills it again today. Which appliances: tick it at each appliance.",
           "pause_entity": "For example your own holiday mode. On holiday HomeSaldo leaves appliances alone, except the ones you tick on the Holiday card of the panel.",
@@ -330,7 +330,7 @@
     },
     "language": {
       "options": {
-        "auto": "Follow Home Assistant",
+        "auto": "Follow Home Assistant (everyone their own)",
         "en": "English",
         "nl": "Nederlands"
       }

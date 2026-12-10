@@ -33,7 +33,7 @@
           "control_signal": "Met een thuisbatterij die de meter op nul houdt, kies je zonvermogen.",
           "battery_soc_sensor": "Optioneel, voor het dashboard.",
           "battery_power_sensor": "Optioneel, in W of kW. Voor het dashboard en om het verbruik van het huis te berekenen.",
-          "language": "Het paneel en de uitleg. Namen van entiteiten volgen de taal van Home Assistant.",
+          "language": "Het paneel en de uitleg. Bij Volg Home Assistant ziet ieder ze in zijn eigen taal; het logboek en de meldingen op de telefoon volgen de taal van Home Assistant, net als de namen van entiteiten.",
           "battery_first_soc": "Verbruikers starten pas als de thuisbatterij zo vol is. 0 zet dit uit.",
           "night_remainder": "Voor zonsopkomst alvast verbruikers aanzetten die anders op de zon wachten (zoals een boiler), op wat er nog in de thuisbatterij zit, als de zon hem die dag weer vult. Welke verbruikers: vink het aan bij elke verbruiker.",
           "pause_entity": "Bijvoorbeeld je eigen vakantiestand. Op vakantie laat HomeSaldo de verbruikers met rust, behalve wat je aanvinkt op de kaart Vakantie in het paneel.",
@@ -77,7 +77,7 @@
           "control_signal": "Met een thuisbatterij die de meter op nul houdt, kies je zonvermogen.",
           "battery_soc_sensor": "Optioneel, voor het dashboard.",
           "battery_power_sensor": "Optioneel, in W of kW. Voor het dashboard en om het verbruik van het huis te berekenen.",
-          "language": "Het paneel en de uitleg. Namen van entiteiten volgen de taal van Home Assistant.",
+          "language": "Het paneel en de uitleg. Bij Volg Home Assistant ziet ieder ze in zijn eigen taal; het logboek en de meldingen op de telefoon volgen de taal van Home Assistant, net als de namen van entiteiten.",
           "battery_first_soc": "Verbruikers starten pas als de thuisbatterij zo vol is. 0 zet dit uit.",
           "night_remainder": "Voor zonsopkomst alvast verbruikers aanzetten die anders op de zon wachten (zoals een boiler), op wat er nog in de thuisbatterij zit, als de zon hem die dag weer vult. Welke verbruikers: vink het aan bij elke verbruiker.",
           "pause_entity": "Bijvoorbeeld je eigen vakantiestand. Op vakantie laat HomeSaldo de verbruikers met rust, behalve wat je aanvinkt op de kaart Vakantie in het paneel.",
@@ -129,7 +129,7 @@
           "control_signal": "Met een thuisbatterij die de meter op nul houdt, kies je zonvermogen.",
           "battery_soc_sensor": "Optioneel, voor het dashboard.",
           "battery_power_sensor": "Optioneel, in W of kW. Voor het dashboard en om het verbruik van het huis te berekenen.",
-          "language": "Het paneel en de uitleg. Namen van entiteiten volgen de taal van Home Assistant.",
+          "language": "Het paneel en de uitleg. Bij Volg Home Assistant ziet ieder ze in zijn eigen taal; het logboek en de meldingen op de telefoon volgen de taal van Home Assistant, net als de namen van entiteiten.",
           "battery_first_soc": "Verbruikers starten pas als de thuisbatterij zo vol is. 0 zet dit uit.",
           "night_remainder": "Voor zonsopkomst alvast verbruikers aanzetten die anders op de zon wachten (zoals een boiler), op wat er nog in de thuisbatterij zit, als de zon hem die dag weer vult. Welke verbruikers: vink het aan bij elke verbruiker.",
           "pause_entity": "Bijvoorbeeld je eigen vakantiestand. Op vakantie laat HomeSaldo de verbruikers met rust, behalve wat je aanvinkt op de kaart Vakantie in het paneel.",
@@ -330,7 +330,7 @@
     },
     "language": {
       "options": {
-        "auto": "Volg Home Assistant",
+        "auto": "Volg Home Assistant (ieder zijn eigen taal)",
         "en": "English",
         "nl": "Nederlands"
       }

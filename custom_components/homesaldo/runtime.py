@@ -172,7 +172,17 @@ from .engine import (
     suggest_thresholds,
 )
 from .forecast import Hours, async_hourly_forecast, longest, sine_hours, windows_above
-from .texts import ev_simulation_prefix, explain_text, language, notify_text, reason_text, simulation_prefix, tip_text
+from .texts import (
+    ev_simulation_prefix,
+    explain_text,
+    join_text,
+    language,
+    notify_text,
+    reason_text,
+    simulation_prefix,
+    text_for,
+    tip_text,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -196,7 +206,7 @@ def _age_text(lang: str, age: timedelta) -> str:
     if minutes < 90:
         return f"{minutes} min"
     hours = round(minutes / 60)
-    return f"{hours} {'uur' if lang == 'nl' else 'hours'}"
+    return text_for(lang, lambda each: f"{hours} {'uur' if each == 'nl' else 'hours'}")
 
 
 def _clip_windows(windows: list[tuple[datetime, datetime]], start: time, end: time) -> list[tuple[datetime, datetime]]:
@@ -381,6 +391,8 @@ class HomeSaldoRuntime:
         self.entry = entry
         chosen = {**entry.data, **entry.options}.get(CONF_LANGUAGE, LANGUAGE_AUTO)
         self.lang = language(chosen if chosen != LANGUAGE_AUTO else hass.config.language)
+        # A chosen language holds for everyone; on Automatic each panel viewer gets their own.
+        self.fixed_lang: str | None = None if chosen == LANGUAGE_AUTO else self.lang
         self.started = dt_util.utcnow()
         self.solar_kw: float | None = None
         self.grid_kw: float | None = None
@@ -1387,7 +1399,7 @@ class HomeSaldoRuntime:
                 continue
             try:
                 await self.hass.services.async_call(
-                    "notify", service_name, {"title": NAME, "message": message}, blocking=False
+                    "notify", service_name, {"title": NAME, "message": str(message)}, blocking=False
                 )
             except Exception:  # noqa: BLE001 - a phone that is away must not stop the loop
                 _LOGGER.exception("Could not send to %s", service)
@@ -1400,7 +1412,8 @@ class HomeSaldoRuntime:
                 message = items[0][0]
             else:
                 message = notify_text(
-                    self.lang, "morning_many", parts=" · ".join(part for _, part, _ in items), forecast=items[0][2]
+                    self.lang, "morning_many", parts=join_text(" · ", (part for _, part, _ in items), self.lang),
+                    forecast=items[0][2],
                 )
             await self._async_notify_phones(services, message, ", ".join(part for _, part, _ in items))
 
@@ -2362,7 +2375,7 @@ class HomeSaldoRuntime:
         await self.hass.services.async_call(
             "logbook",
             "log",
-            {"name": f"{NAME} {component.name}", "message": text, "domain": DOMAIN},
+            {"name": f"{NAME} {component.name}", "message": str(text), "domain": DOMAIN},
             blocking=False,
         )
 

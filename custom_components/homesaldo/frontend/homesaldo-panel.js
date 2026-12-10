@@ -154,7 +154,7 @@ const TEXTS = {
       control_signal: "What the rules look at", solar_power: "Solar power (with a home battery)",
       grid_export: "Export to the grid (without a home battery)", battery_soc_sensor: "Battery charge (%) (optional)",
       battery_power_sensor: "Battery power (optional)", battery_charge_positive: "Charging the battery is positive",
-      addEntity: "Add", language: "Language of HomeSaldo's texts", langAuto: "Follow Home Assistant",
+      addEntity: "Add", language: "Language of HomeSaldo's texts", langAuto: "Follow Home Assistant (everyone their own)",
       battery_first_soc: "Battery first: appliances start from this charge (%, 0 = off)",
       battery_full_today: "Battery full today: appliances may go first when the sun still fills it",
       battery_capacity_kwh: "Battery capacity (kWh)", battery_max_kw: "Most it charges with (kW, empty: learned)", battery_full_margin: "Count with this share of the forecast (%)",
@@ -444,7 +444,7 @@ const TEXTS = {
       control_signal: "Waar de spelregels naar kijken", solar_power: "Zonvermogen (met thuisbatterij)",
       grid_export: "Teruglevering (zonder thuisbatterij)", battery_soc_sensor: "Batterijlading (%) (optioneel)",
       battery_power_sensor: "Batterijvermogen (optioneel)", battery_charge_positive: "Laden van de batterij is positief",
-      addEntity: "Toevoegen", language: "Taal van de HomeSaldo-teksten", langAuto: "Volg Home Assistant",
+      addEntity: "Toevoegen", language: "Taal van de HomeSaldo-teksten", langAuto: "Volg Home Assistant (ieder zijn eigen taal)",
       battery_first_soc: "Batterij eerst: verbruikers starten vanaf deze lading (%, 0 = uit)",
       battery_full_today: "Batterij vandaag vol: verbruikers mogen eerst als de zon hem toch vol krijgt",
       battery_capacity_kwh: "Capaciteit van de batterij (kWh)", battery_max_kw: "Maximaal laadvermogen (kW, leeg: geleerd)", battery_full_margin: "Reken met dit deel van de verwachting (%)",
@@ -706,7 +706,7 @@ class HomeSaldoPanel extends HTMLElement {
   }
 
   get _t() {
-    // HomeSaldo's own language setting wins; otherwise follow Home Assistant.
+    // The server answers in HomeSaldo's chosen language, or on Automatic in this viewer's.
     const lang = this._data?.hub?.lang || this._hass?.language || "en";
     return lang.toLowerCase().startsWith("nl") ? TEXTS.nl : TEXTS.en;
   }
@@ -752,7 +752,8 @@ class HomeSaldoPanel extends HTMLElement {
 
   async _load() {
     try {
-      this._data = await this._hass.callWS({ type: "homesaldo/state" });
+      // On Automatic, HomeSaldo writes its sentences in the language of whoever looks.
+      this._data = await this._hass.callWS({ type: "homesaldo/state", language: this._hass.language || "en" });
       this._error = null;
     } catch (err) {
       this._error = this._errText(err);

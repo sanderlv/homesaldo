@@ -28,7 +28,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: HomeSal
                 "rules": component.rules,
                 "power_kw": component.power_kw,
                 "profile": runtime.profile_dict(component),
-                "reason": component.reason,
+                "reason": str(component.reason),
                 "last_decision": component.last_decision.reason if component.last_decision else None,
                 "history": list(component.history)[:10],
             }

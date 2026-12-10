@@ -2,12 +2,74 @@
 
 Home Assistant translations cover entity names and states, but not free
 sentences with numbers in them, so those live here.
+
+Every sentence is made in all languages at once (a Text). As a plain string it
+reads in HomeSaldo's own language, which the logbook and the phone messages
+use. The panel asks for its viewer's language, and gets every Text in that one.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
 from datetime import time
 from typing import Any
+
+LANGS: tuple[str, ...] = ("en", "nl")
+
+
+class Text(str):
+    """A sentence in HomeSaldo's own language that also carries its translations."""
+
+    by_lang: dict[str, str]
+    lang: str
+
+    def __new__(cls, by_lang: dict[str, str], lang: str) -> Text:
+        own = lang if lang in by_lang else "en"
+        text = super().__new__(cls, by_lang[own])
+        text.by_lang = by_lang
+        text.lang = own
+        return text
+
+    def in_lang(self, lang: str) -> str:
+        """The sentence in this language, or in HomeSaldo's own if it has no translation."""
+        return self.by_lang.get(lang, str.__str__(self))
+
+    def __add__(self, other: str) -> Text:
+        return Text({lang: value + _in(other, lang) for lang, value in self.by_lang.items()}, self.lang)
+
+    def __radd__(self, other: str) -> Text:
+        return Text({lang: _in(other, lang) + value for lang, value in self.by_lang.items()}, self.lang)
+
+    def __reduce__(self) -> tuple[Any, ...]:
+        return (Text, (dict(self.by_lang), self.lang))
+
+
+def _in(value: Any, lang: str) -> str:
+    return value.in_lang(lang) if isinstance(value, Text) else str(value)
+
+
+def text_for(lang: str, render: Callable[[str], str]) -> Text:
+    """Make a sentence in every language; as a string it reads in `lang`."""
+    return Text({each: render(each) for each in LANGS}, lang)
+
+
+def join_text(separator: str, parts: Iterable[str], lang: str) -> str:
+    """Join sentences like str.join, keeping their translations."""
+    items = list(parts)
+    if not any(isinstance(item, Text) for item in items):
+        return separator.join(items)
+    return text_for(lang, lambda each: separator.join(_in(item, each) for item in items))
+
+
+def localize(value: Any, lang: str) -> Any:
+    """Everything the panel gets, with each sentence in the viewer's language."""
+    if isinstance(value, Text):
+        return value.in_lang(lang)
+    if isinstance(value, dict):
+        return {key: localize(item, lang) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [localize(item, lang) for item in value]
+    return value
 
 REASONS: dict[str, dict[str, str]] = {
     "en": {
@@ -338,20 +400,27 @@ EXPLAIN: dict[str, dict[str, str]] = {
 }
 
 
+def _fill(table: dict[str, dict[str, str]], key: str, lang: str, values: dict[str, Any]) -> Text:
+    def render(each: str) -> str:
+        template = table.get(each, table["en"]).get(key, key)
+        return template.format(**{name: _format_value(value, each) for name, value in values.items()})
+
+    return text_for(lang, render)
+
+
 def explain_text(lang: str, key: str, **values: Any) -> str:
-    template = EXPLAIN.get(lang, EXPLAIN["en"]).get(key, key)
-    return template.format(**{name: _format_value(value, lang) for name, value in values.items()})
+    return _fill(EXPLAIN, key, lang, values)
 
 
 def tip_text(lang: str, key: str, **values: Any) -> str:
-    template = TIPS.get(lang, TIPS["en"]).get(key, key)
-    return template.format(**{name: _format_value(value, lang) for name, value in values.items()})
+    return _fill(TIPS, key, lang, values)
 
 
 def notify_text(lang: str, key: str, **values: Any) -> str:
     """A notification for the phone, in the user's language."""
-    template = NOTIFY.get(lang, NOTIFY["en"])[key]
-    return template.format(**{name: _format_value(value, lang) for name, value in values.items()})
+    if key not in NOTIFY["en"]:
+        raise KeyError(key)
+    return _fill(NOTIFY, key, lang, values)
 
 
 EV_ACTIONS: dict[str, dict[str, str]] = {
@@ -367,8 +436,12 @@ EV_SIMULATION: dict[str, str] = {
 
 def ev_simulation_prefix(lang: str, action: str) -> str:
     """Prefix for a charger decision that was only simulated."""
-    names = EV_ACTIONS.get(lang, EV_ACTIONS["en"])
-    return EV_SIMULATION.get(lang, EV_SIMULATION["en"]).format(action=names.get(action, action))
+
+    def render(each: str) -> str:
+        names = EV_ACTIONS.get(each, EV_ACTIONS["en"])
+        return EV_SIMULATION.get(each, EV_SIMULATION["en"]).format(action=names.get(action, action))
+
+    return text_for(lang, render)
 
 
 def language(hass_language: str | None) -> str:
@@ -377,6 +450,8 @@ def language(hass_language: str | None) -> str:
 
 
 def _format_value(value: Any, lang: str) -> str:
+    if isinstance(value, Text):
+        return value.in_lang(lang)
     if isinstance(value, float):
         text = f"{value:.1f}"
         return text.replace(".", ",") if lang == "nl" else text
@@ -387,14 +462,18 @@ def _format_value(value: Any, lang: str) -> str:
 
 def reason_text(lang: str, key: str, args: dict[str, Any] | None = None) -> str:
     """Build the reason sentence for a decision."""
-    template = REASONS.get(lang, REASONS["en"]).get(key, key)
-    values = {name: _format_value(value, lang) for name, value in (args or {}).items()}
-    try:
-        return template.format(**values)
-    except (KeyError, IndexError):
-        return template
+
+    def render(each: str) -> str:
+        template = REASONS.get(each, REASONS["en"]).get(key, key)
+        values = {name: _format_value(value, each) for name, value in (args or {}).items()}
+        try:
+            return template.format(**values)
+        except (KeyError, IndexError):
+            return template
+
+    return text_for(lang, render)
 
 
 def simulation_prefix(lang: str, target_on: bool) -> str:
     """Prefix for a decision that was only simulated."""
-    return SIMULATION_PREFIX.get(lang, SIMULATION_PREFIX["en"])[target_on]
+    return text_for(lang, lambda each: SIMULATION_PREFIX.get(each, SIMULATION_PREFIX["en"])[target_on])
