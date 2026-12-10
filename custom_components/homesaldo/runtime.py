@@ -2156,7 +2156,15 @@ class HomeSaldoRuntime:
             if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
                 continue
             before = {"hvac_mode": state.state, "temperature": state.attributes.get("temperature")}
+            changed = False
             try:
+                if state.state != hvac_mode:
+                    # Not every integration switches the mode from set_temperature (generic_thermostat
+                    # ignores the hvac_mode there), so the mode goes first, on its own.
+                    await self.hass.services.async_call(
+                        "climate", "set_hvac_mode", {"entity_id": entity_id, "hvac_mode": hvac_mode}, blocking=True
+                    )
+                    changed = True
                 await self.hass.services.async_call(
                     "climate",
                     "set_temperature",
@@ -2164,9 +2172,10 @@ class HomeSaldoRuntime:
                     blocking=True,
                 )
             except HomeAssistantError as err:
-                # This unit stays as it was; the others go on. Only units really asked are put back later.
+                # The others go on. Only units really changed are put back later.
                 errors.append(err)
-                continue
+                if not changed:
+                    continue
             component.snapshot[entity_id] = before
         if errors and not component.snapshot:
             raise errors[0]
@@ -2180,6 +2189,13 @@ class HomeSaldoRuntime:
         for entity_id, before in component.snapshot.items():
             try:
                 if before.get("temperature") is not None and before.get("hvac_mode") not in (None, "off"):
+                    now_state = self.hass.states.get(entity_id)
+                    if now_state is not None and now_state.state != before["hvac_mode"]:
+                        # Same as at the start: the mode on its own first, for units that ignore it below.
+                        await self.hass.services.async_call(
+                            "climate", "set_hvac_mode", {"entity_id": entity_id, "hvac_mode": before["hvac_mode"]},
+                            blocking=True,
+                        )
                     await self.hass.services.async_call(
                         "climate",
                         "set_temperature",

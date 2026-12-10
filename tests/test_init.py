@@ -6,7 +6,7 @@ from datetime import timedelta
 from types import MappingProxyType
 
 from homeassistant.config_entries import ConfigSubentry, ConfigSubentryData
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -226,7 +226,9 @@ async def test_climate_cools_and_restores(hass: HomeAssistant) -> None:
     await runtime.async_evaluate()
     await hass.async_block_till_done()
     assert component.active is True
-    assert calls[0] == ("set_temperature", {"entity_id": "climate.office", "temperature": 23.0, "hvac_mode": "cool"})
+    # The mode first, on its own, then the setpoint (with the mode, for integrations that take it there).
+    assert calls[0] == ("set_hvac_mode", {"entity_id": "climate.office", "hvac_mode": "cool"})
+    assert calls[1] == ("set_temperature", {"entity_id": "climate.office", "temperature": 23.0, "hvac_mode": "cool"})
 
     # Ticked for the holiday: it keeps going, but only to 27 °C; afterwards back to 23 °C.
     component.config["holiday_keep"] = True
@@ -255,6 +257,67 @@ async def test_climate_cools_and_restores(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
     assert component.active is False
     assert calls[-1] == ("set_hvac_mode", {"entity_id": "climate.office", "hvac_mode": "off"})
+
+
+async def test_climate_that_ignores_hvac_mode_in_set_temperature(hass: HomeAssistant) -> None:
+    """Like generic_thermostat: set_temperature only changes the setpoint, never the mode."""
+
+    def set_hvac_mode(call: ServiceCall) -> None:
+        old = hass.states.get("climate.office")
+        hass.states.async_set("climate.office", call.data["hvac_mode"], dict(old.attributes))
+
+    def set_temperature(call: ServiceCall) -> None:
+        old = hass.states.get("climate.office")
+        hass.states.async_set("climate.office", old.state, {**old.attributes, "temperature": call.data["temperature"]})
+
+    hass.services.async_register("climate", "set_hvac_mode", set_hvac_mode)
+    hass.services.async_register("climate", "set_temperature", set_temperature)
+    hass.states.async_set("sensor.solar", "4000", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.grid", "0", {"unit_of_measurement": "W"})
+    hass.states.async_set("climate.office", "heat", {"temperature": 21, "current_temperature": 26})
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="HomeSaldo",
+        unique_id=DOMAIN,
+        data={CONF_SOLAR_SENSORS: ["sensor.solar"], CONF_GRID_SENSOR: "sensor.grid", CONF_GRID_IMPORT_POSITIVE: True, CONF_CONTROL_SIGNAL: "solar_power"},
+        subentries_data=[
+            ConfigSubentryData(
+                data={
+                    "component_type": "climate_load",
+                    "target_entities": ["climate.office"],
+                    "hvac_mode": "cool",
+                    "window_start": "00:00:00",
+                    "window_end": "00:00:00",
+                    "min_on_minutes": 0,
+                    "min_off_minutes": 0,
+                },
+                subentry_type=SUBENTRY_COMPONENT,
+                title="Aircos",
+                unique_id=None,
+            )
+        ],
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=5)
+    component = next(iter(runtime.components.values()))
+    component.simulation = False
+
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert component.active is True
+    unit = hass.states.get("climate.office")
+    assert unit.state == "cool" and unit.attributes["temperature"] == 23.0
+
+    # Back the way it was: heating at 21 °C again.
+    component.mode = "leave"
+    await runtime.async_evaluate()
+    await hass.async_block_till_done()
+    assert component.active is False
+    unit = hass.states.get("climate.office")
+    assert unit.state == "heat" and unit.attributes["temperature"] == 21
 
 
 def _heatpump_entry(power: bool = True) -> MockConfigEntry:
@@ -1066,6 +1129,7 @@ async def test_attention_points(hass: HomeAssistant, hass_ws_client) -> None:
 async def test_solar_buffer_cools_one_degree_extra(hass: HomeAssistant) -> None:
     calls: list = []
     hass.services.async_register("climate", "set_temperature", lambda call: calls.append(dict(call.data)))
+    hass.services.async_register("climate", "set_hvac_mode", lambda call: None)
     hass.states.async_set("sensor.solar", "6000", {"unit_of_measurement": "W"})
     hass.states.async_set("sensor.grid", "0", {"unit_of_measurement": "W"})
     hass.states.async_set("climate.office", "off", {"temperature": 19})
@@ -1348,7 +1412,7 @@ async def test_air_conditioner_changed_by_someone_else(hass: HomeAssistant) -> N
     aircos.simulation = False
     await runtime.async_evaluate()
     await hass.async_block_till_done()
-    assert aircos.active and calls[0][0] == "set"
+    assert aircos.active and calls[0] == ("mode", {"entity_id": "climate.office", "hvac_mode": "cool"}) and calls[1][0] == "set"
     hass.states.async_set("climate.office", "cool", {"temperature": 23, "current_temperature": 26})
 
     # Right after the start the unit is still catching up: that is not a change by someone else.

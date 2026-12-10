@@ -260,7 +260,7 @@ HomeSaldo works with what Home Assistant already knows; it talks to no device or
 | Solar power | Any power sensor in W or kW (inverter, P1 meter, Enphase, Growatt, SolarEdge and so on), several added up |
 | Grid power | Any power sensor, usually the P1 meter; import positive or negative |
 | Switch | Any `switch`, `light` or `input_boolean` |
-| Climate | `climate` entities with a cool or heat mode (MHI, Daikin, Midea and so on), optionally with a power sensor per outdoor unit |
+| Climate | `climate` entities with a cool or heat mode (MHI, Daikin, Midea, a Generic thermostat and so on), optionally with a power sensor per outdoor unit |
 | Heat pump | A `climate` thermostat with a target temperature |
 | EV charger | A charger with a solar mode as a `select` (for example Peblar) or a charging switch, optionally the car's level |
 | Notification | The `notify` services of the Home Assistant app on your phones |

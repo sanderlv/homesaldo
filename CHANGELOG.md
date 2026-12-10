@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.26.1
+
+- **Fix: air conditioners that only take the mode on its own now start.** HomeSaldo sent the cool or heat mode along with the new setpoint, but not every integration takes it there (Generic thermostat, for one, ignores it), so such a unit stayed off. HomeSaldo now sets the mode first and then the setpoint, and does the same when it puts a unit back the way it was.
+
 ## 0.26.0
 
 Simpler to read, after comparing HomeSaldo with similar projects (evcc, Omnibattery, Surplus Manager, PV Excess Control).
