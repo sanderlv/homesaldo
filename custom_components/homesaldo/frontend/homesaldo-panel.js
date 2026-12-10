@@ -140,7 +140,7 @@ const TEXTS = {
     confirmRemove: (n) => `Remove ${n}? Its settings are deleted; the device itself is not touched.`,
     saved: "Saved. HomeSaldo reloads in a moment.",
     noAppliances: "No appliances yet. Add one, for example a boiler on a smart plug.",
-    notConfigured: "HomeSaldo is not set up yet.", adminOnly: "Only administrators can change this.",
+    notConfigured: "HomeSaldo is not set up yet.", adminOnly: "View only: only an administrator can change the settings.",
     logEmpty: "Nothing switched yet, real or simulated.", warmup: "Just started: watching for two minutes.",
     f: {
       name: "Name", type: "Type", target_entity: "Device to switch", target_entities: "Air conditioners",
@@ -181,6 +181,7 @@ const TEXTS = {
     },
     sourcesTitle: "Energy sources", nightTitle: "Room for the sun",
     orderHelp: "Solar surplus is sun the house does not use itself. HomeSaldo switches appliances on with it from the top down: the one at the top first, the next only when there is still enough left. Tap an appliance for its rules. Drag ≡ to change the order; the eye shows or hides an appliance on the dashboard.",
+    orderHelpView: "Solar surplus is sun the house does not use itself. HomeSaldo switches appliances on with it from the top down: the one at the top first, the next only when there is still enough left. Tap an appliance for its rules. Only an administrator can change the order.",
     chain: {
       surplus: "Solar surplus", sun: (kw) => `sun the house does not use itself (sun now ${kw} kW)`,
       batteryFirst: (upto) => `charges first, ${upto}`, batteryBefore: "charges first: the appliances get what would go to the grid",
@@ -430,7 +431,7 @@ const TEXTS = {
     confirmRemove: (n) => `${n} verwijderen? De instellingen gaan weg; het apparaat zelf blijft ongemoeid.`,
     saved: "Opgeslagen. HomeSaldo laadt zo opnieuw.",
     noAppliances: "Nog geen verbruikers. Voeg er een toe, bijvoorbeeld een boiler op een slimme stekker.",
-    notConfigured: "HomeSaldo is nog niet ingesteld.", adminOnly: "Alleen beheerders kunnen dit wijzigen.",
+    notConfigured: "HomeSaldo is nog niet ingesteld.", adminOnly: "Je kijkt mee: alleen een beheerder kan de instellingen wijzigen.",
     logEmpty: "Er is nog niets geschakeld, echt of gesimuleerd.", warmup: "Net opgestart: eerst twee minuten kijken.",
     f: {
       name: "Naam", type: "Soort", target_entity: "Apparaat om te schakelen", target_entities: "Airco's",
@@ -471,6 +472,7 @@ const TEXTS = {
     },
     sourcesTitle: "Energiebronnen", nightTitle: "Ruimte voor de zon",
     orderHelp: "Zonoverschot is zon die het huis niet zelf gebruikt. Daarmee zet HomeSaldo verbruikers aan, van boven naar beneden: de bovenste eerst, de volgende pas als er dan nog genoeg over is. Tik op een verbruiker voor zijn regels. Sleep ≡ om de volgorde te wijzigen; het oogje toont of verbergt een verbruiker op het dashboard.",
+    orderHelpView: "Zonoverschot is zon die het huis niet zelf gebruikt. Daarmee zet HomeSaldo verbruikers aan, van boven naar beneden: de bovenste eerst, de volgende pas als er dan nog genoeg over is. Tik op een verbruiker voor zijn regels. Alleen een beheerder kan de volgorde wijzigen.",
     chain: {
       surplus: "Zonoverschot", sun: (kw) => `zon die het huis niet zelf gebruikt (zon nu ${kw} kW)`,
       batteryFirst: (upto) => `laadt eerst, ${upto}`, batteryBefore: "laadt eerst: de verbruikers krijgen wat anders naar het net zou gaan",
@@ -1934,7 +1936,7 @@ class HomeSaldoPanel extends HTMLElement {
             aria-label="${esc(c.hidden ? t.hiddenOnDash : t.showOnDash)}" aria-pressed="${c.hidden ? "false" : "true"}">${svgIcon(c.hidden ? "eyeOff" : "eye")}</button>
           ${comps.length > 1 ? `<span class="handle" data-handle="${esc(c.id)}" tabindex="0" role="button" title="${esc(t.dragHint)}" aria-label="${esc(t.dragHint)}">${svgIcon("drag")}</span>` : ""}` : ""}
       </div>`).join("");
-    return `<div class="card">${this._sect("order", t.sect.order)}<p class="help">${t.orderHelp}</p>
+    return `<div class="card">${this._sect("order", t.sect.order)}<p class="help">${this._isAdmin ? t.orderHelp : t.orderHelpView}</p>
       <div class="chain">
         ${fixed("sun", t.chain.surplus, t.chain.sun(this._fmt(Math.max(0, Number(hub.solar_kw) || 0))), "sun")}
         ${batteryFirst ? battery : ""}
@@ -2539,7 +2541,8 @@ class HomeSaldoPanel extends HTMLElement {
   _sourcesForm(d) {
     const t = this._t;
     const f = t.f;
-    if (!this._isAdmin) return `<div class="card">${t.adminOnly}</div>`;
+    // Everyone may look; only an administrator can change anything (the server checks that too).
+    const viewOnly = !this._isAdmin;
     const power = (id, s) => id.startsWith("sensor.") && ["W", "kW", "MW"].includes(s.attributes.unit_of_measurement);
     const pct = (id, s) => id.startsWith("sensor.") && s.attributes.unit_of_measurement === "%";
     const kwh = (id, st) => id.startsWith("sensor.") && ["kWh", "Wh"].includes(st.attributes.unit_of_measurement);
@@ -2549,7 +2552,7 @@ class HomeSaldoPanel extends HTMLElement {
     // The explanation of a card sits behind its (i), so the settings themselves stay in view.
     const card = (icon, title, body, help = "") => {
       const info = help ? this._info(icon) : "";
-      const content = `${help ? this._helpText(icon, help) : ""}${body}`;
+      const content = `${help ? this._helpText(icon, help) : ""}${viewOnly ? `<div class="view-only" inert>${body}</div>` : body}`;
       if (!narrow) return `<div class="card form">${this._sect(icon, title, info)}${content}</div>`;
       const open = this._foldOpen.has(icon);
       return `<div class="card form fold ${open ? "" : "shut"}"><div class="foldhead" role="button" tabindex="0" data-fold="${icon}" aria-expanded="${open}">
@@ -2564,6 +2567,7 @@ class HomeSaldoPanel extends HTMLElement {
         ${this._isAdmin ? `<button class="link" data-edit="${esc(c.id)}">${t.edit}</button>` : ""}</div>`;
     }).join("");
     return `<div class="settings">
+      ${viewOnly ? `<div class="card"><div class="explain">${svgIcon("info")}<span>${esc(t.adminOnly)}</span></div></div>` : ""}
       ${card("solar", t.sect.sources, `
         ${this._entityField("solar_sensors", f.solar_sensors, d.solar_sensors, power, true)}
         ${this._entityField("grid_sensor", f.grid_sensor, d.grid_sensor, power, false)}
@@ -2589,12 +2593,12 @@ class HomeSaldoPanel extends HTMLElement {
         ${explain && d.night_remainder ? `<div class="explain block">${svgIcon("info")}<ul>${explain}</ul></div>` : ""}`, `${t.nightHelp} ${t.nightKeepHelp}`)}
       ${card("bell", t.sect.notifications, `
         ${this._phoneField("notify_default", f.notify_default, d.notify_default || [])}
-        ${this._testButton("default")}
+        ${viewOnly ? "" : this._testButton("default")}
         ${notifyRows ? `<div class="field"><span>${t.notifyPer}</span>${notifyRows}</div>` : ""}`, t.notifyHelp)}
       ${card("beach", t.sect.holiday, this._holidayCard(d, f), t.holidayHelp)}
       ${card("translate", t.sect.behaviour, `
         ${this._selectField("language", f.language, d.language, [["auto", f.langAuto], ["en", "English"], ["nl", "Nederlands"]])}`)}
-      ${card("exportI", t.sect.backup, `
+      ${viewOnly ? "" : card("exportI", t.sect.backup, `
         <div class="actions"><button class="secondary" data-export>${svgIcon("exportI")}${t.exportBtn}</button>
           <label class="secondary filebtn">${svgIcon("importI")}${t.importBtn}<input type="file" accept="application/json,.json" data-import-file hidden></label></div>
         ${this._import ? `<div class="import-ask"><b>${esc(t.importTitle(this._import.appliances.length))}</b>
@@ -2604,7 +2608,7 @@ class HomeSaldoPanel extends HTMLElement {
             <button class="secondary danger-b" data-import-go="replace">${t.importReplace}</button>
             <button class="link" data-import-cancel>${t.cancel}</button></div></div>` : ""}`, t.backupHelp)}
     </div>
-    <div class="savebar ${this._form?.kind === "sources" ? "show" : ""}"><button class="primary" data-save-sources>${t.save}</button></div>`;
+    ${viewOnly ? "" : `<div class="savebar ${this._form?.kind === "sources" ? "show" : ""}"><button class="primary" data-save-sources>${t.save}</button></div>`}`;
   }
 
   _setField(field, value) {
@@ -3440,6 +3444,7 @@ const STYLE = `
   .explain { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.45; color: var(--secondary-text-color);
     background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.07); border-radius: 10px; padding: 8px 10px; }
   .explain > svg.ic { fill: var(--primary-color); margin-top: 1px; }
+  .view-only { opacity: .8; }
   .explain ul { margin: 0; padding-left: 16px; }
   .explain li { margin: 2px 0; }
 

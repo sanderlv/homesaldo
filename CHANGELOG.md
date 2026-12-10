@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.28.0
+
+- **Settings to look at for everyone.** Someone who is not an administrator now sees all settings, greyed out and without the save, test and backup buttons, instead of only "Only administrators can change this". Handy for others in the house, and for visitors of the live demo. Changing still needs an administrator.
+- **No drag hint for who cannot drag.** The order of the appliances no longer tells a non-administrator to drag ≡; it says that only an administrator can change the order.
+
 ## 0.27.0
 
 - **Everyone in their own language.** With the language on *Follow Home Assistant* (the default), the panel and every reason, explanation and point of attention now come in the Home Assistant language of whoever looks, English or Dutch. Two people in one house, or visitors of the live demo, each read their own. The logbook and the messages on your phone keep the language of Home Assistant, like the entity names. A language you choose in Settings still holds for everyone.
