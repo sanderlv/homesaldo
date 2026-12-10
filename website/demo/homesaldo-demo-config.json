@@ -1,0 +1,134 @@
+{
+  "format": "homesaldo-config",
+  "version": 1,
+  "sources": {
+    "solar_sensors": [
+      "sensor.solar_power"
+    ],
+    "grid_sensor": "sensor.grid_power",
+    "grid_import_positive": true,
+    "control_signal": "solar_power",
+    "battery_soc_sensor": "sensor.home_battery_level",
+    "battery_power_sensor": "sensor.battery_power",
+    "battery_charge_positive": true,
+    "battery_first_soc": 50,
+    "battery_full_today": false,
+    "battery_capacity_kwh": 10,
+    "battery_max_kw": 2.4,
+    "battery_full_margin": 70,
+    "notify_default": [
+      "notify.persistent_notification"
+    ],
+    "night_remainder": false,
+    "night_keep_soc": 30,
+    "night_refill_kwh": 10,
+    "night_minutes": 120,
+    "language": "auto"
+  },
+  "appliances": [
+    {
+      "title": "Auto / Car",
+      "type": "ev_load",
+      "settings": {
+        "level_sensor": "sensor.car_level",
+        "level_unit": "%",
+        "level_max": 100,
+        "mode_select": "select.charger_mode",
+        "solar_option": "solar",
+        "full_option": "default",
+        "charge_switch": "switch.charger_charging",
+        "plug_sensor": "binary_sensor.car_plugged_in",
+        "solar_min_kw": 1.4,
+        "power_sensors": [
+          "sensor.charger_power"
+        ],
+        "window_start": "23:00:00",
+        "window_end": "07:00:00",
+        "min_on_minutes": 1,
+        "min_off_minutes": 1,
+        "nominal_power_kw": 7.4,
+        "revert": "unplug",
+        "forecast_today": "sensor.solar_energy_production_today",
+        "forecast_tomorrow": "sensor.solar_energy_production_tomorrow"
+      },
+      "rules": {
+        "min_level": 50,
+        "sunny_night_level": 40,
+        "grey_night_level": 50,
+        "solar_max": 90,
+        "sunny_kwh": 10
+      }
+    },
+    {
+      "title": "Boiler",
+      "type": "switch_load",
+      "settings": {
+        "target_entity": "input_boolean.boiler_heater",
+        "power_sensors": [
+          "sensor.boiler_power"
+        ],
+        "window_start": "00:00:00",
+        "window_end": "23:59:00",
+        "min_on_minutes": 1,
+        "min_off_minutes": 1,
+        "nominal_power_kw": 1.5
+      },
+      "rules": {
+        "on_above": 1.5,
+        "off_below": 0.8,
+        "off_delay": 2.0
+      }
+    },
+    {
+      "title": "Airco",
+      "type": "climate_load",
+      "settings": {
+        "target_entities": [
+          "climate.airco_living_room"
+        ],
+        "hvac_mode": "cool",
+        "buffer_degrees": 1.0,
+        "power_sensors": [
+          "sensor.airco_power"
+        ],
+        "window_start": "00:00:00",
+        "window_end": "23:59:00",
+        "min_on_minutes": 1,
+        "min_off_minutes": 1,
+        "nominal_power_kw": 1.2
+      },
+      "rules": {
+        "on_above": 2.5,
+        "off_below": 1.2,
+        "off_delay": 2.0,
+        "inside_limit": 24.0,
+        "outside_limit": 23.0,
+        "setpoint": 23.0,
+        "buffer_above": 5.0
+      }
+    },
+    {
+      "title": "Droger / Dryer",
+      "type": "notify_load",
+      "settings": {
+        "notify_services": [
+          "notify.persistent_notification"
+        ],
+        "run_hours": 2,
+        "morning": false,
+        "morning_time": "08:30:00",
+        "window_start": "00:00:00",
+        "window_end": "23:59:00",
+        "min_on_minutes": 1,
+        "min_off_minutes": 1,
+        "nominal_power_kw": 2.0,
+        "forecast_today": "sensor.solar_energy_production_today"
+      },
+      "rules": {
+        "on_above": 2.5,
+        "steady_minutes": 2.0
+      }
+    }
+  ],
+  "note": "HomeSaldo demo house, with names that read in English and Dutch. Appliances are listed in priority order. Imported appliances always start in simulation."
+}

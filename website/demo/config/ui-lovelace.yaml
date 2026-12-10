@@ -1,0 +1,118 @@
+# Dashboard of the HomeSaldo demo: the playground visitors land on.
+title: HomeSaldo demo
+views:
+  - title: Speeltuin
+    path: playground
+    icon: mdi:gesture-tap
+    cards:
+      - type: markdown
+        content: |
+          ## Welkom in het demohuis van HomeSaldo
+          Dit huis bestaat niet: zon, batterij, boiler, airco en auto zijn nagebootst. Zet de **zon** hoger of lager en open **HomeSaldo** in de zijbalk. Binnen een minuut zie je wie aangaat, en waarom.
+
+          Iedereen speelt in hetzelfde huis. Na 20 minuten zonder spelen gaat alles vanzelf terug.
+
+          *Welcome to the HomeSaldo demo house. Nothing here is real. Move the **sun** and open **HomeSaldo** in the sidebar: within a minute you see what switches on, and why. Everyone plays in the same house; after 20 minutes without play it resets itself.*
+
+          ☕ HomeSaldo is gratis. Vind je het handig? [Trakteer op koffie](https://ko-fi.com/sanderlv) · *Free to use. Like it? [Buy me a coffee](https://ko-fi.com/sanderlv)*
+
+      - type: button
+        name: Open HomeSaldo
+        icon: mdi:solar-power-variant
+        show_state: false
+        tap_action:
+          action: navigate
+          navigation_path: /homesaldo
+
+      - type: button
+        name: Trakteer op koffie · Buy me a coffee
+        icon: mdi:coffee
+        show_state: false
+        tap_action:
+          action: url
+          url_path: https://ko-fi.com/sanderlv
+
+      - type: entities
+        title: Speeltuin · Playground
+        show_header_toggle: false
+        entities:
+          - entity: input_number.play_sun
+            name: Zon · Sun
+          - entity: input_number.play_house
+            name: Huisverbruik · House use
+          - entity: input_number.play_battery_level
+            name: Thuisbatterij · Home battery
+          - entity: input_boolean.play_car_plugged
+            name: Auto aan de laadpaal · Car plugged in
+          - entity: input_number.play_car_level
+            name: Auto geladen · Car charge
+          - entity: input_number.play_room_temp
+            name: Woonkamer · Living room
+          - entity: input_number.play_forecast
+            name: Zonverwachting · Expected sun
+
+      - type: grid
+        columns: 2
+        square: false
+        cards:
+          - type: button
+            name: Zonnige middag · Sunny noon
+            icon: mdi:weather-sunny
+            tap_action:
+              action: perform-action
+              perform_action: script.scenario_sunny
+          - type: button
+            name: Er komt een wolk · A cloud
+            icon: mdi:weather-cloudy
+            tap_action:
+              action: perform-action
+              perform_action: script.scenario_cloud
+          - type: button
+            name: Avond · Evening
+            icon: mdi:weather-night
+            tap_action:
+              action: perform-action
+              perform_action: script.scenario_evening
+          - type: button
+            name: Opnieuw beginnen · Reset
+            icon: mdi:restore
+            tap_action:
+              action: perform-action
+              perform_action: input_button.press
+              target:
+                entity_id: input_button.play_reset
+
+      - type: entities
+        title: Het huis nu · The house now
+        show_header_toggle: false
+        entities:
+          - entity: sensor.solar_power
+            name: Zon · Solar
+          - entity: sensor.grid_power
+            name: Net (+ afname, − teruglevering) · Grid
+          - entity: sensor.battery_power
+            name: Thuisbatterij (+ laden) · Battery
+          - type: section
+            label: Wat HomeSaldo schakelt · What HomeSaldo switches
+          - entity: sensor.boiler_power
+            name: Boiler
+          - entity: sensor.airco_power
+            name: Airco woonkamer · Airco
+          - type: simple-entity
+            entity: select.charger_mode
+            name: Laadpaal stand · Charger mode
+          - entity: sensor.charger_power
+            name: Laadpaal · Charger
+
+      - type: history-graph
+        title: Laatste uur · Last hour
+        hours_to_show: 1
+        entities:
+          - entity: sensor.solar_power
+            name: Zon
+          - entity: sensor.grid_power
+            name: Net
+          - entity: sensor.battery_power
+            name: Batterij
+          - entity: sensor.charger_power
+            name: Laadpaal

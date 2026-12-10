@@ -1,0 +1,436 @@
+# The simulated house of the HomeSaldo demo.
+# Play controls (input_number / input_boolean "play_*") are what visitors move.
+# The fake devices (boiler, air conditioner, charger) are what HomeSaldo switches.
+# Template sensors turn all of that into solar, grid and battery power, so HomeSaldo sees a believable house.
+
+input_number:
+  play_sun:
+    name: Sun
+    icon: mdi:white-balance-sunny
+    min: 0
+    max: 8
+    step: 0.1
+    initial: 4.5
+    unit_of_measurement: kW
+    mode: slider
+  play_house:
+    name: House use
+    icon: mdi:home-lightning-bolt
+    min: 0
+    max: 3
+    step: 0.1
+    initial: 0.4
+    unit_of_measurement: kW
+    mode: slider
+  play_battery_level:
+    name: Home battery charge
+    icon: mdi:home-battery
+    min: 0
+    max: 100
+    step: 1
+    initial: 60
+    unit_of_measurement: "%"
+    mode: slider
+  play_car_level:
+    name: Car charge
+    icon: mdi:car-electric
+    min: 0
+    max: 100
+    step: 1
+    initial: 40
+    unit_of_measurement: "%"
+    mode: slider
+  play_room_temp:
+    name: Living room temperature
+    icon: mdi:thermometer
+    min: 16
+    max: 32
+    step: 0.5
+    initial: 26
+    unit_of_measurement: "°C"
+    mode: slider
+
+input_boolean:
+  play_car_plugged:
+    name: Car at the charger
+    icon: mdi:ev-plug-type2
+    initial: true
+  play_changed:
+    name: Demo changed by a visitor
+    icon: mdi:account-edit
+  boiler_heater:
+    name: Boiler
+    icon: mdi:water-boiler
+  airco_compressor:
+    name: Airco compressor
+    icon: mdi:snowflake
+  charger_allowed:
+    name: Charger allowed
+    icon: mdi:ev-station
+    initial: true
+
+input_select:
+  charger_mode_store:
+    name: Charger mode (stored)
+    options:
+      - solar
+      - default
+    initial: solar
+
+input_button:
+  play_reset:
+    name: Reset demo
+    icon: mdi:restore
+
+input_datetime:
+  play_last:
+    name: Last played
+    has_date: true
+    has_time: true
+
+# The air conditioner of the living room: off until HomeSaldo starts it (needs HomeSaldo 0.26.1 or newer).
+climate:
+  - platform: generic_thermostat
+    name: Airco living room
+    unique_id: demo_airco_living_room
+    heater: input_boolean.airco_compressor
+    target_sensor: sensor.living_room_temperature
+    ac_mode: true
+    min_temp: 16
+    max_temp: 30
+    target_temp: 23
+    cold_tolerance: 0.3
+    hot_tolerance: 0.3
+    initial_hvac_mode: "off"
+    precision: 0.5
+    target_temp_step: 0.5
+
+template:
+  - binary_sensor:
+      - name: Car plugged in
+        unique_id: demo_car_plugged_in
+        device_class: plug
+        state: "{{ is_state('input_boolean.play_car_plugged', 'on') }}"
+
+  - select:
+      - name: Charger mode
+        unique_id: demo_charger_mode
+        icon: mdi:ev-station
+        state: "{{ states('input_select.charger_mode_store') }}"
+        options: "{{ ['solar', 'default'] }}"
+        select_option:
+          - action: input_select.select_option
+            target:
+              entity_id: input_select.charger_mode_store
+            data:
+              option: "{{ option }}"
+
+  - switch:
+      - name: Charger charging
+        unique_id: demo_charger_charging
+        icon: mdi:ev-station
+        state: "{{ is_state('input_boolean.charger_allowed', 'on') }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.charger_allowed
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.charger_allowed
+
+  - sensor:
+      - name: Solar power
+        unique_id: demo_solar_power
+        unit_of_measurement: kW
+        device_class: power
+        state_class: measurement
+        state: "{{ states('input_number.play_sun') | float(0) }}"
+
+      - name: Living room temperature
+        unique_id: demo_living_room_temperature
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{{ states('input_number.play_room_temp') | float(0) }}"
+
+      - name: Home battery level
+        unique_id: demo_home_battery_level
+        unit_of_measurement: "%"
+        device_class: battery
+        state_class: measurement
+        state: "{{ states('input_number.play_battery_level') | float(0) | round(0) }}"
+
+      - name: Car level
+        unique_id: demo_car_level
+        unit_of_measurement: "%"
+        device_class: battery
+        state_class: measurement
+        state: "{{ states('input_number.play_car_level') | float(0) | round(0) }}"
+
+      - name: Boiler power
+        unique_id: demo_boiler_power
+        unit_of_measurement: kW
+        device_class: power
+        state_class: measurement
+        state: "{{ 1.5 if is_state('input_boolean.boiler_heater', 'on') else 0 }}"
+
+      - name: Airco power
+        unique_id: demo_airco_power
+        unit_of_measurement: kW
+        device_class: power
+        state_class: measurement
+        state: "{{ 1.2 if is_state('input_boolean.airco_compressor', 'on') else 0 }}"
+
+      # The charger follows the sun by itself in its solar mode (from 1.4 kW, up to 7.4 kW),
+      # and charges at full power in its default mode.
+      - name: Charger power
+        unique_id: demo_charger_power
+        unit_of_measurement: kW
+        device_class: power
+        state_class: measurement
+        state: >
+          {% set plugged = is_state('input_boolean.play_car_plugged', 'on') %}
+          {% set allowed = is_state('input_boolean.charger_allowed', 'on') %}
+          {% set level = states('input_number.play_car_level') | float(0) %}
+          {% if not plugged or not allowed or level >= 100 %}
+            0
+          {% elif is_state('input_select.charger_mode_store', 'default') %}
+            7.4
+          {% else %}
+            {% set spare = states('input_number.play_sun') | float(0)
+                         - states('input_number.play_house') | float(0)
+                         - states('sensor.boiler_power') | float(0)
+                         - states('sensor.airco_power') | float(0) %}
+            {{ ([spare, 7.4] | min) | round(2) if spare >= 1.4 else 0 }}
+          {% endif %}
+
+      # Home battery with zero export: it takes what is left over and delivers what is short (max 2.4 kW).
+      - name: Battery power
+        unique_id: demo_battery_power
+        unit_of_measurement: kW
+        device_class: power
+        state_class: measurement
+        state: >
+          {% set spare = states('input_number.play_sun') | float(0)
+                       - states('input_number.play_house') | float(0)
+                       - states('sensor.boiler_power') | float(0)
+                       - states('sensor.airco_power') | float(0)
+                       - states('sensor.charger_power') | float(0) %}
+          {% set level = states('input_number.play_battery_level') | float(0) %}
+          {% if spare > 0 and level < 100 %}
+            {{ ([spare, 2.4] | min) | round(2) }}
+          {% elif spare < 0 and level > 5 %}
+            {{ ([spare, -2.4] | max) | round(2) }}
+          {% else %}
+            0
+          {% endif %}
+
+      # Import is positive, export negative.
+      - name: Grid power
+        unique_id: demo_grid_power
+        unit_of_measurement: kW
+        device_class: power
+        state_class: measurement
+        state: >
+          {{ (states('input_number.play_house') | float(0)
+              + states('sensor.boiler_power') | float(0)
+              + states('sensor.airco_power') | float(0)
+              + states('sensor.charger_power') | float(0)
+              + states('sensor.battery_power') | float(0)
+              - states('input_number.play_sun') | float(0)) | round(2) }}
+
+script:
+  demo_reset:
+    alias: Demo terugzetten
+    description: Zet het nagebootste huis terug naar een zonnige middag en alle HomeSaldo-standen op Automatisch.
+    icon: mdi:restore
+    sequence:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.play_sun
+        data:
+          value: 4.5
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.play_house
+        data:
+          value: 0.4
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.play_battery_level
+        data:
+          value: 60
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.play_car_level
+        data:
+          value: 40
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.play_room_temp
+        data:
+          value: 26
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.play_car_plugged
+      - variables:
+          modes: "{{ integration_entities('homesaldo') | select('match', 'select\\.') | list }}"
+      - if:
+          - condition: template
+            value_template: "{{ modes | count > 0 }}"
+        then:
+          - action: select.select_option
+            target:
+              entity_id: "{{ modes }}"
+            data:
+              option: auto
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.play_changed
+
+  scenario_sunny:
+    alias: Zonnige middag
+    description: Veel zon en een warme woonkamer.
+    icon: mdi:weather-sunny
+    sequence:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.play_sun
+        data:
+          value: 6.5
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.play_room_temp
+        data:
+          value: 27
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.play_house
+        data:
+          value: 0.4
+
+  scenario_cloud:
+    alias: Er komt een wolk
+    description: De zon zakt naar 1 kW.
+    icon: mdi:weather-cloudy
+    sequence:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.play_sun
+        data:
+          value: 1.0
+
+  scenario_evening:
+    alias: Avond
+    description: Geen zon meer en het huis kookt.
+    icon: mdi:weather-night
+    sequence:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.play_sun
+        data:
+          value: 0
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.play_house
+        data:
+          value: 0.9
+
+automation:
+  - id: demo_tick
+    alias: "Demo: huis elke minuut bijwerken"
+    description: Laat de thuisbatterij, de auto en de woonkamer langzaam meebewegen met wat er gebeurt.
+    mode: single
+    triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+    actions:
+      - variables:
+          battery: "{{ states('input_number.play_battery_level') | float(0) }}"
+          battery_kw: "{{ states('sensor.battery_power') | float(0) }}"
+          car: "{{ states('input_number.play_car_level') | float(0) }}"
+          car_kw: "{{ states('sensor.charger_power') | float(0) }}"
+          room: "{{ states('input_number.play_room_temp') | float(0) }}"
+      # Home battery of 10 kWh, car battery of 60 kWh.
+      - if:
+          - condition: template
+            value_template: "{{ battery_kw != 0 }}"
+        then:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.play_battery_level
+            data:
+              value: "{{ ([([battery + battery_kw * 10 / 60, 0] | max), 100] | min) | round(1) }}"
+      - if:
+          - condition: template
+            value_template: "{{ car_kw > 0 }}"
+        then:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.play_car_level
+            data:
+              value: "{{ ([car + car_kw * 100 / 60 / 60, 100] | min) | round(1) }}"
+      - if:
+          - condition: state
+            entity_id: input_boolean.airco_compressor
+            state: "on"
+        then:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.play_room_temp
+            data:
+              value: "{{ ([room - 0.2, 16] | max) | round(1) }}"
+
+  - id: demo_play_seen
+    alias: "Demo: spelen bijhouden"
+    description: Onthoudt wanneer een bezoeker voor het laatst iets veranderde, zodat de demo daarna vanzelf terug kan.
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id:
+          - input_number.play_sun
+          - input_number.play_house
+          - input_number.play_battery_level
+          - input_number.play_car_level
+          - input_number.play_room_temp
+          - input_boolean.play_car_plugged
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.to_state.context.user_id is not none }}"
+    actions:
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.play_last
+        data:
+          timestamp: "{{ now().timestamp() }}"
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.play_changed
+
+  - id: demo_reset_idle
+    alias: "Demo: terugzetten na 20 minuten niet spelen"
+    description: Zet de demo terug als een bezoeker iets veranderde en daarna 20 minuten niemand meer speelde.
+    mode: single
+    triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+    conditions:
+      - condition: state
+        entity_id: input_boolean.play_changed
+        state: "on"
+      - condition: template
+        value_template: >
+          {{ now().timestamp() - (state_attr('input_datetime.play_last', 'timestamp') | float(0)) > 20 * 60 }}
+    actions:
+      - action: script.demo_reset
+
+  - id: demo_reset_button
+    alias: "Demo: terugzetten met de knop"
+    description: De knop Reset demo zet het huis meteen terug.
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: input_button.play_reset
+    actions:
+      - action: script.demo_reset

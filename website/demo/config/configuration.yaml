@@ -1,0 +1,106 @@
+# HomeSaldo live demo (demo.homesaldo.com)
+# A simulated house: nothing in this Home Assistant controls a real device.
+# Visitors from the internet are logged in automatically as the non-admin user "Demo".
+# You (admin) log in from your own network at http://<LXC-IP>:8123 with your own account.
+
+homeassistant:
+  name: HomeSaldo demo
+  country: NL
+  language: nl
+  time_zone: Europe/Amsterdam
+  unit_system: metric
+  currency: EUR
+  # Centre of the Netherlands (for sunrise and sunset), not a real address.
+  latitude: 52.09
+  longitude: 5.12
+  elevation: 5
+  external_url: https://demo.homesaldo.com
+  packages: !include_dir_named packages
+  auth_providers:
+    # First: visitors from the internet get the Demo user without a login screen.
+    - type: trusted_networks
+      trusted_networks:
+        # Every public IPv4 address (everything except 10.x, 172.16-31.x, 192.168.x and 127.x),
+        # so your own network still gets the normal login screen.
+        - 0.0.0.0/5
+        - 8.0.0.0/7
+        - 11.0.0.0/8
+        - 12.0.0.0/6
+        - 16.0.0.0/4
+        - 32.0.0.0/3
+        - 64.0.0.0/3
+        - 96.0.0.0/4
+        - 112.0.0.0/5
+        - 120.0.0.0/6
+        - 124.0.0.0/7
+        - 126.0.0.0/8
+        - 128.0.0.0/3
+        - 160.0.0.0/5
+        - 168.0.0.0/6
+        - 172.0.0.0/12
+        - 172.32.0.0/11
+        - 172.64.0.0/10
+        - 172.128.0.0/9
+        - 173.0.0.0/8
+        - 174.0.0.0/7
+        - 176.0.0.0/4
+        - 192.0.0.0/9
+        - 192.128.0.0/11
+        - 192.160.0.0/13
+        - 192.169.0.0/16
+        - 192.170.0.0/15
+        - 192.172.0.0/14
+        - 192.176.0.0/12
+        - 192.192.0.0/10
+        - 193.0.0.0/8
+        - 194.0.0.0/7
+        - 196.0.0.0/6
+        - 200.0.0.0/5
+        - 208.0.0.0/4
+        - 224.0.0.0/3
+        # Every public IPv6 address.
+        - 2000::/3
+      trusted_users:
+        # Only the Demo user, never an administrator.
+        # set-demo-user.sh puts the ID of your Demo user here; until then nobody gets in this way.
+        0.0.0.0/0:
+          - 0000000000004000a000000000000000
+        "::/0":
+          - 0000000000004000a000000000000000
+      allow_bypass_login: true
+    # Second: the normal login, for you as admin.
+    - type: homeassistant
+
+# Reverse proxy (since Home Assistant 2026.12 in the UI): Settings > System > Network,
+# use X-Forwarded-For on, with the address of your reverse proxy as trusted proxy.
+
+# Only what the demo needs (no default_config: no discovery, cloud, mobile app and so on).
+frontend:
+config:
+history:
+logbook:
+energy:
+sun:
+notify:
+input_boolean:
+input_number:
+input_select:
+input_button:
+input_datetime:
+
+recorder:
+  purge_keep_days: 3
+  commit_interval: 30
+
+logger:
+  default: warning
+
+lovelace:
+  dashboards:
+    demo-speeltuin:
+      mode: yaml
+      filename: ui-lovelace.yaml
+      title: Speeltuin
+      icon: mdi:gesture-tap
+      show_in_sidebar: true
+      require_admin: false

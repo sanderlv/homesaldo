@@ -1,8 +1,11 @@
 name: Validate
 
 on:
+  # The website and the demo (website/) are not part of the integration.
   push:
+    paths-ignore: ["website/**"]
   pull_request:
+    paths-ignore: ["website/**"]
   workflow_dispatch:
 
 jobs:

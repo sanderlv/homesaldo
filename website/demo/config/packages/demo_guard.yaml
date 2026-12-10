@@ -1,0 +1,266 @@
+# Demo guard: puts back what a visitor is not meant to change, so the next visitor finds a working demo.
+#
+# Visitors may play freely with the playground (sun, house, battery, car, room, forecast) and with
+# HomeSaldo's modes (Automatic / On / Off / ...). Everything that would break the demo for everyone
+# else is put back:
+#   - HomeSaldo's switches and numbers (on/off, holiday, simulation, thresholds);
+#   - the automations (a visitor could turn them off);
+#   - the simulated devices (boiler, air conditioner, charger), after which HomeSaldo gets them back;
+#   - the "last played" time (otherwise the 20-minute reset could be pushed away);
+#   - notifications a visitor makes (every visitor would see them) and log levels a visitor raises
+#     (debug logging could fill the disk).
+#
+# How it works, in two template sensors:
+#   1. "Demo guard memory" remembers the last good value of everything above: every change that is
+#      not made by the Demo user (HomeSaldo itself, the demo's automations, you as admin).
+#   2. "Demo guard" puts back whatever the Demo user changed, at once and again every 10 seconds,
+#      so also a burst of changes (one call that turns off everything) is caught.
+#
+# Why template sensors and not automations: an automation has an off switch that a visitor can use.
+# These have none, and reloading them needs an administrator.
+# The Demo user's ID is in secrets.yaml (set-demo-user.sh puts it there).
+
+template:
+  # 1. Memory of the good values. No actions, so it never misses a change.
+  - variables:
+      demo_user: !secret demo_user_id
+      protected: >
+        {{ (states.automation | map(attribute='entity_id') | list)
+           + (integration_entities('homesaldo') | select('match', '(switch|number)\\.') | list)
+           + ['input_boolean.boiler_heater', 'input_boolean.charger_allowed',
+              'input_select.charger_mode_store', 'climate.airco_living_room',
+              'input_datetime.play_last'] }}
+    triggers:
+      - trigger: homeassistant
+        event: start
+        id: fill
+      - trigger: time_pattern
+        minutes: "/5"
+        id: fill
+      - trigger: event
+        event_type: state_changed
+        id: change
+      - trigger: event
+        event_type: call_service
+        context:
+          user_id: !secret demo_user_id
+        event_data:
+          domain: persistent_notification
+        id: visitor
+      - trigger: event
+        event_type: call_service
+        context:
+          user_id: !secret demo_user_id
+        event_data:
+          domain: notify
+        id: visitor
+      - trigger: event
+        event_type: call_service
+        context:
+          user_id: !secret demo_user_id
+        event_data:
+          domain: logger
+        id: visitor
+    conditions:
+      - condition: template
+        value_template: >
+          {% if trigger.id == 'change' %}
+            {% set new = trigger.event.data.new_state %}
+            {{ trigger.event.data.entity_id in protected and new is not none
+               and new.state not in ['unknown', 'unavailable']
+               and new.context.user_id != demo_user }}
+          {% elif trigger.id == 'visitor' %}
+            {{ trigger.event.data.service not in ['dismiss', 'dismiss_all', 'mark_read'] }}
+          {% else %}
+            true
+          {% endif %}
+    sensor:
+      - name: Demo guard memory
+        unique_id: demo_guard_memory
+        icon: mdi:shield-search
+        state: "{{ protected | count }}"
+        attributes:
+          good: >
+            {% set ns = namespace(good=dict(this.attributes.get('good') or {})) %}
+            {% if trigger.id == 'change' %}
+              {% set items = [trigger.event.data.new_state] %}
+            {% elif trigger.id == 'fill' %}
+              {% set items = expand(protected | reject('in', ns.good.keys() | list) | list) %}
+            {% else %}
+              {% set items = [] %}
+            {% endif %}
+            {% for st in items %}
+              {% if st.state not in ['unknown', 'unavailable'] and st.context.user_id != demo_user %}
+                {% set ns.good = dict(ns.good, **{st.entity_id: {
+                     's': st.state,
+                     't': st.attributes.get('temperature'),
+                     'o': st.attributes.get('options'),
+                     'ts': st.attributes.get('timestamp')}}) %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.good }}
+          notify_at: >
+            {{ now().timestamp()
+               if trigger.id == 'visitor' and trigger.event.data.domain != 'logger'
+               else this.attributes.get('notify_at', 0) }}
+          logger_at: >
+            {{ now().timestamp()
+               if trigger.id == 'visitor' and trigger.event.data.domain == 'logger'
+               else this.attributes.get('logger_at', 0) }}
+          logger_names: >
+            {% set names = this.attributes.get('logger_names') or [] %}
+            {% if trigger.id == 'visitor' and trigger.event.data.service == 'set_level' %}
+              {% set names = names + (trigger.event.data.service_data.keys() | list) %}
+            {% endif %}
+            {{ (names | unique | list)[-50:] }}
+
+  # 2. The guard: puts back what the Demo user changed.
+  - variables:
+      demo_user: !secret demo_user_id
+      fix: >
+        {% set good = state_attr('sensor.demo_guard_memory', 'good') or {} %}
+        {% set ns = namespace(items=[]) %}
+        {% for st in expand(good.keys() | list) %}
+          {% set g = good[st.entity_id] %}
+          {% if st.context.user_id == demo_user
+                and (st.state != g.s
+                     or (g.t is not none and st.attributes.get('temperature') != g.t)
+                     or (g.o is not none and st.attributes.get('options') != g.o)
+                     or (g.ts is not none and st.attributes.get('timestamp') != g.ts)) %}
+            {% set ns.items = ns.items + [st.entity_id] %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.items }}
+      notify_recent: >
+        {{ now().timestamp() - (state_attr('sensor.demo_guard_memory', 'notify_at') | float(0)) < 25 }}
+      logger_recent: >
+        {{ now().timestamp() - (state_attr('sensor.demo_guard_memory', 'logger_at') | float(0)) < 25 }}
+    triggers:
+      - trigger: event
+        event_type: state_changed
+        context:
+          user_id: !secret demo_user_id
+        id: visitor
+      - trigger: time_pattern
+        seconds: "/10"
+        id: sweep
+    conditions:
+      - condition: template
+        value_template: >
+          {{ (trigger.id == 'sweep' or trigger.event.data.entity_id != 'sensor.demo_guard')
+             and (fix | count > 0 or notify_recent or logger_recent) }}
+    actions:
+      - repeat:
+          for_each: "{{ fix }}"
+          sequence:
+            - variables:
+                entity: "{{ repeat.item }}"
+                domain: "{{ repeat.item.split('.')[0] }}"
+                g: "{{ state_attr('sensor.demo_guard_memory', 'good')[repeat.item] }}"
+            - choose:
+                - conditions: "{{ domain in ['switch', 'automation', 'input_boolean'] and g.s in ['on', 'off'] }}"
+                  sequence:
+                    - action: "{{ domain }}.turn_{{ g.s }}"
+                      target:
+                        entity_id: "{{ entity }}"
+                      continue_on_error: true
+                - conditions: "{{ domain == 'number' }}"
+                  sequence:
+                    - action: number.set_value
+                      target:
+                        entity_id: "{{ entity }}"
+                      data:
+                        value: "{{ g.s }}"
+                      continue_on_error: true
+                - conditions: "{{ domain == 'input_select' }}"
+                  sequence:
+                    - action: input_select.set_options
+                      target:
+                        entity_id: "{{ entity }}"
+                      data:
+                        options: "{{ g.o }}"
+                      continue_on_error: true
+                    - action: input_select.select_option
+                      target:
+                        entity_id: "{{ entity }}"
+                      data:
+                        option: "{{ g.s }}"
+                      continue_on_error: true
+                - conditions: "{{ domain == 'input_datetime' }}"
+                  sequence:
+                    - action: input_datetime.set_datetime
+                      target:
+                        entity_id: "{{ entity }}"
+                      data:
+                        timestamp: "{{ g.ts }}"
+                      continue_on_error: true
+                - conditions: "{{ domain == 'climate' }}"
+                  sequence:
+                    - action: climate.set_hvac_mode
+                      target:
+                        entity_id: "{{ entity }}"
+                      data:
+                        hvac_mode: "{{ g.s }}"
+                      continue_on_error: true
+                    - action: climate.set_temperature
+                      target:
+                        entity_id: "{{ entity }}"
+                      data:
+                        temperature: "{{ g.t }}"
+                      continue_on_error: true
+      # A device switched by hand makes HomeSaldo step back until midnight ("you win"). Picking
+      # Automatic again hands it back; only for modes on Automatic, a mode a visitor chose stays.
+      - variables:
+          modes: >
+            {{ integration_entities('homesaldo') | select('match', 'select\\.')
+               | select('is_state', 'auto') | list }}
+      - if:
+          - condition: template
+            value_template: >
+              {{ fix | select('match', 'input_boolean|input_select|climate') | list | count > 0
+                 and modes | count > 0 }}
+        then:
+          - action: select.select_option
+            target:
+              entity_id: "{{ modes }}"
+            data:
+              option: auto
+            continue_on_error: true
+      - if:
+          - condition: template
+            value_template: "{{ notify_recent }}"
+        then:
+          - action: persistent_notification.dismiss_all
+            continue_on_error: true
+      - if:
+          - condition: template
+            value_template: "{{ logger_recent }}"
+        then:
+          - action: logger.set_default_level
+            data:
+              level: warning
+            continue_on_error: true
+          - variables:
+              names: "{{ state_attr('sensor.demo_guard_memory', 'logger_names') or [] }}"
+          - if:
+              - condition: template
+                value_template: "{{ names | count > 0 }}"
+            then:
+              - action: logger.set_level
+                data: >
+                  {% set ns = namespace(levels={}) %}
+                  {% for name in names %}
+                    {% set ns.levels = dict(ns.levels, **{name: 'warning'}) %}
+                  {% endfor %}
+                  {{ ns.levels }}
+                continue_on_error: true
+    sensor:
+      - name: Demo guard
+        unique_id: demo_guard_last_put_back
+        icon: mdi:shield-check
+        state: >
+          {% if fix | count > 0 %}{{ (fix | join(', '))[:250] }}
+          {% elif notify_recent %}notifications
+          {% else %}log levels{% endif %}
+        attributes:
+          what: Last thing of a visitor that the guard put back
