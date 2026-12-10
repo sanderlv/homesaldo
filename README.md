@@ -1,13 +1,16 @@
 # HomeSaldo
 
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
+[![Home Assistant Marketplace](https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5.svg)](#installation)
 [![Validate](https://github.com/sanderlv/homesaldo/actions/workflows/validate.yml/badge.svg)](https://github.com/sanderlv/homesaldo/actions/workflows/validate.yml)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/sanderlv)
 
 **Net metering, settled at home.** *Salderen doen we voortaan zelf.*
 
 When net metering ends, every kWh you export is worth little and every kWh you import costs full price. HomeSaldo is a Home Assistant integration that makes your appliances run on your own sun: it switches the boiler on, lets the air conditioners cool, chooses how the car charges and tells you when to start the dryer. Every decision comes with a reason in plain language.
 
 ![The HomeSaldo panel](images/preview.gif)
+
+**Try it first:** the [live demo](https://demo.homesaldo.com/homesaldo) is a real Home Assistant with HomeSaldo in a simulated house. More on [homesaldo.com](https://homesaldo.com).
 
 [Nederlands](#nederlands) below.
 
@@ -40,19 +43,19 @@ HomeSaldo never sets battery power or charge current. If HomeSaldo or Home Assis
 
 ## Installation
 
-[![Open your Home Assistant instance and open HomeSaldo in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=sanderlv&repository=homesaldo&category=integration)
-
-1. Open HACS, search for **HomeSaldo** and download it.
+1. Go to **Settings > Marketplace**, search for **HomeSaldo** and install it.
 2. Restart Home Assistant.
 3. Go to **Settings > Devices & services > Add Integration > HomeSaldo** and choose your energy sources.
 4. Open **HomeSaldo** in the sidebar.
 
 <details>
-<summary>Not found in HACS? Add it as a custom repository</summary>
+<summary>Not in the Marketplace? Add it from its link</summary>
 
-1. In HACS, open the menu (⋮) and choose **Custom repositories**.
-2. Add `https://github.com/sanderlv/homesaldo` with type **Integration**.
-3. Search for **HomeSaldo**, download it and continue with step 2 above.
+1. In **Settings > Marketplace**, choose **Add from link** at the top right. The Marketplace may ask you to connect a GitHub account first.
+2. Paste `https://github.com/sanderlv/homesaldo`.
+3. Install **HomeSaldo** and continue with step 2 above.
+
+Home Assistant older than 2026.11 has HACS instead of the Marketplace: search for **HomeSaldo** there, or add the address under **⋮ > Custom repositories** with type **Integration**.
 
 </details>
 
@@ -287,7 +290,7 @@ HomeSaldo works with what Home Assistant already knows; it talks to no device or
 ## Removing HomeSaldo
 
 1. **Settings > Devices & services > HomeSaldo > ⋮ > Delete.** HomeSaldo first puts back what it switched itself (the boiler off, air conditioners and the heat pump back to how they were, the charger back to its solar mode with charging allowed). Its devices, entities and Repairs go with it.
-2. In HACS, open HomeSaldo, choose **Remove** and restart Home Assistant.
+2. Remove HomeSaldo in **Settings > Marketplace > Installed** (or in HACS on Home Assistant older than 2026.11) and restart Home Assistant.
 
 ## Quality
 
@@ -306,6 +309,10 @@ Questions: the [topic on the Home Assistant forum](https://community.home-assist
 ## Contributing
 
 Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Ideas that fall outside the principles above (for example price optimisation) may be declined.
+
+## Support HomeSaldo
+
+HomeSaldo is free and stays free. If it saves you money, you can [buy me a coffee on Ko-fi](https://ko-fi.com/sanderlv).
 
 ## License
 
@@ -350,17 +357,19 @@ HomeSaldo stuurt nooit het vermogen van een batterij of de laadstroom. Stopt Hom
 
 ### Installeren
 
-1. Open HACS, zoek **HomeSaldo** en download het.
+1. Ga naar **Settings > Marketplace**, zoek **HomeSaldo** en installeer het.
 2. Herstart Home Assistant.
 3. Ga naar **Settings > Devices & services > Add Integration > HomeSaldo** en kies je energiebronnen.
 4. Open **HomeSaldo** in de zijbalk.
 
 <details>
-<summary>Niet gevonden in HACS? Voeg hem toe als custom repository</summary>
+<summary>Niet in de Marketplace? Voeg hem toe met de link</summary>
 
-1. Open in HACS het menu (⋮) en kies **Custom repositories**.
-2. Voeg `https://github.com/sanderlv/homesaldo` toe met type **Integration**.
-3. Zoek **HomeSaldo**, download het en ga verder bij stap 2 hierboven.
+1. Kies in **Settings > Marketplace** rechtsboven **Add from link**. De Marketplace kan eerst vragen om een GitHub-account te koppelen.
+2. Plak `https://github.com/sanderlv/homesaldo`.
+3. Installeer **HomeSaldo** en ga verder bij stap 2 hierboven.
+
+Home Assistant ouder dan 2026.11 heeft HACS in plaats van de Marketplace: zoek daar **HomeSaldo**, of voeg het adres toe onder **⋮ > Custom repositories** met type **Integration**.
 
 </details>
 
@@ -424,7 +433,7 @@ Een nieuwe installatie begint met een korte kaart **Aan de slag** op het dashboa
 
 ### Verwijderen
 
-**Settings > Devices & services > HomeSaldo > ⋮ > Delete.** HomeSaldo zet eerst terug wat hij zelf schakelde (boiler uit, airco's en warmtepomp terug naar hoe ze stonden, de laadpaal terug naar zijn zonnestand en laden toegestaan). Daarna in HACS **Remove** en Home Assistant herstarten.
+**Settings > Devices & services > HomeSaldo > ⋮ > Delete.** HomeSaldo zet eerst terug wat hij zelf schakelde (boiler uit, airco's en warmtepomp terug naar hoe ze stonden, de laadpaal terug naar zijn zonnestand en laden toegestaan). Daarna HomeSaldo verwijderen in **Settings > Marketplace > Installed** (of in HACS bij Home Assistant ouder dan 2026.11) en Home Assistant herstarten.
 
 ### Kwaliteit
 
@@ -433,6 +442,10 @@ HomeSaldo volgt alle regels van de [Integration Quality Scale](https://developer
 ### Hulp en bugs
 
 Vragen: het topic op het Home Assistant-forum. Bugs en ideeën: [GitHub issues](https://github.com/sanderlv/homesaldo/issues). Voeg graag de diagnostics toe: **Settings > Devices & services > HomeSaldo > ⋮ > Download diagnostics**.
+
+### HomeSaldo steunen
+
+HomeSaldo is gratis en blijft gratis. Bespaart het je geld, dan kun je me [trakteren op koffie via Ko-fi](https://ko-fi.com/sanderlv).
 
 ### Licentie
 
