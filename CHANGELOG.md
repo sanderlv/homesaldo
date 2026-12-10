@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.29.0
+
+- **Where the sun goes now.** The Appliances tab starts with one chart on one kW scale: the sun, and per appliance what it uses (solid), what it needs to start (dashed) and, when that reaches past the sun line, what it is short (striped). It shows what was hard to see in the list: everything that fits runs at the same time, and the order only counts when the sun is short. Tap a row to open the appliance.
+- **The order list is simpler.** No line from the sun down any more, and no surplus and grid rows: the chart shows those. The battery (when it charges first) and the appliances keep their numbers, the same as in the chart.
+- **Fix: no two appliances on the same sun.** An appliance that HomeSaldo switched on in this round now counts at once with its usual power for the ones below it. Before, its meter still showed 0 in that round, so with just enough sun for one, the next could go on as well and had to go off again after its delay.
+
 ## 0.28.0
 
 - **Settings to look at for everyone.** Someone who is not an administrator now sees all settings, greyed out and without the save, test and backup buttons, instead of only "Only administrators can change this". Handy for others in the house, and for visitors of the live demo. Changing still needs an administrator.

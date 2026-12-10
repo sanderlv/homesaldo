@@ -298,6 +298,8 @@ class ComponentRuntime:
     remote_ready: bool | None = None
     claimed_before_kw: float = 0.0
     claimed_by: list[str] = field(default_factory=list)
+    # What it takes from the sun itself, for the ones after it (the panel draws it).
+    claim_kw: float = 0.0
 
     def __post_init__(self) -> None:
         defaults = dict(DEFAULT_RULES.get(self.ctype, DEFAULT_RULES[TYPE_SWITCH_LOAD]))
@@ -1325,11 +1327,22 @@ class HomeSaldoRuntime:
         if changed:
             await self._async_save_boosts()
 
-    def _claim_kw(self, component: ComponentRuntime) -> float:
+    def _claim_kw(self, component: ComponentRuntime, now: datetime) -> float:
         """What this appliance takes from the sun for the ones after it."""
         if component.power_kw is not None and component.power_kw > 0.01:
             return float(component.power_kw)
         if component.simulation and component.mode != MODE_LEAVE and component.simulated_on:
+            return component.expected_kw
+        # HomeSaldo switched it on this very round: its meter does not show it yet. Count what it
+        # usually uses, or the ones after it would think the same sun is still free and go on too.
+        # (A charger is left out: in solar mode it follows the sun by itself.)
+        decision = component.last_decision
+        if (
+            component.ctype in (TYPE_SWITCH_LOAD, TYPE_CLIMATE_LOAD, TYPE_HEATPUMP_LOAD)
+            and decision is not None
+            and decision.target_on is True
+            and component.memory.last_change == now
+        ):
             return component.expected_kw
         return 0.0
 
@@ -1381,7 +1394,8 @@ class HomeSaldoRuntime:
                 await self._async_evaluate_one(component, now, warming_up)
             except Exception as err:  # noqa: BLE001 - one appliance must never stop the others
                 self._failed(component, "decide for", err)
-            take = self._claim_kw(component)
+            take = self._claim_kw(component, now)
+            component.claim_kw = round(take, 3)
             if take > 0.01:
                 claimed += take
                 claimed_by.append(component.name)

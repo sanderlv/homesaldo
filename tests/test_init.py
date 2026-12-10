@@ -1587,3 +1587,38 @@ async def test_one_of_two_solar_sensors_gone_holds_briefly(hass: HomeAssistant, 
     freezer.tick(timedelta(minutes=11))
     runtime._read_sources()
     assert runtime.solar_kw == 2.0  # still away: the other one counts alone
+
+
+async def test_switched_on_this_round_counts_for_the_ones_after_it(hass: HomeAssistant) -> None:
+    """The boiler just went on and its meter does not show it yet: the heater must not count on the same sun."""
+    calls: list = []
+    hass.services.async_register("input_boolean", "turn_on", lambda call: calls.append(call))
+    hass.states.async_set("input_boolean.heater", "off")
+    entry = await _setup(hass, solar_w="2000")
+    hass.data.pop("homesaldo_started", None)
+    hass.config_entries.async_add_subentry(
+        entry,
+        ConfigSubentry(
+            data=MappingProxyType({
+                CONF_TARGET_ENTITY: "input_boolean.heater", "window_start": "00:00:00", "window_end": "00:00:00",
+                "nominal_power_kw": 1.0,
+            }),
+            subentry_type=SUBENTRY_COMPONENT, title="Heater", unique_id=None,
+        ),
+    )
+    await hass.async_block_till_done()
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=5)
+    boiler = next(c for c in runtime.components.values() if c.name == "Boiler")
+    heater = next(c for c in runtime.components.values() if c.name == "Heater")
+    boiler.config["nominal_power_kw"] = 1.0
+    heater.rules["on_above"] = 1.5
+    for component in (boiler, heater):
+        component.simulation = False
+    await runtime.async_set_order([boiler.subentry_id, heater.subentry_id])
+    await hass.async_block_till_done()
+    # The boiler went on (2.0 kW of sun, from 1.5 kW); the heater sees 2.0 - 1.0 = 1.0 kW, below its 1.5 kW.
+    assert boiler.last_decision.target_on is True
+    assert heater.claimed_before_kw == 1.0
+    assert boiler.claim_kw == 1.0 and heater.claim_kw == 0.0  # what the panel draws
+    assert [call.data["entity_id"] for call in calls] == ["input_boolean.boiler"]

@@ -323,6 +323,16 @@ const state = (scene) => {
     if (c.on_real === undefined) c.on_real = c.on;
     if (c.type === "climate_load") c.holiday_temp = 27;
   });
+  // What each appliance takes from the sun, top down, as HomeSaldo counts it for the ones after it.
+  st.hub.signal_kw = st.hub.signal_kw ?? st.hub.solar_kw;
+  let claimed = 0;
+  st.components.forEach((c) => {
+    c.claimed_before_kw = Math.round(claimed * 1000) / 1000;
+    const expected = c.profile?.typical_kw ?? 0.4;
+    const take = c.power_kw > 0.01 ? c.power_kw : c.simulation && c.on && c.mode !== "leave" ? expected : 0;
+    c.claim_kw = take;
+    claimed += take;
+  });
   // On holiday: the air conditioners keep going, the rest is left alone.
   if (st.hub.next) st.hub.next = { ...st.hub.next, name: tr(st.hub.next.name) };
   if (scene.holiday) {

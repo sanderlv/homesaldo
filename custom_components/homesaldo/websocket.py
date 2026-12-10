@@ -142,6 +142,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
                 "priority": component.priority,
                 "hidden": component.subentry_id in runtime.hidden,
                 "claimed_before_kw": component.claimed_before_kw,
+                "claim_kw": component.claim_kw,
                 "power_kw": component.power_kw,
                 "power_measured": component.power_measured,
                 "profile": runtime.profile_dict(component),

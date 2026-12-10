@@ -7,7 +7,7 @@ const TEXTS = {
     subtitle: "Net metering, settled at home",
     sect: {
       status: "System status", attention: "Attention points", flow: "Where your power goes", appliances: "Appliances",
-      order: "Order on solar surplus", today: "Today", tomorrow: "Tomorrow", report: "Simulation report", ownSun: "Own sun per appliance today",
+      order: "Order on solar surplus", sunNow: "Where the sun goes now", today: "Today", tomorrow: "Tomorrow", report: "Simulation report", ownSun: "Own sun per appliance today",
       sources: "Energy sources", battery: "Home battery", notifications: "Notifications", night: "Room for the sun",
       behaviour: "Language", holiday: "Holiday", backup: "Backup", explain: "Explained",
     },
@@ -180,8 +180,15 @@ const TEXTS = {
       night_start: "Night charging from", night_end: "Night charging until", unplug: "When the car is unplugged",
     },
     sourcesTitle: "Energy sources", nightTitle: "Room for the sun",
-    orderHelp: "Solar surplus is sun the house does not use itself. HomeSaldo switches appliances on with it from the top down: the one at the top first, the next only when there is still enough left. Tap an appliance for its rules. Drag ≡ to change the order; the eye shows or hides an appliance on the dashboard.",
-    orderHelpView: "Solar surplus is sun the house does not use itself. HomeSaldo switches appliances on with it from the top down: the one at the top first, the next only when there is still enough left. Tap an appliance for its rules. Only an administrator can change the order.",
+    orderHelp: "The order counts when the sun is short: the one higher up gets it first. Tap an appliance for its rules. Drag ≡ to change the order; the eye shows or hides an appliance on the dashboard.",
+    orderHelpView: "The order counts when the sun is short: the one higher up gets it first. Tap an appliance for its rules. Only an administrator can change the order.",
+    sunChart: {
+      signalSun: "Sun", signalExport: "Surplus", free: "Still free", on: "on", charging: "charging", sent: "notification sent",
+      short: (kw) => `${kw} kW short`, waits: "waits", sim: "simulation", noSignal: "No measurement of the sun right now.",
+      battFull: "full enough", battFirst: (pct) => `charges first, up to ${pct} %`,
+      legOn: "runs", legAvail: "left for it", legNeed: "needed to start", legShort: "short", legSun: "sun now",
+      help: "Everything on one scale, in kW. Each appliance gets the sun minus what the appliances above it use right now. The dashed block is what it needs to start; once it runs, what it really uses counts. A block that reaches past the sun line waits, and the part beyond the line is what is short. Everything that fits runs at the same time: the order only counts when the sun is short.",
+    },
     chain: {
       surplus: "Solar surplus", sun: (kw) => `sun the house does not use itself (sun now ${kw} kW)`,
       batteryFirst: (upto) => `charges first, ${upto}`, batteryBefore: "charges first: the appliances get what would go to the grid",
@@ -299,7 +306,7 @@ const TEXTS = {
     subtitle: "Salderen doen we voortaan zelf",
     sect: {
       status: "Systeemstatus", attention: "Aandachtspunten", flow: "Waar je stroom heen gaat", appliances: "Verbruikers",
-      order: "Volgorde bij zonoverschot", today: "Vandaag", tomorrow: "Morgen", report: "Simulatierapport", ownSun: "Eigen zon per verbruiker vandaag",
+      order: "Volgorde bij zonoverschot", sunNow: "Waar de zon nu heen gaat", today: "Vandaag", tomorrow: "Morgen", report: "Simulatierapport", ownSun: "Eigen zon per verbruiker vandaag",
       sources: "Energiebronnen", battery: "Thuisbatterij", notifications: "Meldingen", night: "Ruimte voor de zon",
       behaviour: "Taal", holiday: "Vakantie", backup: "Back-up", explain: "Uitleg",
     },
@@ -471,8 +478,15 @@ const TEXTS = {
       night_start: "Nachtladen vanaf", night_end: "Nachtladen tot", unplug: "Als de kabel eruit gaat",
     },
     sourcesTitle: "Energiebronnen", nightTitle: "Ruimte voor de zon",
-    orderHelp: "Zonoverschot is zon die het huis niet zelf gebruikt. Daarmee zet HomeSaldo verbruikers aan, van boven naar beneden: de bovenste eerst, de volgende pas als er dan nog genoeg over is. Tik op een verbruiker voor zijn regels. Sleep ≡ om de volgorde te wijzigen; het oogje toont of verbergt een verbruiker op het dashboard.",
-    orderHelpView: "Zonoverschot is zon die het huis niet zelf gebruikt. Daarmee zet HomeSaldo verbruikers aan, van boven naar beneden: de bovenste eerst, de volgende pas als er dan nog genoeg over is. Tik op een verbruiker voor zijn regels. Alleen een beheerder kan de volgorde wijzigen.",
+    orderHelp: "De volgorde telt als de zon tekortschiet: wie hoger staat, krijgt eerst. Tik op een verbruiker voor zijn regels. Sleep ≡ om de volgorde te wijzigen; het oogje toont of verbergt een verbruiker op het dashboard.",
+    orderHelpView: "De volgorde telt als de zon tekortschiet: wie hoger staat, krijgt eerst. Tik op een verbruiker voor zijn regels. Alleen een beheerder kan de volgorde wijzigen.",
+    sunChart: {
+      signalSun: "Zon", signalExport: "Overschot", free: "Nog vrij", on: "aan", charging: "laadt", sent: "melding gestuurd",
+      short: (kw) => `${kw} kW tekort`, waits: "wacht", sim: "simulatie", noSignal: "Nu geen meting van de zon.",
+      battFull: "vol genoeg", battFirst: (pct) => `laadt eerst, tot ${pct} %`,
+      legOn: "draait", legAvail: "nog vrij voor hem", legNeed: "nodig om te starten", legShort: "tekort", legSun: "zon nu",
+      help: "Alles op één schaal, in kW. Elke verbruiker krijgt de zon min wat de verbruikers boven hem nu gebruiken. Het gestippelde blok is wat hij nodig heeft om te starten; draait hij eenmaal, dan telt wat hij echt gebruikt. Steekt het blok voorbij de zonlijn, dan wacht hij, en het stuk voorbij de lijn is het tekort. Alles wat past draait tegelijk: de volgorde telt alleen als de zon tekortschiet.",
+    },
     chain: {
       surplus: "Zonoverschot", sun: (kw) => `zon die het huis niet zelf gebruikt (zon nu ${kw} kW)`,
       batteryFirst: (upto) => `laadt eerst, ${upto}`, batteryBefore: "laadt eerst: de verbruikers krijgen wat anders naar het net zou gaan",
@@ -1899,12 +1913,93 @@ class HomeSaldoPanel extends HTMLElement {
           <button class="secondary" data-discover>${svgIcon("magnify")}${t.discover}</button></div>`
       : "";
     const discover = this._discover && this._isAdmin ? this._discoverCard() : "";
-    return `${add}${discover}${this._data.components.length ? this._orderCard() : `<div class="card">${t.noAppliances}</div>`}`;
+    return `${add}${discover}${this._data.components.length ? this._sunChart() + this._orderCard() : `<div class="card">${t.noAppliances}</div>`}`;
+  }
+
+  // Where the sun goes now: everything on one kW scale. Each appliance starts where the ones above it end
+  // (what they take now) and needs its own block to start; past the sun line is what it is short.
+  _sunChart() {
+    const t = this._t;
+    const st = t.sunChart;
+    const hub = this._data.hub;
+    const comps = this._data.components;
+    const signal = hub.signal_kw === null || hub.signal_kw === undefined ? null : Math.max(0, Number(hub.signal_kw));
+    const head = this._sect("solar", t.sect.sunNow, this._info("sunchart"));
+    if (signal === null) return `<div class="card">${head}${this._helpText("sunchart", esc(st.help))}<p class="help">${esc(st.noSignal)}</p></div>`;
+    const need = (c) => (c.type === "ev_load" ? Number(c.ev?.min_kw) || 0 : Number(c.rules?.on_above) || 0);
+    const rows = comps.map((c) => {
+      const off = Math.max(0, Number(c.claimed_before_kw) || 0);
+      const take = Math.max(0, Number(c.claim_kw) || 0);
+      return { c, off, take, need: need(c), runs: take > 0.01 };
+    });
+    const used = rows.reduce((sum, r) => sum + r.take, 0);
+    const top = Math.max(signal, used, ...rows.map((r) => r.off + (r.runs ? r.take : r.need)), 1) * 1.04;
+    const step = [0.5, 1, 2, 5, 10, 20].find((x) => top / x <= 5) || 50;
+    const max = Math.ceil(top / step) * step;
+    const pct = (v) => Math.min(100, Math.max(0, (v / max) * 100)).toFixed(2);
+    const line = `<span class="sc-line" style="left:${pct(signal)}%"></span>`;
+    const kw = (v) => this._fmt(v);
+    const label = hub.control_signal === "grid_export" ? st.signalExport : st.signalSun;
+    // Numbered like the list below: with Battery first, the home battery is number 1 and the appliances wait for it.
+    const firstSoc = Number(hub.battery_first_soc) || 0;
+    const batteryFirst = hub.has_battery && (firstSoc > 0 || hub.control_signal === "grid_export");
+    const full = firstSoc > 0 && Number(hub.battery_soc) >= firstSoc;
+    const battery = batteryFirst ? `<div class="sc-row fixed"><span class="sc-name"><b>1 ${esc(t.sect.battery)}</b>
+        <small>${esc(firstSoc > 0 && !full ? st.battFirst(this._fmt(firstSoc, 0)) : st.battFull)}</small></span><span class="sc-track">${line}</span></div>` : "";
+    const body = rows.map(({ c, off, take, need: n, runs }, i) => {
+      let bars = "";
+      let status;
+      let cls = "";
+      if (runs) {
+        const wide = (take / max) * 100 > 14;
+        bars = `<span class="sc-bar on" style="left:${pct(off)}%;width:${pct(take)}%">${wide ? kw(take) : ""}</span>`;
+        status = c.type === "ev_load" ? st.charging : st.on;
+        cls = "is-on";
+      } else if (c.type === "notify_load" && c.notify?.sent_live) {
+        status = st.sent;
+        cls = "is-on";
+      } else if (n > 0) {
+        const room = Math.max(0, signal - off);
+        const short = off + n - signal;
+        bars = `<span class="sc-bar avail" style="left:${pct(off)}%;width:${pct(Math.min(n, room))}%"></span>
+          <span class="sc-need" style="left:${pct(off)}%;width:${pct(n)}%"></span>`;
+        if (short > 0.05) {
+          const from = Math.max(off, signal);
+          bars += `<span class="sc-short" style="left:${pct(from)}%;width:${pct(off + n - from)}%"></span>`;
+          status = st.short(kw(short));
+          cls = "is-short";
+        } else {
+          status = st.waits;
+        }
+      } else {
+        status = st.waits;
+      }
+      if (c.mode !== "auto") status = this._modeNames(c)[c.mode] || c.mode;
+      if (c.simulation) status += ` · ${st.sim}`;
+      return `<button class="sc-row" data-open="${esc(c.id)}" title="${esc(c.reason || "")}">
+        <span class="sc-name"><b>${i + 1 + (batteryFirst ? 1 : 0)} ${esc(c.name)}</b><small class="${cls}">${esc(status)}</small></span>
+        <span class="sc-track">${bars}${line}</span></button>`;
+    }).join("");
+    const free = Math.max(0, signal - used);
+    const ticks = [];
+    for (let v = 0; v <= max + 1e-9; v += step) ticks.push(`<span style="left:${pct(v)}%">${this._fmt(v, step < 1 ? 1 : 0)}</span>`);
+    return `<div class="card">${head}${this._helpText("sunchart", esc(st.help))}
+      <div class="sc">
+        <div class="sc-row fixed"><span class="sc-name"><b>${esc(label)}</b></span>
+          <span class="sc-track"><span class="sc-bar sun" style="left:0;width:${pct(signal)}%">${kw(signal)} kW</span>${line}</span></div>
+        ${battery}${body}
+        <div class="sc-row fixed"><span class="sc-name"><b>${esc(st.free)}</b><small>${kw(free)} kW</small></span>
+          <span class="sc-track"><span class="sc-bar free" style="left:${pct(Math.min(used, signal))}%;width:${pct(free)}%"></span>${line}</span></div>
+        <div class="sc-row fixed sc-axis"><span class="sc-name"></span><span class="sc-ticks">${ticks.join("")}</span></div>
+      </div>
+      <div class="sc-legend"><span><i class="sw on"></i>${esc(st.legOn)}</span><span><i class="sw avail"></i>${esc(st.legAvail)}</span>
+        <span><i class="sw need"></i>${esc(st.legNeed)}</span><span><i class="sw short"></i>${esc(st.legShort)}</span>
+        <span><i class="sw line"></i>${esc(st.legSun)}</span></div></div>`;
   }
 
   // Who gets the sun first: drag the handle to change the order; the eye shows or hides a tile on the dashboard.
-  // Who gets the sun: one list from the sun down. The house itself first, then (perhaps) the home battery, then the
-  // appliances in their order, and what is left goes to the grid (or to the battery). A row opens the appliance's window.
+  // The order when the sun is short: (perhaps) the home battery, then the appliances. The chart above shows
+  // what each gets now. A row opens the appliance's window.
   _orderCard() {
     const t = this._t;
     const hub = this._data.hub;
@@ -1912,9 +2007,6 @@ class HomeSaldoPanel extends HTMLElement {
     const first = Number(hub.battery_first_soc) || 0;
     // With "Battery first", or when the rules look at export, the battery comes before the appliances.
     const batteryFirst = hub.has_battery && (first > 0 || hub.control_signal === "grid_export");
-    const node = (icon, cls = "") => `<span class="cnode ${cls}"><svg viewBox="0 0 24 24"><path d="${FLOW_ICONS[icon]}"/></svg></span>`;
-    const fixed = (icon, name, sum, cls = "") => `<div class="chain-row fixed">${node(icon, cls)}
-      <div class="ctext"><span class="name">${esc(name)}</span><span class="csum">${esc(sum)}</span></div></div>`;
     // The battery takes surplus too, so it gets a number in the row: first, or after the appliances.
     const offset = batteryFirst ? 1 : 0;
     const batterySum = batteryFirst
@@ -1938,11 +2030,9 @@ class HomeSaldoPanel extends HTMLElement {
       </div>`).join("");
     return `<div class="card">${this._sect("order", t.sect.order)}<p class="help">${this._isAdmin ? t.orderHelp : t.orderHelpView}</p>
       <div class="chain">
-        ${fixed("sun", t.chain.surplus, t.chain.sun(this._fmt(Math.max(0, Number(hub.solar_kw) || 0))), "sun")}
         ${batteryFirst ? battery : ""}
         <div class="order-list">${rows}</div>
         ${batteryFirst ? "" : battery}
-        ${fixed("grid", t.export, t.chain.grid, "grid")}
       </div></div>`;
   }
 
@@ -3458,9 +3548,40 @@ const STYLE = `
   /* The list from the sun down: a line through round nodes. */
   .chain { margin-top: 8px; }
   .chain-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; position: relative; }
-  .chain-row::before { content: ""; position: absolute; left: 15px; top: 0; bottom: 0; width: 2px; background: var(--divider-color); }
-  .chain > .chain-row:first-child::before { top: 50%; }
-  .chain > .chain-row:last-child::before { bottom: 50%; }
+  /* Where the sun goes now: one kW scale for everything. */
+  .sc { margin-top: 6px; }
+  .sc-row { display: grid; grid-template-columns: 136px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 36px; width: 100%;
+    background: none; border: none; padding: 2px 0; color: inherit; font: inherit; text-align: left; }
+  button.sc-row { cursor: pointer; border-radius: 8px; }
+  button.sc-row:hover { background: rgba(127, 127, 127, 0.08); }
+  .sc-name { display: flex; flex-direction: column; min-width: 0; font-size: 13px; line-height: 1.25; }
+  .sc-name b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sc-name small { font-size: 12px; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sc-name small.is-on { color: var(--hs-on-text); }
+  .sc-name small.is-short { color: var(--hs-sun-text); }
+  .sc-track { position: relative; height: 18px; }
+  .sc-bar { position: absolute; top: 0; bottom: 0; border-radius: 4px; display: flex; align-items: center; justify-content: center;
+    font-size: 11px; white-space: nowrap; overflow: hidden; }
+  .sc-bar.sun { background: var(--hs-sun); color: #3d2800; }
+  .sc-bar.on { background: var(--hs-on); color: #fff; }
+  .sc-bar.avail { background: color-mix(in srgb, var(--hs-on) 35%, transparent); }
+  .sc-bar.free { background: rgba(127, 127, 127, 0.3); }
+  .sc-need { position: absolute; top: 0; bottom: 0; border-radius: 4px; border: 1.5px dashed var(--hs-sun-text); box-sizing: border-box; }
+  .sc-short { position: absolute; top: 0; bottom: 0; border-radius: 0 4px 4px 0;
+    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--hs-sun) 45%, transparent) 0 4px, transparent 4px 8px); }
+  .sc-line { position: absolute; top: -7px; bottom: -7px; width: 0; border-left: 2px dashed var(--hs-sun-text); }
+  .sc-axis { min-height: 18px; }
+  .sc-ticks { position: relative; height: 14px; font-size: 11px; color: var(--secondary-text-color); }
+  .sc-ticks span { position: absolute; transform: translateX(-50%); }
+  .sc-ticks span:first-child { transform: none; }
+  .sc-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 12px; color: var(--secondary-text-color); }
+  .sc-legend .sw { display: inline-block; width: 12px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  .sc-legend .sw.on { background: var(--hs-on); }
+  .sc-legend .sw.avail { background: color-mix(in srgb, var(--hs-on) 35%, transparent); }
+  .sc-legend .sw.need { border: 1.5px dashed var(--hs-sun-text); box-sizing: border-box; }
+  .sc-legend .sw.short { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--hs-sun) 60%, transparent) 0 3px, transparent 3px 6px); }
+  .sc-legend .sw.line { width: 0; border-left: 2px dashed var(--hs-sun-text); border-radius: 0; }
+  @media (max-width: 600px) { .sc-row { grid-template-columns: 104px minmax(0, 1fr); gap: 8px; } }
   .chain .order-row { border-top: none; }
   .cnode { width: 32px; height: 32px; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
     background: var(--card-background-color); border: 2px solid var(--divider-color); position: relative; z-index: 1; box-sizing: border-box; }
