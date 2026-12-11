@@ -37,7 +37,8 @@ proxmox/homesaldo-sync.sh  keeps the container up to date from the Proxmox host
 The container may not go out to the internet. `proxmox/homesaldo-sync.sh` runs on the Proxmox host every 15 minutes instead:
 
 - a new HomeSaldo release goes into the demo, and its Home Assistant restarts;
-- a change in `website/site` goes live on the website.
+- a change in `website/site` goes live on the website;
+- every night at 03:00, newer Home Assistant and nginx images. For that the container may go out for a minute, and the firewall closes again afterwards, also when something fails. A Home Assistant version set by hand stays until `stable` has caught up with it. `homesaldo-sync.sh --images` does this at once, for example after a security update.
 
 It only copies files into the container; nothing from GitHub runs on the host. The demo's own configuration is left alone on purpose: a mistake there could break the login for visitors. Change that by hand, then run `set-demo-user.sh` and `save-clean-demo.sh`.
 
