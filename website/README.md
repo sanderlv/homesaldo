@@ -36,9 +36,14 @@ proxmox/homesaldo-sync.sh  keeps the container up to date from the Proxmox host
 
 The container may not go out to the internet. `proxmox/homesaldo-sync.sh` runs on the Proxmox host every 15 minutes instead:
 
+- the container's way out must be closed: found open, it is closed again; and if the container can still reach the internet, you get an alert;
 - a new HomeSaldo release goes into the demo, and its Home Assistant restarts;
 - a change in `website/site` goes live on the website;
-- every night at 03:00, newer Home Assistant and nginx images. For that the container may go out for a minute, and the firewall closes again afterwards, also when something fails. A Home Assistant version set by hand stays until `stable` has caught up with it. `homesaldo-sync.sh --images` does this at once, for example after a security update.
+- every night at 03:00, updates for the container itself (apt, Docker included) and newer Home Assistant and nginx images. Only the downloading happens with the door open, for at most 5 minutes; installing happens after it is closed again, also when something fails. `homesaldo-sync.sh --images` does this at once, for example after a security update.
+
+Every change to the demo's Home Assistant has a way back. It is stopped, its configuration is copied to `backup/config.tgz`, the change is made, and it is started and checked: it must answer, and its log may not say that something failed to set up. Was it fine before and is it not after, then the configuration and the version go back as they were, the failed configuration stays in `demo/config.failed`, and that version or release is skipped until there is a newer one. A Home Assistant version set by hand stays until `stable` is newer. A new nginx must still serve the website, or the previous one comes back. With less than 3 GB free the night is skipped.
+
+Problems go to the log, `/var/log/homesaldo-sync.log`. Put a URL in `/var/lib/homesaldo-sync/webhook` to get them there as well, at most once a day per problem, as JSON `{"message": "..."}`: for example a Home Assistant webhook trigger that sends it to your phone.
 
 It only copies files into the container; nothing from GitHub runs on the host. The demo's own configuration is left alone on purpose: a mistake there could break the login for visitors. Change that by hand, then run `set-demo-user.sh` and `save-clean-demo.sh`.
 
