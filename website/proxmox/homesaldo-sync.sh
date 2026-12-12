@@ -21,6 +21,8 @@
 set -euo pipefail
 # cron gives only /usr/bin:/bin, and pct lives in /usr/sbin.
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# The host's language setting goes along into the container, which lacks it (perl warnings from apt).
+export LC_ALL=C
 
 # A run may take at most 30 minutes, so a hang can never block the runs after it.
 if [ -z "${HOMESALDO_SYNC_TIMED:-}" ]; then
