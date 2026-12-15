@@ -35,6 +35,9 @@
       },
       "self_consumption_today": {
         "default": "mdi:home-percent"
+      },
+      "saved_today": {
+        "default": "mdi:piggy-bank-outline"
       }
     },
     "select": {

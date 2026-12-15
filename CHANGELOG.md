@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.31.0
+
+- **Power price, optional.** Under **Settings > Power price** you can give a price sensor of your dynamic tariff (per kWh, per MWh or in cents) or a fixed price, and what exporting pays. Nothing changes without it.
+- **What it saved, as an indication.** With a price, the dashboard shows what the own sun in your appliances was worth today (*≈ € 0.62 saved*): the kWh times the price of buying minus what exporting pays, at the price of that moment. Appliances in simulation count apart. Also as the sensor *Saved today*.
+- **Cheap power counts as sun.** Below a limit you choose, appliances on Automatic go on within their allowed times (the battery does not have to go first), and the car charges at full power up to its solar limit. The reason says why: *Power costs € -0.02 per kWh now, below € 0.00: that counts as sun, so on.* HomeSaldo still plans nothing ahead on prices.
+- The status on the dashboard shows the price now.
+
 ## 0.30.0
 
 Ideas taken over from Smart Battery Pilot, where they fit HomeSaldo.

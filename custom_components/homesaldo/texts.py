@@ -11,8 +11,24 @@ use. The panel asks for its viewer's language, and gets every Text in that one.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
+from dataclasses import dataclass
 from datetime import time
 from typing import Any
+
+# How a currency is written in a sentence; others by their code.
+CURRENCY_SIGNS = {"EUR": "€", "USD": "$", "GBP": "£", "CHF": "CHF", "SEK": "kr", "NOK": "kr", "DKK": "kr"}
+
+
+@dataclass(frozen=True)
+class Money:
+    """An amount of money: its sign and two decimals, with a decimal comma in Dutch."""
+
+    value: float
+    currency: str = "EUR"
+
+    def written(self, lang: str) -> str:
+        number = f"{self.value:.2f}"
+        return f"{CURRENCY_SIGNS.get(self.currency, self.currency)} {number.replace('.', ',') if lang == 'nl' else number}"
 
 LANGS: tuple[str, ...] = ("en", "nl")
 
@@ -88,6 +104,8 @@ REASONS: dict[str, dict[str, str]] = {
         "on_enough_sun": "On: sun at {signal} kW, stays on above {limit} kW.",
         "min_off_wait": "Enough sun, but it has only been off for {minutes} min (minimum {min} min).",
         "above_on": "Sun at {signal} kW, above {limit} kW: on.",
+        "cheap_on": "Power costs {price} per kWh now, below {below}: that counts as sun, so on.",
+        "cheap_keep_on": "Power costs {price} per kWh, below {below}: it stays on.",
         "off_too_little_sun": "Off: sun at {signal} kW, switches on from {limit} kW.",
         "leave_alone": "Left alone: HomeSaldo does not touch them.",
         "leave_restore": "Left alone: back to how they were.",
@@ -157,6 +175,7 @@ REASONS: dict[str, dict[str, str]] = {
         "ev_night_enough": "At {level} {unit}: enough for tonight (at least {target} {unit}); the sun adds the rest.",
         "ev_below_min_day": "At {level} {unit}, below {min} {unit}: on sun now, and from {start} from the grid or battery if needed.",
         "ev_solar": "At {level} {unit}: the charger follows the sun, up to {limit} {unit}.",
+        "ev_cheap": "Power costs {price} per kWh, below {below}: charging at full power, up to {limit} {unit}.",
         "ev_solar_full": "At {level} {unit}: the charger follows the sun until the car is full.",
         "hp_mode": "The thermostat is on {mode}, not on heating or cooling, so there is nothing to raise.",
         "hp_idle": "The heat pump itself is not running ({kw} kW, from {min} kW), so raising could start the boiler: waiting.",
@@ -185,6 +204,8 @@ REASONS: dict[str, dict[str, str]] = {
         "on_enough_sun": "Aan: zon {signal} kW, blijft aan boven {limit} kW.",
         "min_off_wait": "Genoeg zon, maar staat pas {minutes} min uit (minimaal {min} min).",
         "above_on": "Zon {signal} kW, boven {limit} kW: aan.",
+        "cheap_on": "Stroom kost nu {price} per kWh, onder {below}: dat telt als zon, dus aan.",
+        "cheap_keep_on": "Stroom kost {price} per kWh, onder {below}: hij blijft aan.",
         "off_too_little_sun": "Uit: zon {signal} kW, gaat aan vanaf {limit} kW.",
         "leave_alone": "Met rust laten: HomeSaldo raakt ze niet aan.",
         "leave_restore": "Met rust laten: terug naar hoe ze stonden.",
@@ -254,6 +275,7 @@ REASONS: dict[str, dict[str, str]] = {
         "ev_night_enough": "Op {level} {unit}: genoeg voor vannacht (minimaal {target} {unit}); de zon doet de rest.",
         "ev_below_min_day": "Op {level} {unit}, onder {min} {unit}: nu op zon, en vanaf {start} uit net of batterij als het nodig is.",
         "ev_solar": "Op {level} {unit}: de laadpaal volgt de zon, tot {limit} {unit}.",
+        "ev_cheap": "Stroom kost {price} per kWh, onder {below}: laden op vol vermogen, tot {limit} {unit}.",
         "ev_solar_full": "Op {level} {unit}: de laadpaal volgt de zon tot de auto vol is.",
         "hp_mode": "De thermostaat staat op {mode}, niet op verwarmen of koelen, dus er valt niets op te hogen.",
         "hp_idle": "De warmtepomp draait zelf niet ({kw} kW, vanaf {min} kW), dus ophogen kan de ketel laten aanslaan: even wachten.",
@@ -454,6 +476,8 @@ def language(hass_language: str | None) -> str:
 def _format_value(value: Any, lang: str) -> str:
     if isinstance(value, Text):
         return value.in_lang(lang)
+    if isinstance(value, Money):
+        return value.written(lang)
     if isinstance(value, float):
         text = f"{value:.1f}"
         return text.replace(".", ",") if lang == "nl" else text

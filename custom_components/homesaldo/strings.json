@@ -12,7 +12,6 @@
           "battery_soc_sensor": "Battery charge (%)",
           "battery_power_sensor": "Battery power",
           "battery_charge_positive": "Charging the battery is positive",
-          "language": "Language of HomeSaldo's texts",
           "battery_first_soc": "Battery first up to",
           "night_remainder": "Room for the sun",
           "night_keep_soc": "Room for the sun: stop at battery charge",
@@ -24,7 +23,13 @@
           "battery_full_today": "Battery full today",
           "battery_capacity_kwh": "Battery capacity",
           "battery_max_kw": "Most the battery charges with",
-          "battery_full_margin": "Count with this share of the forecast"
+          "battery_full_margin": "Count with this share of the forecast",
+          "price_sensor": "Power price sensor (optional)",
+          "price_buy": "Or a fixed power price per kWh (optional)",
+          "price_sell_sensor": "Price for exporting, sensor (optional)",
+          "price_sell": "Or a fixed price for exporting per kWh (optional)",
+          "cheap_below": "Cheap power counts as sun below this price per kWh (optional)",
+          "language": "Language of HomeSaldo's texts"
         },
         "data_description": {
           "solar_sensors": "One or more sensors in W or kW; HomeSaldo adds them up.",
@@ -56,7 +61,6 @@
           "battery_soc_sensor": "Battery charge (%)",
           "battery_power_sensor": "Battery power",
           "battery_charge_positive": "Charging the battery is positive",
-          "language": "Language of HomeSaldo's texts",
           "battery_first_soc": "Battery first up to",
           "night_remainder": "Room for the sun",
           "night_keep_soc": "Room for the sun: stop at battery charge",
@@ -68,7 +72,13 @@
           "battery_full_today": "Battery full today",
           "battery_capacity_kwh": "Battery capacity",
           "battery_max_kw": "Most the battery charges with",
-          "battery_full_margin": "Count with this share of the forecast"
+          "battery_full_margin": "Count with this share of the forecast",
+          "price_sensor": "Power price sensor (optional)",
+          "price_buy": "Or a fixed power price per kWh (optional)",
+          "price_sell_sensor": "Price for exporting, sensor (optional)",
+          "price_sell": "Or a fixed price for exporting per kWh (optional)",
+          "cheap_below": "Cheap power counts as sun below this price per kWh (optional)",
+          "language": "Language of HomeSaldo's texts"
         },
         "data_description": {
           "solar_sensors": "One or more sensors in W or kW; HomeSaldo adds them up.",
@@ -108,7 +118,6 @@
           "battery_soc_sensor": "Battery charge (%)",
           "battery_power_sensor": "Battery power",
           "battery_charge_positive": "Charging the battery is positive",
-          "language": "Language of HomeSaldo's texts",
           "battery_first_soc": "Battery first up to",
           "night_remainder": "Room for the sun",
           "night_keep_soc": "Room for the sun: stop at battery charge",
@@ -120,7 +129,13 @@
           "battery_full_today": "Battery full today",
           "battery_capacity_kwh": "Battery capacity",
           "battery_max_kw": "Most the battery charges with",
-          "battery_full_margin": "Count with this share of the forecast"
+          "battery_full_margin": "Count with this share of the forecast",
+          "price_sensor": "Power price sensor (optional)",
+          "price_buy": "Or a fixed power price per kWh (optional)",
+          "price_sell_sensor": "Price for exporting, sensor (optional)",
+          "price_sell": "Or a fixed price for exporting per kWh (optional)",
+          "cheap_below": "Cheap power counts as sun below this price per kWh (optional)",
+          "language": "Language of HomeSaldo's texts"
         },
         "data_description": {
           "solar_sensors": "One or more sensors in W or kW; HomeSaldo adds them up.",
@@ -372,6 +387,9 @@
       },
       "self_consumption_today": {
         "name": "Self-consumption today"
+      },
+      "saved_today": {
+        "name": "Saved today"
       }
     },
     "select": {

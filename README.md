@@ -34,7 +34,7 @@ HomeSaldo never sets battery power or charge current. If HomeSaldo or Home Assis
 ## Principles
 
 1. **Director, not controller.** Slow decisions by HomeSaldo, fast control by the devices themselves (see above).
-2. **Self-consumption, not prices.** As much of your own solar power as possible. Prices and dynamic tariffs are deliberately out of scope.
+2. **Self-consumption first.** As much of your own solar power as possible. A price is optional and only an extra: an indication of what it saved, and cheap power that may count as sun. HomeSaldo never plans ahead on prices.
 3. **Safe from the first install.** Every appliance starts in simulation: HomeSaldo decides and explains, but switches nothing until you turn simulation off.
 4. **Every decision has a reason**, in one sentence, in English or Dutch.
 5. **Manual always wins**, and goes back to automatic by itself.
@@ -116,7 +116,7 @@ Today on one line, or tomorrow with the **Today / Tomorrow** switch: the sun tha
 
 ### Settings
 
-Energy sources, home battery, room for the sun (with what it will do tonight, in numbers), the phones for notifications, holiday, language, and backup. Sensors and switches show by their name, with their value; pick them with Home Assistant's own search by name, area or device. The explanation of each card sits behind its **ⓘ**. On a phone the cards fold open and shut. Someone who is not an administrator sees the settings too, but cannot change them, and cannot change the order of the appliances.
+Energy sources, home battery, room for the sun (with what it will do tonight, in numbers), the power price (optional), the phones for notifications, holiday, language, and backup. Sensors and switches show by their name, with their value; pick them with Home Assistant's own search by name, area or device. The explanation of each card sits behind its **ⓘ**. On a phone the cards fold open and shut. Someone who is not an administrator sees the settings too, but cannot change them, and cannot change the order of the appliances.
 
 ![Settings](images/stills/settings.png)
 
@@ -233,6 +233,15 @@ This makes it easy to keep a backup, move to another Home Assistant, or get help
 | On holiday when this is on | Optional, for example your own holiday mode. |
 | Language | Follow Home Assistant, English or Dutch. On Follow Home Assistant everyone sees the panel and the reasons in their own Home Assistant language; the logbook and phone messages use the language of Home Assistant. |
 
+## Power price (optional)
+
+Under **Settings > Power price** you can give HomeSaldo a price: a sensor of your dynamic tariff (Nord Pool, ENTSO-E, Tibber, Frank and so on, in per kWh, per MWh or cents) or a fixed price, and what exporting pays (may be negative). Two things come with it:
+
+- **What it saved, as an indication.** The own sun that went into your appliances, times the price of buying minus what exporting pays, at the price of that moment. It shows on the dashboard (*≈ € 0.62 saved*) and as the sensor *Saved today*. Appliances in simulation count apart, as what they would have saved.
+- **Cheap power counts as sun.** Below a limit you choose (for example € 0.00, for negative prices) appliances on Automatic go on within their allowed times, also when the battery would go first, and the car charges at full power up to its solar limit. Their reason says so: *Power costs € -0.02 per kWh now, below € 0.00: that counts as sun, so on.*
+
+HomeSaldo does not plan ahead on prices.
+
 ## Entities
 
 HomeSaldo makes one device for itself and one per appliance. You do not need them for the panel; they are there for your own dashboards and automations.
@@ -277,7 +286,7 @@ HomeSaldo works with what Home Assistant already knows; it talks to no device or
 ## Known limitations
 
 - One HomeSaldo per Home Assistant.
-- No prices or dynamic tariffs, on purpose.
+- Prices are optional and simple: an indication of what the own sun saved, and *cheap power counts as sun* below a limit you choose. No planning ahead on prices, on purpose; evcc or Smart Battery Pilot do that well.
 - HomeSaldo never sets battery power or charge current; a charger without its own solar mode can only be allowed or stopped.
 - Learning needs the recorder. Without history HomeSaldo uses the fixed power you enter.
 - A car that sleeps reports no level; HomeSaldo uses the last known one and says how old it is.
@@ -353,7 +362,7 @@ HomeSaldo stuurt nooit het vermogen van een batterij of de laadstroom. Stopt Hom
 ### Uitgangspunten
 
 1. **Regisseur, geen regelaar.** Trage beslissingen door HomeSaldo, snelle regeling door de apparaten zelf (zie hierboven).
-2. **Salderen, geen prijzen.** Zoveel mogelijk eigen zonnestroom zelf gebruiken. Prijzen en dynamische tarieven vallen er bewust buiten.
+2. **Eerst zelf verbruiken.** Zoveel mogelijk eigen zonnestroom zelf gebruiken. Een prijs is optioneel en alleen een extra: een indicatie van wat het bespaarde, en goedkope stroom die als zon mag tellen. HomeSaldo plant nooit vooruit op prijzen.
 3. **Veilig vanaf de installatie.** Elke verbruiker begint in simulatie.
 4. **Bij elke beslissing een uitleg**, in één zin.
 5. **Handmatig gaat altijd voor**, en springt vanzelf terug naar Automatisch.
@@ -432,10 +441,19 @@ Een nieuwe installatie begint met een korte kaart **Aan de slag** op het dashboa
 
 **Instellingen > Back-up** exporteert één leesbaar JSON-bestand met je energiebronnen en alle verbruikers met hun getallen. Importeren voegt verbruikers toe of vervangt alles; geïmporteerde verbruikers beginnen altijd in simulatie. Handig als back-up, bij een nieuwe Home Assistant, of om hulp te vragen: deel het bestand op het forum of geef het aan een AI-assistent.
 
+### Stroomprijs (optioneel)
+
+Onder **Instellingen > Stroomprijs** kun je HomeSaldo een prijs geven: een sensor van je dynamische tarief (Nord Pool, ENTSO-E, Tibber, Frank enzovoort, per kWh, per MWh of in centen) of een vaste prijs, en wat terugleveren oplevert (mag negatief). Daarmee krijg je:
+
+- **Wat het bespaarde, als indicatie**: de eigen zon in je verbruikers, maal de inkoopprijs min de terugleververgoeding, tegen de prijs van dat moment. Op het dashboard (*≈ € 0,62 bespaard*) en als sensor *Bespaard vandaag*. Verbruikers in simulatie tellen apart, als wat ze bespaard zouden hebben.
+- **Goedkope stroom telt als zon**: onder een grens die je kiest (bijvoorbeeld € 0,00, voor negatieve prijzen) gaan verbruikers op Automatisch aan binnen hun toegestane tijden, ook als de batterij eerst zou gaan, en laadt de auto op vol vermogen tot zijn zongrens. De reden zegt het erbij.
+
+HomeSaldo plant niet vooruit op prijzen.
+
 ### Bijwerken, beperkingen en problemen
 
 - **Elke 30 seconden** leest HomeSaldo zijn sensoren en beslist; door de vertragingen in de regels schakelt hij hooguit een paar keer per uur. **'s Nachts (03:17)** leert hij uit de history wat elk apparaat en het huis gebruiken. Na een herstart wacht hij twee minuten met schakelen.
-- **Geen prijzen of dynamische tarieven**, bewust. HomeSaldo stuurt nooit het vermogen van de batterij of de laadstroom. Eén HomeSaldo per Home Assistant.
+- **Prijzen zijn optioneel en eenvoudig**: een indicatie van wat de eigen zon bespaarde, en *goedkope stroom telt als zon* onder een grens die je zelf kiest. Geen vooruitplanning op prijzen, bewust. HomeSaldo stuurt nooit het vermogen van de batterij of de laadstroom. Eén HomeSaldo per Home Assistant.
 - **Er schakelt niets?** Kijk naar de reden bij de verbruiker: staat hij nog in **simulatie**, staat HomeSaldo **uit**, op **vakantie**, in een **handmatige stand**, of zette iemand hem zelf om (dan blijft HomeSaldo er tot middernacht af)?
 - **"Gebruikt een entity die niet meer bestaat"** onder Repairs of op het dashboard: kies de entity opnieuw in het paneel. Een hernoemde entity volgt HomeSaldo vanzelf.
 - **"Is sinds … niet veranderd"** op het dashboard: de netmeter meldt al een half uur niets, de batterij al zes uur, of het zonvermogen staat een uur stil terwijl de zon schijnt. Kijk naar de meter of de verbinding; verberg het punt als dit bij jouw meter normaal is.

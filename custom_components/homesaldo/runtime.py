@@ -37,6 +37,11 @@ from .const import (
     CONF_BATTERY_FULL_MARGIN,
     CONF_BATTERY_FULL_TODAY,
     CONF_PAUSE_ENTITY,
+    CONF_PRICE_BUY,
+    CONF_PRICE_SELL,
+    CONF_PRICE_SELL_SENSOR,
+    CONF_PRICE_SENSOR,
+    CONF_CHEAP_BELOW,
     CONF_HOLIDAY_KEEP,
     CONF_HOLIDAY_TEMP,
     DEFAULT_HOLIDAY_COOL,
@@ -145,6 +150,7 @@ from .engine import (
     NotifyMemory,
     busy_from,
     kw_factor,
+    price_per_kwh,
     reading,
     decide_notify,
     decide_remote_start,
@@ -173,6 +179,7 @@ from .engine import (
 )
 from .forecast import Hours, async_hourly_forecast, longest, sine_hours, windows_above
 from .texts import (
+    Money,
     ev_simulation_prefix,
     explain_text,
     join_text,
@@ -409,6 +416,9 @@ class HomeSaldoRuntime:
         self._solar_gap_since: datetime | None = None
         self._missing_checked_at: datetime | None = None
         self._sources_lost = False
+        self.price_buy: float | None = None
+        self.price_sell: float | None = None
+        self.cheap = False
         self.components: dict[str, ComponentRuntime] = {}
         self.order: list[str] = []
         # Appliances the user hid from the dashboard (the eye in the order list).
@@ -678,6 +688,49 @@ class HomeSaldoRuntime:
         elif self.signal_kw is not None and self._sources_lost:
             self._sources_lost = False
             _LOGGER.info("The solar and grid sensors give values again")
+        # Prices are optional: an indication of what HomeSaldo saves, and cheap power that counts as sun.
+        self.price_buy = self._price(sources.get(CONF_PRICE_SENSOR), sources.get(CONF_PRICE_BUY))
+        self.price_sell = self._price(sources.get(CONF_PRICE_SELL_SENSOR), sources.get(CONF_PRICE_SELL))
+        below = sources.get(CONF_CHEAP_BELOW)
+        self.cheap = below is not None and self.price_buy is not None and self.price_buy < float(below)
+
+    def _price(self, sensor: str | None, fixed: Any) -> float | None:
+        """A price per kWh: from its sensor when there is one, else the fixed price, else unknown."""
+        if sensor:
+            state = self.hass.states.get(sensor)
+            if state is None:
+                return None
+            return price_per_kwh(reading(state.state), state.attributes.get("unit_of_measurement"))
+        return float(fixed) if fixed is not None else None
+
+    def _money(self, value: float) -> Money:
+        return Money(value, self.hass.config.currency)
+
+    def _cheap_args(self) -> dict[str, Any]:
+        return {"price": self._money(self.price_buy or 0.0), "below": self._money(float(self.sources.get(CONF_CHEAP_BELOW) or 0))}
+
+    def _cheap_rule(self, component: ComponentRuntime, now: datetime, decision: Decision) -> Decision:
+        """Cheap power counts as sun: what waits for the sun goes on, what runs on the sun stays on."""
+        if not self.cheap or decision.manual:
+            return decision
+        if decision.reason == "off_too_little_sun":
+            last = component.memory.last_change
+            if last is not None and now - last < component.switch_rules().min_off:
+                return decision
+            return Decision(True, "cheap_on", self._cheap_args())
+        if decision.reason in ("below_off", "below_waiting"):
+            return Decision(None, "cheap_keep_on", self._cheap_args())
+        return decision
+
+    def _cheap_ev(self, component: ComponentRuntime, decision: EvDecision) -> EvDecision:
+        """Cheap power: the car charges at full power, up to its solar limit."""
+        if not self.cheap or decision.manual or decision.action != EV_SOLAR:
+            return decision
+        rules = component.ev_rules()
+        level = component.ev_level
+        if level is not None and level >= rules.solar_max and not rules.until_full:
+            return decision
+        return EvDecision(EV_FULL, "ev_cheap", {**self._cheap_args(), "limit": round(rules.solar_max)})
 
     def _read_power(self, component: ComponentRuntime) -> None:
         """What the appliance uses now: measured, or its fixed power when it runs."""
@@ -1078,7 +1131,8 @@ class HomeSaldoRuntime:
         if night is not None:
             return night
         decision = self._decide_rules(component, now, is_on, signal_kw)
-        if decision.target_on is True and not decision.manual and not is_on:
+        # Cheap power comes from the grid, so the home battery does not have to go first.
+        if decision.target_on is True and not decision.manual and not is_on and decision.reason != "cheap_on":
             block = self._battery_first_block(component, now)
             if block is not None:
                 return block
@@ -1145,7 +1199,7 @@ class HomeSaldoRuntime:
     ) -> Decision:
         if component.ctype == TYPE_CLIMATE_LOAD:
             outside_sensor = component.config.get(CONF_OUTSIDE_SENSOR)
-            return decide_climate_load(
+            return self._cheap_rule(component, now, decide_climate_load(
                 now,
                 component.mode,
                 bool(is_on),
@@ -1158,17 +1212,21 @@ class HomeSaldoRuntime:
                 bool(outside_sensor),
                 self._room_temp(component),
                 float(component.rules[RULE_INSIDE_LIMIT]) if RULE_INSIDE_LIMIT in component.rules else None,
-            )
+            ))
         if component.ctype == TYPE_HEATPUMP_LOAD:
             if component.mode == MODE_LEAVE:
                 if is_on:
                     return Decision(False, "leave_restore", manual=True)
                 return Decision(None, "leave_alone", manual=True)
-            decision = decide_switch_load(now, component.mode, is_on, signal_kw, component.switch_rules(), component.memory)
+            decision = self._cheap_rule(component, now, decide_switch_load(
+                now, component.mode, is_on, signal_kw, component.switch_rules(), component.memory
+            ))
             if decision.target_on is True and not is_on:
                 return self._heatpump_block(component) or decision
             return decision
-        return decide_switch_load(now, component.mode, is_on, signal_kw, component.switch_rules(), component.memory)
+        return self._cheap_rule(component, now, decide_switch_load(
+            now, component.mode, is_on, signal_kw, component.switch_rules(), component.memory
+        ))
 
     def _room_temp(self, component: ComponentRuntime) -> float | None:
         """The room temperature the air conditioners measure themselves.
@@ -1528,7 +1586,8 @@ class HomeSaldoRuntime:
             for c in self.ordered()
             if c.simulation and c.mode == MODE_AUTO and c.simulated_on
         ]
-        self.today.add(hours, flows, appliances, simulated)
+        spread = self.price_buy - (self.price_sell or 0.0) if self.price_buy is not None else None
+        self.today.add(hours, flows, appliances, simulated, spread)
         self._energy_store.async_delay_save(self._energy_data, 120)
 
     def _sample(self, now: datetime) -> None:
@@ -1676,10 +1735,10 @@ class HomeSaldoRuntime:
             return
         if component.ctype == TYPE_EV_LOAD:
             self._read_ev(component, now)
-            ev_decision = decide_ev(
+            ev_decision = self._cheap_ev(component, decide_ev(
                 now, component.mode, component.ev_plugged, component.ev_level,
                 component.ev_forecast, component.ev_rules(), component.ev_car_sun,
-            )
+            ))
             if warming_up and not ev_decision.manual:
                 component.reason = reason_text(self.lang, "warmup")
                 component.last_decision = Decision(None, "warmup")
@@ -2393,6 +2452,16 @@ class HomeSaldoRuntime:
             blocking=False,
         )
 
+    def saved_today(self) -> float | None:
+        """An indication in money: the own sun that went into the live appliances, times what it was worth.
+
+        Unknown without a price. Appliances in simulation count apart, as what they would have saved.
+        """
+        if self.price_buy is None:
+            return None
+        live = [c.subentry_id for c in self.components.values() if not c.simulation]
+        return round(sum(self.today.appliances.get(key, {}).get("money", 0.0) for key in live), 2)
+
     def next_up(self) -> dict[str, Any] | None:
         """The first appliance, in priority order, that waits for more sun: who goes next, and from how much."""
         for component in self.ordered():
@@ -2413,6 +2482,13 @@ class HomeSaldoRuntime:
         return {
             "lang": self.lang,
             "next": self.next_up(),
+            "price": None if self.price_buy is None else {
+                "buy": round(self.price_buy, 4),
+                "sell": None if self.price_sell is None else round(self.price_sell, 4),
+                "cheap": self.cheap,
+                "below": self.sources.get(CONF_CHEAP_BELOW),
+                "currency": self.hass.config.currency,
+            },
             "solar_kw": self.solar_kw,
             "grid_kw": self.grid_kw,
             "signal_kw": self.signal_kw,

@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import datetime
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.const import EntityCategory, PERCENTAGE, UnitOfEnergy, UnitOfPower
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
 
 from . import HomeSaldoConfigEntry
 from .entity import HomeSaldoComponentEntity, HomeSaldoHubEntity
@@ -41,6 +43,7 @@ async def async_setup_entry(
                 runtime, "simulation_extra_today", lambda d: round(sum(v["sun"] for v in d["simulated"].values()), 2)
             ),
             SelfConsumptionSensor(runtime, "self_consumption_today"),
+            SavedTodaySensor(runtime, "saved_today"),
         ]
     )
     for component in runtime.components.values():
@@ -86,6 +89,26 @@ class HubEnergySensor(HomeSaldoHubEntity, SensorEntity):
     @property
     def native_value(self) -> float:
         return float(self._value(self.runtime.today.summary()))
+
+
+class SavedTodaySensor(HomeSaldoHubEntity, SensorEntity):
+    """An indication: what the own sun in the appliances was worth today. Unknown without a price."""
+
+    _attr_device_class = SensorDeviceClass.MONETARY
+    _attr_state_class = SensorStateClass.TOTAL
+    _attr_suggested_display_precision = 2
+
+    def __init__(self, runtime: HomeSaldoRuntime, key: str) -> None:
+        super().__init__(runtime, key)
+        self._attr_native_unit_of_measurement = runtime.hass.config.currency
+
+    @property
+    def native_value(self) -> float | None:
+        return self.runtime.saved_today()
+
+    @property
+    def last_reset(self) -> datetime:
+        return dt_util.start_of_local_day()
 
 
 class SelfConsumptionSensor(HomeSaldoHubEntity, SensorEntity):

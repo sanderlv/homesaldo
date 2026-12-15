@@ -238,6 +238,18 @@ def kw_factor(unit: str | None) -> float | None:
     return None
 
 
+def price_per_kwh(value: float | None, unit: str | None) -> float | None:
+    """A price per kWh, from a sensor in currency/kWh, cents/kWh or currency/MWh."""
+    if value is None:
+        return None
+    compact = (unit or "").lower().replace(" ", "")
+    if "mwh" in compact:
+        return value / 1000
+    if compact.startswith(("ct", "cent", "c/")):
+        return value / 100
+    return value
+
+
 def reading(value: str | None) -> float | None:
     """A sensor state as a number; None for text, NaN or infinity."""
     try:
@@ -760,11 +772,14 @@ class DayLedger:
         flows: dict[str, float],
         appliances: list[tuple[str, float]],
         simulated: list[tuple[str, float]],
+        spread: float | None = None,
     ) -> None:
         """Add 'hours' of the current power to the day.
 
         appliances: (id, kW really used). simulated: (id, kW it would use), in
         priority order; they would first take what now goes to the grid.
+        spread: what a kWh of own sun used is worth now (buying price minus what
+        exporting it pays); with it the day also counts what that saved.
         """
         for key, kw in flows.items():
             self.totals[key] = self.totals.get(key, 0.0) + kw * hours
@@ -776,6 +791,8 @@ class DayLedger:
             entry["kwh"] += kw * hours
             entry["sun"] += kw * sun_share * hours
             entry["battery"] += kw * battery_share * hours
+            if spread is not None:
+                entry["money"] = entry.get("money", 0.0) + kw * sun_share * hours * spread
         export_left = flows["exported"]
         for appliance_id, kw in simulated:
             from_export = min(kw, export_left)
@@ -783,6 +800,8 @@ class DayLedger:
             entry = self.simulated.setdefault(appliance_id, {"sun": 0.0, "other": 0.0})
             entry["sun"] += from_export * hours
             entry["other"] += (kw - from_export) * hours
+            if spread is not None:
+                entry["money"] = entry.get("money", 0.0) + from_export * hours * spread
 
     def summary(self) -> dict[str, Any]:
         """Rounded totals and the shares that matter."""

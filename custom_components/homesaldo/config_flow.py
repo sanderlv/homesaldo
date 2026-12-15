@@ -59,6 +59,11 @@ from .const import (
     CONF_NIGHT_ENABLED,
     CONF_NIGHT_FORECAST,
     CONF_NIGHT_KEEP_SOC,
+    CONF_PRICE_BUY,
+    CONF_PRICE_SELL,
+    CONF_PRICE_SELL_SENSOR,
+    CONF_PRICE_SENSOR,
+    CONF_CHEAP_BELOW,
     CONF_NIGHT_MINUTES,
     CONF_NIGHT_REFILL_KWH,
     CONF_USE_NIGHT,
@@ -128,6 +133,16 @@ def _optional_entity(key: str, defaults: dict[str, Any]) -> vol.Optional:
     return vol.Optional(key, description={"suggested_value": value} if value else None)
 
 
+def _optional_value(key: str, defaults: dict[str, Any]) -> vol.Optional:
+    """Optional, and shown filled in when it has a value (0 included)."""
+    value = defaults.get(key)
+    return vol.Optional(key, description={"suggested_value": value} if value is not None else None)
+
+
+def _price_number() -> NumberSelector:
+    return NumberSelector(NumberSelectorConfig(min=-1, max=5, step=0.001, unit_of_measurement="/kWh", mode=NumberSelectorMode.BOX))
+
+
 def _sources_schema(defaults: dict[str, Any]) -> vol.Schema:
     return vol.Schema(
         {
@@ -184,6 +199,11 @@ def _sources_schema(defaults: dict[str, Any]) -> vol.Schema:
             vol.Optional(CONF_NIGHT_MINUTES, default=defaults.get(CONF_NIGHT_MINUTES, 120)): NumberSelector(
                 NumberSelectorConfig(min=15, max=480, step=15, unit_of_measurement="min", mode=NumberSelectorMode.BOX)
             ),
+            _optional_entity(CONF_PRICE_SENSOR, defaults): EntitySelector(EntitySelectorConfig(domain="sensor")),
+            _optional_value(CONF_PRICE_BUY, defaults): _price_number(),
+            _optional_entity(CONF_PRICE_SELL_SENSOR, defaults): EntitySelector(EntitySelectorConfig(domain="sensor")),
+            _optional_value(CONF_PRICE_SELL, defaults): _price_number(),
+            _optional_value(CONF_CHEAP_BELOW, defaults): _price_number(),
             vol.Required(CONF_LANGUAGE, default=defaults.get(CONF_LANGUAGE, LANGUAGE_AUTO)): SelectSelector(
                 SelectSelectorConfig(options=LANGUAGES, translation_key=CONF_LANGUAGE)
             ),

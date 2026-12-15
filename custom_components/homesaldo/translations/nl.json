@@ -12,7 +12,6 @@
           "battery_soc_sensor": "Batterijlading (%)",
           "battery_power_sensor": "Batterijvermogen",
           "battery_charge_positive": "Laden van de batterij is positief",
-          "language": "Taal van de HomeSaldo-teksten",
           "battery_first_soc": "Batterij eerst tot",
           "night_remainder": "Ruimte voor de zon",
           "night_keep_soc": "Ruimte voor de zon: stoppen bij batterijstand",
@@ -24,7 +23,13 @@
           "battery_full_today": "Batterij vandaag vol",
           "battery_capacity_kwh": "Capaciteit van de batterij",
           "battery_max_kw": "Maximaal laadvermogen van de batterij",
-          "battery_full_margin": "Reken met dit deel van de verwachting"
+          "battery_full_margin": "Reken met dit deel van de verwachting",
+          "price_sensor": "Stroomprijs-sensor (optioneel)",
+          "price_buy": "Of een vaste stroomprijs per kWh (optioneel)",
+          "price_sell_sensor": "Vergoeding voor terugleveren, sensor (optioneel)",
+          "price_sell": "Of een vaste vergoeding voor terugleveren per kWh (optioneel)",
+          "cheap_below": "Goedkope stroom telt als zon onder deze prijs per kWh (optioneel)",
+          "language": "Taal van de HomeSaldo-teksten"
         },
         "data_description": {
           "solar_sensors": "Een of meer sensoren in W of kW; HomeSaldo telt ze op.",
@@ -56,7 +61,6 @@
           "battery_soc_sensor": "Batterijlading (%)",
           "battery_power_sensor": "Batterijvermogen",
           "battery_charge_positive": "Laden van de batterij is positief",
-          "language": "Taal van de HomeSaldo-teksten",
           "battery_first_soc": "Batterij eerst tot",
           "night_remainder": "Ruimte voor de zon",
           "night_keep_soc": "Ruimte voor de zon: stoppen bij batterijstand",
@@ -68,7 +72,13 @@
           "battery_full_today": "Batterij vandaag vol",
           "battery_capacity_kwh": "Capaciteit van de batterij",
           "battery_max_kw": "Maximaal laadvermogen van de batterij",
-          "battery_full_margin": "Reken met dit deel van de verwachting"
+          "battery_full_margin": "Reken met dit deel van de verwachting",
+          "price_sensor": "Stroomprijs-sensor (optioneel)",
+          "price_buy": "Of een vaste stroomprijs per kWh (optioneel)",
+          "price_sell_sensor": "Vergoeding voor terugleveren, sensor (optioneel)",
+          "price_sell": "Of een vaste vergoeding voor terugleveren per kWh (optioneel)",
+          "cheap_below": "Goedkope stroom telt als zon onder deze prijs per kWh (optioneel)",
+          "language": "Taal van de HomeSaldo-teksten"
         },
         "data_description": {
           "solar_sensors": "Een of meer sensoren in W of kW; HomeSaldo telt ze op.",
@@ -108,7 +118,6 @@
           "battery_soc_sensor": "Batterijlading (%)",
           "battery_power_sensor": "Batterijvermogen",
           "battery_charge_positive": "Laden van de batterij is positief",
-          "language": "Taal van de HomeSaldo-teksten",
           "battery_first_soc": "Batterij eerst tot",
           "night_remainder": "Ruimte voor de zon",
           "night_keep_soc": "Ruimte voor de zon: stoppen bij batterijstand",
@@ -120,7 +129,13 @@
           "battery_full_today": "Batterij vandaag vol",
           "battery_capacity_kwh": "Capaciteit van de batterij",
           "battery_max_kw": "Maximaal laadvermogen van de batterij",
-          "battery_full_margin": "Reken met dit deel van de verwachting"
+          "battery_full_margin": "Reken met dit deel van de verwachting",
+          "price_sensor": "Stroomprijs-sensor (optioneel)",
+          "price_buy": "Of een vaste stroomprijs per kWh (optioneel)",
+          "price_sell_sensor": "Vergoeding voor terugleveren, sensor (optioneel)",
+          "price_sell": "Of een vaste vergoeding voor terugleveren per kWh (optioneel)",
+          "cheap_below": "Goedkope stroom telt als zon onder deze prijs per kWh (optioneel)",
+          "language": "Taal van de HomeSaldo-teksten"
         },
         "data_description": {
           "solar_sensors": "Een of meer sensoren in W of kW; HomeSaldo telt ze op.",
@@ -372,6 +387,9 @@
       },
       "self_consumption_today": {
         "name": "Zelfverbruik vandaag"
+      },
+      "saved_today": {
+        "name": "Bespaard vandaag"
       }
     },
     "select": {

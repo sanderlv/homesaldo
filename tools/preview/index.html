@@ -101,8 +101,9 @@ const day = (offset, solar, used, imported, extra) => {
   const date = new Date(Date.UTC(2027, 5, 7 - offset)).toISOString().slice(0, 10);
   return { day: date, solar, used, exported: +(solar - used).toFixed(1), imported, house: used + imported,
     self_consumption: Math.round((100 * used) / solar), self_sufficiency: Math.round((100 * used) / (used + imported)),
-    appliances: { boiler: { kwh: 1.2, sun: 1.1, battery: 0.1 }, aircos: { kwh: 3.4, sun: 2.9, battery: 0.2 }, car: { kwh: 9.8, sun: 8.9, battery: 0 } },
-    simulated: extra ? { boiler: { sun: extra, other: 0.2 } } : {} };
+    appliances: { boiler: { kwh: 1.2, sun: 1.1, battery: 0.1, money: 0.25 }, aircos: { kwh: 3.4, sun: 2.9, battery: 0.2, money: 0.66 },
+      car: { kwh: 9.8, sun: 8.9, battery: 0, money: 2.02 } },
+    simulated: extra ? { boiler: { sun: extra, other: 0.2, money: 0.2 } } : {} };
 };
 const ENERGY = { today: day(0, 24.6, 19.1, 3.2, 0.9),
   days: [day(1, 31.2, 22.4, 2.1, 1.1), day(2, 12.4, 11.9, 6.8, 0.2), day(3, 28.9, 20.3, 2.6, 1.0),
@@ -167,6 +168,7 @@ const base = (scene) => tr(ordered({
   configured: true, entry_id: "demo", energy: ENERGY, plan: PLAN, plan_tomorrow: PLAN_TOMORROW, night_explain: NIGHT_EXPLAIN,
   tips: scene.tips === undefined ? TIPS : scene.tips,
   hub: { lang: LANG, control_signal: "solar_power", warming_up: false, has_battery: true, base_kw: 0.35, battery_first_soc: 80,
+    price: { buy: 0.27, sell: 0.04, cheap: false, below: 0, currency: "EUR" },
     night: { enabled: true, active: false, text: "Room for the sun: from 03:42 until sunrise (05:42)." },
     paused: null, active_entity: "switch.homesaldo_active", holiday: null, holiday_switch: false, holiday_entity: "switch.homesaldo_holiday", ...scene.hub },
   sources: { solar: ["sensor.inverter_power", "sensor.envoy_power"], grid: "sensor.p1_meter_power", import_positive: true,
@@ -174,7 +176,8 @@ const base = (scene) => tr(ordered({
     battery_first_soc: 80, night_remainder: true, night_keep_soc: 30, night_forecast_sensor: "sensor.energy_production_today",
     night_refill_kwh: 10, night_minutes: 120, pause_entity: "input_boolean.holiday",
     notify_default: ["notify.mobile_app_my_phone", "notify.mobile_app_partner"], language: "auto",
-    battery_full_today: true, battery_capacity_kwh: 5.5, battery_full_margin: 70 },
+    battery_full_today: true, battery_capacity_kwh: 5.5, battery_full_margin: 70,
+    price_sensor: "sensor.power_price", price_sell: 0.04, cheap_below: 0, currency: "EUR" },
   components: [
     { id: "boiler", name: "Kitchen boiler", type: "switch_load", modes: ["auto", "on", "off"], rules, history: scene.history || [],
       power_kw: 0, power_measured: true, suggestion: { on_above: 0.8, off_below: 0.6 },
@@ -374,6 +377,7 @@ for (const [id, name] of [["climate.office", "Office"], ["climate.attic", "Attic
   states[id] = { state: "off", attributes: { friendly_name: name } };
 }
 states["input_boolean.holiday"] = { state: "off", attributes: { friendly_name: "Holiday" } };
+states["sensor.power_price"] = { state: "0.27", attributes: { unit_of_measurement: "EUR/kWh", friendly_name: "Power price" } };
 states["sensor.battery_soc"] = { state: "64", attributes: { unit_of_measurement: "%", friendly_name: "Battery charge" } };
 const LIGHT = new URLSearchParams(location.search).get("theme") === "light";
 if (LIGHT) document.body.classList.add("light");

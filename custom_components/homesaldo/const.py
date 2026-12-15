@@ -222,6 +222,13 @@ TYPE_RANK: Final = {"ev_load": 0, "switch_load": 1, "climate_load": 2, "heatpump
 EVALUATE_INTERVAL: Final = timedelta(seconds=30)
 # Decisions that mean "off, waiting until the sun has enough": the dashboard names the first one as next.
 WAITING_FOR_SUN: Final = ("off_too_little_sun", "rs_wait_sun", "rs_wait_sun_latest", "notify_not_yet")
+# Prices, optional: only for the indication of what it saves, and for "cheap power counts as sun".
+CONF_PRICE_SENSOR: Final = "price_sensor"
+CONF_PRICE_BUY: Final = "price_buy"
+CONF_PRICE_SELL: Final = "price_sell"
+CONF_PRICE_SELL_SENSOR: Final = "price_sell_sensor"
+CONF_CHEAP_BELOW: Final = "cheap_below"
+
 # The runtime of an unloaded HomeSaldo, so a removal can still put back what it switched.
 DATA_UNLOADED: Final = "homesaldo_unloaded"
 WARMUP: Final = timedelta(minutes=2)
