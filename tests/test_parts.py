@@ -353,3 +353,32 @@ async def test_the_dashboard_names_who_goes_next(hass: HomeAssistant) -> None:
     # Manual: it is not waiting for the sun, so nobody is next.
     next(iter(runtime.components.values())).mode = "off"
     assert runtime.next_up() is None
+
+
+async def test_a_stuck_meter_is_pointed_out(hass: HomeAssistant, freezer) -> None:
+    """The grid meter stops reporting, the sun shines but solar power does not move: both show up, once."""
+    from custom_components.homesaldo.tips import collect_tips
+
+    entry = await _setup(hass, solar_w="1800")
+    runtime = entry.runtime_data
+    hass.states.async_set("sun.sun", "above_horizon", {"elevation": 40})
+    assert not [t for t in collect_tips(hass, runtime, set()) if t["id"].startswith("stuck:")]
+    freezer.tick(timedelta(minutes=61))
+    hass.states.async_set("sun.sun", "above_horizon", {"elevation": 41})
+    stuck = {t["id"]: t["text"] for t in collect_tips(hass, runtime, set()) if t["id"].startswith("stuck:")}
+    assert set(stuck) == {"stuck:sensor.grid", "stuck:sensor.solar"}
+    assert "has not changed since" in stuck["stuck:sensor.grid"]
+    # Reporting again (even the same value) clears the grid meter; at night the sun is not watched.
+    hass.states.async_set("sensor.grid", "0", {"unit_of_measurement": "W"}, force_update=True)
+    hass.states.async_set("sun.sun", "below_horizon", {"elevation": -5})
+    assert not [t for t in collect_tips(hass, runtime, set()) if t["id"].startswith("stuck:")]
+
+
+async def test_diagnostics_carry_the_logbook_and_the_attention_points(hass: HomeAssistant) -> None:
+    from custom_components.homesaldo.diagnostics import async_get_config_entry_diagnostics
+
+    entry = await _setup(hass)
+    data = await async_get_config_entry_diagnostics(hass, entry)
+    assert isinstance(data["attention_points"], list)
+    assert all(set(point) == {"id", "level"} for point in data["attention_points"])
+    assert isinstance(data["appliances"][0]["history"], list)

@@ -7,10 +7,12 @@ language and, where possible, an action the panel can do in one click.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_BATTERY_CAPACITY,
@@ -21,6 +23,7 @@ from .const import (
     CONF_BUSY_SENSOR,
     CONF_FORECAST_TODAY,
     CONF_FORECAST_TOMORROW,
+    CONF_GRID_SENSOR,
     CONF_LEVEL_SENSOR,
     CONF_NIGHT_ENABLED,
     CONF_NIGHT_FORECAST,
@@ -28,6 +31,7 @@ from .const import (
     CONF_NOTIFY_SERVICES,
     CONF_OUTSIDE_SENSOR,
     CONF_POWER_SENSORS,
+    CONF_SOLAR_SENSORS,
     CONF_TARGET_ENTITIES,
     CONF_TARGET_ENTITY,
     TYPE_CLIMATE_LOAD,
@@ -36,6 +40,7 @@ from .const import (
     TYPE_NOTIFY_LOAD,
     TYPE_SWITCH_LOAD,
 )
+from .engine import reading
 from .texts import tip_text
 
 if TYPE_CHECKING:
@@ -46,6 +51,12 @@ POWER_UNITS = ("W", "kW")
 ENTITY_DOMAINS = ("sensor", "binary_sensor", "switch", "select", "climate", "button", "input_button",
                   "input_boolean", "number", "script", "light", "fan", "water_heater")
 TEMPERATURE_UNITS = ("°C", "°F")
+# How long before a sensor counts as stuck: the grid meter reports every few seconds, a home
+# battery at least every few hours, and solar power changes all the time while the sun is up.
+STUCK_GRID = timedelta(minutes=30)
+STUCK_BATTERY = timedelta(hours=6)
+STUCK_SOLAR = timedelta(hours=1)
+STUCK_SUN_ELEVATION = 15.0
 
 
 def missing_entities(hass: HomeAssistant, settings: Mapping[str, Any]) -> list[str]:
@@ -105,6 +116,23 @@ def collect_tips(hass: HomeAssistant, runtime: HomeSaldoRuntime, hidden: set[str
         """How people know it: its name in Home Assistant, not its entity id."""
         state = hass.states.get(entity_id) if entity_id else None
         return str(state.attributes.get("friendly_name") or entity_id) if state else (entity_id or "–")
+
+    # A sensor that stopped reporting: HomeSaldo would decide on old numbers without anyone noticing.
+    now = dt_util.utcnow()
+    sun = hass.states.get("sun.sun")
+    sun_up = sun is not None and float(sun.attributes.get("elevation") or 0) >= STUCK_SUN_ELEVATION
+    watched = [(sources.get(CONF_GRID_SENSOR), STUCK_GRID, False), (sources.get(CONF_BATTERY_SOC), STUCK_BATTERY, False)]
+    watched += [(sensor, STUCK_SOLAR, True) for sensor in sources.get(CONF_SOLAR_SENSORS) or []]
+    for sensor, after, needs_sun in watched:
+        state = hass.states.get(sensor) if sensor else None
+        if state is None or reading(state.state) is None or (needs_sun and not sun_up):
+            continue
+        # The grid and the battery must keep reporting; the sun must keep changing while it shines.
+        since = state.last_changed if needs_sun else getattr(state, "last_reported", state.last_updated)
+        if now - since >= after:
+            add(f"stuck:{sensor}", "sensor_stuck", "warn",
+                {"sensor": named(sensor), "since": dt_util.as_local(since).strftime("%H:%M" if now - since < timedelta(hours=20) else "%d-%m %H:%M")},
+                {"type": "settings"})
 
     today_forecast = forecast_sensor("energy_production_today")
     tomorrow_forecast = forecast_sensor("energy_production_tomorrow")

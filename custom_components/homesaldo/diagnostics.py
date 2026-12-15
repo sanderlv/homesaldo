@@ -7,6 +7,7 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 
 from . import HomeSaldoConfigEntry
+from .tips import collect_tips
 
 
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: HomeSaldoConfigEntry) -> dict[str, Any]:
@@ -18,6 +19,8 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: HomeSal
         "hub": runtime.as_dict(),
         "order": runtime.order,
         "energy_today": runtime.today.summary(),
+        # What the dashboard shows as attention points right now (hidden ones included).
+        "attention_points": [{"id": tip["id"], "level": tip["level"]} for tip in collect_tips(hass, runtime, set())],
         "appliances": [
             {
                 "type": component.ctype,
@@ -30,7 +33,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: HomeSal
                 "profile": runtime.profile_dict(component),
                 "reason": str(component.reason),
                 "last_decision": component.last_decision.reason if component.last_decision else None,
-                "history": list(component.history)[:10],
+                "history": list(component.history),
             }
             for component in runtime.ordered()
         ],

@@ -39,7 +39,7 @@ HomeSaldo never sets battery power or charge current. If HomeSaldo or Home Assis
 4. **Every decision has a reason**, in one sentence, in English or Dutch.
 5. **Manual always wins**, and goes back to automatic by itself.
 6. **No YAML.** Everything is set up in the HomeSaldo panel.
-7. **It tells you what is missing.** Points of attention show what would make HomeSaldo work better, with a button that fixes it.
+7. **It tells you what is missing.** Points of attention show what would make HomeSaldo work better, with a button that fixes it, and warn when a meter seems stuck, so it never decides on old numbers without you knowing.
 
 ## Installation
 
@@ -269,7 +269,7 @@ HomeSaldo works with what Home Assistant already knows; it talks to no device or
 | Switch | Any `switch`, `light` or `input_boolean` |
 | Climate | `climate` entities with a cool or heat mode (MHI, Daikin, Midea, a Generic thermostat and so on), optionally with a power sensor per outdoor unit |
 | Heat pump | A `climate` thermostat with a target temperature |
-| EV charger | A charger with a solar mode as a `select` (for example Peblar) or a charging switch, optionally the car's level |
+| EV charger | A charger with a solar mode as a `select` (for example Peblar, or evcc's loadpoint mode: *PV* and *Now*) or a charging switch, optionally the car's level |
 | Notification | The `notify` services of the Home Assistant app on your phones |
 | Remote start | A start `button` (for example Home Connect), optionally a ready sensor |
 | Battery (optional) | A charge sensor (%) and a power sensor; HomeSaldo never controls the battery |
@@ -288,6 +288,7 @@ HomeSaldo works with what Home Assistant already knows; it talks to no device or
 - **Nothing switches.** Look at the appliance's reason. Usual causes: it is still in **simulation**, HomeSaldo is **off**, it is on **holiday**, a **manual mode** is set, or someone switched it by hand (then HomeSaldo leaves it alone until midnight).
 - **Numbers look wrong.** Check the sign of the grid meter (**Import is positive**) and that solar and grid sensors are in W or kW.
 - **"Uses an entity that no longer exists"** under Repairs or on the dashboard: pick the entity again in the panel. Renamed entities are followed by themselves.
+- **"Has not changed since …"** on the dashboard: the grid meter has not reported for half an hour, the battery for six hours, or solar power stayed the same for an hour while the sun is up. Check the meter or its connection; hide the point if this is normal for your meter.
 - **The panel looks old after an update.** Reload the page without cache (Ctrl+F5, or pull down in the app).
 - **More detail.** **Settings > Devices & services > HomeSaldo > ⋮ > Enable debug logging**, reproduce it, then disable it again to download the log. Add the diagnostics to an issue.
 
@@ -437,6 +438,7 @@ Een nieuwe installatie begint met een korte kaart **Aan de slag** op het dashboa
 - **Geen prijzen of dynamische tarieven**, bewust. HomeSaldo stuurt nooit het vermogen van de batterij of de laadstroom. Eén HomeSaldo per Home Assistant.
 - **Er schakelt niets?** Kijk naar de reden bij de verbruiker: staat hij nog in **simulatie**, staat HomeSaldo **uit**, op **vakantie**, in een **handmatige stand**, of zette iemand hem zelf om (dan blijft HomeSaldo er tot middernacht af)?
 - **"Gebruikt een entity die niet meer bestaat"** onder Repairs of op het dashboard: kies de entity opnieuw in het paneel. Een hernoemde entity volgt HomeSaldo vanzelf.
+- **"Is sinds … niet veranderd"** op het dashboard: de netmeter meldt al een half uur niets, de batterij al zes uur, of het zonvermogen staat een uur stil terwijl de zon schijnt. Kijk naar de meter of de verbinding; verberg het punt als dit bij jouw meter normaal is.
 - **Paneel oud na een update?** Ververs zonder cache (Ctrl+F5, of trek omlaag in de app).
 
 ### Verwijderen

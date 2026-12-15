@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.30.0
+
+Ideas taken over from Smart Battery Pilot, where they fit HomeSaldo.
+
+- **A stuck meter is pointed out.** When the grid meter has not reported for half an hour, the home battery for six hours, or solar power has not changed for an hour while the sun is up, the dashboard says so: *"Inverter power has not changed since 10:12"*. HomeSaldo would otherwise decide on an old number without anyone noticing. Hide it if this is normal for your meter.
+- **Fuller diagnostics.** The download under **Settings > Devices & services > HomeSaldo > ⋮ > Download diagnostics** now holds every logbook line of every appliance and the current attention points: what HomeSaldo decided and why, for a bug report.
+- **evcc works as the charger.** evcc's loadpoint mode (*PV* for the sun, *Now* for full) is recognised when you pick it as the charger's mode.
+- **Every text checked in both languages.** A test makes sure English and Dutch have the same texts with the same values in them, so a translation never drops a number or a name.
+
 ## 0.29.0
 
 - **Where the sun goes now.** The Appliances tab starts with one chart on one kW scale: the sun, and per appliance what it uses (solid), what it needs to start (dashed) and, when that reaches past the sun line, what it is short (striped). It shows what was hard to see in the list: everything that fits runs at the same time, and the order only counts when the sun is short. Tap a row to open the appliance.
