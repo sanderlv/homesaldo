@@ -237,7 +237,7 @@ async def test_the_trial_survives_a_restart(hass: HomeAssistant) -> None:
     boiler.sim_decisions = 7
     saved: dict[str, Any] = runtime._running_state()
     item = saved[boiler.subentry_id]
-    assert item["trial"] == {"since": boiler.sim_since, "decisions": 7}
+    assert item["trial"] == {"since": boiler.sim_since, "decisions": 7, "v": 2}
 
     boiler.sim_since = None
     boiler.sim_decisions = 0
@@ -245,9 +245,40 @@ async def test_the_trial_survives_a_restart(hass: HomeAssistant) -> None:
     assert boiler.sim_decisions == 7 and boiler.sim_since is not None
 
     # A trial that started before HomeSaldo kept count starts counting today.
+    boiler.history.clear()
     boiler.sim_since = None
     await runtime.async_evaluate()
     assert boiler.sim_since == dt_util.now().date().isoformat()
+
+
+async def test_a_trial_from_before_the_count_starts_at_its_first_simulated_decision(hass: HomeAssistant) -> None:
+    """The logbook knows when simulation began: the trial starts there, not on the day of the update."""
+    entry = await _setup(hass, solar_w="300")
+    runtime = entry.runtime_data
+    boiler = next(iter(runtime.components.values()))
+    today = dt_util.now().date()
+    four_days_ago = (dt_util.now() - timedelta(days=4)).isoformat(timespec="seconds")
+    rows = [
+        {"time": dt_util.now().isoformat(timespec="seconds"), "on": True, "simulated": True, "reason": "x"},
+        {"time": four_days_ago, "on": False, "simulated": True, "reason": "x"},
+        {"time": "2020-01-01T10:00:00+01:00", "on": True, "simulated": False, "reason": "live before"},
+    ]
+    # Stored by 0.32.0: the trial began on the day of the update, with no decisions counted yet.
+    stored = {boiler.subentry_id: {"history": rows, "trial": {"since": today.isoformat(), "decisions": 0}}}
+    boiler.history.clear()
+    runtime._restore_running(stored)
+    assert boiler.sim_since == four_days_ago[:10] and boiler.sim_decisions == 2
+
+    # A trial stored by this version stays as it is.
+    stored[boiler.subentry_id]["trial"] = {"since": today.isoformat(), "decisions": 0, "v": 2}
+    boiler.history.clear()
+    runtime._restore_running(stored)
+    assert boiler.sim_since == today.isoformat() and boiler.sim_decisions == 0
+
+    # Nothing stored yet: the first round takes it from the logbook.
+    boiler.sim_since = None
+    await runtime.async_evaluate()
+    assert boiler.sim_since == four_days_ago[:10]
 
 
 def test_the_day_keeps_where_the_sun_went_for_the_home_balance() -> None:

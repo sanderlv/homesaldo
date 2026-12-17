@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.32.1
+
+- **The trial counts its own days.** The sun a simulated appliance would have used was counted over the last 7 days, while its trial said *day 1* and the dashboard counts today; the numbers did not add up. Now the window counts the days of the trial itself (at most the last 7) and says so: *Trial day 1: …; today live it would have used 1.2 kWh more sun.* On day 1 the appliances together give the same as the dashboard.
+- **A trial from before 0.32 starts where simulation began.** 0.32.0 started every trial on the day of the update with 0 decisions. The start and the number of decisions now come from the logbook: the first of the latest simulated decisions.
+
 ## 0.32.0
 
 A calmer, clearer panel, built around the question "what does it do now, and why?".

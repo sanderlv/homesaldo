@@ -70,7 +70,7 @@ const TEXTS = {
       window: (end) => `Probably enough sun for it until about ${end}`,
       none: "No sun expected for it today", noneLeft: "No more sun expected for it today" },
     trial: { line: (day, n) => `Trial day ${day}: ${n} ${n === 1 ? "decision" : "decisions"}`,
-      sun: (kwh) => `live it would have used ${kwh} kWh more sun`,
+      sun: (kwh, days) => `${days === 1 ? "today" : `in the last ${days} days`} live it would have used ${kwh} kWh more sun`,
       thumbs: (up, down) => `Your rating: ${up} × 👍, ${down} × 👎`,
       ask: "Rate its decisions in the logbook: would you have wanted this?",
       doubt: "You gave a 👎, so HomeSaldo does not advise going live yet." },
@@ -412,7 +412,7 @@ const TEXTS = {
       window: (end) => `Waarschijnlijk genoeg zon voor hem tot ±${end}`,
       none: "Vandaag verwacht HomeSaldo er geen zon voor", noneLeft: "Vandaag komt er waarschijnlijk geen zon meer voor" },
     trial: { line: (day, n) => `Proefperiode dag ${day}: ${n} ${n === 1 ? "beslissing" : "beslissingen"}`,
-      sun: (kwh) => `live had dit ${kwh} kWh meer zon gebruikt`,
+      sun: (kwh, days) => `${days === 1 ? "vandaag" : `de afgelopen ${days} dagen`} had dit live ${kwh} kWh meer zon gebruikt`,
       thumbs: (up, down) => `Jouw oordeel: ${up} × 👍, ${down} × 👎`,
       ask: "Beoordeel de beslissingen in het logboek: had je dit gewild?",
       doubt: "Je gaf een 👎, dus HomeSaldo raadt live zetten nog niet aan." },
@@ -1558,9 +1558,10 @@ class HomeSaldoPanel extends HTMLElement {
   }
 
   // In simulation, over the last 7 days: own sun it would have used, and what would have come from elsewhere.
-  _simWeek(c) {
+  _simWeek(c, since = "") {
     const energy = this._data.energy || { today: null, days: [] };
-    const days = [energy.today, ...(energy.days || [])].filter(Boolean).slice(0, 7);
+    // With a trial: only its own days, so the window and the dashboard count the same days.
+    const days = [energy.today, ...(energy.days || [])].filter(Boolean).slice(0, 7).filter((d) => !since || d.day >= since);
     let sun = 0;
     let other = 0;
     for (const d of days) {
@@ -1575,11 +1576,11 @@ class HomeSaldoPanel extends HTMLElement {
   _simBox(c) {
     const t = this._t;
     if (!c.simulation || c.type === "ev_load" || c.type === "notify_load") return "";
-    const { sun } = this._simWeek(c);
     const trial = c.trial || { days: 1, decisions: 0, up: 0, down: 0 };
+    const { sun } = this._simWeek(c, c.trial?.since || "");
     const ready = (this._data.tips || []).some((tip) => tip.id === `live:${c.id}`);
     const live = this._isAdmin && c.entities.simulation ? `<button class="${ready ? "primary" : "secondary"} small" data-go-live="${esc(c.id)}">${t.goLive}</button>` : "";
-    const head = `${t.trial.line(trial.days, trial.decisions)}${sun > 0.01 ? `, ${t.trial.sun(this._fmt(sun))}` : ""}.`;
+    const head = `${t.trial.line(trial.days, trial.decisions)}${sun > 0.01 ? `; ${t.trial.sun(this._fmt(sun), Math.min(7, trial.days))}` : ""}.`;
     const rated = trial.up || trial.down ? t.trial.thumbs(trial.up, trial.down) : t.trial.ask;
     return `<div class="simbox ${ready ? "ready" : ""} ${trial.down ? "doubt" : ""}">${svgIcon("flask")}
       <div class="simtext"><b>${esc(head)}</b><span>${esc(rated)}</span>${trial.down ? `<span>${esc(t.trial.doubt)}</span>` : ""}</div>${live}</div>`;

@@ -217,6 +217,18 @@ def _age_text(lang: str, age: timedelta) -> str:
     return text_for(lang, lambda each: f"{hours} {'uur' if each == 'nl' else 'hours'}")
 
 
+def _trial_from_history(component: ComponentRuntime) -> tuple[str | None, int]:
+    """The start of the current run of simulated decisions in the logbook, and how many there are."""
+    rows = []
+    for row in component.history:  # newest first
+        if not row.get("simulated"):
+            break
+        rows.append(row)
+    if not rows or not isinstance(rows[-1].get("time"), str):
+        return None, 0
+    return str(rows[-1]["time"])[:10], len(rows)
+
+
 def _clip_windows(windows: list[tuple[datetime, datetime]], start: time, end: time) -> list[tuple[datetime, datetime]]:
     """Keep only the parts of sunny windows that fall inside an appliance's own time window."""
     spans: list[tuple[time, time | None]] = [(start, end)] if start < end else [(time(0), end), (start, None)]
@@ -1628,7 +1640,7 @@ class HomeSaldoRuntime:
             if component.hands_off_day:
                 item["hands_off_day"] = component.hands_off_day
             if component.simulation and component.sim_since:
-                item["trial"] = {"since": component.sim_since, "decisions": component.sim_decisions}
+                item["trial"] = {"since": component.sim_since, "decisions": component.sim_decisions, "v": 2}
             memory = component.notify_memory
             if component.ctype == TYPE_NOTIFY_LOAD and memory.day:
                 item["notify"] = {
@@ -1659,10 +1671,6 @@ class HomeSaldoRuntime:
                 component.switched_on = True
             if item.get("hands_off_day") == today:
                 component.hands_off_day = today
-            trial = item.get("trial")
-            if isinstance(trial, dict) and isinstance(trial.get("since"), str):
-                component.sim_since = trial["since"]
-                component.sim_decisions = int(trial.get("decisions") or 0)
             if isinstance(item.get("profile"), dict) and component.profile is None:
                 try:
                     component.profile = PowerProfile(**item["profile"])
@@ -1671,6 +1679,16 @@ class HomeSaldoRuntime:
             rows = item.get("history")
             if isinstance(rows, list) and not component.history:
                 component.history.extend(row for row in rows[:HISTORY_LENGTH] if isinstance(row, dict))
+            trial = item.get("trial")
+            if isinstance(trial, dict) and isinstance(trial.get("since"), str):
+                component.sim_since = trial["since"]
+                component.sim_decisions = int(trial.get("decisions") or 0)
+                if not trial.get("v"):
+                    # 0.32.0 started every trial on the day of the update; the logbook knows better.
+                    since, decisions = _trial_from_history(component)
+                    if since is not None and since < component.sim_since:
+                        component.sim_since = since
+                        component.sim_decisions = max(component.sim_decisions, decisions)
             notify = item.get("notify")
             if component.ctype == TYPE_NOTIFY_LOAD and isinstance(notify, dict) and notify.get("day") == today:
                 memory = component.notify_memory
@@ -1843,7 +1861,10 @@ class HomeSaldoRuntime:
         component.holiday = holiday if holiday is not None and component.config.get(CONF_HOLIDAY_KEEP) else None
         component.checks = []
         if component.simulation and component.sim_since is None:
-            component.sim_since = now.date().isoformat()  # a trial that started before HomeSaldo kept count
+            # A trial that started before HomeSaldo kept count: from the logbook, or else from today.
+            since, decisions = _trial_from_history(component)
+            component.sim_since = since or now.date().isoformat()
+            component.sim_decisions = decisions
         if paused is not None or (holiday is not None and component.holiday is None):
             key = "paused" if paused is not None else "holiday_left"
             if paused is None:

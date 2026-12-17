@@ -386,7 +386,7 @@ const state = (scene) => {
       add(st.hub.battery_soc >= 80, `Battery first: at least 80% (now ${st.hub.battery_soc}%)`, `Batterij eerst: minstens 80% (nu ${st.hub.battery_soc}%)`);
     }
     c.checks = checks;
-    c.trial = c.simulation ? { since: at(c.id === "boiler" ? 2 : 0, "09:00").slice(0, 10), days: c.id === "boiler" ? 3 : 1,
+    c.trial = c.simulation ? { since: c.id === "boiler" ? ENERGY.days[1].day : ENERGY.today.day, days: c.id === "boiler" ? 3 : 1,
       decisions: c.id === "boiler" ? 14 : 4, up: c.history.filter((h) => h.feedback === "up").length,
       down: c.history.filter((h) => h.feedback === "down").length } : null;
   });
