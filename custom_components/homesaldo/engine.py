@@ -808,6 +808,12 @@ class DayLedger:
         t = self.totals
         solar, exported, imported, house = (t.get(k, 0.0) for k in ("solar", "exported", "imported", "house"))
         used = max(0.0, solar - exported)
+        sun_house, sun_battery, battery_house, grid_house = (
+            t.get(k, 0.0) for k in ("sun_house", "sun_battery", "battery_house", "grid_house")
+        )
+        # The rest follows from the same totals, so every bar adds up: the sun went to the house, the battery
+        # or the grid; the grid's share went to the house or the battery; the battery's to the house or the grid.
+        sun_grid = max(0.0, solar - sun_house - sun_battery)
         return {
             "day": self.day,
             "solar": round(solar, 2),
@@ -818,10 +824,13 @@ class DayLedger:
             "battery_in": round(t.get("battery_in", 0.0), 2),
             "battery_out": round(t.get("battery_out", 0.0), 2),
             # Where the sun went and where the use came from: the home balance of the day.
-            "sun_house": round(t.get("sun_house", 0.0), 2),
-            "sun_battery": round(t.get("sun_battery", 0.0), 2),
-            "battery_house": round(t.get("battery_house", 0.0), 2),
-            "grid_house": round(t.get("grid_house", 0.0), 2),
+            "sun_house": round(sun_house, 2),
+            "sun_battery": round(sun_battery, 2),
+            "sun_grid": round(sun_grid, 2),
+            "battery_house": round(battery_house, 2),
+            "battery_grid": round(max(0.0, exported - sun_grid), 2),
+            "grid_house": round(grid_house, 2),
+            "grid_battery": round(max(0.0, imported - grid_house), 2),
             "self_consumption": round(100 * used / solar) if solar > 0.05 else None,
             "self_sufficiency": round(100 * (1 - imported / house)) if house > 0.05 else None,
             "appliances": {

@@ -13,6 +13,7 @@ const TEXTS = {
     },
     st: {
       next: "Next on", nextAt: (limit, now) => `from ${limit} kW of sun (now ${now})`,
+      nextAtLeft: (limit, left, total) => `from ${limit} kW of sun left for it (now ${left} of ${total} kW)`,
       price: "Power price", perKwh: (m) => `${m} per kWh`, cheap: "counts as sun",
       active: "On", paused: "Off: HomeSaldo touches nothing", holiday: "Holiday", touchesNothing: "off, touches nothing", sim: "Simulation", sun: "Sun now", battery: "Home battery", batteryFirst: "Battery first",
       night: "Room for the sun", today: "Used yourself today", off: "off", on: "on", upTo: (v) => `up to ${v}%`, upToToday: (v) => `up to ${v}%, or earlier when it gets full today anyway`, none: "not set",
@@ -46,6 +47,7 @@ const TEXTS = {
     leg: { forecast: "sun forecast", sun: "sun", house: "rest of the house", surplus: "solar surplus", allowed: "may run", expected: "probably", ran: "ran", batt: "battery charged",
       sim: "would run (simulation)", night: "room for the sun", now: "now" },
     expectedNext: (w) => `Probably enough sun: ${w}`, nothingExpected: "Today there is probably not enough sun for this appliance.", nothingTomorrow: "Tomorrow there is probably not enough sun for this appliance.",
+    nothingMore: "No more sun expected for it today.", nothingMoreMany: "No more sun expected for these today.",
     nothingExpectedMany: "Today there is probably not enough sun for these.", nothingTomorrowMany: "Tomorrow there is probably not enough sun for these.",
     planHelpTomorrow: "Tomorrow, from the forecast: when each appliance may run and will probably run.", planNoTomorrow: "No forecast for tomorrow yet.",
     batteryTomorrow: (w, kwh, first) => `Probably charges on solar surplus ${w}, about ${kwh} kWh tomorrow.${first ? ` Appliances wait until it is at ${first}% (Battery first).` : ""}`,
@@ -58,7 +60,6 @@ const TEXTS = {
     simReport: "Simulation report",
     simLine: (sun, other) =>
       `Live, HomeSaldo would have used ${sun} kWh more of your own sun in the last 7 days; ${other} kWh would have come from the grid or the battery.`,
-    simNone: "Nothing to report yet: in the last 7 days HomeSaldo would not have switched it on yet.",
     nowWord: "Now",
     box: { now: "Now", control: "Control", rules: "Rules", usage: "Usage", linked: "Linked" },
     usageSrc: { measured: (names, days) => `${names}, last ${days} days`, learning: (names) => names,
@@ -80,8 +81,9 @@ const TEXTS = {
       same: (day, h) => `With these numbers ${day}: about ${h} h, the same as now`,
       none: (day, was) => `With these numbers it would not run ${day} (now ${was} h)` },
     hero: { and: "and",
-      running: (kw, names, many) => `The sun gives ${kw} kW now; ${names} ${many ? "run" : "runs"} on it.`,
-      next: (kw, name, limit) => `The sun gives ${kw} kW now; ${name} goes first, at ${limit} kW.`,
+      running: (kw, names, many) => `The sun gives ${kw} kW now; ${names} ${many ? "are" : "is"} on.`,
+      next: (kw, name, limit, left) => `The sun gives ${kw} kW now; ${name} goes on next, at ${limit} kW${left ? ` left for it (now ${left.left} kW)` : ""}.`,
+      nextSim: (kw, name, limit, left) => `The sun gives ${kw} kW now; ${name} would go on next, at ${limit} kW${left ? ` left for it (now ${left.left} kW)` : ""}.`,
       sun: (kw) => `The sun gives ${kw} kW now.`,
       dark: "No sun now; HomeSaldo waits for the next sunny hours." },
     flowRing: { house: (kw) => `House ${kw} kW`, sun: (kw) => `Sun ${kw} kW`, noSun: "No sun",
@@ -92,6 +94,8 @@ const TEXTS = {
       self: (kwh) => `Balanced at home: ${kwh} kWh of your own sun used yourself.`,
       grid: (out, inn) => `With the grid: ${out} kWh out, ${inn} kWh in`,
       net: (kwh, out) => `on balance ${kwh} kWh ${out ? "out" : "in"}.`,
+      gridToBattery: (kwh) => `Of what came in, ${kwh} kWh went into the battery.`,
+      batteryToGrid: (kwh) => `Of what went out, ${kwh} kWh came from the battery.`,
       help: "Net metering let the grid count what you exported against what you took. Without it, every kWh of your own sun that you use yourself is worth the full price, and every kWh you export much less. HomeSaldo balances at home: as much of your sun as possible into your own appliances and battery." },
     health: { ok: "All good", warn: (n) => `${n} ${n === 1 ? "point" : "points"} to look at`, trial: (n) => `${n} in trial` },
     sub: { measure: "Measuring", steer: "Steering on", first: "Battery first", buy: "Buying", sell: "Selling back",
@@ -355,6 +359,7 @@ const TEXTS = {
     },
     st: {
       next: "Volgende aan", nextAt: (limit, now) => `vanaf ${limit} kW zon (nu ${now})`,
+      nextAtLeft: (limit, left, total) => `vanaf ${limit} kW zon over voor hem (nu ${left} van ${total} kW)`,
       price: "Stroomprijs", perKwh: (m) => `${m} per kWh`, cheap: "telt als zon",
       active: "Aan", paused: "Uit: HomeSaldo raakt niets aan", holiday: "Vakantie", touchesNothing: "uit, raakt niets aan", sim: "Simulatie", sun: "Zon nu", battery: "Thuisbatterij", batteryFirst: "Batterij eerst",
       night: "Ruimte voor de zon", today: "Vandaag zelf gebruikt", off: "uit", on: "aan", upTo: (v) => `tot ${v}%`, upToToday: (v) => `tot ${v}%, of eerder als hij vandaag toch vol wordt`, none: "niet ingesteld",
@@ -388,6 +393,7 @@ const TEXTS = {
     leg: { forecast: "verwachting zon", sun: "zon", house: "rest van het huis", surplus: "zonoverschot", allowed: "mag draaien", expected: "waarschijnlijk", ran: "draaide", batt: "batterij laadde",
       sim: "zou draaien (simulatie)", night: "ruimte voor de zon", now: "nu" },
     expectedNext: (w) => `Waarschijnlijk genoeg zon: ${w}`, nothingExpected: "Vandaag komt er waarschijnlijk niet genoeg zon voor deze verbruiker.", nothingTomorrow: "Morgen komt er waarschijnlijk niet genoeg zon voor deze verbruiker.",
+    nothingMore: "Vandaag komt er waarschijnlijk geen zon meer voor deze verbruiker.", nothingMoreMany: "Vandaag komt er waarschijnlijk geen zon meer voor deze verbruikers.",
     nothingExpectedMany: "Vandaag komt er waarschijnlijk niet genoeg zon voor deze verbruikers.", nothingTomorrowMany: "Morgen komt er waarschijnlijk niet genoeg zon voor deze verbruikers.",
     planHelpTomorrow: "Morgen, uit de verwachting: wanneer elke verbruiker mag en waarschijnlijk gaat draaien.", planNoTomorrow: "Nog geen verwachting voor morgen.",
     batteryTomorrow: (w, kwh, first) => `Laadt waarschijnlijk met zonoverschot ${w}, morgen ongeveer ${kwh} kWh.${first ? ` Verbruikers wachten tot hij op ${first}% staat (Batterij eerst).` : ""}`,
@@ -400,7 +406,6 @@ const TEXTS = {
     simReport: "Simulatierapport",
     simLine: (sun, other) =>
       `Live had HomeSaldo de afgelopen 7 dagen ${sun} kWh meer van je eigen zon gebruikt; ${other} kWh was uit het net of de batterij gekomen.`,
-    simNone: "Nog niets te melden: HomeSaldo had hem de afgelopen 7 dagen nog niet aangezet.",
     nowWord: "Nu",
     box: { now: "Nu", control: "Bediening", rules: "Regels", usage: "Verbruik", linked: "Gekoppeld" },
     usageSrc: { measured: (names, days) => `${names}, afgelopen ${days} dagen`, learning: (names) => names,
@@ -422,8 +427,9 @@ const TEXTS = {
       same: (day, h) => `Met deze getallen ${day}: ±${h} uur, net als nu`,
       none: (day, was) => `Met deze getallen draait hij ${day} niet (nu ${was} uur)` },
     hero: { and: "en",
-      running: (kw, names, many) => `De zon levert nu ${kw} kW; ${names} ${many ? "draaien" : "draait"} erop.`,
-      next: (kw, name, limit) => `De zon levert nu ${kw} kW; ${name} gaat als eerste aan, bij ${limit} kW.`,
+      running: (kw, names, many) => `De zon levert nu ${kw} kW; ${names} ${many ? "staan" : "staat"} aan.`,
+      next: (kw, name, limit, left) => `De zon levert nu ${kw} kW; ${name} gaat als volgende aan, bij ${limit} kW${left ? ` over voor hem (nu ${left.left} kW)` : ""}.`,
+      nextSim: (kw, name, limit, left) => `De zon levert nu ${kw} kW; ${name} zou als volgende aangaan, bij ${limit} kW${left ? ` over voor hem (nu ${left.left} kW)` : ""}.`,
       sun: (kw) => `De zon levert nu ${kw} kW.`,
       dark: "Er is nu geen zon; HomeSaldo wacht op de volgende zonnige uren." },
     flowRing: { house: (kw) => `Huis ${kw} kW`, sun: (kw) => `Zon ${kw} kW`, noSun: "Geen zon",
@@ -434,6 +440,8 @@ const TEXTS = {
       self: (kwh) => `Zelf gesaldeerd: ${kwh} kWh van je eigen zon zelf gebruikt.`,
       grid: (out, inn) => `Met het net: ${out} kWh terug, ${inn} kWh afgenomen`,
       net: (kwh, out) => `saldo ${kwh} kWh ${out ? "terug" : "afgenomen"}.`,
+      gridToBattery: (kwh) => `Van het afgenomen ging ${kwh} kWh in de batterij.`,
+      batteryToGrid: (kwh) => `Van het teruggeleverde kwam ${kwh} kWh uit de batterij.`,
       help: "Met salderen trok het net wat je terugleverde af van wat je afnam. Zonder salderen is elke kWh eigen zon die je zelf gebruikt de volle prijs waard, en elke kWh die je teruglevert veel minder. HomeSaldo saldeert thuis: zoveel mogelijk van je zon naar je eigen verbruikers en batterij." },
     health: { ok: "Alles in orde", warn: (n) => `${n} ${n === 1 ? "punt" : "punten"} om naar te kijken`, trial: (n) => `${n} in proefperiode` },
     sub: { measure: "Meten", steer: "Sturen op", first: "Batterij eerst", buy: "Inkoop", sell: "Teruglevering",
@@ -723,6 +731,33 @@ const EV_DEFAULTS = {
 const APPLIANCE_DEFAULTS = {
   window_start: "08:00:00", window_end: "20:00:00", min_on_minutes: 5, min_off_minutes: 5,
   nominal_power_kw: 0.4, revert: "midnight", hvac_mode: "cool", power_sensors: [],
+};
+
+// Who feeds whom right now, in kW. The sun feeds the house first, then the battery, then the grid.
+// The ring, the flows and the opening sentence all use this one split, so their numbers agree.
+const splitFlows = (hub) => {
+  const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+  const S = Math.max(0, num(hub.solar_kw)), G = num(hub.grid_kw), B = hub.has_battery ? num(hub.battery_kw) : 0;
+  const known = (hub.solar_kw !== null && hub.solar_kw !== undefined) || (hub.grid_kw !== null && hub.grid_kw !== undefined);
+  const H = Math.max(0, known ? S + G - B : num(hub.house_kw));
+  const bc = Math.max(0, B), bd = Math.max(0, -B);
+  const sH = Math.min(S, H), sB = Math.min(S - sH, bc), sG = Math.max(0, S - sH - sB);
+  const bH = Math.min(bd, Math.max(0, H - sH)), bG = Math.max(0, bd - bH);
+  const gH = Math.max(0, H - sH - bH), gB = Math.max(0, bc - sB);
+  return { S, G, B, H, sH, sB, sG, bH, bG, gH, gB, gi: Math.max(0, G), ge: Math.max(0, -G), bc, bd };
+};
+
+// Whole percentages that add up to exactly 100 (largest remainder), so a ring never shows 99% or 101%.
+const percents = (values) => {
+  const total = values.reduce((a, v) => a + v, 0);
+  if (total <= 0) return values.map(() => 0);
+  const raw = values.map((v) => (100 * v) / total);
+  const out = raw.map((v) => Math.floor(v));
+  let left = 100 - out.reduce((a, v) => a + v, 0);
+  raw.map((v, i) => [v - Math.floor(v), i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => {
+    if (left > 0) { out[i] += 1; left -= 1; }
+  });
+  return out;
 };
 
 const esc = (value) =>
@@ -1469,22 +1504,17 @@ class HomeSaldoPanel extends HTMLElement {
     const comps = this._data.components;
     const manual = comps.filter((c) => c.mode !== "auto");
 
-    // Own power now: the part of the house that runs on sun or battery.
-    const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
-    const S = Math.max(0, num(hub.solar_kw)), G = num(hub.grid_kw), B = hub.has_battery ? num(hub.battery_kw) : 0;
-    const H = Math.max(0, S + G - B);
-    const own = H > 0.02 ? Math.max(0, Math.min(1, (H - Math.max(0, G)) / H)) : null;
-    const pct = own === null ? null : Math.round(own * 100);
+    // Own power now: the part of the house that runs on sun or battery, from the same split as the flows.
+    const split = splitFlows(hub);
+    const { S, B, H } = split;
+    const housePct = percents([split.sH, split.bH, split.gH]);
+    const sunPct = percents([split.sH, split.sB, split.sG]);
+    const pct = H > 0.02 ? housePct[0] + housePct[1] : null;
     // Two tracks: outside where the house gets its power now (sun, battery, grid),
     // inside where the sun goes now (house, battery, export). The middle: the own share.
-    const fl = { sunHouse: Math.min(S, H), battOut: Math.max(0, -B), battIn: Math.max(0, B), exp: Math.max(0, -G) };
-    fl.battHouse = Math.min(fl.battOut, Math.max(0, H - fl.sunHouse));
-    fl.gridHouse = Math.max(0, H - fl.sunHouse - fl.battHouse);
-    fl.sunBatt = Math.min(Math.max(0, S - fl.sunHouse), fl.battIn);
-    fl.sunGrid = Math.max(0, S - fl.sunHouse - fl.sunBatt);
     const fr = t.flowRing;
-    const houseParts = [["sun", fl.sunHouse, fr.from.sun], ["battery", fl.battHouse, fr.from.battery], ["grid", fl.gridHouse, fr.from.grid]];
-    const sunParts = [["sun", fl.sunHouse, fr.to.house], ["battery", fl.sunBatt, fr.to.battery], ["grid", fl.sunGrid, fr.to.grid]];
+    const houseParts = [["sun", split.sH, fr.from.sun, housePct[0]], ["battery", split.bH, fr.from.battery, housePct[1]], ["grid", split.gH, fr.from.grid, housePct[2]]];
+    const sunParts = [["sun", split.sH, fr.to.house, sunPct[0]], ["battery", split.sB, fr.to.battery, sunPct[1]], ["grid", split.sG, fr.to.grid, sunPct[2]]];
     const track = (r, parts, total, cls) => {
       const C = 2 * Math.PI * r;
       let at = 0;
@@ -1500,13 +1530,12 @@ class HomeSaldoPanel extends HTMLElement {
     };
     const ring = `<svg class="ring" viewBox="0 0 140 140" role="img" aria-label="${esc(t.flowRing.title)}"><title>${esc(t.flowRing.title)}</title>
         ${track(62, houseParts, H, "outer")}${track(49, sunParts, S, "inner")}
-        <text x="70" y="72" class="ring-v">${pct === null ? "–" : pct}<tspan class="ring-u">${pct === null ? "" : "%"}</tspan></text>
+        <text x="70" y="72" class="ring-v" data-c="ring-own=${pct === null ? "" : pct}">${pct === null ? "–" : pct}<tspan class="ring-u">${pct === null ? "" : "%"}</tspan></text>
         <text x="70" y="90" class="ring-l">${esc(t.st.ring)}</text></svg>`;
-    const share = (v, total) => `${total > 0.02 ? Math.round((100 * v) / total) : 0}%`;
-    const legend = (head, parts, total) => `<div class="rl"><b>${esc(head)}</b>${parts.map(([key, v, label]) =>
-      `<span><i class="sw s-${key}"></i>${esc(label)} ${share(v, total)}</span>`).join("")}</div>`;
-    const ringLegend = `<div class="ring-legend">${legend(fr.house(this._fmt(H)), houseParts, H)}
-      ${S > 0.02 ? legend(fr.sun(this._fmt(S)), sunParts, S) : `<div class="rl"><b>${esc(fr.noSun)}</b></div>`}</div>`;
+    const legend = (ring, head, parts) => `<div class="rl"><b>${esc(head)}</b>${parts.map(([key, , label, p]) =>
+      `<span data-c="ring-${ring}-${key}=${p}"><i class="sw s-${key}"></i>${esc(label)} ${p}%</span>`).join("")}</div>`;
+    const ringLegend = `<div class="ring-legend">${H > 0.02 ? legend("house", fr.house(this._fmt(H)), houseParts) : `<div class="rl"><b>${esc(fr.house(this._fmt(H)))}</b></div>`}
+      ${S > 0.02 ? legend("sun", fr.sun(this._fmt(S)), sunParts) : `<div class="rl"><b>${esc(fr.noSun)}</b></div>`}</div>`;
     const today = this._data.energy?.today;
     const soc = hub.battery_soc;
     const row = (label, value, cls = "") => `<div class="st-row"><span>${esc(label)}</span><b class="${cls}">${value}</b></div>`;
@@ -1516,11 +1545,12 @@ class HomeSaldoPanel extends HTMLElement {
     const group = (title, rows) => (rows.filter(Boolean).length ? `<div class="st-group"><h4>${esc(title)}</h4>${rows.join("")}</div>` : "");
     const statusRows = [
       row("HomeSaldo", `${hub.paused ? `<span class="swnote">${esc(t.st.touchesNothing)}</span>` : ""}${onOff}`),
-      row(t.st.sun, this._moreWrap(`${this._fmt(S)} kW`, (this._data.sources.solar || [])[0]), "sun"),
+      row(t.st.sun, `<span data-c="sun-now=${this._fmt(S)}">${this._moreWrap(`${this._fmt(S)} kW`, (this._data.sources.solar || [])[0])}</span>`, "sun"),
       hub.price ? row(t.st.price, `${esc(t.st.perKwh(this._money(hub.price.buy)))}${hub.price.cheap ? ` <span class="nextat">· ${esc(t.st.cheap)}</span>` : ""}`) : "",
       // Who goes next, and from how much sun: the first appliance in the order that waits for more.
-      hub.next ? row(t.st.next, `<span class="openable" data-open="${esc(hub.next.id)}">${esc(hub.next.name)}</span>
-        <span class="nextat">${esc(t.st.nextAt(this._fmt(hub.next.limit), hub.next.signal === null || hub.next.signal === undefined ? "–" : `${this._fmt(hub.next.signal)} kW`))}${nextStart && nextStart > (this._data.plan?.now || "") ? ` · ${esc(t.st.around(nextStart))}` : ""}</span>`) : "",
+      hub.next ? row(t.st.next, `<span class="openable" data-open="${esc(hub.next.id)}">${esc(hub.next.name)}</span>${hub.next.simulation ? this._simPill() : ""}
+        <span class="nextat" data-c="next-limit=${this._fmt(hub.next.limit)}">${esc(this._nextAt(hub.next))}${nextStart && nextStart > (this._data.plan?.now || "")
+          ? ` · <span data-c="expect-start:${esc(hub.next.id)}=${esc(nextStart)}">${esc(t.st.around(nextStart))}</span>` : ""}</span>`) : "",
     ];
     const batteryRows = [
       row(t.st.battery, hub.has_battery && soc !== null && soc !== undefined
@@ -1573,17 +1603,27 @@ class HomeSaldoPanel extends HTMLElement {
 
   // In the window: what simulation found, and the step to go live right there.
   // Simulation as a trial period: which day, what it decided, what live would have brought, and your thumbs.
+  // The trial in one sentence, the same in the window and on Now & next: its day, its decisions,
+  // and the sun it would have used over its own days (at most the last 7).
+  _trialHead(c) {
+    const t = this._t;
+    const trial = c.trial || { days: 1, decisions: 0 };
+    const { sun } = this._simWeek(c, c.trial?.since || "");
+    return { text: `${t.trial.line(trial.days, trial.decisions)}${sun > 0.01 ? `; ${t.trial.sun(this._fmt(sun), Math.min(7, trial.days))}` : ""}.`,
+      sun: this._fmt(sun), days: Math.min(7, trial.days) };
+  }
+
   _simBox(c) {
     const t = this._t;
-    if (!c.simulation || c.type === "ev_load" || c.type === "notify_load") return "";
+    if (!c.simulation) return "";
     const trial = c.trial || { days: 1, decisions: 0, up: 0, down: 0 };
-    const { sun } = this._simWeek(c, c.trial?.since || "");
     const ready = (this._data.tips || []).some((tip) => tip.id === `live:${c.id}`);
     const live = this._isAdmin && c.entities.simulation ? `<button class="${ready ? "primary" : "secondary"} small" data-go-live="${esc(c.id)}">${t.goLive}</button>` : "";
-    const head = `${t.trial.line(trial.days, trial.decisions)}${sun > 0.01 ? `; ${t.trial.sun(this._fmt(sun), Math.min(7, trial.days))}` : ""}.`;
+    const summary = this._trialHead(c);
+    const head = summary.text;
     const rated = trial.up || trial.down ? t.trial.thumbs(trial.up, trial.down) : t.trial.ask;
     return `<div class="simbox ${ready ? "ready" : ""} ${trial.down ? "doubt" : ""}">${svgIcon("flask")}
-      <div class="simtext"><b>${esc(head)}</b><span>${esc(rated)}</span>${trial.down ? `<span>${esc(t.trial.doubt)}</span>` : ""}</div>${live}</div>`;
+      <div class="simtext"><b data-c="trial-sun:${esc(c.id)}=${summary.days}|${summary.sun}">${esc(head)}</b><span>${esc(rated)}</span>${trial.down ? `<span>${esc(t.trial.doubt)}</span>` : ""}</div>${live}</div>`;
   }
 
   // "On · Air conditioners keep going (to 27 °C)", or "Off" with a button to turn it on.
@@ -1659,7 +1699,7 @@ class HomeSaldoPanel extends HTMLElement {
         return [saved >= 0.005 ? t.yieldSaved(this._money(saved)) : "", would >= 0.005 ? t.yieldSavedSim(this._money(would)) : ""];
       })() : []),
     ].filter(Boolean).join(" · ");
-    return `<div class="yield">${svgIcon("leaf")}<div><div class="ymain">${big ? `<b>${esc(big)}</b> ` : ""}${esc(text)}</div>
+    return `<div class="yield" data-c="sim-today=${this._fmt(sim)}">${svgIcon("leaf")}<div><div class="ymain">${big ? `<b>${esc(big)}</b> ` : ""}${esc(text)}</div>
       ${sub ? `<div class="ysub">${esc(sub)}</div>` : ""}</div></div>`;
   }
 
@@ -1667,24 +1707,33 @@ class HomeSaldoPanel extends HTMLElement {
   _saldo(today) {
     const t = this._t;
     if (!today || (today.solar || 0) + (today.house || 0) < 0.05) return "";
-    const kwh = (v) => this._fmt(v || 0);
+    // Every part in tenths of a kWh, rounded once; every total is the sum of its shown parts.
+    // So the bars, their legends and the sentence below always add up to the same numbers.
+    const n = (v) => Math.max(0, Math.round((Number(v) || 0) * 10));
+    const solar = Number(today.solar) || 0;
     const sunHouse = today.sun_house ?? Math.max(0, (today.used || 0) - (today.battery_in || 0));
     const sunBatt = today.sun_battery ?? Math.max(0, (today.used || 0) - sunHouse);
-    const battHouse = today.battery_house ?? (today.battery_out || 0);
-    const gridHouse = today.grid_house ?? (today.imported || 0);
-    const bar = (head, total, parts) => {
-      const sum = parts.reduce((a, [, v]) => a + v, 0) || 1;
-      return `<div class="sb"><span class="sb-h">${esc(head)}</span><div class="sb-bar">${parts.filter(([, v]) => v / sum > 0.005)
+    const sunGrid = today.sun_grid ?? Math.max(0, solar - sunHouse - sunBatt);
+    const p = { sH: n(sunHouse), sB: n(sunBatt), sG: n(sunGrid), bH: n(today.battery_house ?? today.battery_out),
+      bG: n(today.battery_grid ?? Math.max(0, (today.exported || 0) - sunGrid)), gH: n(today.grid_house ?? today.imported),
+      gB: n(today.grid_battery ?? 0) };
+    const kwh = (tenths) => this._fmt(tenths / 10);
+    const bar = (id, head, parts) => {
+      const sum = parts.reduce((a, [, v]) => a + v, 0);
+      return `<div class="sb"><span class="sb-h" data-c="saldo-${id}=${kwh(sum)}">${esc(head(kwh(sum)))}</span><div class="sb-bar">${parts.filter(([, v]) => sum && v / sum > 0.005)
         .map(([key, v, label]) => `<i class="s-${key}" style="width:${((100 * v) / sum).toFixed(1)}%" title="${esc(`${label} ${kwh(v)} kWh`)}"></i>`).join("")}</div>
-        <span class="sb-l">${parts.map(([key, v, label]) => `<span><i class="sw s-${key}"></i>${esc(label)} ${kwh(v)}</span>`).join("")}</span></div>`;
+        <span class="sb-l">${parts.map(([key, v, label]) => `<span data-c="saldo-${id}-${key}=${kwh(v)}"><i class="sw s-${key}"></i>${esc(label)} ${kwh(v)}</span>`).join("")}</span></div>`;
     };
     const fr = t.flowRing;
-    const net = (today.exported || 0) - (today.imported || 0);
+    const own = p.sH + p.sB, out = p.sG + p.bG, inn = p.gH + p.gB, net = out - inn;
+    const via = [p.gB > 0 ? t.saldo.gridToBattery(kwh(p.gB)) : "", p.bG > 0 ? t.saldo.batteryToGrid(kwh(p.bG)) : ""].filter(Boolean).join(" ");
     return `<div class="saldo"><div class="saldo-h"><b>${esc(t.saldo.title)}</b>${this._info("saldo")}</div>
       ${this._helpText("saldo", esc(t.saldo.help))}
-      ${(today.solar || 0) > 0.05 ? bar(t.saldo.sun(kwh(today.solar)), today.solar, [["sun", sunHouse, fr.to.house], ["battery", sunBatt, fr.to.battery], ["grid", today.exported || 0, fr.to.grid]]) : ""}
-      ${bar(t.saldo.use(kwh(today.house)), today.house, [["sun", sunHouse, fr.from.sun], ["battery", battHouse, fr.from.battery], ["grid", gridHouse, fr.from.grid]])}
-      <p class="saldo-t">${esc(t.saldo.self(kwh(today.used)))} ${esc(t.saldo.grid(kwh(today.exported), kwh(today.imported)))}, ${esc(t.saldo.net(kwh(Math.abs(net)), net >= 0))}</p></div>`;
+      ${solar > 0.05 ? bar("sun", t.saldo.sun, [["sun", p.sH, fr.to.house], ["battery", p.sB, fr.to.battery], ["grid", p.sG, fr.to.grid]]) : ""}
+      ${bar("use", t.saldo.use, [["sun", p.sH, fr.from.sun], ["battery", p.bH, fr.from.battery], ["grid", p.gH, fr.from.grid]])}
+      <p class="saldo-t"><span data-c="saldo-self=${kwh(own)}">${esc(t.saldo.self(kwh(own)))}</span>
+        <span data-c="saldo-out=${kwh(out)}">${esc(t.saldo.grid(kwh(out), kwh(inn)))}</span><span data-c="saldo-in=${kwh(inn)}"></span>,
+        <span data-c="saldo-net=${kwh(Math.abs(net))}">${esc(t.saldo.net(kwh(Math.abs(net)), net >= 0))}</span>${via ? ` ${esc(via)}` : ""}</p></div>`;
   }
 
   // Three steps for a new installation; gone once all are done, or when hidden.
@@ -1716,20 +1765,36 @@ class HomeSaldoPanel extends HTMLElement {
     const t = this._t;
     const hub = this._data.hub;
     const comps = this._data.components;
-    const running = comps.filter((c) => c.on && !c.simulation && c.mode === "auto").map((c) => c.name);
+    // Really on, by HomeSaldo: not in simulation, not a message, not a manual mode.
+    const running = comps.filter((c) => c.on && !c.simulation && c.mode === "auto" && c.type !== "notify_load").map((c) => c.name);
     const list = running.length > 1 ? `${running.slice(0, -1).join(", ")} ${t.hero.and} ${running[running.length - 1]}` : running[0];
     const kw = this._fmt(sun);
+    const next = hub.next ? (hub.next.simulation ? t.hero.nextSim : t.hero.next)(kw, hub.next.name, this._fmt(hub.next.limit), this._left(hub.next)) : "";
     const sentence = hub.paused ? t.st.paused
       : running.length ? t.hero.running(kw, list, running.length > 1)
       : sun < 0.05 ? t.hero.dark
-      : hub.next ? t.hero.next(kw, hub.next.name, this._fmt(hub.next.limit)) : t.hero.sun(kw);
+      : next || t.hero.sun(kw);
     const tips = (this._data.tips || []).length;
     const sim = comps.filter((c) => c.simulation).length;
     const ready = (this._data.tips || []).filter((tip) => tip.id.startsWith("live:")).length;
     const health = tips ? `<span class="health warn">${svgIcon("warn")}${esc(t.health.warn(tips))}</span>`
       : `<span class="health ok">${svgIcon("ok")}${esc(t.health.ok)}</span>`;
     const trial = sim ? `<button class="health sim" data-tab="plan" title="${esc(t.simBar(sim, comps.length, ready))}">${svgIcon("flask")}${esc(t.health.trial(sim))}</button>` : "";
-    return `<div class="hero"><p>${esc(sentence)}</p><div class="health-row">${health}${trial}</div></div>`;
+    return `<div class="hero"><p data-c="sun-now=${hub.paused || sun < 0.05 ? this._fmt(sun) : kw}">${esc(sentence)}</p><div class="health-row">${health}${trial}</div></div>`;
+  }
+
+  // What is left for the next appliance, when the ones above it take part of the sun; else null.
+  _left(next) {
+    const total = this._data.hub.signal_kw;
+    if (next.signal === null || next.signal === undefined || total === null || total === undefined) return null;
+    return Math.abs(Number(total) - Number(next.signal)) >= 0.05 ? { left: this._fmt(next.signal), total: this._fmt(total) } : null;
+  }
+
+  _nextAt(next) {
+    const t = this._t;
+    const left = this._left(next);
+    if (left) return t.st.nextAtLeft(this._fmt(next.limit), left.left, left.total);
+    return t.st.nextAt(this._fmt(next.limit), next.signal === null || next.signal === undefined ? "–" : `${this._fmt(next.signal)} kW`);
   }
 
   // Numbers in the reader's own notation (1,2 in Dutch).
@@ -1872,22 +1937,8 @@ class HomeSaldoPanel extends HTMLElement {
     const x1 = Math.round((x0 + x2) / 2);
     const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
     const EPS = 0.01;
-
-    const S = Math.max(0, num(hub.solar_kw));
-    const G = num(hub.grid_kw);
-    const B = hub.has_battery ? num(hub.battery_kw) : 0;
-    const gi = Math.max(0, G), ge = Math.max(0, -G), bc = Math.max(0, B), bd = Math.max(0, -B);
-    // House use follows from the same three numbers, so everything adds up.
-    const known = hub.solar_kw !== null && hub.solar_kw !== undefined || hub.grid_kw !== null && hub.grid_kw !== undefined;
-    const H = Math.max(0, known ? S + G - B : num(hub.house_kw));
-    // The sun feeds the house first, then the battery, then the grid.
-    const sH = Math.min(S, H);
-    const sB = Math.min(S - sH, bc);
-    const sG = Math.max(0, S - sH - sB);
-    const bH = Math.min(bd, Math.max(0, H - sH));
-    const bG = Math.max(0, bd - bH);
-    const gH = Math.max(0, H - sH - bH);
-    const gB = Math.max(0, bc - sB);
+    // House use and who feeds whom follow from the same three numbers, so everything adds up.
+    const { S, H, sH, sB, sG, bH, bG, gH, gB, gi, ge, bc, bd } = splitFlows(hub);
     const mix = H > 0 ? [[COLORS.sun, sH / H], [COLORS.battery, bH / H], [COLORS.grid, gH / H]] : [];
     const sunShare = H > 0 ? sH / H : 0;
 
@@ -2068,6 +2119,7 @@ class HomeSaldoPanel extends HTMLElement {
     const expected = this._expected(c);
     const now = `${c.reason ? `<p class="box-lead">${esc(c.reason)}</p>` : ""}
       ${expected ? `<p class="box-when">${svgIcon("clock")}<span>${esc(expected)}</span></p>` : ""}
+      ${this._expectStart(c)}
       ${this._checkList(c)}
       ${c.notify?.explain ? `<div class="explain">${svgIcon("info")}<span>${esc(c.notify.explain)}</span></div>` : ""}`;
     const nowKind = c.on === null ? "warn" : c.on ? "ok" : "";
@@ -2112,8 +2164,24 @@ class HomeSaldoPanel extends HTMLElement {
       return current ? t.expect.stays(current[1]) : "";
     }
     const next = left[0];
-    if (!next) return (a.expected || []).length ? t.expect.noneLeft : t.expect.none;
+    if (!next) return (a.expected || []).length || this._ranToday(c) ? t.expect.noneLeft : t.expect.none;
     return next[0] > now ? t.expect.on(next[0], next[1]) : t.expect.window(next[1]);
+  }
+
+  // Did it run today, for real or in simulation?
+  _ranToday(c) {
+    const today = this._data.energy?.today;
+    const sim = today?.simulated?.[c.id];
+    return (today?.appliances?.[c.id]?.kwh || 0) > 0.01 || ((sim?.sun || 0) + (sim?.other || 0)) > 0.01;
+  }
+
+  // The start time the window promises, for the check that the dashboard says the same.
+  _expectStart(c) {
+    const plan = this._data.plan;
+    const a = plan?.appliances?.[c.id];
+    if (!a || c.on || c.mode !== "auto") return "";
+    const next = (a.expected || []).find(([, end]) => end > (plan.now || "00:00"));
+    return next && next[0] > (plan.now || "") ? `<i hidden data-c="expect-start:${esc(c.id)}=${esc(next[0])}"></i>` : "";
   }
 
   // The rules as a checklist with the values of now: what is met, and what it still waits for.
@@ -2512,20 +2580,22 @@ class HomeSaldoPanel extends HTMLElement {
     const batteryRow = bat ? `<tr><th>${esc(t.st.battery)}</th><td>${esc(bat.expected.length && bat.left_kwh > 0.05
       ? bat.expected.map(([s0, e0]) => `${s0}–${e0}`).join(", ") : "–")}</td><td class="nn-i">${this._info("planbattery")}</td></tr>
       ${this._helpOpen?.has("planbattery") ? `<tr class="nn-help"><td colspan="3"><p class="help">${esc(batteryText)}</p></td></tr>` : ""}` : "";
-    // One line per appliance; the ones that probably get no sun share one line.
+    // One line per appliance; the ones with the same "no sun" line share it.
     const planRows = [];
     for (const c of comps) {
       const a = plan.appliances[c.id] || { expected: [] };
       const w = a.expected.map(([s0, e0]) => `${s0}–${e0}`).join(", ");
-      const text = w ? t.expectedNext(w) : isTomorrow ? t.nothingTomorrow : t.nothingExpected;
-      const same = !w && planRows.find((r) => r.none);
+      // One that already ran today did get sun: then there is none left, not none at all.
+      const kind = w ? "" : isTomorrow ? "tomorrow" : this._ranToday(c) ? "more" : "today";
+      const text = w ? t.expectedNext(w) : { tomorrow: t.nothingTomorrow, more: t.nothingMore, today: t.nothingExpected }[kind];
+      const same = kind && planRows.find((r) => r.kind === kind);
       if (same) same.comps.push(c);
-      else planRows.push({ comps: [c], text, none: !w });
+      else planRows.push({ comps: [c], text, none: !w, kind });
     }
     // A tidy table: who, and when it probably gets sun.
     const next = `<table class="nexttbl">${batteryRow}${planRows.map((r) => `<tr><th>${r.comps.map((c) =>
       `<b class="openable" data-open="${esc(c.id)}">${esc(c.name)}</b>`).join(", ")}</th><td colspan="2" class="${r.none ? "help" : ""}">${esc(r.none
-      ? (r.comps.length > 1 ? (isTomorrow ? t.nothingTomorrowMany : t.nothingExpectedMany) : r.text)
+      ? (r.comps.length > 1 ? { tomorrow: t.nothingTomorrowMany, more: t.nothingMoreMany, today: t.nothingExpectedMany }[r.kind] : r.text)
       : (plan.appliances[r.comps[0].id]?.expected || []).map(([s0, e0]) => `${s0}–${e0}`).join(", "))}</td></tr>`).join("")}</table>`;
     const daySeg = this._data.plan_tomorrow ? `<span class="segs">${["today", "tomorrow"].map((d) => `<button class="seg ${(isTomorrow ? "tomorrow" : "today") === d ? "active" : ""}" data-planday="${d}">
       ${svgIcon(d === "today" ? "cal" : "clock")}${d === "today" ? t.sect.today : t.sect.tomorrow}</button>`).join("")}</span>` : "";
@@ -2536,11 +2606,11 @@ class HomeSaldoPanel extends HTMLElement {
     // Simulation report and own sun per appliance stay: they are about HomeSaldo itself.
     const energy = this._data.energy || { today: null, days: [] };
     const simRows = comps
-      .filter((c) => c.simulation && c.type !== "ev_load" && c.type !== "notify_load")
+      .filter((c) => c.simulation)
       .map((c) => {
-        const { sun, other } = this._simWeek(c);
+        const summary = this._trialHead(c);
         const live = this._isAdmin && c.entities.simulation ? `<button class="link" data-go-live="${esc(c.id)}">${t.goLive}</button>` : "";
-        return `<div class="simrow"><b>${esc(c.name)}</b><span class="help">${sun + other > 0.01 ? t.simLine(this._fmt(sun), this._fmt(other)) : t.simNone}</span>${live}</div>`;
+        return `<div class="simrow"><b>${esc(c.name)}</b><span class="help" data-c="trial-sun:${esc(c.id)}=${summary.days}|${summary.sun}">${esc(summary.text)}</span>${live}</div>`;
       }).join("");
     const simCard = simRows ? `<div class="card">${this._sect("sim", t.sect.report)}${simRows}</div>` : "";
     const d = energy.today;

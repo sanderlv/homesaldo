@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.32.2
+
+Every number agrees with itself, wherever it shows.
+
+- **The ring and the flows use one split** of who feeds whom, and the percentages are rounded so each track is exactly 100%. The middle is always the sun plus the battery of the outer track. Before, with a battery charging from the grid, the middle could disagree with the legend.
+- **The home balance adds up to the tenth.** Each bar's total is the sum of its parts as shown, *used yourself* is exactly the sun to the house plus the battery, and when the grid filled the battery or the battery exported, the sentence says how much: *Of what came in, 1.2 kWh went into the battery.*
+- **Who goes on next, with the same sun as its checklist.** When appliances higher up take part of the sun, *Next on*, the opening sentence and the checklist all say what is left for it and who goes first: *from 1.5 kW of sun left for it (now 0.8 of 2.4 kW)*. One in simulation *would* go on next, and carries the Simulation label.
+- **The opening sentence only says what is true**: *Kitchen boiler is on*, instead of *runs on it* when the sun has gone.
+- **No "no sun for it today" for one that already ran today**: then it is *no more sun today*, in the window and on Now & next.
+- **One trial summary everywhere.** The window, Now & next and the go-live advice count the same days of the trial, for every kind of appliance.
+- **A check before every release** (`tools/preview/consistency.py`) that opens every window and tab in several situations and fails on any number that disagrees.
+
 ## 0.32.1
 
 - **The trial counts its own days.** The sun a simulated appliance would have used was counted over the last 7 days, while its trial said *day 1* and the dashboard counts today; the numbers did not add up. Now the window counts the days of the trial itself (at most the last 7) and says so: *Trial day 1: …; today live it would have used 1.2 kWh more sun.* On day 1 the appliances together give the same as the dashboard.

@@ -1145,6 +1145,14 @@ class HomeSaldoRuntime:
     def _check(self, component: ComponentRuntime, ok: bool, key: str, args: dict[str, Any] | None = None) -> None:
         component.checks.append({"ok": ok, "text": reason_text(self.lang, key, args or {})})
 
+    def _sun_check(self, component: ComponentRuntime, signal: float, limit: float, key: str) -> None:
+        """The sun condition, with the same number as the reason: what is left for it after the ones that go first."""
+        args: dict[str, Any] = {"signal": round(signal, 1), "limit": limit}
+        if component.claimed_before_kw >= 0.05 and component.claimed_by:
+            key += "_after"
+            args.update(names=", ".join(component.claimed_by), used=component.claimed_before_kw)
+        self._check(component, signal >= limit, key, args)
+
     def _check_window(self, component: ComponentRuntime, now: datetime) -> None:
         start = _parse_time(component.config.get(CONF_WINDOW_START), DEFAULT_WINDOW_START)
         end = _parse_time(component.config.get(CONF_WINDOW_END), DEFAULT_WINDOW_END)
@@ -1180,7 +1188,7 @@ class HomeSaldoRuntime:
         elif signal is not None:
             key, rule, default = ("chk_sun_keep", RULE_OFF_BELOW, 0.8) if is_on else ("chk_sun_on", RULE_ON_ABOVE, 1.5)
             limit = float(component.rules.get(rule, default))
-            self._check(component, signal >= limit, key, {"signal": round(signal, 1), "limit": limit})
+            self._sun_check(component, signal, limit, key)
         first = float(self.sources.get(CONF_BATTERY_FIRST_SOC) or 0)
         if first > 0 and self.battery_soc is not None and not is_on and not self.cheap:
             args = {"soc": round(self.battery_soc), "limit": round(first)}
@@ -1204,8 +1212,7 @@ class HomeSaldoRuntime:
         if self.cheap:
             self._check(component, True, "chk_cheap", self._cheap_args())
         elif signal is not None:
-            minimum = self.ev_min_kw(component)
-            self._check(component, signal >= minimum, "chk_sun_on", {"signal": round(signal, 1), "limit": round(minimum, 1)})
+            self._sun_check(component, signal, round(self.ev_min_kw(component), 1), "chk_sun_on")
 
     def _set_notify_checks(self, component: ComponentRuntime, now: datetime) -> None:
         """A message or a remote start: within its times, ready, not done today, and enough sun."""

@@ -318,6 +318,8 @@ HomeSaldo works with what Home Assistant already knows; it talks to no device or
 
 HomeSaldo follows every rule of Home Assistant's [Integration Quality Scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/), Bronze through **Platinum**: a UI setup that can be changed later, translated texts, entities with categories and icons, diagnostics, Repairs, strict typing and tests for nearly every line (about 98%). Every change is tested automatically on two Home Assistant versions and type-checked against the newest. The official tiers are only given to integrations inside Home Assistant itself, so this is self-assessed; the checklist per rule is in [quality_scale.yaml](quality_scale.yaml).
 
+**Numbers that agree.** A number that shows in more than one place is the same everywhere, and parts add up to their total. Tests check that the day's sun, use and grid always add up, and that *Next on* and the appliance's checklist show the same sun. Before every release, [tools/preview/consistency.py](tools/preview/consistency.py) opens the panel in English and Dutch, in situations like little sun in the evening, a battery charging from the grid, or a trial on day 1. It checks every window and tab: the ring is exactly 100%, the home balance adds up, the times match, and the trials add up to the dashboard.
+
 ## Help and bugs
 
 Questions: the [topic on the Home Assistant forum](https://community.home-assistant.io/). Bugs and ideas: [GitHub issues](https://github.com/sanderlv/homesaldo/issues). Please attach the diagnostics (**Settings > Devices & services > HomeSaldo > ⋮ > Download diagnostics**), and if it helps, your exported configuration.
@@ -481,6 +483,8 @@ HomeSaldo plant niet vooruit op prijzen.
 ### Kwaliteit
 
 HomeSaldo volgt alle regels van de [Integration Quality Scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/) van Home Assistant, Brons tot en met **Platinum**: instellen en later wijzigen via de UI, vertaalde teksten, diagnostics, Repairs, strikte typing en tests voor bijna elke regel (ongeveer 98%). De officiële niveaus krijgen alleen integraties die in Home Assistant zelf zitten, dus dit is een eigen beoordeling; de lijst per regel staat in [quality_scale.yaml](quality_scale.yaml).
+
+**Getallen die kloppen.** Een getal dat op meer plekken staat, is overal hetzelfde, en delen tellen op tot hun totaal. Tests controleren dat zon, verbruik en net van de dag altijd optellen, en dat *Volgende aan* en de checklist van de verbruiker dezelfde zon laten zien. Voor elke release opent [tools/preview/consistency.py](tools/preview/consistency.py) het paneel in het Engels en Nederlands, in situaties als weinig zon 's avonds, een batterij die uit het net laadt of een proefperiode op dag 1. Het controleert elk venster en elk tabblad: de ring is precies 100%, het thuissaldo telt op, de tijden kloppen en de proefperiodes tellen op tot het dashboard.
 
 ### Hulp en bugs
 

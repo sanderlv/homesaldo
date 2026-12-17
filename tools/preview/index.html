@@ -63,7 +63,7 @@ const NL = {
  "Outside 20.5 °C; cooling only above 23 °C.": "Buiten 20,5 °C; koelen pas boven 23 °C.",
  "Outside 21.5 °C; cooling only above 23 °C.": "Buiten 21,5 °C; koelen pas boven 23 °C.",
  "Inside 22.5 °C; cooling only above 24.0 °C.": "Binnen 22,5 °C; koelen pas boven 24,0 °C.",
- "Ready to go live? In simulation, Kitchen boiler would have used 6.1 kWh more of your own sun in the last week.": "Klaar om live te gaan? In simulatie had Keukenboiler de afgelopen week 6,1 kWh meer van je eigen zon gebruikt.",
+ "Ready to go live? In the last 3 days of its trial, Kitchen boiler would have used 2.2 kWh more of your own sun.": "Klaar om live te gaan? De afgelopen 3 dagen van zijn proefperiode had Keukenboiler 2,2 kWh meer van je eigen zon gebruikt.",
  "Simulation, would turn off. Outside the time window 08:00–20:00: off.": "Simulatie, zou uitgaan. Buiten het tijdvenster 08:00–20:00: uit.",
  "Sun at 4.6 kW, above 3.0 kW: on. On holiday: to 27 °C, without solar buffer.": "Zon 4,6 kW, boven 3,0 kW: aan. Vakantie: naar 27 °C, zonder zonnebuffer.",
  "On holiday: HomeSaldo leaves it alone.": "Vakantie: HomeSaldo laat hem met rust.",
@@ -101,7 +101,8 @@ const day = (offset, solar, used, imported, extra) => {
   const date = new Date(Date.UTC(2027, 5, 7 - offset)).toISOString().slice(0, 10);
   const sunBattery = +(used * 0.25).toFixed(1), sunHouse = +(used - sunBattery).toFixed(1);
   return { day: date, solar, used, exported: +(solar - used).toFixed(1), imported, house: used + imported,
-    sun_house: sunHouse, sun_battery: sunBattery, battery_house: +(sunBattery * 0.9).toFixed(1), grid_house: imported,
+    sun_house: sunHouse, sun_battery: sunBattery, sun_grid: +(solar - used).toFixed(1), battery_house: +(sunBattery * 0.9).toFixed(1),
+    battery_grid: 0, grid_house: imported, grid_battery: 0,
     self_consumption: Math.round((100 * used) / solar), self_sufficiency: Math.round((100 * used) / (used + imported)),
     appliances: { boiler: { kwh: 1.2, sun: 1.1, battery: 0.1, money: 0.25 }, aircos: { kwh: 3.4, sun: 2.9, battery: 0.2, money: 0.66 },
       car: { kwh: 9.8, sun: 8.9, battery: 0, money: 2.02 } },
@@ -157,7 +158,7 @@ const TIPS = [
   { id: "power:boiler", level: "info", action: { type: "patch_appliance", id: "boiler", data: {} }, action_label: "Use it",
     text: "Kitchen boiler is not measured, but Wallswitch04 power is on the same device. Use it, then HomeSaldo works with the real power and can suggest thresholds." },
   { id: "live:boiler", level: "info", action: { type: "go_live", id: "boiler" }, action_label: "Go live",
-    text: "Ready to go live? In simulation, Kitchen boiler would have used 6.1 kWh more of your own sun in the last week." },
+    text: "Ready to go live? In the last 3 days of its trial, Kitchen boiler would have used 2.2 kWh more of your own sun." },
 ];
 
 const ordered = (data) => {

@@ -289,3 +289,60 @@ def test_the_day_keeps_where_the_sun_went_for_the_home_balance() -> None:
     summary = day.summary()
     assert summary["sun_house"] == 1.5 and summary["sun_battery"] == 0.5 and summary["exported"] == 1.0
     assert summary["grid_house"] == 0.0 and summary["battery_house"] == 0.0
+
+
+def test_every_split_of_the_day_adds_up() -> None:
+    """Whatever the meters say, the parts of the sun, the use and the grid always add up to their totals."""
+    from itertools import product
+
+    from custom_components.homesaldo.engine import DayLedger, split_flows
+
+    for solar, grid, battery in product((0.0, 0.1, 3.0), (-2.0, 0.0, 0.58, 2.0), (-1.5, 0.0, 1.5)):
+        if solar + grid - battery < 0:
+            continue  # not a house that can exist
+        day = DayLedger("2027-06-01")
+        day.add(1.0, split_flows(solar, grid, battery), [], [])
+        s = day.summary()
+        where = (solar, grid, battery)
+        assert abs(s["sun_house"] + s["sun_battery"] + s["sun_grid"] - s["solar"]) < 0.02, where
+        assert abs(s["sun_house"] + s["battery_house"] + s["grid_house"] - s["house"]) < 0.02, where
+        assert abs(s["sun_grid"] + s["battery_grid"] - s["exported"]) < 0.02, where
+        assert abs(s["grid_house"] + s["grid_battery"] - s["imported"]) < 0.02, where
+
+
+async def test_next_on_and_its_check_show_the_same_sun(hass: HomeAssistant) -> None:
+    """The dashboard's "Next on" and the window's checklist use the same number for what is left for it."""
+    entry = await _setup(hass, solar_w="800")
+    runtime = entry.runtime_data
+    runtime.started = dt_util.utcnow() - timedelta(minutes=10)
+    boiler = next(iter(runtime.components.values()))
+    await runtime.async_evaluate()
+    nxt = runtime.next_up()
+    assert nxt is not None and nxt["id"] == boiler.subentry_id
+    sun = next(text for _ok, text in _texts(boiler) if "of sun" in text)
+    assert f"(now {nxt['signal']} kW" in sun and f"More than {nxt['limit']} kW" in sun
+
+    # With another appliance first, the check says what is left and who goes first, like the reason does.
+    boiler.claimed_before_kw, boiler.claimed_by = 0.5, ["Tesla"]
+    runtime._sun_check(boiler, 0.3, 1.5, "chk_sun_on")
+    assert str(boiler.checks[-1]["text"]) == "More than 1.5 kW of sun left for it (now 0.3 kW; Tesla first: 0.5 kW)"
+
+
+async def test_go_live_advice_counts_the_trial_days(hass: HomeAssistant) -> None:
+    from custom_components.homesaldo.engine import DayLedger
+
+    entry = await _setup(hass, solar_w="300")
+    runtime = entry.runtime_data
+    boiler = next(iter(runtime.components.values()))
+    today = dt_util.now().date()
+    runtime.today = DayLedger(today.isoformat(), simulated={boiler.subentry_id: {"sun": 0.6, "other": 0.0}})
+    runtime.days = [DayLedger((today - timedelta(days=1)).isoformat(), simulated={boiler.subentry_id: {"sun": 3.0, "other": 0.0}})]
+    boiler.sim_since = today.isoformat()
+    assert not any(t["id"].startswith("live:") for t in collect_tips(hass, runtime, set()))  # only today's 0.6 counts
+    boiler.sim_since = (today - timedelta(days=1)).isoformat()
+    tip = next(t for t in collect_tips(hass, runtime, set()) if t["id"].startswith("live:"))
+    assert "last 2 days" in str(tip["text"]) and "3.6 kWh" in str(tip["text"])
+    runtime.days = []
+    runtime.today = DayLedger(today.isoformat(), simulated={boiler.subentry_id: {"sun": 1.5, "other": 0.0}})
+    tip = next(t for t in collect_tips(hass, runtime, set()) if t["id"].startswith("live:"))
+    assert str(tip["text"]).startswith("Ready to go live? Today")

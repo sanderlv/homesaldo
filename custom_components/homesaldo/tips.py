@@ -186,10 +186,12 @@ def collect_tips(hass: HomeAssistant, runtime: HomeSaldoRuntime, hidden: set[str
         # Ready to go live: in simulation it would have used a good amount of own sun.
         doubted = any(row.get("feedback") == "down" for row in c.history if row.get("simulated"))
         if c.simulation and not doubted and c.ctype in (TYPE_SWITCH_LOAD, TYPE_CLIMATE_LOAD, TYPE_HEATPUMP_LOAD):
-            days = [runtime.today, *runtime.days[:6]]
+            # Over the days of its trial (at most the last 7), the same days its window counts.
+            days = [day for day in [runtime.today, *runtime.days[:6]] if not c.sim_since or day.day >= c.sim_since]
             extra = sum(day.simulated.get(c.subentry_id, {}).get("sun", 0.0) for day in days)
             if extra >= 1.0:
-                add(f"live:{c.subentry_id}", "ready_live", "info", {"name": c.name, "kwh": round(extra, 1)},
+                add(f"live:{c.subentry_id}", "ready_live" if len(days) > 1 else "ready_live_today", "info",
+                    {"name": c.name, "kwh": round(extra, 1), "days": len(days)},
                     {"type": "go_live", "id": c.subentry_id})
 
     if not sources.get(CONF_BATTERY_SOC) and not sources.get(CONF_BATTERY_POWER):
