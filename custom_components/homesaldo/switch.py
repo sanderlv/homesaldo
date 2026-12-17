@@ -9,6 +9,7 @@ from homeassistant.const import STATE_OFF, STATE_ON, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
+from homeassistant.util import dt as dt_util
 
 from . import HomeSaldoConfigEntry
 from .entity import HomeSaldoComponentEntity, HomeSaldoHubEntity
@@ -52,6 +53,13 @@ class SimulationSwitch(HomeSaldoComponentEntity, SwitchEntity, RestoreEntity):
         await self._async_set(False)
 
     async def _async_set(self, simulation: bool) -> None:
+        # Simulation is a trial: it starts counting days and decisions afresh.
+        if simulation and not self.component.simulation:
+            self.component.sim_since = dt_util.now().date().isoformat()
+            self.component.sim_decisions = 0
+        elif not simulation:
+            self.component.sim_since = None
+            self.component.sim_decisions = 0
         self.component.simulation = simulation
         self.component.simulated_on = None
         await self.runtime.async_evaluate()

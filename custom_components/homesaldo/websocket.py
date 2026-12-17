@@ -89,6 +89,8 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_patch_sources)
     websocket_api.async_register_command(hass, ws_export)
     websocket_api.async_register_command(hass, ws_import)
+    websocket_api.async_register_command(hass, ws_feedback)
+    websocket_api.async_register_command(hass, ws_preview)
 
 
 def _loaded_entry(hass: HomeAssistant) -> ConfigEntry | None:
@@ -153,6 +155,8 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
                 "profile": runtime.profile_dict(component),
                 "suggestion": runtime.suggestion(component),
                 "history": list(component.history),
+                "checks": component.checks,
+                "trial": _trial(component),
                 "data": dict(component.config),
                 "config": {
                     "window_start": component.config.get(CONF_WINDOW_START),
@@ -607,3 +611,59 @@ async def ws_import(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     if sources is not None:
         hass.config_entries.async_update_entry(entry, options=sources)
     connection.send_result(msg["id"], {"ok": True, "added": len(new_ids), "removed": removed, "sources": sources is not None})
+
+
+def _trial(component: Any) -> dict[str, Any] | None:
+    """Simulation as a trial: which day, how many decisions, and what you thought of them."""
+    if not component.simulation or not component.sim_since:
+        return None
+    since = dt_util.parse_date(component.sim_since)
+    days = (dt_util.now().date() - since).days + 1 if since else 1
+    marks = [row.get("feedback") for row in component.history if row.get("simulated")]
+    return {"since": component.sim_since, "days": max(1, days), "decisions": component.sim_decisions,
+            "up": marks.count("up"), "down": marks.count("down")}
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "homesaldo/feedback",
+        vol.Required("subentry_id"): str,
+        vol.Required("time"): str,
+        vol.Required("value"): vol.Any("up", "down", None),
+    }
+)
+@websocket_api.async_response
+async def ws_feedback(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Would you have wanted this? A thumb on a simulated decision in the logbook."""
+    entry = _loaded_entry(hass)
+    component = entry.runtime_data.components.get(msg["subentry_id"]) if entry is not None else None
+    row = next((r for r in component.history if r.get("time") == msg["time"]), None) if component is not None else None
+    if entry is None or row is None:
+        connection.send_error(msg["id"], "not_found", "Logbook line not found")
+        return
+    if msg["value"] is None:
+        row.pop("feedback", None)
+    else:
+        row["feedback"] = msg["value"]
+    await entry.runtime_data._async_save_running()
+    connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "homesaldo/preview", vol.Required("subentry_id"): str, vol.Required("changes"): dict}
+)
+@callback
+def ws_preview(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """What other numbers would do today, from the forecast: for the window while you change them."""
+    entry = _loaded_entry(hass)
+    component = entry.runtime_data.components.get(msg["subentry_id"]) if entry is not None else None
+    if entry is None or component is None:
+        connection.send_error(msg["id"], "not_found", "Appliance not found")
+        return
+    try:
+        result = entry.runtime_data.preview(component, msg["changes"], dt_util.now())
+    except (TypeError, ValueError):
+        connection.send_error(msg["id"], "invalid", "Not a number")
+        return
+    connection.send_result(msg["id"], result)
+

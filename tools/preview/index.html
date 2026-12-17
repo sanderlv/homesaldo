@@ -99,7 +99,9 @@ const history = [];
 // Seven days of kWh, oldest last, like HomeSaldo keeps them.
 const day = (offset, solar, used, imported, extra) => {
   const date = new Date(Date.UTC(2027, 5, 7 - offset)).toISOString().slice(0, 10);
+  const sunBattery = +(used * 0.25).toFixed(1), sunHouse = +(used - sunBattery).toFixed(1);
   return { day: date, solar, used, exported: +(solar - used).toFixed(1), imported, house: used + imported,
+    sun_house: sunHouse, sun_battery: sunBattery, battery_house: +(sunBattery * 0.9).toFixed(1), grid_house: imported,
     self_consumption: Math.round((100 * used) / solar), self_sufficiency: Math.round((100 * used) / (used + imported)),
     appliances: { boiler: { kwh: 1.2, sun: 1.1, battery: 0.1, money: 0.25 }, aircos: { kwh: 3.4, sun: 2.9, battery: 0.2, money: 0.66 },
       car: { kwh: 9.8, sun: 8.9, battery: 0, money: 2.02 } },
@@ -294,8 +296,8 @@ window.SCENES = [
     boiler: { mode: "auto", simulation: true, on: true, reason: "" }, aircos: { mode: "auto", simulation: false, on: true, reason: "" } },
   { tab: "logbook", hub: { solar_kw: 4.4, grid_kw: -0.6, battery_kw: 0.0, battery_soc: 100, house_kw: 3.8 },
     history: [
-      { time: at(0, "11:02"), on: true, simulated: true, reason: "Simulation, would turn on. Sun at 2.4 kW, above 1.5 kW: on." },
-      { time: at(0, "07:58"), on: false, simulated: true, reason: "Simulation, would turn off. Outside the time window 08:00–20:00: off." },
+      { time: at(0, "11:02"), on: true, simulated: true, feedback: "up", reason: "Simulation, would turn on. Sun at 2.4 kW, above 1.5 kW: on." },
+      { time: at(0, "07:58"), on: false, simulated: true, feedback: "up", reason: "Simulation, would turn off. Outside the time window 08:00–20:00: off." },
       { time: at(1, "16:40"), on: false, simulated: true, reason: "Simulation, would turn off. Sun at 0.6 kW, below 0.8 kW for 15 minutes: off." },
       { time: at(1, "10:12"), on: true, simulated: true, reason: "Simulation, would turn on. Sun at 1.9 kW, above 1.5 kW: on." },
     ],
@@ -355,7 +357,51 @@ const state = (scene) => {
     st.welcome = true;
     st.components.forEach((c) => { c.simulation = true; });
   }
+  // The rules as a checklist with the values of now, as HomeSaldo sends them; and simulation as a trial.
+  const nl = LANG === "nl";
+  const n1 = (v) => (nl ? v.toFixed(1).replace(".", ",") : v.toFixed(1));
+  const now = st.plan.now;
+  const sig = st.hub.signal_kw;
+  st.components.forEach((c) => {
+    if (c.mode !== "auto" || scene.holiday) { c.checks = []; return; }
+    const checks = [];
+    const add = (ok, en, nlText) => checks.push({ ok, text: nl ? nlText : en });
+    const s0 = (c.config.window_start || "08:00").slice(0, 5), e0 = (c.config.window_end || "20:00").slice(0, 5);
+    const inside = s0 < e0 ? now >= s0 && now < e0 : now >= s0 || now < e0;
+    if (c.type !== "ev_load") add(inside, `Between ${s0} and ${e0} (now ${now})`, `Tussen ${s0} en ${e0} (nu ${now})`);
+    if (c.type === "heatpump_load") add(true, "The heat pump runs by itself (now 0.9 kW, at least 0.3 kW)", "De warmtepomp draait zelf (nu 0,9 kW, minstens 0,3 kW)");
+    if (c.type === "climate_load") add(true, "Outside warmer than 23.0 °C (now 24.5 °C)", "Buiten warmer dan 23,0 °C (nu 24,5 °C)");
+    if (c.type === "ev_load") {
+      add(true, "The car is plugged in", "De auto is aangesloten");
+      add(true, "Room for the sun: 236 km, charges up to 400 km", "Ruimte voor de zon: 236 km, laadt tot 400 km");
+    }
+    if (c.type === "notify_load" && c.notify?.remote) add(true, "Ready to start", "Klaar om te starten");
+    const limit = c.type === "ev_load" ? 1.4 : c.on && c.rules.off_below !== undefined ? c.rules.off_below : c.rules.on_above;
+    if (c.on && c.type !== "ev_load" && c.rules.off_below !== undefined) {
+      add(sig >= limit, `Sun stays above ${n1(limit)} kW (now ${n1(sig)} kW)`, `Zon blijft boven ${n1(limit)} kW (nu ${n1(sig)} kW)`);
+    } else {
+      add(sig >= limit, `More than ${n1(limit)} kW of sun (now ${n1(sig)} kW)`, `Meer dan ${n1(limit)} kW zon (nu ${n1(sig)} kW)`);
+    }
+    if (!c.on && ["switch_load", "climate_load", "heatpump_load"].includes(c.type) && st.hub.battery_soc !== undefined) {
+      add(st.hub.battery_soc >= 80, `Battery first: at least 80% (now ${st.hub.battery_soc}%)`, `Batterij eerst: minstens 80% (nu ${st.hub.battery_soc}%)`);
+    }
+    c.checks = checks;
+    c.trial = c.simulation ? { since: at(c.id === "boiler" ? 2 : 0, "09:00").slice(0, 10), days: c.id === "boiler" ? 3 : 1,
+      decisions: c.id === "boiler" ? 14 : 4, up: c.history.filter((h) => h.feedback === "up").length,
+      down: c.history.filter((h) => h.feedback === "down").length } : null;
+  });
   return st;
+};
+// What other numbers would do today: fewer hours as the threshold goes up.
+const preview = (msg) => {
+  const c = state(current).components.find((x) => x.id === msg.subentry_id);
+  const [s0, e0] = (PLAN.appliances[c.id]?.expected || [["11:00", "15:00"]])[0];
+  const toMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const was = (toMin(e0) - toMin(s0)) / 60;
+  const hours = Math.max(0, Math.min(12, Math.round((was - (msg.changes.on_above - c.rules.on_above) * 2.5) * 2) / 2));
+  const mid = (toMin(s0) + toMin(e0)) / 2;
+  const span = hours ? [[hm(Math.round(mid - hours * 30)), hm(Math.round(mid + hours * 30))]] : [];
+  return { day: "today", windows: span, hours, hours_now: was };
 };
 const panel = document.createElement("homesaldo-panel");
 document.body.appendChild(panel);
@@ -384,7 +430,7 @@ if (LIGHT) document.body.classList.add("light");
 panel.hass = { language: LANG, themes: { darkMode: !LIGHT }, user: { is_admin: true }, states,
   devices: { d1: { name: "My phone", name_by_user: null }, d2: { name: "Partner", name_by_user: null } },
   services: { notify: { mobile_app_my_phone: {}, mobile_app_partner: {}, persistent_notification: {} } },
-  callWS: async (msg) => (msg.type === "homesaldo/appliance/mode" ? setMode(msg) : msg.type === "homesaldo/notify/test" ? { sent: msg.services, failed: [] } : msg.type === "homesaldo/discover" ? tr(DISCOVER) : msg.type === "homesaldo/state" ? state(current) : { ok: true, ignored: 1 }),
+  callWS: async (msg) => (msg.type === "homesaldo/appliance/mode" ? setMode(msg) : msg.type === "homesaldo/notify/test" ? { sent: msg.services, failed: [] } : msg.type === "homesaldo/discover" ? tr(DISCOVER) : msg.type === "homesaldo/state" ? state(current) : msg.type === "homesaldo/preview" ? preview(msg) : { ok: true, ignored: 1 }),
   callService: async () => {} };
 window.showScene = async (i) => {
   for (const k of Object.keys(MODES)) delete MODES[k];

@@ -24,7 +24,7 @@ STILLS = [
     ("ev-charger.png", 3, "dialog:car", "homesaldo-panel .dlg"),
     ("sun-chart.png", 5, "flows", "homesaldo-panel .content > .card >> nth=0"),
     ("order.png", 5, "flows", "homesaldo-panel .content > .card >> nth=1"),
-    ("appliance.png", 5, "dialog:aircos", "homesaldo-panel .dlg"),
+    ("appliance.png", 5, "dialog:heatpump", "homesaldo-panel .dlg"),
     ("discover.png", 6, "flows", "homesaldo-panel .discover"),
     ("now-next.png", 7, "flows", "homesaldo-panel .content > .card >> nth=0"),
     ("settings.png", 8, "flows", "homesaldo-panel .settings"),

@@ -23,7 +23,9 @@
     "night_keep_soc": 30,
     "night_refill_kwh": 10,
     "night_minutes": 120,
-    "language": "auto"
+    "language": "auto",
+    "price_buy": 0.25,
+    "price_sell": 0.05
   },
   "appliances": [
     {

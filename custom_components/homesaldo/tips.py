@@ -184,7 +184,8 @@ def collect_tips(hass: HomeAssistant, runtime: HomeSaldoRuntime, hidden: set[str
                 add(f"nforecast:{c.subentry_id}", "notify_forecast_available", "info", {"name": c.name},
                     {"type": "patch_appliance", "id": c.subentry_id, "data": {CONF_FORECAST_TODAY: today_forecast}})
         # Ready to go live: in simulation it would have used a good amount of own sun.
-        if c.simulation and c.ctype in (TYPE_SWITCH_LOAD, TYPE_CLIMATE_LOAD, TYPE_HEATPUMP_LOAD):
+        doubted = any(row.get("feedback") == "down" for row in c.history if row.get("simulated"))
+        if c.simulation and not doubted and c.ctype in (TYPE_SWITCH_LOAD, TYPE_CLIMATE_LOAD, TYPE_HEATPUMP_LOAD):
             days = [runtime.today, *runtime.days[:6]]
             extra = sum(day.simulated.get(c.subentry_id, {}).get("sun", 0.0) for day in days)
             if extra >= 1.0:

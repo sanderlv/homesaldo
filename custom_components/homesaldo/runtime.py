@@ -174,6 +174,7 @@ from .engine import (
     decide_climate_load,
     decide_switch_load,
     heatpump_boost,
+    in_window,
     learn_profile,
     suggest_thresholds,
 )
@@ -269,6 +270,11 @@ class ComponentRuntime:
     # On holiday and keeping going: the name of what started the holiday.
     holiday: str | None = None
     history: deque[dict[str, Any]] = field(default_factory=lambda: deque(maxlen=HISTORY_LENGTH))
+    # The rules as a checklist with the values of now, for the panel: what is met and what is missing.
+    checks: list[dict[str, Any]] = field(default_factory=list)
+    # Simulation as a trial: since when, and how many decisions it made in it.
+    sim_since: str | None = None
+    sim_decisions: int = 0
     # What it uses now (measured, or the fixed power when it really runs) and
     # what it usually uses, learned from the recorder history.
     power_kw: float | None = None
@@ -1124,6 +1130,116 @@ class HomeSaldoRuntime:
                 return Decision(False, "night_done", args)
         return None
 
+    def _check(self, component: ComponentRuntime, ok: bool, key: str, args: dict[str, Any] | None = None) -> None:
+        component.checks.append({"ok": ok, "text": reason_text(self.lang, key, args or {})})
+
+    def _check_window(self, component: ComponentRuntime, now: datetime) -> None:
+        start = _parse_time(component.config.get(CONF_WINDOW_START), DEFAULT_WINDOW_START)
+        end = _parse_time(component.config.get(CONF_WINDOW_END), DEFAULT_WINDOW_END)
+        if start != end:
+            self._check(component, in_window(now.time(), start, end), "chk_window",
+                        {"start": f"{start:%H:%M}", "end": f"{end:%H:%M}", "now": f"{now:%H:%M}"})
+
+    def _set_checks(self, component: ComponentRuntime, now: datetime, is_on: bool | None, signal: float | None) -> None:
+        """The rules of a switch, air conditioner or heat pump as a checklist, with the values of now."""
+        component.checks = []
+        if component.mode != MODE_AUTO:
+            return
+        self._check_window(component, now)
+        if component.ctype == TYPE_HEATPUMP_LOAD:
+            minimum = float(component.rules.get(RULE_HP_MIN, 0.3))
+            if component.power_sensors and minimum > 0:
+                power = component.power_kw or 0.0
+                self._check(component, power >= minimum, "chk_hp_running", {"kw": round(power, 2), "min": minimum})
+        if component.ctype == TYPE_CLIMATE_LOAD:
+            heat = component.config.get(CONF_HVAC_MODE) == "heat"
+            room = self._room_temp(component)
+            if RULE_INSIDE_LIMIT in component.rules and room is not None:
+                limit = float(component.rules[RULE_INSIDE_LIMIT])
+                self._check(component, room < limit if heat else room > limit,
+                            "chk_inside_cold" if heat else "chk_inside_warm", {"temp": round(room, 1), "limit": limit})
+            outside = self._read_float(component.config.get(CONF_OUTSIDE_SENSOR))
+            if outside is not None and RULE_OUTSIDE_LIMIT in component.rules:
+                limit = float(component.rules[RULE_OUTSIDE_LIMIT])
+                self._check(component, outside < limit if heat else outside > limit,
+                            "chk_outside_cold" if heat else "chk_outside_warm", {"temp": round(outside, 1), "limit": limit})
+        if self.cheap:
+            self._check(component, True, "chk_cheap", self._cheap_args())
+        elif signal is not None:
+            key, rule, default = ("chk_sun_keep", RULE_OFF_BELOW, 0.8) if is_on else ("chk_sun_on", RULE_ON_ABOVE, 1.5)
+            limit = float(component.rules.get(rule, default))
+            self._check(component, signal >= limit, key, {"signal": round(signal, 1), "limit": limit})
+        first = float(self.sources.get(CONF_BATTERY_FIRST_SOC) or 0)
+        if first > 0 and self.battery_soc is not None and not is_on and not self.cheap:
+            args = {"soc": round(self.battery_soc), "limit": round(first)}
+            if self.battery_soc >= first:
+                self._check(component, True, "chk_battery", args)
+            else:
+                today = self.battery_today(now, self._appliance_kwh(component))
+                self._check(component, bool(today and today[0]), "chk_battery_today" if today and today[0] else "chk_battery", args)
+
+    def _set_ev_checks(self, component: ComponentRuntime, signal: float | None) -> None:
+        """The car: plugged in, room left for the sun, and enough sun to charge on."""
+        component.checks = []
+        if component.mode != MODE_AUTO:
+            return
+        if component.ev_plugged is not None:
+            self._check(component, bool(component.ev_plugged), "chk_ev_plugged" if component.ev_plugged else "chk_ev_unplugged")
+        rules = component.ev_rules()
+        if component.ev_level is not None:
+            self._check(component, component.ev_level < rules.solar_max, "chk_ev_room",
+                        {"level": round(component.ev_level), "limit": round(rules.solar_max), "unit": component.level_unit})
+        if self.cheap:
+            self._check(component, True, "chk_cheap", self._cheap_args())
+        elif signal is not None:
+            minimum = self.ev_min_kw(component)
+            self._check(component, signal >= minimum, "chk_sun_on", {"signal": round(signal, 1), "limit": round(minimum, 1)})
+
+    def _set_notify_checks(self, component: ComponentRuntime, now: datetime) -> None:
+        """A message or a remote start: within its times, ready, not done today, and enough sun."""
+        component.checks = []
+        if component.mode != MODE_AUTO:
+            return
+        self._check_window(component, now)
+        if component.remote:
+            self._check(component, bool(component.remote_ready), "chk_ready" if component.remote_ready else "chk_not_ready")
+        if component.notify_memory.ran_today:
+            self._check(component, False, "chk_done_today")
+        decision = component.last_decision
+        if decision is not None and decision.args.get("limit") is not None and decision.args.get("signal") is not None:
+            self._check(component, float(decision.args["signal"]) >= float(decision.args["limit"]), "chk_sun_on",
+                        {"signal": decision.args["signal"], "limit": decision.args["limit"]})
+
+    def preview(self, component: ComponentRuntime, changes: dict[str, Any], now: datetime) -> dict[str, Any] | None:
+        """What other numbers would do: from the forecast, when it may run today (or tomorrow, after sunset)."""
+        if component.ctype not in (TYPE_SWITCH_LOAD, TYPE_CLIMATE_LOAD, TYPE_HEATPUMP_LOAD):
+            return None
+        base = self.base_kw or 0.3
+        extra = base if self.sources.get(CONF_CONTROL_SIGNAL) == "grid_export" else 0.0
+
+        def windows(hours: Hours, tomorrow: bool, values: dict[str, Any]) -> list[tuple[datetime, datetime]]:
+            start = _parse_time(values.get(CONF_WINDOW_START) or component.config.get(CONF_WINDOW_START), DEFAULT_WINDOW_START)
+            end = _parse_time(values.get(CONF_WINDOW_END) or component.config.get(CONF_WINDOW_END), DEFAULT_WINDOW_END)
+            need = float(values.get(RULE_ON_ABOVE, component.rules.get(RULE_ON_ABOVE, 1.5))) + extra
+            return _clip_windows(windows_above(self.sun_after_battery(hours, now, tomorrow), need), start, end)
+
+        tomorrow = not any(end > now for end in (b for _a, b in windows(self.forecast_hours, False, {RULE_ON_ABOVE: 0.05})))
+        hours = self.forecast_tomorrow if tomorrow else self.forecast_hours
+        if not hours:
+            return None
+        new = windows(hours, tomorrow, changes)
+        old = windows(hours, tomorrow, {})
+
+        def total(spans: list[tuple[datetime, datetime]]) -> float:
+            return round(sum((b - a).total_seconds() for a, b in spans) / 3600, 1)
+
+        return {
+            "day": "tomorrow" if tomorrow else "today",
+            "windows": [[f"{a:%H:%M}", f"{b:%H:%M}"] for a, b in new],
+            "hours": total(new),
+            "hours_now": total(old),
+        }
+
     def _decide(
         self, component: ComponentRuntime, now: datetime, is_on: bool | None, signal_kw: float | None
     ) -> Decision:
@@ -1408,6 +1524,8 @@ class HomeSaldoRuntime:
         """Set a mode; with minutes it goes back to automatic by itself after that time."""
         component.mode = mode if mode in component.modes else MODE_AUTO
         component.hands_off_day = None  # a choice in the panel takes over again
+        if component.mode != MODE_AUTO:
+            component.checks = []  # its rules do not apply now
         component.mode_until = (
             dt_util.now() + timedelta(minutes=minutes) if minutes and component.mode != MODE_AUTO else None
         )
@@ -1509,6 +1627,8 @@ class HomeSaldoRuntime:
                 item["switched_on"] = True
             if component.hands_off_day:
                 item["hands_off_day"] = component.hands_off_day
+            if component.simulation and component.sim_since:
+                item["trial"] = {"since": component.sim_since, "decisions": component.sim_decisions}
             memory = component.notify_memory
             if component.ctype == TYPE_NOTIFY_LOAD and memory.day:
                 item["notify"] = {
@@ -1539,6 +1659,10 @@ class HomeSaldoRuntime:
                 component.switched_on = True
             if item.get("hands_off_day") == today:
                 component.hands_off_day = today
+            trial = item.get("trial")
+            if isinstance(trial, dict) and isinstance(trial.get("since"), str):
+                component.sim_since = trial["since"]
+                component.sim_decisions = int(trial.get("decisions") or 0)
             if isinstance(item.get("profile"), dict) and component.profile is None:
                 try:
                     component.profile = PowerProfile(**item["profile"])
@@ -1717,6 +1841,9 @@ class HomeSaldoRuntime:
         paused = self.paused_by
         holiday = self.holiday_by
         component.holiday = holiday if holiday is not None and component.config.get(CONF_HOLIDAY_KEEP) else None
+        component.checks = []
+        if component.simulation and component.sim_since is None:
+            component.sim_since = now.date().isoformat()  # a trial that started before HomeSaldo kept count
         if paused is not None or (holiday is not None and component.holiday is None):
             key = "paused" if paused is not None else "holiday_left"
             if paused is None:
@@ -1732,6 +1859,7 @@ class HomeSaldoRuntime:
             signal = max(signal, min(self.signal_kw or 0.0, 0.0))
         if component.ctype == TYPE_NOTIFY_LOAD:
             await self._async_notify_one(component, now, signal, warming_up)
+            self._set_notify_checks(component, now)
             return
         if component.ctype == TYPE_EV_LOAD:
             self._read_ev(component, now)
@@ -1744,6 +1872,7 @@ class HomeSaldoRuntime:
                 component.last_decision = Decision(None, "warmup")
                 return
             await self._async_apply_ev(component, ev_decision, now)
+            self._set_ev_checks(component, signal)
             return
         if component.ctype == TYPE_HEATPUMP_LOAD and component.active and self._heatpump_changed(component):
             # A schedule or a person changed the thermostat: that wins, HomeSaldo steps back for today.
@@ -1792,6 +1921,7 @@ class HomeSaldoRuntime:
             component.last_decision = Decision(None, "warmup")
             return
         await self._async_apply(component, decision, is_on, now)
+        self._set_checks(component, now, is_on, signal)
         if component.extra_reason and decision.target_on is True:
             component.reason += " " + component.extra_reason
         if component.ctype == TYPE_CLIMATE_LOAD:
@@ -2443,6 +2573,8 @@ class HomeSaldoRuntime:
         return asdict(component.profile) if component.profile else None
 
     async def _async_logbook(self, component: ComponentRuntime, text: str) -> None:
+        if component.simulation and component.history and component.history[0].get("simulated"):
+            component.sim_decisions += 1
         if not self.hass.services.has_service("logbook", "log"):
             return
         await self.hass.services.async_call(

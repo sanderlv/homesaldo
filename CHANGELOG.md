@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.32.0
+
+A calmer, clearer panel, built around the question "what does it do now, and why?".
+
+- **Every appliance window has the same five boxes, in the same order**: **Now**, **Control**, **Rules**, **Usage** and **Linked**. Green is a result (it runs), amber asks for attention (its switch cannot be reached).
+- **Rules that explain themselves.** Under **Now** the rules are a checklist with the values of now: ✓ *Between 10:00 and 16:00 (now 13:40)*, ✗ *More than 2.0 kW of sun (now 1.2 kW)*, ✗ *Battery first: at least 80% (now 41%)*. For the car, a message or a remote start too (plugged in, room for the sun, ready to start, already done today).
+- **When it probably goes on.** From the forecast: *Will probably turn on around 11:15, until about 15:30*, or *Probably stays on until about 16:00*. The dashboard's *Next on* gets the time as well.
+- **See what a number does before you save it.** While you type the sun threshold, the window shows what it would mean today: *With these numbers today: about 6 h (10:15–16:15); now 4 h.*
+- **Simulation as a trial period.** *Trial day 3: 14 decisions, live it would have used 5.8 kWh more sun.* Give simulated decisions a 👍 or 👎 in the logbook; with a 👎, HomeSaldo does not advise going live. A new trial starts each time you put an appliance in simulation, and it survives a restart.
+- **Usage says where it comes from**: *Usage (Heat pump power, last 14 days)*, or *estimated with the fixed power of 0.4 kW*. The vague *Measurements* line is gone.
+- **Linked entities with their role**: **Controls**, **Measures the power** or **Reads**, for every kind of appliance.
+- **Dashboard**: one sentence on what happens now, a label **All good** or *2 points to look at* plus how many are in trial, and the status in three groups (Now, Battery, Night and holiday).
+- **A ring with two tracks.** Outside: where the house gets its power now (sun, battery, grid). Inside: where the sun goes now (house, battery, export). The own share stays in the middle, the percentages are under it, so *15%* explains itself: 0.1 kW of sun out of 0.7 kW.
+- **Home balance today.** One bar for where your sun went today (house, battery, export), one for where your use came from (sun, battery, grid), and the balance with the grid. Net metering used to do that on your bill; HomeSaldo does it at home.
+- **Now & next**: a tidy table per appliance; the long text about the home battery sits behind its ⓘ.
+- **Settings**: related fields sit together in small boxes (Measuring, Steering on, Battery first, Buying, Selling back, Cheap power).
+
 ## 0.31.0
 
 - **Power price, optional.** Under **Settings > Power price** you can give a price sensor of your dynamic tariff (per kWh, per MWh or in cents) or a fixed price, and what exporting pays. Nothing changes without it.

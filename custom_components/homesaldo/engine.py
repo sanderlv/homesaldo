@@ -817,6 +817,11 @@ class DayLedger:
             "house": round(house, 2),
             "battery_in": round(t.get("battery_in", 0.0), 2),
             "battery_out": round(t.get("battery_out", 0.0), 2),
+            # Where the sun went and where the use came from: the home balance of the day.
+            "sun_house": round(t.get("sun_house", 0.0), 2),
+            "sun_battery": round(t.get("sun_battery", 0.0), 2),
+            "battery_house": round(t.get("battery_house", 0.0), 2),
+            "grid_house": round(t.get("grid_house", 0.0), 2),
             "self_consumption": round(100 * used / solar) if solar > 0.05 else None,
             "self_sufficiency": round(100 * (1 - imported / house)) if house > 0.05 else None,
             "appliances": {

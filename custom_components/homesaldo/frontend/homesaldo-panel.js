@@ -17,6 +17,7 @@ const TEXTS = {
       active: "On", paused: "Off: HomeSaldo touches nothing", holiday: "Holiday", touchesNothing: "off, touches nothing", sim: "Simulation", sun: "Sun now", battery: "Home battery", batteryFirst: "Battery first",
       night: "Room for the sun", today: "Used yourself today", off: "off", on: "on", upTo: (v) => `up to ${v}%`, upToToday: (v) => `up to ${v}%, or earlier when it gets full today anyway`, none: "not set",
       ring: "own power now", simCount: (n, m) => `${n} of ${m} appliances`,
+      gNow: "Now", gBattery: "Battery", gNight: "Night and holiday", around: (hm) => `around ${hm}`,
     },
     allGood: "All good: HomeSaldo has nothing to point out.", hide: "Hide",
     backupHelp: "A readable JSON file with your energy sources and every appliance with its numbers. Handy as a backup, to move to another Home Assistant, or to share when someone helps you. Imported appliances always start in simulation.",
@@ -59,6 +60,42 @@ const TEXTS = {
       `Live, HomeSaldo would have used ${sun} kWh more of your own sun in the last 7 days; ${other} kWh would have come from the grid or the battery.`,
     simNone: "Nothing to report yet: in the last 7 days HomeSaldo would not have switched it on yet.",
     nowWord: "Now",
+    box: { now: "Now", control: "Control", rules: "Rules", usage: "Usage", linked: "Linked" },
+    usageSrc: { measured: (names, days) => `${names}, last ${days} days`, learning: (names) => names,
+      fixed: (kw) => `estimated with the fixed power of ${kw} kW` },
+    usageFixed: "Not measured. Add a power sensor under Edit and HomeSaldo learns what it really uses.",
+    roles: { controls: "Controls", power: "Measures the power", reads: "Reads" },
+    expect: { on: (start, end) => `Will probably turn on around ${start}, until about ${end}`,
+      stays: (end) => `Probably stays on until about ${end}`,
+      window: (end) => `Probably enough sun for it until about ${end}`,
+      none: "No sun expected for it today", noneLeft: "No more sun expected for it today" },
+    trial: { line: (day, n) => `Trial day ${day}: ${n} ${n === 1 ? "decision" : "decisions"}`,
+      sun: (kwh) => `live it would have used ${kwh} kWh more sun`,
+      thumbs: (up, down) => `Your rating: ${up} × 👍, ${down} × 👎`,
+      ask: "Rate its decisions in the logbook: would you have wanted this?",
+      doubt: "You gave a 👎, so HomeSaldo does not advise going live yet." },
+    fb: { up: "I would have wanted this", down: "I would not have wanted this" },
+    preview: { today: "today", tomorrow: "tomorrow",
+      line: (day, h, spans, was) => `With these numbers ${day}: about ${h} h (${spans}); now ${was} h`,
+      same: (day, h) => `With these numbers ${day}: about ${h} h, the same as now`,
+      none: (day, was) => `With these numbers it would not run ${day} (now ${was} h)` },
+    hero: { and: "and",
+      running: (kw, names, many) => `The sun gives ${kw} kW now; ${names} ${many ? "run" : "runs"} on it.`,
+      next: (kw, name, limit) => `The sun gives ${kw} kW now; ${name} goes first, at ${limit} kW.`,
+      sun: (kw) => `The sun gives ${kw} kW now.`,
+      dark: "No sun now; HomeSaldo waits for the next sunny hours." },
+    flowRing: { house: (kw) => `House ${kw} kW`, sun: (kw) => `Sun ${kw} kW`, noSun: "No sun",
+      from: { sun: "sun", battery: "battery", grid: "grid" }, to: { house: "house", battery: "battery", grid: "export" },
+      title: "Outer ring: where the house gets its power now. Inner ring: where the sun goes now." },
+    saldo: { title: "Home balance today",
+      sun: (kwh) => `Sun ${kwh} kWh`, use: (kwh) => `Use ${kwh} kWh`,
+      self: (kwh) => `Balanced at home: ${kwh} kWh of your own sun used yourself.`,
+      grid: (out, inn) => `With the grid: ${out} kWh out, ${inn} kWh in`,
+      net: (kwh, out) => `on balance ${kwh} kWh ${out ? "out" : "in"}.`,
+      help: "Net metering let the grid count what you exported against what you took. Without it, every kWh of your own sun that you use yourself is worth the full price, and every kWh you export much less. HomeSaldo balances at home: as much of your sun as possible into your own appliances and battery." },
+    health: { ok: "All good", warn: (n) => `${n} ${n === 1 ? "point" : "points"} to look at`, trial: (n) => `${n} in trial` },
+    sub: { measure: "Measuring", steer: "Steering on", first: "Battery first", buy: "Buying", sell: "Selling back",
+      cheap: "Cheap power", standard: "Standard", per: "Per appliance" },
     batteryNext: (w, kwh, first) => `Probably charges on solar surplus ${w}, about ${kwh} kWh more today.${first ? ` Appliances wait until it is at ${first}% (Battery first).` : ""}`,
     batteryToday: (x) => x.ok ? ` Battery full today: it needs ${x.need} kWh and about ${x.left} kWh of sun is left (at ${x.margin}%), so appliances may go first.`
       : ` Battery full today: it needs ${x.need} kWh and only about ${x.left} kWh of sun is left (at ${x.margin}%), so the battery goes first.`,
@@ -206,7 +243,6 @@ const TEXTS = {
     configure: "Settings of this appliance", openEntity: "Open in Home Assistant", close: "Close",
     simTitle: "In simulation: HomeSaldo decides and explains, but switches nothing", changeMode: "Change the mode",
     simBar: (n, m, ready) => `${n} of ${m} appliances in simulation${ready ? `, ${ready} ready to go live` : ""}. HomeSaldo explains what it would do, but switches nothing.`,
-    simBarReady: "Go live", simBarView: "View the simulation",
     advanced: "Advanced",
     advancedHint: { outside: "outside temperature and solar buffer", delays: "delays", power: "measured power", night: "Room for the sun",
       phones: "phones", morning: "morning message", plug: "plug sensor, full car, charges on sun from", forecast: "forecast", revert: "when a manual mode ends" },
@@ -217,7 +253,7 @@ const TEXTS = {
     holidayHelp: "On holiday HomeSaldo puts back what it switched on itself, and then leaves your appliances alone. Tick what should keep going, for example an air conditioner, so the empty house does not get too warm.",
     holidayList: "Keep going on holiday", holidayTo: "to", holidayAlone: "left alone", holidayGoes: "keeps going", holidayGuard: (buffer) => `keeps going, only on sun${buffer ? ", without solar buffer" : ""}`,
     yieldLive: "of your own sun went into your appliances today", yieldSim: "of your own sun would have gone into your appliances today, in simulation",
-    yieldNone: "No sun in your appliances yet today.", yieldSun: (v) => `${v} kWh of sun today`, yieldUsed: (p) => `${p}% of your sun used yourself`, yieldOwn: (p) => `${p}% of your use from own sun or battery`,
+    yieldNone: "No sun in your appliances yet today.",
     yieldPlusSim: (v) => `${v} kWh more in simulation`,
     yieldSaved: (m) => `≈ ${m} saved`, yieldSavedSim: (m) => `≈ ${m} more in simulation`,
     priceNow: (m, cheap) => `Now ${m} per kWh${cheap ? ": counts as sun" : ""}.`,
@@ -323,6 +359,7 @@ const TEXTS = {
       active: "Aan", paused: "Uit: HomeSaldo raakt niets aan", holiday: "Vakantie", touchesNothing: "uit, raakt niets aan", sim: "Simulatie", sun: "Zon nu", battery: "Thuisbatterij", batteryFirst: "Batterij eerst",
       night: "Ruimte voor de zon", today: "Vandaag zelf gebruikt", off: "uit", on: "aan", upTo: (v) => `tot ${v}%`, upToToday: (v) => `tot ${v}%, of eerder als hij vandaag toch vol wordt`, none: "niet ingesteld",
       ring: "eigen stroom nu", simCount: (n, m) => `${n} van ${m} verbruikers`,
+      gNow: "Nu", gBattery: "Batterij", gNight: "Nacht en vakantie", around: (hm) => `rond ${hm}`,
     },
     allGood: "Alles in orde: HomeSaldo heeft niets op te merken.", hide: "Verbergen",
     backupHelp: "Een leesbaar JSON-bestand met je energiebronnen en alle verbruikers met hun getallen. Handig als back-up, om te verhuizen naar een andere Home Assistant, of om te delen als iemand je helpt. Geïmporteerde verbruikers beginnen altijd in simulatie.",
@@ -365,6 +402,42 @@ const TEXTS = {
       `Live had HomeSaldo de afgelopen 7 dagen ${sun} kWh meer van je eigen zon gebruikt; ${other} kWh was uit het net of de batterij gekomen.`,
     simNone: "Nog niets te melden: HomeSaldo had hem de afgelopen 7 dagen nog niet aangezet.",
     nowWord: "Nu",
+    box: { now: "Nu", control: "Bediening", rules: "Regels", usage: "Verbruik", linked: "Gekoppeld" },
+    usageSrc: { measured: (names, days) => `${names}, afgelopen ${days} dagen`, learning: (names) => names,
+      fixed: (kw) => `geschat met het vaste vermogen van ${kw} kW` },
+    usageFixed: "Niet gemeten. Voeg bij Bewerken een vermogenssensor toe, dan leert HomeSaldo wat hij echt gebruikt.",
+    roles: { controls: "Bedient", power: "Meet het vermogen", reads: "Leest" },
+    expect: { on: (start, end) => `Gaat waarschijnlijk rond ${start} aan, tot ±${end}`,
+      stays: (end) => `Blijft waarschijnlijk aan tot ±${end}`,
+      window: (end) => `Waarschijnlijk genoeg zon voor hem tot ±${end}`,
+      none: "Vandaag verwacht HomeSaldo er geen zon voor", noneLeft: "Vandaag komt er waarschijnlijk geen zon meer voor" },
+    trial: { line: (day, n) => `Proefperiode dag ${day}: ${n} ${n === 1 ? "beslissing" : "beslissingen"}`,
+      sun: (kwh) => `live had dit ${kwh} kWh meer zon gebruikt`,
+      thumbs: (up, down) => `Jouw oordeel: ${up} × 👍, ${down} × 👎`,
+      ask: "Beoordeel de beslissingen in het logboek: had je dit gewild?",
+      doubt: "Je gaf een 👎, dus HomeSaldo raadt live zetten nog niet aan." },
+    fb: { up: "Had ik gewild", down: "Had ik niet gewild" },
+    preview: { today: "vandaag", tomorrow: "morgen",
+      line: (day, h, spans, was) => `Met deze getallen ${day}: ±${h} uur (${spans}); nu ${was} uur`,
+      same: (day, h) => `Met deze getallen ${day}: ±${h} uur, net als nu`,
+      none: (day, was) => `Met deze getallen draait hij ${day} niet (nu ${was} uur)` },
+    hero: { and: "en",
+      running: (kw, names, many) => `De zon levert nu ${kw} kW; ${names} ${many ? "draaien" : "draait"} erop.`,
+      next: (kw, name, limit) => `De zon levert nu ${kw} kW; ${name} gaat als eerste aan, bij ${limit} kW.`,
+      sun: (kw) => `De zon levert nu ${kw} kW.`,
+      dark: "Er is nu geen zon; HomeSaldo wacht op de volgende zonnige uren." },
+    flowRing: { house: (kw) => `Huis ${kw} kW`, sun: (kw) => `Zon ${kw} kW`, noSun: "Geen zon",
+      from: { sun: "zon", battery: "batterij", grid: "net" }, to: { house: "huis", battery: "batterij", grid: "terug" },
+      title: "Buitenste ring: waar je huis nu zijn stroom vandaan haalt. Binnenste ring: waar je zon nu heen gaat." },
+    saldo: { title: "Thuissaldo vandaag",
+      sun: (kwh) => `Zon ${kwh} kWh`, use: (kwh) => `Verbruik ${kwh} kWh`,
+      self: (kwh) => `Zelf gesaldeerd: ${kwh} kWh van je eigen zon zelf gebruikt.`,
+      grid: (out, inn) => `Met het net: ${out} kWh terug, ${inn} kWh afgenomen`,
+      net: (kwh, out) => `saldo ${kwh} kWh ${out ? "terug" : "afgenomen"}.`,
+      help: "Met salderen trok het net wat je terugleverde af van wat je afnam. Zonder salderen is elke kWh eigen zon die je zelf gebruikt de volle prijs waard, en elke kWh die je teruglevert veel minder. HomeSaldo saldeert thuis: zoveel mogelijk van je zon naar je eigen verbruikers en batterij." },
+    health: { ok: "Alles in orde", warn: (n) => `${n} ${n === 1 ? "punt" : "punten"} om naar te kijken`, trial: (n) => `${n} in proefperiode` },
+    sub: { measure: "Meten", steer: "Sturen op", first: "Batterij eerst", buy: "Inkoop", sell: "Teruglevering",
+      cheap: "Goedkope stroom", standard: "Standaard", per: "Per apparaat" },
     batteryNext: (w, kwh, first) => `Laadt waarschijnlijk met zonoverschot ${w}, vandaag nog ongeveer ${kwh} kWh.${first ? ` Verbruikers wachten tot hij op ${first}% staat (Batterij eerst).` : ""}`,
     batteryToday: (x) => x.ok ? ` Batterij vandaag vol: hij heeft ${x.need} kWh nodig en er is nog ongeveer ${x.left} kWh zon (gerekend met ${x.margin}%), dus verbruikers mogen eerst.`
       : ` Batterij vandaag vol: hij heeft ${x.need} kWh nodig en er is nog maar ongeveer ${x.left} kWh zon (gerekend met ${x.margin}%), dus de batterij gaat voor.`,
@@ -511,7 +584,6 @@ const TEXTS = {
     configure: "Instellingen van deze verbruiker", openEntity: "Openen in Home Assistant", close: "Sluiten",
     simTitle: "In simulatie: HomeSaldo beslist en legt uit, maar schakelt niets", changeMode: "Stand wijzigen",
     simBar: (n, m, ready) => `${n} van ${m} verbruikers in simulatie${ready ? `, ${ready} klaar om live te gaan` : ""}. HomeSaldo legt uit wat hij zou doen, maar schakelt niets.`,
-    simBarReady: "Live zetten", simBarView: "Simulatie bekijken",
     advanced: "Geavanceerd",
     advancedHint: { outside: "buitentemperatuur en zonnebuffer", delays: "vertragingen", power: "gemeten vermogen", night: "ruimte voor de zon",
       phones: "telefoons", morning: "ochtendbericht", plug: "stekkersensor, volle auto, laadt op zon vanaf", forecast: "verwachting", revert: "wanneer een handmatige stand stopt" },
@@ -522,7 +594,7 @@ const TEXTS = {
     holidayHelp: "Op vakantie zet HomeSaldo terug wat hij zelf aanzette, en laat daarna je verbruikers met rust. Vink aan wat moet doorgaan, bijvoorbeeld een airco, zodat het lege huis niet te warm wordt.",
     holidayList: "Doorgaan op vakantie", holidayTo: "naar", holidayAlone: "met rust gelaten", holidayGoes: "gaat door", holidayGuard: (buffer) => `gaat door, alleen op zon${buffer ? ", zonder zonnebuffer" : ""}`,
     yieldLive: "eigen zon ging vandaag in je verbruikers", yieldSim: "eigen zon was vandaag in je verbruikers gegaan, in simulatie",
-    yieldNone: "Vandaag nog geen zon in je verbruikers.", yieldSun: (v) => `${v} kWh zon vandaag`, yieldUsed: (p) => `${p}% van je zon zelf gebruikt`, yieldOwn: (p) => `${p}% van je verbruik uit eigen zon of batterij`,
+    yieldNone: "Vandaag nog geen zon in je verbruikers.",
     yieldPlusSim: (v) => `${v} kWh meer in simulatie`,
     yieldSaved: (m) => `≈ ${m} bespaard`, yieldSavedSim: (m) => `≈ ${m} meer in simulatie`,
     priceNow: (m, cheap) => `Nu ${m} per kWh${cheap ? ": telt als zon" : ""}.`,
@@ -1403,34 +1475,67 @@ class HomeSaldoPanel extends HTMLElement {
     const H = Math.max(0, S + G - B);
     const own = H > 0.02 ? Math.max(0, Math.min(1, (H - Math.max(0, G)) / H)) : null;
     const pct = own === null ? null : Math.round(own * 100);
-    const R = 54, C = 2 * Math.PI * R;
-    const ring = `<svg class="ring" viewBox="0 0 140 140">
-        <defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/>
-          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-        <circle cx="70" cy="70" r="${R}" class="ring-bg"/>
-        ${pct !== null ? `<circle cx="70" cy="70" r="${R}" class="ring-fg" filter="url(#glow)" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 70 70)"/>` : ""}
+    // Two tracks: outside where the house gets its power now (sun, battery, grid),
+    // inside where the sun goes now (house, battery, export). The middle: the own share.
+    const fl = { sunHouse: Math.min(S, H), battOut: Math.max(0, -B), battIn: Math.max(0, B), exp: Math.max(0, -G) };
+    fl.battHouse = Math.min(fl.battOut, Math.max(0, H - fl.sunHouse));
+    fl.gridHouse = Math.max(0, H - fl.sunHouse - fl.battHouse);
+    fl.sunBatt = Math.min(Math.max(0, S - fl.sunHouse), fl.battIn);
+    fl.sunGrid = Math.max(0, S - fl.sunHouse - fl.sunBatt);
+    const fr = t.flowRing;
+    const houseParts = [["sun", fl.sunHouse, fr.from.sun], ["battery", fl.battHouse, fr.from.battery], ["grid", fl.gridHouse, fr.from.grid]];
+    const sunParts = [["sun", fl.sunHouse, fr.to.house], ["battery", fl.sunBatt, fr.to.battery], ["grid", fl.sunGrid, fr.to.grid]];
+    const track = (r, parts, total, cls) => {
+      const C = 2 * Math.PI * r;
+      let at = 0;
+      const shown = parts.filter(([, v]) => total > 0.02 && v / total > 0.004);
+      return `<circle cx="70" cy="70" r="${r}" class="ring-bg ${cls}"/>` + shown.map(([key, v]) => {
+        const len = (C * v) / total;
+        const gap = shown.length > 1 ? Math.min(3, len / 3) : 0;
+        const seg = `<circle cx="70" cy="70" r="${r}" class="ring-seg ${cls} s-${key}" stroke-dasharray="${Math.max(0.1, len - gap)} ${C}"
+          stroke-dashoffset="${-at}" transform="rotate(-90 70 70)"/>`;
+        at += len;
+        return seg;
+      }).join("");
+    };
+    const ring = `<svg class="ring" viewBox="0 0 140 140" role="img" aria-label="${esc(t.flowRing.title)}"><title>${esc(t.flowRing.title)}</title>
+        ${track(62, houseParts, H, "outer")}${track(49, sunParts, S, "inner")}
         <text x="70" y="72" class="ring-v">${pct === null ? "–" : pct}<tspan class="ring-u">${pct === null ? "" : "%"}</tspan></text>
-        <text x="70" y="94" class="ring-l">${esc(t.st.ring)}</text></svg>`;
+        <text x="70" y="90" class="ring-l">${esc(t.st.ring)}</text></svg>`;
+    const share = (v, total) => `${total > 0.02 ? Math.round((100 * v) / total) : 0}%`;
+    const legend = (head, parts, total) => `<div class="rl"><b>${esc(head)}</b>${parts.map(([key, v, label]) =>
+      `<span><i class="sw s-${key}"></i>${esc(label)} ${share(v, total)}</span>`).join("")}</div>`;
+    const ringLegend = `<div class="ring-legend">${legend(fr.house(this._fmt(H)), houseParts, H)}
+      ${S > 0.02 ? legend(fr.sun(this._fmt(S)), sunParts, S) : `<div class="rl"><b>${esc(fr.noSun)}</b></div>`}</div>`;
     const today = this._data.energy?.today;
     const soc = hub.battery_soc;
     const row = (label, value, cls = "") => `<div class="st-row"><span>${esc(label)}</span><b class="${cls}">${value}</b></div>`;
     const onOff = this._switch(!hub.paused, "data-active", hub.paused ? "on" : "off", hub.paused ? t.resume : t.pause, !hub.active_entity);
+    const nextStart = hub.next ? (this._data.plan?.appliances?.[hub.next.id]?.expected || [])
+      .find(([, end]) => end > (this._data.plan?.now || "00:00"))?.[0] : null;
+    const group = (title, rows) => (rows.filter(Boolean).length ? `<div class="st-group"><h4>${esc(title)}</h4>${rows.join("")}</div>` : "");
     const statusRows = [
       row("HomeSaldo", `${hub.paused ? `<span class="swnote">${esc(t.st.touchesNothing)}</span>` : ""}${onOff}`),
       row(t.st.sun, this._moreWrap(`${this._fmt(S)} kW`, (this._data.sources.solar || [])[0]), "sun"),
       hub.price ? row(t.st.price, `${esc(t.st.perKwh(this._money(hub.price.buy)))}${hub.price.cheap ? ` <span class="nextat">· ${esc(t.st.cheap)}</span>` : ""}`) : "",
       // Who goes next, and from how much sun: the first appliance in the order that waits for more.
       hub.next ? row(t.st.next, `<span class="openable" data-open="${esc(hub.next.id)}">${esc(hub.next.name)}</span>
-        <span class="nextat">${esc(t.st.nextAt(this._fmt(hub.next.limit), hub.next.signal === null || hub.next.signal === undefined ? "–" : `${this._fmt(hub.next.signal)} kW`))}</span>`) : "",
+        <span class="nextat">${esc(t.st.nextAt(this._fmt(hub.next.limit), hub.next.signal === null || hub.next.signal === undefined ? "–" : `${this._fmt(hub.next.signal)} kW`))}${nextStart && nextStart > (this._data.plan?.now || "") ? ` · ${esc(t.st.around(nextStart))}` : ""}</span>`) : "",
+    ];
+    const batteryRows = [
       row(t.st.battery, hub.has_battery && soc !== null && soc !== undefined
         ? this._moreWrap(`${this._fmt(soc, 0)}% · ${B > 0.03 ? `${t.charging} ${this._fmt(B)} kW` : B < -0.03 ? `${t.discharging} ${this._fmt(-B)} kW` : t.idle}`,
           this._data.sources.battery_soc || this._data.sources.battery_power) : t.st.none),
       row(t.st.batteryFirst, hub.battery_first_soc
         ? (this._data.sources.battery_full_today ? t.st.upToToday : t.st.upTo)(this._fmt(hub.battery_first_soc, 0)) : t.st.off),
+    ];
+    const nightRows = [
       row(t.st.night, hub.night?.enabled ? esc(this._short(hub.night.text) || t.st.on) : t.st.off),
       row(t.st.holiday, this._holidayStatus()),
-    ].join("");
-    const status = `<div class="card">${this._sect("status", t.sect.status)}<div class="status">${ring}<div class="st-list">${statusRows}</div></div>
+    ];
+    const groups = group(t.st.gNow, statusRows) + group(t.st.gBattery, batteryRows) + group(t.st.gNight, nightRows);
+    const status = `<div class="card">${this._sect("status", t.sect.status)}<div class="status"><div class="ringbox">${ring}${ringLegend}</div><div class="st-list">${groups}</div></div>
+      ${this._saldo(today)}
       ${this._yield(today)}
       ${manual.length ? `<div class="statusline"><span class="chip manual">${t.overrideActive}: ${manual.map((c) => `${esc(c.name)} ${esc((c.type === "ev_load" && t.evModesLong[c.mode]) || this._modeNames(c)[c.mode] || c.mode)}`).join(", ")}</span>
         <button class="link" data-all-auto>${t.allAuto}</button></div>` : ""}</div>`;
@@ -1448,7 +1553,7 @@ class HomeSaldoPanel extends HTMLElement {
     const hiddenCount = comps.length - shown.length;
     const cards = comps.length ? shown.map((c) => this._applianceCard(c)).join("") : `<div class="card">${t.noAppliances}</div>`;
     const welcome = this._welcomeCard();
-    return `${welcome}${welcome ? "" : this._simBar()}<div class="grid2">${status}${this._attentionCard()}</div>${flow}<div class="cards">${cards}</div>
+    return `${welcome}${welcome ? "" : this._hero(S)}<div class="grid2">${status}${this._attentionCard()}</div>${flow}<div class="cards">${cards}</div>
       ${hiddenCount ? `<p class="help hidden-note">${esc(t.hiddenNote(hiddenCount))}</p>` : ""}`;
   }
 
@@ -1466,12 +1571,18 @@ class HomeSaldoPanel extends HTMLElement {
   }
 
   // In the window: what simulation found, and the step to go live right there.
+  // Simulation as a trial period: which day, what it decided, what live would have brought, and your thumbs.
   _simBox(c) {
     const t = this._t;
     if (!c.simulation || c.type === "ev_load" || c.type === "notify_load") return "";
-    const { sun, other } = this._simWeek(c);
-    const live = this._isAdmin && c.entities.simulation ? `<button class="primary small" data-go-live="${esc(c.id)}">${t.goLive}</button>` : "";
-    return `<div class="simbox">${svgIcon("flask")}<span>${esc(sun + other > 0.01 ? t.simLine(this._fmt(sun), this._fmt(other)) : t.simNone)}</span>${live}</div>`;
+    const { sun } = this._simWeek(c);
+    const trial = c.trial || { days: 1, decisions: 0, up: 0, down: 0 };
+    const ready = (this._data.tips || []).some((tip) => tip.id === `live:${c.id}`);
+    const live = this._isAdmin && c.entities.simulation ? `<button class="${ready ? "primary" : "secondary"} small" data-go-live="${esc(c.id)}">${t.goLive}</button>` : "";
+    const head = `${t.trial.line(trial.days, trial.decisions)}${sun > 0.01 ? `, ${t.trial.sun(this._fmt(sun))}` : ""}.`;
+    const rated = trial.up || trial.down ? t.trial.thumbs(trial.up, trial.down) : t.trial.ask;
+    return `<div class="simbox ${ready ? "ready" : ""} ${trial.down ? "doubt" : ""}">${svgIcon("flask")}
+      <div class="simtext"><b>${esc(head)}</b><span>${esc(rated)}</span>${trial.down ? `<span>${esc(t.trial.doubt)}</span>` : ""}</div>${live}</div>`;
   }
 
   // "On · Air conditioners keep going (to 27 °C)", or "Off" with a button to turn it on.
@@ -1538,9 +1649,6 @@ class HomeSaldoPanel extends HTMLElement {
     const kwh = (v) => `${this._fmt(v)} kWh`;
     const [big, text] = live >= 0.05 ? [kwh(live), t.yieldLive] : sim >= 0.05 ? [kwh(sim), t.yieldSim] : ["", t.yieldNone];
     const sub = [
-      today.solar > 0.05 ? t.yieldSun(this._fmt(today.solar)) : "",
-      today.self_consumption !== null && today.self_consumption !== undefined ? t.yieldUsed(today.self_consumption) : "",
-      today.self_sufficiency !== null && today.self_sufficiency !== undefined ? t.yieldOwn(today.self_sufficiency) : "",
       live >= 0.05 && sim >= 0.05 ? t.yieldPlusSim(this._fmt(sim)) : "",
       // With a price set: what that sun was worth, as an indication.
       ...(this._data.hub?.price ? (() => {
@@ -1552,6 +1660,30 @@ class HomeSaldoPanel extends HTMLElement {
     ].filter(Boolean).join(" · ");
     return `<div class="yield">${svgIcon("leaf")}<div><div class="ymain">${big ? `<b>${esc(big)}</b> ` : ""}${esc(text)}</div>
       ${sub ? `<div class="ysub">${esc(sub)}</div>` : ""}</div></div>`;
+  }
+
+  // Home balance today: where the sun went, where the use came from, and the balance with the grid.
+  _saldo(today) {
+    const t = this._t;
+    if (!today || (today.solar || 0) + (today.house || 0) < 0.05) return "";
+    const kwh = (v) => this._fmt(v || 0);
+    const sunHouse = today.sun_house ?? Math.max(0, (today.used || 0) - (today.battery_in || 0));
+    const sunBatt = today.sun_battery ?? Math.max(0, (today.used || 0) - sunHouse);
+    const battHouse = today.battery_house ?? (today.battery_out || 0);
+    const gridHouse = today.grid_house ?? (today.imported || 0);
+    const bar = (head, total, parts) => {
+      const sum = parts.reduce((a, [, v]) => a + v, 0) || 1;
+      return `<div class="sb"><span class="sb-h">${esc(head)}</span><div class="sb-bar">${parts.filter(([, v]) => v / sum > 0.005)
+        .map(([key, v, label]) => `<i class="s-${key}" style="width:${((100 * v) / sum).toFixed(1)}%" title="${esc(`${label} ${kwh(v)} kWh`)}"></i>`).join("")}</div>
+        <span class="sb-l">${parts.map(([key, v, label]) => `<span><i class="sw s-${key}"></i>${esc(label)} ${kwh(v)}</span>`).join("")}</span></div>`;
+    };
+    const fr = t.flowRing;
+    const net = (today.exported || 0) - (today.imported || 0);
+    return `<div class="saldo"><div class="saldo-h"><b>${esc(t.saldo.title)}</b>${this._info("saldo")}</div>
+      ${this._helpText("saldo", esc(t.saldo.help))}
+      ${(today.solar || 0) > 0.05 ? bar(t.saldo.sun(kwh(today.solar)), today.solar, [["sun", sunHouse, fr.to.house], ["battery", sunBatt, fr.to.battery], ["grid", today.exported || 0, fr.to.grid]]) : ""}
+      ${bar(t.saldo.use(kwh(today.house)), today.house, [["sun", sunHouse, fr.from.sun], ["battery", battHouse, fr.from.battery], ["grid", gridHouse, fr.from.grid]])}
+      <p class="saldo-t">${esc(t.saldo.self(kwh(today.used)))} ${esc(t.saldo.grid(kwh(today.exported), kwh(today.imported)))}, ${esc(t.saldo.net(kwh(Math.abs(net)), net >= 0))}</p></div>`;
   }
 
   // Three steps for a new installation; gone once all are done, or when hidden.
@@ -1578,14 +1710,25 @@ class HomeSaldoPanel extends HTMLElement {
   }
 
   // One line for everything in simulation, instead of a label on every tile.
-  _simBar() {
+  // One sentence on what happens now, and one label on how things are: all good, or what to look at.
+  _hero(sun) {
     const t = this._t;
+    const hub = this._data.hub;
     const comps = this._data.components;
+    const running = comps.filter((c) => c.on && !c.simulation && c.mode === "auto").map((c) => c.name);
+    const list = running.length > 1 ? `${running.slice(0, -1).join(", ")} ${t.hero.and} ${running[running.length - 1]}` : running[0];
+    const kw = this._fmt(sun);
+    const sentence = hub.paused ? t.st.paused
+      : running.length ? t.hero.running(kw, list, running.length > 1)
+      : sun < 0.05 ? t.hero.dark
+      : hub.next ? t.hero.next(kw, hub.next.name, this._fmt(hub.next.limit)) : t.hero.sun(kw);
+    const tips = (this._data.tips || []).length;
     const sim = comps.filter((c) => c.simulation).length;
-    if (!sim) return "";
     const ready = (this._data.tips || []).filter((tip) => tip.id.startsWith("live:")).length;
-    return `<div class="simbar">${svgIcon("flask")}<span>${esc(t.simBar(sim, comps.length, ready))}</span>
-      <button class="link" data-tab="plan">${esc(ready ? t.simBarReady : t.simBarView)}</button></div>`;
+    const health = tips ? `<span class="health warn">${svgIcon("warn")}${esc(t.health.warn(tips))}</span>`
+      : `<span class="health ok">${svgIcon("ok")}${esc(t.health.ok)}</span>`;
+    const trial = sim ? `<button class="health sim" data-tab="plan" title="${esc(t.simBar(sim, comps.length, ready))}">${svgIcon("flask")}${esc(t.health.trial(sim))}</button>` : "";
+    return `<div class="hero"><p>${esc(sentence)}</p><div class="health-row">${health}${trial}</div></div>`;
   }
 
   // Numbers in the reader's own notation (1,2 in Dutch).
@@ -1919,24 +2062,126 @@ class HomeSaldoPanel extends HTMLElement {
         ? this._fmt(Number(c.data.buffer_degrees)) : "",
     };
     const rule = this._ruleList((t.rules[c.type] || t.rules.switch_load)(ctx, input, signal));
-    const nowline = c.reason ? `<div class="nowline"><b>${esc(t.nowWord)}</b><span>${esc(c.reason)}</span></div>` : "";
-    return `<div class="dlg-card" data-card-cfg="${esc(c.id)}">
-      ${rule}
-      ${c.ev ? `${this._evBar(c, false, evDay?.kind)}${this._evSunBox(c, evDay)}` : ""}
-      ${nowline}
-      ${c.notify?.explain ? `<div class="explain">${svgIcon("info")}<span>${esc(c.notify.explain)}</span></div>` : ""}
+    // Always the same five boxes in the same order: what happens now, how you steer it, its rules,
+    // what it uses and what it is linked to. Green is a result, amber asks for attention.
+    const expected = this._expected(c);
+    const now = `${c.reason ? `<p class="box-lead">${esc(c.reason)}</p>` : ""}
+      ${expected ? `<p class="box-when">${svgIcon("clock")}<span>${esc(expected)}</span></p>` : ""}
+      ${this._checkList(c)}
+      ${c.notify?.explain ? `<div class="explain">${svgIcon("info")}<span>${esc(c.notify.explain)}</span></div>` : ""}`;
+    const nowKind = c.on === null ? "warn" : c.on ? "ok" : "";
+    const control = `${this._modeRow(c)}
       ${c.type === "notify_load" && this._isAdmin ? this._notifyPhones(c) : ""}
-      <div class="power">${esc(this._powerLine(c))}
-        ${c.suggestion && c.entities.rules.on_above && c.type !== "ev_load" ? `<button class="link" data-suggest="${esc(c.id)}">${t.suggest}</button>` : ""}</div>
       <div class="row">
         <button class="toggle ${c.simulation ? "on" : ""}" data-sim="${c.simulation ? "on" : "off"}" data-entity="${esc(c.entities.simulation)}">
           <span class="knob"></span>${t.simulation}</button>
         <span class="help">${t.simulationHelp}</span>
       </div>
-      ${this._simBox(c)}
-      ${this._modeRow(c)}
-      <div class="targets">${[...new Set([...c.config.targets, c.data.start_entity, c.data.ready_sensor, this._mainEntity(c), ...(c.data.power_sensors || [])].filter(Boolean))].map((e) => this._ent(e)).join("")}</div>
+      ${this._simBox(c)}`;
+    const rules = `${rule}
+      ${c.ev ? `${this._evBar(c, false, evDay?.kind)}${this._evSunBox(c, evDay)}` : ""}
+      ${c.entities.rules.on_above && ["switch_load", "climate_load", "heatpump_load"].includes(c.type)
+        ? `<p class="preview" data-preview="${esc(c.id)}" ${this._previews?.[c.id] ? "" : "hidden"}>${svgIcon("solar")}<span>${esc(this._previews?.[c.id] || "")}</span></p>` : ""}`;
+    const usage = `<div class="power">${esc(c.power_measured ? this._powerLine(c) : t.usageFixed)}
+      ${c.suggestion && c.entities.rules.on_above && c.type !== "ev_load" ? `<button class="link" data-suggest="${esc(c.id)}">${t.suggest}</button>` : ""}</div>`;
+    return `<div class="dlg-card" data-card-cfg="${esc(c.id)}">
+      ${this._box(t.box.now, now, nowKind, c.simulation ? this._simPill() : "")}
+      ${this._box(t.box.control, control)}
+      ${this._box(t.box.rules, rules)}
+      ${this._box(`${t.box.usage} (${this._usageSource(c)})`, usage)}
+      ${this._box(t.box.linked, this._roles(c))}
     </div>`;
+  }
+
+  // A box with a heading; kind "ok" is a green result, "warn" an amber point of attention.
+  _box(title, body, kind = "", right = "") {
+    return `<section class="box ${kind}"><h3 class="box-h"><span>${esc(title)}</span>${right}</h3>${body}</section>`;
+  }
+
+  // From today's plan: when it will probably go on, or how long it probably stays on.
+  _expected(c) {
+    const t = this._t;
+    const plan = this._data.plan;
+    const a = plan?.appliances?.[c.id];
+    if (!a || c.mode !== "auto" || c.type === "notify_load" || this._data.hub.paused) return "";
+    const now = plan.now || "00:00";
+    const left = (a.expected || []).filter(([, end]) => end > now);
+    if (c.on) {
+      const current = left.find(([start]) => start <= now);
+      return current ? t.expect.stays(current[1]) : "";
+    }
+    const next = left[0];
+    if (!next) return (a.expected || []).length ? t.expect.noneLeft : t.expect.none;
+    return next[0] > now ? t.expect.on(next[0], next[1]) : t.expect.window(next[1]);
+  }
+
+  // The rules as a checklist with the values of now: what is met, and what it still waits for.
+  _checkList(c) {
+    const checks = c.checks || [];
+    if (!checks.length) return "";
+    return `<ul class="checks">${checks.map((k) => `<li class="${k.ok ? "ok" : "no"}"><i aria-hidden="true">${k.ok ? "✓" : "✗"}</i><span>${esc(k.text)}</span></li>`).join("")}</ul>`;
+  }
+
+  // Where the usage comes from: the power sensor and its period, or the fixed power it counts with.
+  _usageSource(c) {
+    const t = this._t;
+    const sensors = (c.data.power_sensors || []).map((e) => this._label(e)).join(", ");
+    if (!c.power_measured || !sensors) return t.usageSrc.fixed(this._fmt(c.data.nominal_power_kw ?? 0.4));
+    return c.profile ? t.usageSrc.measured(sensors, 14) : t.usageSrc.learning(sensors);
+  }
+
+  // What each linked entity does for HomeSaldo: it controls it, measures its power with it, or reads it.
+  _roles(c) {
+    const t = this._t;
+    const d = c.data || {};
+    const controls = [...(c.config.targets || []), d.charge_switch, d.mode_select, d.start_entity];
+    const power = [...(d.power_sensors || [])];
+    const reads = [d.outside_sensor, d.level_sensor, d.plug_sensor, d.busy_sensor, d.ready_sensor];
+    const seen = new Set();
+    const line = (label, list) => {
+      const ids = list.filter((e) => e && !seen.has(e) && seen.add(e));
+      return ids.length ? `<div class="role"><span>${esc(label)}</span><div class="targets">${ids.map((e) => this._ent(e)).join("")}</div></div>` : "";
+    };
+    return line(t.roles.controls, controls) + line(t.roles.power, power) + line(t.roles.reads, reads);
+  }
+
+  async _preview(el) {
+    const t = this._t;
+    const id = el.closest("[data-card-cfg]")?.dataset.cardCfg;
+    const box = id && this.shadowRoot.querySelector(`[data-preview="${CSS.escape(id)}"]`);
+    const value = parseFloat(String(el.value).replace(",", "."));
+    if (!box || !Number.isFinite(value)) return;
+    let result = null;
+    try {
+      result = await this._hass.callWS({ type: "homesaldo/preview", subentry_id: id, changes: { on_above: value } });
+    } catch {
+      return;
+    }
+    if (!result) return;
+    const day = t.preview[result.day] || t.preview.today;
+    const h = (v) => this._fmt(v, v % 1 ? 1 : 0);
+    const spans = result.windows.map(([a, b]) => `${a}–${b}`).join(", ");
+    const text = !result.hours ? t.preview.none(day, h(result.hours_now))
+      : Math.abs(result.hours - result.hours_now) < 0.05 ? t.preview.same(day, h(result.hours))
+      : t.preview.line(day, h(result.hours), spans, h(result.hours_now));
+    this._previews = { ...(this._previews || {}), [id]: text };
+    box.hidden = false;
+    box.querySelector("span").textContent = text;
+  }
+
+  async _feedback(id, time, value) {
+    const c = this._data.components.find((x) => x.id === id);
+    const row = c?.history.find((h) => h.time === time);
+    if (!row) return;
+    const next = row.feedback === value ? null : value;
+    row.feedback = next || undefined;
+    this._render();
+    try {
+      await this._hass.callWS({ type: "homesaldo/feedback", subentry_id: id, time, value: next });
+    } catch (err) {
+      this._error = this._errText(err);
+    }
+    this._load();
   }
 
   _render_appliances() {
@@ -2260,9 +2505,12 @@ class HomeSaldoPanel extends HTMLElement {
     const legend = `<div class="legend3">${lg("fc", t.leg.forecast)}${measured}${lg("expected", t.leg.expected)}${isTomorrow ? "" : lg("ran", t.leg.ran)}</div>`;
     const source = t.forecastSource[plan.forecast_source || "none"];
     const bat = plan.battery;
-    const batteryRow = bat ? `<div class="plan-row"><b>${esc(t.st.battery)}</b><span class="help">${esc(bat.expected.length && bat.left_kwh > 0.05
+    const batteryText = bat ? `${bat.expected.length && bat.left_kwh > 0.05
       ? (isTomorrow ? t.batteryTomorrow : t.batteryNext)(bat.expected.map(([s0, e0]) => `${s0}–${e0}`).join(", "), this._fmt(bat.left_kwh), bat.first_soc ? this._fmt(bat.first_soc, 0) : "")
-      : isTomorrow ? t.batteryNoneTomorrow : t.batteryNone)}${bat.today ? esc(this._batteryToday(bat.today)) : ""}</span></div>` : "";
+      : isTomorrow ? t.batteryNoneTomorrow : t.batteryNone}${bat.today ? this._batteryToday(bat.today) : ""}` : "";
+    const batteryRow = bat ? `<tr><th>${esc(t.st.battery)}</th><td>${esc(bat.expected.length && bat.left_kwh > 0.05
+      ? bat.expected.map(([s0, e0]) => `${s0}–${e0}`).join(", ") : "–")}</td><td class="nn-i">${this._info("planbattery")}</td></tr>
+      ${this._helpOpen?.has("planbattery") ? `<tr class="nn-help"><td colspan="3"><p class="help">${esc(batteryText)}</p></td></tr>` : ""}` : "";
     // One line per appliance; the ones that probably get no sun share one line.
     const planRows = [];
     for (const c of comps) {
@@ -2273,9 +2521,11 @@ class HomeSaldoPanel extends HTMLElement {
       if (same) same.comps.push(c);
       else planRows.push({ comps: [c], text, none: !w });
     }
-    const next = batteryRow + planRows.map((r) => `<div class="plan-row"><span class="names">${r.comps.map((c) =>
-      `<b class="openable" data-open="${esc(c.id)}">${esc(c.name)}</b>`).join(", ")}</span><span class="help">${esc(r.comps.length > 1
-      ? (isTomorrow ? t.nothingTomorrowMany : t.nothingExpectedMany) : r.text)}</span></div>`).join("");
+    // A tidy table: who, and when it probably gets sun.
+    const next = `<table class="nexttbl">${batteryRow}${planRows.map((r) => `<tr><th>${r.comps.map((c) =>
+      `<b class="openable" data-open="${esc(c.id)}">${esc(c.name)}</b>`).join(", ")}</th><td colspan="2" class="${r.none ? "help" : ""}">${esc(r.none
+      ? (r.comps.length > 1 ? (isTomorrow ? t.nothingTomorrowMany : t.nothingExpectedMany) : r.text)
+      : (plan.appliances[r.comps[0].id]?.expected || []).map(([s0, e0]) => `${s0}–${e0}`).join(", "))}</td></tr>`).join("")}</table>`;
     const daySeg = this._data.plan_tomorrow ? `<span class="segs">${["today", "tomorrow"].map((d) => `<button class="seg ${(isTomorrow ? "tomorrow" : "today") === d ? "active" : ""}" data-planday="${d}">
       ${svgIcon(d === "today" ? "cal" : "clock")}${d === "today" ? t.sect.today : t.sect.tomorrow}</button>`).join("")}</span>` : "";
     const help = isTomorrow ? (plan.forecast.length ? t.planHelpTomorrow : t.planNoTomorrow) : t.planHelp;
@@ -2423,9 +2673,19 @@ class HomeSaldoPanel extends HTMLElement {
       const time = when.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
       html += `<tr><td class="when">${esc(time)}</td>
         ${filter ? "" : `<td class="who"><b class="openable" data-open="${esc(r.id)}">${esc(r.name)}</b></td>`}
-        <td><span class="ldot ${r.on ? "on" : ""}"></span>${r.simulated ? `<span class="simicon" title="${esc(t.simTitle)}">${svgIcon("flask")}</span>` : ""}${esc(r.reason)}</td></tr>`;
+        <td><span class="ldot ${r.on ? "on" : ""}"></span>${r.simulated ? `<span class="simicon" title="${esc(t.simTitle)}">${svgIcon("flask")}</span>` : ""}${esc(r.reason)}</td>
+        <td class="fbcell">${r.simulated ? this._thumbs(r) : ""}</td></tr>`;
     }
     return `<div class="card">${chips}${html}</table></div>`;
+  }
+
+  // Would you have wanted this? Two thumbs on a simulated decision; only an admin can give them.
+  _thumbs(r) {
+    const t = this._t;
+    const thumb = (value, icon) => (this._isAdmin || r.feedback === value
+      ? `<button class="thumb ${r.feedback === value ? "on" : ""}" data-fb="${value}" data-fbid="${esc(r.id)}" data-fbtime="${esc(r.time)}"
+          title="${esc(t.fb[value])}" aria-label="${esc(t.fb[value])}" aria-pressed="${r.feedback === value}" ${this._isAdmin ? "" : "disabled"}>${icon}</button>` : "");
+    return `<span class="thumbs">${thumb("up", "👍")}${thumb("down", "👎")}</span>`;
   }
 
   // ---------- forms ----------
@@ -2685,6 +2945,8 @@ class HomeSaldoPanel extends HTMLElement {
       return `<div class="card form fold ${open ? "" : "shut"}"><div class="foldhead" role="button" tabindex="0" data-fold="${icon}" aria-expanded="${open}">
         ${this._sect(icon, title, info + svgIcon("chevron"))}</div><div class="foldbody">${content}</div></div>`;
     };
+    // Within a card, related settings sit together in a small box with its own heading.
+    const sub = (title, body) => `<div class="subbox"><h4>${esc(title)}</h4>${body}</div>`;
     const explain = (this._data.night_explain || []).map((line) => `<li>${esc(line)}</li>`).join("");
     const notifyRows = this._data.components.filter((c) => c.type === "notify_load").map((c) => {
       const own = c.data.notify_services || [];
@@ -2696,20 +2958,20 @@ class HomeSaldoPanel extends HTMLElement {
     return `<div class="settings">
       ${viewOnly ? `<div class="card"><div class="explain">${svgIcon("info")}<span>${esc(t.adminOnly)}</span></div></div>` : ""}
       ${card("solar", t.sect.sources, `
-        ${this._entityField("solar_sensors", f.solar_sensors, d.solar_sensors, power, true)}
+        ${sub(t.sub.measure, `${this._entityField("solar_sensors", f.solar_sensors, d.solar_sensors, power, true)}
         ${this._entityField("grid_sensor", f.grid_sensor, d.grid_sensor, power, false)}
-        ${this._checkField("grid_import_positive", f.grid_import_positive, d.grid_import_positive)}
-        ${this._selectField("control_signal", f.control_signal, d.control_signal, [["solar_power", f.solar_power], ["grid_export", f.grid_export]])}`)}
+        ${this._checkField("grid_import_positive", f.grid_import_positive, d.grid_import_positive)}`)}
+        ${sub(t.sub.steer, this._selectField("control_signal", f.control_signal, d.control_signal, [["solar_power", f.solar_power], ["grid_export", f.grid_export]]))}`)}
       ${card("battery", t.sect.battery, `
-        ${this._entityField("battery_soc_sensor", f.battery_soc_sensor, d.battery_soc_sensor, pct, false)}
+        ${sub(t.sub.measure, `${this._entityField("battery_soc_sensor", f.battery_soc_sensor, d.battery_soc_sensor, pct, false)}
         ${this._entityField("battery_power_sensor", f.battery_power_sensor, d.battery_power_sensor, power, false)}
-        ${this._checkField("battery_charge_positive", f.battery_charge_positive, d.battery_charge_positive)}
-        ${this._textField("battery_first_soc", f.battery_first_soc, d.battery_first_soc ?? 0, "number", "5")}
+        ${this._checkField("battery_charge_positive", f.battery_charge_positive, d.battery_charge_positive)}`)}
+        ${sub(t.sub.first, `        ${this._textField("battery_first_soc", f.battery_first_soc, d.battery_first_soc ?? 0, "number", "5")}
         ${Number(d.battery_first_soc) > 0 ? `<div class="two">${this._textField("battery_capacity_kwh", f.battery_capacity_kwh, d.battery_capacity_kwh ?? 0, "number", "0.1")}
           ${this._textField("battery_max_kw", f.battery_max_kw, d.battery_max_kw ?? "", "number", "0.1")}</div>
           ${this._checkField("battery_full_today", f.battery_full_today, d.battery_full_today)}
           ${d.battery_full_today ? `<div class="two">${this._textField("battery_full_margin", f.battery_full_margin, d.battery_full_margin ?? 70, "number", "5")}<div></div></div>
-            ${this._data.plan?.battery?.today ? `<p class="help">${esc(this._batteryToday(this._data.plan.battery.today).trim())}</p>` : ""}` : ""}` : ""}`,
+            ${this._data.plan?.battery?.today ? `<p class="help">${esc(this._batteryToday(this._data.plan.battery.today).trim())}</p>` : ""}` : ""}` : ""}`)}`,
         `${esc(t.batteryCapHelp(this._data.sources?.battery_max_learned ? this._fmt(this._data.sources.battery_max_learned) : ""))} ${t.batteryTodayHelp}`)}
       ${card("night", t.sect.night, `
         ${this._checkField("night_remainder", f.night_remainder, d.night_remainder)}
@@ -2719,16 +2981,16 @@ class HomeSaldoPanel extends HTMLElement {
           ${this._textField("night_refill_kwh", f.night_refill_kwh, d.night_refill_kwh ?? 10, "number", "0.5")}</div>` : ""}
         ${explain && d.night_remainder ? `<div class="explain block">${svgIcon("info")}<ul>${explain}</ul></div>` : ""}`, `${t.nightHelp} ${t.nightKeepHelp}`)}
       ${card("cash", t.sect.price, `
-        ${this._entityField("price_sensor", f.price_sensor, d.price_sensor, priceFilter)}
-        ${d.price_sensor ? "" : `<div class="two">${this._textField("price_buy", f.price_buy, d.price_buy, "number", "0.01")}<div></div></div>`}
-        ${this._entityField("price_sell_sensor", f.price_sell_sensor, d.price_sell_sensor, priceFilter)}
-        ${d.price_sell_sensor ? "" : `<div class="two">${this._textField("price_sell", f.price_sell, d.price_sell, "number", "0.01")}<div></div></div>`}
-        <div class="two">${this._textField("cheap_below", f.cheap_below, d.cheap_below, "number", "0.01")}<div></div></div>
-        ${this._data.hub?.price ? `<p class="help">${esc(t.priceNow(this._money(this._data.hub.price.buy), this._data.hub.price.cheap))}</p>` : ""}`, t.priceHelp)}
+        ${sub(t.sub.buy, `${this._entityField("price_sensor", f.price_sensor, d.price_sensor, priceFilter)}
+        ${d.price_sensor ? "" : `<div class="two">${this._textField("price_buy", f.price_buy, d.price_buy, "number", "0.01")}<div></div></div>`}`)}
+        ${sub(t.sub.sell, `${this._entityField("price_sell_sensor", f.price_sell_sensor, d.price_sell_sensor, priceFilter)}
+        ${d.price_sell_sensor ? "" : `<div class="two">${this._textField("price_sell", f.price_sell, d.price_sell, "number", "0.01")}<div></div></div>`}`)}
+        ${sub(t.sub.cheap, `<div class="two">${this._textField("cheap_below", f.cheap_below, d.cheap_below, "number", "0.01")}<div></div></div>
+        ${this._data.hub?.price ? `<p class="help">${esc(t.priceNow(this._money(this._data.hub.price.buy), this._data.hub.price.cheap))}</p>` : ""}`)}`, t.priceHelp)}
       ${card("bell", t.sect.notifications, `
-        ${this._phoneField("notify_default", f.notify_default, d.notify_default || [])}
-        ${viewOnly ? "" : this._testButton("default")}
-        ${notifyRows ? `<div class="field"><span>${t.notifyPer}</span>${notifyRows}</div>` : ""}`, t.notifyHelp)}
+        ${sub(t.sub.standard, `${this._phoneField("notify_default", f.notify_default, d.notify_default || [])}
+        ${viewOnly ? "" : this._testButton("default")}`)}
+        ${notifyRows ? sub(t.sub.per, notifyRows) : ""}`, t.notifyHelp)}
       ${card("beach", t.sect.holiday, this._holidayCard(d, f), t.holidayHelp)}
       ${card("translate", t.sect.behaviour, `
         ${this._selectField("language", f.language, d.language, [["auto", f.langAuto], ["en", "English"], ["nl", "Nederlands"]])}`)}
@@ -2827,6 +3089,17 @@ class HomeSaldoPanel extends HTMLElement {
     on("input[data-rule]", "change", (el) => {
       const value = parseFloat(String(el.value).replace(",", "."));
       if (!Number.isNaN(value)) this._call("number", "set_value", { entity_id: el.dataset.entity, value });
+      const id = el.closest("[data-card-cfg]")?.dataset.cardCfg;
+      if (id && this._previews) delete this._previews[id];
+    });
+    // While you type a number: what it would mean today, from the forecast.
+    on("input[data-rule='on_above']", "input", (el) => {
+      clearTimeout(this._previewTimer);
+      this._previewTimer = setTimeout(() => this._preview(el), 350);
+    });
+    on("[data-fb]", "click", (el, ev) => {
+      ev.stopPropagation();
+      this._feedback(el.dataset.fbid, el.dataset.fbtime, el.dataset.fb);
     });
     on("[data-holiday]", "click", (el) => {
       const entity = this._data.hub.holiday_entity;
@@ -3278,8 +3551,10 @@ class HomeSaldoPanel extends HTMLElement {
 const STYLE = `
   :host { display: block; min-height: 100vh; background: var(--primary-background-color); color: var(--primary-text-color);
     font-family: var(--paper-font-body1_-_font-family, Roboto, sans-serif); --hs-sun: #f2b134; --hs-grid: #7aa2d6;
-    --hs-on: #2bb091; --hs-manual: #a371f7; --hs-sun-text: var(--hs-sun); --hs-on-text: var(--hs-on); }
-  :host([light]) { --hs-sun-text: #9a6400; --hs-on-text: #18806a; --hs-manual: #7c4dd6; }
+    --hs-on: #2bb091; --hs-manual: #a371f7; --hs-sun-text: var(--hs-sun); --hs-on-text: var(--hs-on);
+    --hs-ok-text: var(--hs-on-text); --hs-ok-line: rgba(43, 176, 145, 0.45); --hs-ok-bg: rgba(43, 176, 145, 0.08);
+    --hs-warn-text: #f0a020; --hs-warn-line: rgba(240, 160, 32, 0.5); --hs-warn-bg: rgba(240, 160, 32, 0.08); }
+  :host([light]) { --hs-sun-text: #9a6400; --hs-on-text: #18806a; --hs-manual: #7c4dd6; --hs-warn-text: #a86400; }
   .content { padding: 16px; max-width: 1760px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
   .card { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: var(--ha-card-border-radius, 14px);
     padding: 16px 18px; box-shadow: var(--ha-card-box-shadow, none); min-width: 0; }
@@ -3546,17 +3821,37 @@ const STYLE = `
   /* Status: ring for own power now, then the facts. */
   .status { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
   svg.ring { width: 136px; height: 136px; flex: none; overflow: visible; }
+  .ringbox { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: none; width: 190px; }
+  .ring-seg { fill: none; }
+  .ring-seg.outer, .ring-bg.outer { stroke-width: 10; }
+  .ring-seg.inner, .ring-bg.inner { stroke-width: 7; }
+  .ring-seg.inner { opacity: .75; }
+  .s-sun { stroke: var(--hs-sun); background: var(--hs-sun); }
+  .s-battery { stroke: var(--hs-on); background: var(--hs-on); }
+  .s-grid { stroke: var(--hs-grid); background: var(--hs-grid); }
+  .ring-legend { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: var(--secondary-text-color); width: 100%; }
+  .rl { display: flex; flex-wrap: wrap; gap: 2px 8px; justify-content: center; }
+  .rl b { width: 100%; text-align: center; font-weight: 500; color: var(--primary-text-color); }
+  .rl span, .sb-l span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .sw.s-sun, .sw.s-battery, .sw.s-grid { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+  .saldo { margin-top: 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--divider-color); }
+  .saldo-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .sb { display: grid; grid-template-columns: 120px 1fr; gap: 3px 10px; align-items: center; margin-bottom: 8px; font-size: 13px; }
+  .sb-h { color: var(--secondary-text-color); }
+  .sb-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px; background: rgba(127, 127, 127, 0.12); }
+  .sb-bar i { display: block; height: 100%; }
+  .sb-l { grid-column: 2; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--secondary-text-color); }
+  .saldo-t { margin: 4px 0 0; font-size: 13px; }
   svg.ring text { font-family: inherit; text-anchor: middle; }
   .ring-bg { fill: none; stroke: var(--divider-color); stroke-width: 11; }
-  .ring-fg { fill: none; stroke: var(--hs-on); stroke-width: 11; stroke-linecap: round; }
-  .ring-v { fill: var(--primary-text-color); font-size: 32px; font-weight: 600; }
+  .ring-v { fill: var(--primary-text-color); font-size: 28px; font-weight: 600; }
   .ring-u { font-size: 16px; font-weight: 500; }
-  .ring-l { fill: var(--secondary-text-color); font-size: 11px; }
+  .ring-l { fill: var(--secondary-text-color); font-size: 10px; }
   .st-list { flex: 1; min-width: 220px; display: flex; flex-direction: column; }
   .st-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0;
     border-bottom: 1px solid var(--divider-color); font-size: 14px; }
   .st-row:last-child { border-bottom: none; }
-  .st-row > span { color: var(--secondary-text-color); }
+  .st-row > span { color: var(--secondary-text-color); white-space: nowrap; }
   .st-row > b { font-weight: 500; text-align: right; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   .st-row > b.sun { color: var(--hs-sun-text); }
   .st-row .link { padding: 0 0 0 4px; font-size: 13px; }
@@ -3692,7 +3987,62 @@ const STYLE = `
   .simbox { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding: 10px 12px; border-radius: 10px;
     border: 1px dashed var(--divider-color); font-size: 13.5px; color: var(--secondary-text-color); }
   .simbox > svg { width: 18px; height: 18px; fill: currentColor; flex: none; }
-  .simbox > span { flex: 1; min-width: 200px; }
+  .simbox > span, .simbox .simtext { flex: 1; min-width: 200px; }
+  .simtext { display: flex; flex-direction: column; gap: 2px; }
+  .simtext b { font-weight: 500; color: var(--primary-text-color); }
+  .simbox.ready { border-style: solid; border-color: var(--hs-ok-line); background: var(--hs-ok-bg); }
+  .simbox.doubt { border-style: solid; border-color: var(--hs-warn-line); background: var(--hs-warn-bg); }
+  /* The appliance window: five boxes, always in the same order. */
+  .box { border: 1px solid var(--divider-color); border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
+  .box:first-child { margin-top: 0; }
+  .box.ok { border-color: var(--hs-ok-line); background: var(--hs-ok-bg); }
+  .box.warn { border-color: var(--hs-warn-line); background: var(--hs-warn-bg); }
+  .box-h { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .04em;
+    text-transform: uppercase; color: var(--secondary-text-color); }
+  .box-h > span:first-child { flex: 1; }
+  .box .modehelp { margin: 6px 0 0; }
+  .box-h .simpill { text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .box-lead { margin: 0 0 6px; font-size: 15px; }
+  .box-when { display: flex; gap: 8px; align-items: center; margin: 0 0 6px; font-size: 13.5px; color: var(--secondary-text-color); }
+  .box-when svg, .preview svg { width: 16px; height: 16px; fill: currentColor; flex: none; }
+  .box > .row { margin-top: 10px; }
+  .checks { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13.5px; }
+  .checks li { display: flex; gap: 8px; align-items: baseline; }
+  .checks i { font-style: normal; font-weight: 700; width: 14px; flex: none; text-align: center; }
+  .checks li.ok i { color: var(--hs-ok-text); }
+  .checks li.no { color: var(--secondary-text-color); }
+  .checks li.no i { color: var(--hs-warn-text); }
+  .preview { display: flex; gap: 8px; align-items: center; margin: 10px 0 0; padding: 8px 10px; border-radius: 8px;
+    background: rgba(127, 127, 127, 0.08); font-size: 13.5px; }
+  .preview[hidden] { display: none; }
+  .role { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; padding: 4px 0; }
+  .role > span { min-width: 140px; font-size: 13px; color: var(--secondary-text-color); }
+  .thumbs { display: inline-flex; gap: 2px; }
+  .thumb { border: 1px solid transparent; background: none; border-radius: 8px; padding: 2px 5px; cursor: pointer; font-size: 14px; opacity: .45; }
+  .thumb:hover:not([disabled]) { opacity: .9; border-color: var(--divider-color); }
+  .thumb.on { opacity: 1; border-color: var(--divider-color); background: rgba(127, 127, 127, 0.1); }
+  .thumb[disabled] { cursor: default; }
+  .logt .fbcell { width: 1%; white-space: nowrap; text-align: right; }
+  .hero { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin: 0 0 14px; }
+  .hero p { margin: 0; font-size: 17px; flex: 1; min-width: 240px; }
+  .health-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .health { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 9px; border-radius: 999px; font-size: 13px;
+    border: 1px solid var(--divider-color); color: var(--primary-text-color); background: none; font-family: inherit; }
+  .health svg { width: 16px; height: 16px; fill: currentColor; }
+  .health.ok { border-color: var(--hs-ok-line); background: var(--hs-ok-bg); }
+  .health.ok svg { color: var(--hs-ok-text); }
+  .health.warn { border-color: var(--hs-warn-line); background: var(--hs-warn-bg); }
+  .health.warn svg { color: var(--hs-warn-text); }
+  .health.sim { cursor: pointer; color: var(--secondary-text-color); }
+  .st-group + .st-group { margin-top: 10px; }
+  .st-group h4 { margin: 0 0 2px; font-size: 11.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--secondary-text-color); }
+  .nexttbl { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+  .nexttbl th, .nexttbl td { text-align: left; padding: 7px 8px 7px 0; border-top: 1px solid var(--divider-color); vertical-align: top; }
+  .nexttbl th { font-weight: 500; width: 1%; white-space: nowrap; padding-right: 28px; }
+  .nexttbl .nn-i { width: 1%; text-align: right; padding-right: 0; }
+  .nexttbl .nn-help td { border-top: none; padding-top: 0; }
+  .subbox { border: 1px solid var(--divider-color); border-radius: 10px; padding: 10px 12px 4px; margin-bottom: 10px; }
+  .subbox h4 { margin: 0 0 6px; font-size: 11.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--secondary-text-color); }
   .dot.hol { background: var(--hs-sun); }
   .hrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 0;
     border-top: 1px solid var(--divider-color); }
@@ -3708,11 +4058,6 @@ const STYLE = `
   .ymain { font-size: 14px; }
   .ymain b { font-size: 22px; font-weight: 600; color: var(--hs-on-text); margin-right: 2px; }
   .ysub { font-size: 12.5px; color: var(--secondary-text-color); margin-top: 2px; }
-  .simbar { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 12px;
-    border: 1px dashed var(--divider-color); background: var(--card-background-color); color: var(--secondary-text-color); font-size: 14px; }
-  .simbar > svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
-  .simbar > span { flex: 1; }
-  .simbar .link { white-space: nowrap; }
   .welcome .help { margin: 0 0 8px; }
   .wsteps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .wstep { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: 12px; border: 1px solid var(--divider-color);
