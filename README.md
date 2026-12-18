@@ -108,7 +108,7 @@ The panel follows your Home Assistant theme, light or dark.
 
 ![Where the sun goes now](images/stills/sun-chart.png)
 
-**Order on solar surplus**: the home battery when it charges first, then your appliances in their order. Each appliance has one line with its main numbers, for example *on from 1.5 kW · 08:00–20:00*. Drag the handle (≡) to change the order (or use the arrow keys), and the eye shows or hides an appliance on the dashboard. The reason says when one waits for another: *"(Tesla first: 4.6 kW)"*.
+**Order on solar surplus**: the home battery when it charges first, then your appliances in their order. Each appliance has one line with its main numbers, for example *on from 1.5 kW · 08:00–20:00*. Drag the handle (≡) to change the order (or use the arrow keys), and the eye shows or hides an appliance on the dashboard. The reason says when one waits for another: *"(Electric car first: 4.6 kW)"*.
 
 Tap an appliance and its window opens, the same as from the dashboard: its rule as a few short lines with the numbers in them (**When**, **On**, **Off**; for a car the level in the morning on a sunny, normal or grey day, and how far it charges on the sun), the measured power, simulation and the mode, and at the bottom **Remove** and **Change**. **Change** opens the settings: what everyone needs at the top, the rest (delays, measured power, Room for the sun, phones) under **Advanced**.
 

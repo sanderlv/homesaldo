@@ -90,7 +90,7 @@ async def test_the_car_and_a_message_have_checks_too(hass: HomeAssistant) -> Non
     hass.states.async_set("switch.charger_charge", "off")
     hass.states.async_set("sensor.charger_state", "suspended")
     entry = await _setup(hass)
-    runtime, car = await _add(hass, entry, "Tesla", {
+    runtime, car = await _add(hass, entry, "Electric car", {
         "component_type": "ev_load", "level_sensor": "sensor.car_range", "level_unit": "km", "level_max": 450,
         "mode_select": "select.charger_mode", "solar_option": "custom_solar", "full_option": "default",
         "charge_switch": "switch.charger_charge", "plug_sensor": "sensor.charger_state",
@@ -323,9 +323,9 @@ async def test_next_on_and_its_check_show_the_same_sun(hass: HomeAssistant) -> N
     assert f"(now {nxt['signal']} kW" in sun and f"More than {nxt['limit']} kW" in sun
 
     # With another appliance first, the check says what is left and who goes first, like the reason does.
-    boiler.claimed_before_kw, boiler.claimed_by = 0.5, ["Tesla"]
+    boiler.claimed_before_kw, boiler.claimed_by = 0.5, ["Electric car"]
     runtime._sun_check(boiler, 0.3, 1.5, "chk_sun_on")
-    assert str(boiler.checks[-1]["text"]) == "More than 1.5 kW of sun left for it (now 0.3 kW; Tesla first: 0.5 kW)"
+    assert str(boiler.checks[-1]["text"]) == "More than 1.5 kW of sun left for it (now 0.3 kW; Electric car first: 0.5 kW)"
 
 
 async def test_go_live_advice_counts_the_trial_days(hass: HomeAssistant) -> None:

@@ -191,7 +191,7 @@ async def test_every_attention_point(hass: HomeAssistant) -> None:
     for title, data in (
         ("Heat pump", {"component_type": "heatpump_load", "target_entities": ["climate.office"]}),
         ("Aircos", {"component_type": "climate_load", "target_entities": ["climate.office"]}),
-        ("Tesla", {"component_type": "ev_load", "level_sensor": "sensor.car_range", "mode_select": "select.x"}),
+        ("Electric car", {"component_type": "ev_load", "level_sensor": "sensor.car_range", "mode_select": "select.x"}),
         ("Dryer", {"component_type": "notify_load", "busy_sensor": "binary_sensor.dryer"}),
     ):
         hass.config_entries.async_add_subentry(entry, ConfigSubentry(

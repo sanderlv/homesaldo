@@ -1127,7 +1127,7 @@ class HomeSaldoPanel extends HTMLElement {
       <div class="dlg-body">${body}</div>${foot ? `<div class="dlg-foot">${foot}</div>` : ""}</div></div>`;
   }
 
-  // "Remove Tesla? ..." with Cancel and Remove, instead of a browser pop-up.
+  // "Remove Electric car? ..." with Cancel and Remove, instead of a browser pop-up.
   _removeAsk(c) {
     const t = this._t;
     return `<div class="removeask"><span>${esc(t.confirmRemove(c.name))}</span><span class="grow"></span>

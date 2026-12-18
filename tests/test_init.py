@@ -586,7 +586,7 @@ async def test_ev_charger(hass: HomeAssistant) -> None:
                 "charge_switch": "switch.charger_charge", "plug_sensor": "sensor.charger_state",
                 "window_start": "00:00:00", "window_end": "00:00:00",
             }),
-            subentry_type=SUBENTRY_COMPONENT, title="Tesla", unique_id=None,
+            subentry_type=SUBENTRY_COMPONENT, title="Electric car", unique_id=None,
         ),
     )
     await hass.async_block_till_done()
@@ -595,7 +595,7 @@ async def test_ev_charger(hass: HomeAssistant) -> None:
     hass.services.async_register("switch", "turn_on", lambda call: calls.append(("switch", "on")))
     runtime = entry.runtime_data
     runtime.started = dt_util.utcnow() - timedelta(minutes=5)
-    car = next(c for c in runtime.components.values() if c.name == "Tesla")
+    car = next(c for c in runtime.components.values() if c.name == "Electric car")
     assert car.rules["min_level"] == 225  # half of a full car
     await runtime.async_evaluate()
     assert car.ev_action == "full"
@@ -1079,14 +1079,14 @@ async def test_ev_uses_last_known_level_when_the_car_sleeps(hass: HomeAssistant)
                 "mode_select": "select.charger_mode", "solar_option": "custom_solar", "full_option": "default",
                 "window_start": "00:00:00", "window_end": "00:00:00",
             }),
-            subentry_type=SUBENTRY_COMPONENT, title="Tesla", unique_id=None,
+            subentry_type=SUBENTRY_COMPONENT, title="Electric car", unique_id=None,
         ),
     )
     await hass.async_block_till_done()
     runtime = entry.runtime_data
     runtime.started = dt_util.utcnow() - timedelta(minutes=5)
     await runtime.async_evaluate()
-    car = next(c for c in runtime.components.values() if c.name == "Tesla")
+    car = next(c for c in runtime.components.values() if c.name == "Electric car")
     assert car.ev_level == 180
     hass.states.async_set("sensor.car_range", "unknown", {"unit_of_measurement": "km"})
     await runtime.async_evaluate()

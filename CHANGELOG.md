@@ -270,7 +270,7 @@ Bug fixes, after comparing HomeSaldo with evcc, Solar Optimizer and PV Excess Co
 
 ## 0.16.1
 
-- **Safer appliance window**: Change and Remove moved from next to the close button to the bottom of the window. Remove now asks in the window itself (*Remove Tesla? …* with Cancel and Remove) instead of a browser pop-up, also on the Appliances tab.
+- **Safer appliance window**: Change and Remove moved from next to the close button to the bottom of the window. Remove now asks in the window itself (*Remove Electric car? …* with Cancel and Remove) instead of a browser pop-up, also on the Appliances tab.
 - **Home battery on Now & next, in plain words**: it charges with all the sun the house does not use itself, and how much more is expected today; no more "sun left over", which sounded like a condition.
 
 ## 0.16.0

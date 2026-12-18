@@ -30,7 +30,7 @@ customElements.define("ha-menu-button", class extends HTMLElement {
 // ?lang=nl records the Dutch preview: the panel in Dutch and the demo data translated.
 const LANG = new URLSearchParams(location.search).get("lang") === "nl" ? "nl" : "en";
 const NL = {
- "Tesla": "Tesla",
+ "Electric car": "Elektrische auto",
  "Kitchen boiler": "Keukenboiler",
  "Air conditioners": "Airco's",
  "Heat pump": "Warmtepomp",
@@ -196,7 +196,7 @@ const base = (scene) => tr(ordered({
       config: { window_start: "10:00:00", window_end: "18:00:00", hvac_mode: "cool", outside_sensor: "sensor.outside", targets: ["climate.office", "climate.attic"] },
       entities: { mode: "select.aircos_mode", simulation: "switch.aircos_sim", rules: { on_above: "c1", off_below: "c2", off_delay: "c3", inside_limit: "c7", outside_limit: "c4", setpoint: "c5", buffer_above: "c6" } },
       ...scene.aircos },
-    { id: "car", name: "Tesla", type: "ev_load", modes: ["auto", "full", "solar", "off", "leave"], history: [],
+    { id: "car", name: "Electric car", type: "ev_load", modes: ["auto", "full", "solar", "off", "leave"], history: [],
       rules: { min_level: 250, sunny_night_level: 200, grey_night_level: 330, solar_max: 400, sunny_kwh: 10 },
       power_kw: 0, power_measured: true, suggestion: null, profile: null,
       ev: { level: 236, unit: "km", max: 450, plugged: true, forecast_kwh: 13.4, action: "solar", min_kw: 1.4, min_kw_own: true,
@@ -374,7 +374,8 @@ const state = (scene) => {
     if (c.type === "climate_load") add(true, "Outside warmer than 23.0 °C (now 24.5 °C)", "Buiten warmer dan 23,0 °C (nu 24,5 °C)");
     if (c.type === "ev_load") {
       add(true, "The car is plugged in", "De auto is aangesloten");
-      add(true, "Room for the sun: 236 km, charges up to 400 km", "Ruimte voor de zon: 236 km, laadt tot 400 km");
+      const lvl = Math.round(c.ev.level), top = c.rules.solar_max;
+      add(lvl < top, `Room for the sun: ${lvl} km, charges up to ${top} km`, `Ruimte voor de zon: ${lvl} km, laadt tot ${top} km`);
     }
     if (c.type === "notify_load" && c.notify?.remote) add(true, "Ready to start", "Klaar om te starten");
     const limit = c.type === "ev_load" ? 1.4 : c.on && c.rules.off_below !== undefined ? c.rules.off_below : c.rules.on_above;
