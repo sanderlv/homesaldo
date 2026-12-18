@@ -134,3 +134,33 @@ async def test_each_viewer_gets_the_sentences_in_their_own_language(hass: HomeAs
     fixed = await _send(client, {"type": "homesaldo/state", "language": "nl"}, counter)
     assert fixed["result"]["hub"]["lang"] == "en"
     assert reason(fixed).startswith("Just started")
+
+
+def test_every_command_that_changes_something_is_for_admins_only() -> None:
+    """Only reading, the preview and the modes (like the mode entity) are open to every user."""
+    import ast
+    import re
+    from pathlib import Path
+
+    open_to_all = {"homesaldo/state", "homesaldo/preview", "homesaldo/appliance/mode"}
+    source = Path(__file__).parents[1] / "custom_components" / "homesaldo" / "websocket.py"
+    commands: dict[str, bool] = {}
+    for node in ast.parse(source.read_text()).body:
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        decorators = [ast.unparse(d) for d in node.decorator_list]
+        for text in decorators:
+            found = re.search(r"""['"](homesaldo/[a-z_/]+)['"]""", text)
+            if "websocket_command" in text and found:
+                commands[found.group(1)] = any("require_admin" in d for d in decorators)
+    assert "homesaldo/feedback" in commands and len(commands) >= 17
+    assert [c for c, admin in commands.items() if not admin and c not in open_to_all] == []
+
+
+async def test_a_user_without_admin_rights_cannot_give_thumbs(hass, hass_ws_client, hass_read_only_access_token) -> None:
+    entry = await _setup(hass)
+    boiler = next(iter(entry.runtime_data.components.values()))
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    counter = [0]
+    reply = await _send(client, {"type": "homesaldo/feedback", "subentry_id": boiler.subentry_id, "time": "x", "value": "up"}, counter)
+    assert not reply["success"] and reply["error"]["code"] == "unauthorized"

@@ -624,6 +624,7 @@ def _trial(component: Any) -> dict[str, Any] | None:
             "up": marks.count("up"), "down": marks.count("down")}
 
 
+@websocket_api.require_admin
 @websocket_api.websocket_command(
     {
         vol.Required("type"): "homesaldo/feedback",

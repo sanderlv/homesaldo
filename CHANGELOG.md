@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.32.3
+
+- **Thumbs in the logbook are for admins only, on the server too.** The panel already showed them only to admins; now the `homesaldo/feedback` command checks it as well, like every other command that changes something. Thanks to @frenck for the review.
+- A test now checks that every command that changes something requires an admin. Only reading, the preview and the modes (like the mode entity) are open to every user.
+- The preview refuses a value that is not a number at any time of day; in the evening it used to answer "nothing to show" instead.
+
 ## 0.32.2
 
 Every number agrees with itself, wherever it shows.

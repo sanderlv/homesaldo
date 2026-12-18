@@ -1231,6 +1231,8 @@ class HomeSaldoRuntime:
 
     def preview(self, component: ComponentRuntime, changes: dict[str, Any], now: datetime) -> dict[str, Any] | None:
         """What other numbers would do: from the forecast, when it may run today (or tomorrow, after sunset)."""
+        if RULE_ON_ABOVE in changes:
+            float(changes[RULE_ON_ABOVE])  # a number that is not one is an error at any time of day
         if component.ctype not in (TYPE_SWITCH_LOAD, TYPE_CLIMATE_LOAD, TYPE_HEATPUMP_LOAD):
             return None
         base = self.base_kw or 0.3
