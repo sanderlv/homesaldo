@@ -42,7 +42,7 @@ const TEXTS = {
     nightKeepHelp: "Below this, HomeSaldo switches nothing on before sunrise. The battery itself keeps delivering to the house, down to its own minimum; keep this above it.",
     nightHelp: "At night your house runs on the battery anyway. This is only about appliances that would otherwise wait for the sun: HomeSaldo switches them on a little earlier, on what is left in the battery, so the battery is empty enough when the sun comes up. Which appliances: tick it at Change of that appliance.",
     helpBtn: "Explanation", gone: "no longer exists", pick: "Choose…",
-    legMore: "Grey bar: may run. Dashed green: would run (simulation). Orange: the battery charged. Dark block: room for the sun.",
+    legMore: "Grey bar: may run. Dashed green: would run (simulation). Pink: the battery charged. Dark block: room for the sun.",
     planHelp: "Today at a glance: what the sun did and will probably do, and when each appliance may run, ran or will probably run. The grey line is the rest of the house, without the appliances below.",
     leg: { forecast: "sun forecast", sun: "sun", house: "rest of the house", surplus: "solar surplus", allowed: "may run", expected: "probably", ran: "ran", batt: "battery charged",
       sim: "would run (simulation)", night: "room for the sun", now: "now" },
@@ -88,7 +88,7 @@ const TEXTS = {
       dark: "No sun now; HomeSaldo waits for the next sunny hours." },
     flowRing: { house: (kw) => `House ${kw} kW`, sun: (kw) => `Sun ${kw} kW`, noSun: "No sun",
       from: { sun: "sun", battery: "battery", grid: "grid" }, to: { house: "house", battery: "battery", grid: "export" },
-      title: "Outer ring: where the house gets its power now. Inner ring: where the sun goes now." },
+      title: "The ring: where the house gets its power now. The bar under it: where the sun goes now." },
     saldo: { title: "Home balance today",
       sun: (kwh) => `Sun ${kwh} kWh`, use: (kwh) => `Use ${kwh} kWh`,
       self: (kwh) => `Balanced at home: ${kwh} kWh of your own sun used yourself.`,
@@ -388,7 +388,7 @@ const TEXTS = {
     nightKeepHelp: "Daaronder zet HomeSaldo voor zonsopkomst niets meer aan. De batterij zelf levert gewoon door aan het huis, tot zijn eigen minimum; houd dit daarboven.",
     nightHelp: "'s Nachts draait je huis toch al op de batterij. Dit gaat alleen over verbruikers die anders op de zon wachten: HomeSaldo zet ze iets eerder aan, op wat er nog in de batterij zit, zodat de batterij leeg genoeg is als de zon opkomt. Welke verbruikers: vink het aan bij Wijzigen van die verbruiker.",
     helpBtn: "Uitleg", gone: "bestaat niet meer", pick: "Kies…",
-    legMore: "Grijze balk: mag draaien. Groen gestippeld: zou draaien (simulatie). Oranje: de batterij laadde. Donker vlak: ruimte voor de zon.",
+    legMore: "Grijze balk: mag draaien. Groen gestippeld: zou draaien (simulatie). Roze: de batterij laadde. Donker vlak: ruimte voor de zon.",
     planHelp: "Vandaag in één oogopslag: wat de zon deed en waarschijnlijk nog doet, en wanneer elke verbruiker mag, draaide of waarschijnlijk gaat draaien. De grijze lijn is de rest van het huis, zonder de verbruikers hieronder.",
     leg: { forecast: "verwachting zon", sun: "zon", house: "rest van het huis", surplus: "zonoverschot", allowed: "mag draaien", expected: "waarschijnlijk", ran: "draaide", batt: "batterij laadde",
       sim: "zou draaien (simulatie)", night: "ruimte voor de zon", now: "nu" },
@@ -434,7 +434,7 @@ const TEXTS = {
       dark: "Er is nu geen zon; HomeSaldo wacht op de volgende zonnige uren." },
     flowRing: { house: (kw) => `Huis ${kw} kW`, sun: (kw) => `Zon ${kw} kW`, noSun: "Geen zon",
       from: { sun: "zon", battery: "batterij", grid: "net" }, to: { house: "huis", battery: "batterij", grid: "terug" },
-      title: "Buitenste ring: waar je huis nu zijn stroom vandaan haalt. Binnenste ring: waar je zon nu heen gaat." },
+      title: "De ring: waar je huis nu zijn stroom vandaan haalt. De balk eronder: waar je zon nu heen gaat." },
     saldo: { title: "Thuissaldo vandaag",
       sun: (kwh) => `Zon ${kwh} kWh`, use: (kwh) => `Verbruik ${kwh} kWh`,
       self: (kwh) => `Zelf gesaldeerd: ${kwh} kWh van je eigen zon zelf gebruikt.`,
@@ -711,7 +711,10 @@ const TAB_ICONS = { dashboard: "dashboard", appliances: "appliances", plan: "pla
 
 const VIEW_ICONS = { flows: "M22 5H4V2H2V22H22V20H4V9C8.09 9 10.13 11 12.29 13.21S17.09 18 22 18V16C17.91 16 15.87 14 13.71 11.79S8.91 7 4 7H22Z", circles: "M15,4A8,8 0 0,1 23,12A8,8 0 0,1 15,20A8,8 0 0,1 7,12A8,8 0 0,1 15,4M15,18A6,6 0 0,0 21,12A6,6 0 0,0 15,6A6,6 0 0,0 9,12A6,6 0 0,0 15,18M3,12C3,14.61 4.67,16.83 7,17.65V19.74C3.55,18.85 1,15.73 1,12C1,8.27 3.55,5.15 7,4.26V6.35C4.67,7.17 3,9.39 3,12Z" };
 
-const COLORS = { sun: "#f2b134", grid: "#7aa2d6", battery: "#2bb091", on: "#2bb091", manual: "#a371f7" };
+// The colours of Home Assistant's energy dashboard (a theme can change them there), one meaning each:
+// sun, power from the grid, power back to the grid, the battery charging and the battery delivering.
+const COLORS = { sun: "var(--hs-sun)", grid: "var(--hs-grid)", export: "var(--hs-export)", battIn: "var(--hs-batt-in)",
+  battOut: "var(--hs-batt-out)", on: "var(--hs-on)", manual: "var(--hs-manual)" };
 
 // Mode icons as inline SVG (Material Design Icons), drawn at once without waiting for Home Assistant's icon loader.
 const MODE_PATHS = {"auto": "M11,7H13A2,2 0 0,1 15,9V17H13V13H11V17H9V9A2,2 0 0,1 11,7M11,9V11H13V9H11M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2Z", "on": "M16.56,5.44L15.11,6.89C16.84,7.94 18,9.83 18,12A6,6 0 0,1 12,18A6,6 0 0,1 6,12C6,9.83 7.16,7.94 8.88,6.88L7.44,5.44C5.36,6.88 4,9.28 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,9.28 18.64,6.88 16.56,5.44M13,3H11V13H13", "off": "M12,3A9,9 0 0,0 3,12A9,9 0 0,0 12,21A9,9 0 0,0 21,12A9,9 0 0,0 12,3M12,19A7,7 0 0,1 5,12A7,7 0 0,1 12,5A7,7 0 0,1 19,12A7,7 0 0,1 12,19Z", "leave": "M13,16V8H15V16H13M9,16V8H11V16H9M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4Z", "full": "M11 15H6L13 1V9H18L11 23V15Z", "solar": "M3.55 19.09L4.96 20.5L6.76 18.71L5.34 17.29M12 6C8.69 6 6 8.69 6 12S8.69 18 12 18 18 15.31 18 12C18 8.68 15.31 6 12 6M20 13H23V11H20M17.24 18.71L19.04 20.5L20.45 19.09L18.66 17.29M20.45 5L19.04 3.6L17.24 5.39L18.66 6.81M13 1H11V4H13M6.76 5.39L4.96 3.6L3.55 5L5.34 6.81L6.76 5.39M1 13H4V11H1M13 20H11V23H13", "none": "M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"};
@@ -747,13 +750,18 @@ const splitFlows = (hub) => {
   return { S, G, B, H, sH, sB, sG, bH, bG, gH, gB, gi: Math.max(0, G), ge: Math.max(0, -G), bc, bd };
 };
 
-// Whole percentages that add up to exactly 100 (largest remainder), so a ring never shows 99% or 101%.
-const percents = (values) => {
-  const total = values.reduce((a, v) => a + v, 0);
+// A value in the tenths of a kW (or kWh) that the panel shows: rounded the same way as _fmt.
+const tenths = (v) => Math.round(Number(Math.max(0, v || 0).toFixed(1)) * 10);
+
+// Split a whole number of tenths over parts in proportion to their values (largest remainder),
+// so the parts shown always add up to the total shown. With nothing to go by, the rest goes to the last part.
+const shareTenths = (total, values) => {
+  const sum = values.reduce((a, v) => a + Math.max(0, v), 0);
   if (total <= 0) return values.map(() => 0);
-  const raw = values.map((v) => (100 * v) / total);
+  if (sum <= 0) return values.map((_, i) => (i === values.length - 1 ? total : 0));
+  const raw = values.map((v) => (Math.max(0, v) * total) / sum);
   const out = raw.map((v) => Math.floor(v));
-  let left = 100 - out.reduce((a, v) => a + v, 0);
+  let left = total - out.reduce((a, v) => a + v, 0);
   raw.map((v, i) => [v - Math.floor(v), i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => {
     if (left > 0) { out[i] += 1; left -= 1; }
   });
@@ -1504,38 +1512,42 @@ class HomeSaldoPanel extends HTMLElement {
     const comps = this._data.components;
     const manual = comps.filter((c) => c.mode !== "auto");
 
-    // Own power now: the part of the house that runs on sun or battery, from the same split as the flows.
+    // Own power now, from the same split as the flows. Counted in the tenths of a kW that the panel shows,
+    // so the parts add up to the totals shown and the middle can be checked by hand.
     const split = splitFlows(hub);
     const { S, B, H } = split;
-    const housePct = percents([split.sH, split.bH, split.gH]);
-    const sunPct = percents([split.sH, split.sB, split.sG]);
-    const pct = H > 0.02 ? housePct[0] + housePct[1] : null;
-    // Two tracks: outside where the house gets its power now (sun, battery, grid),
-    // inside where the sun goes now (house, battery, export). The middle: the own share.
+    const hT = tenths(H), sT = tenths(S);
+    const shT = Math.min(tenths(split.sH), hT, sT);
+    const [bhT, ghT] = shareTenths(hT - shT, [split.bH, split.gH]);
+    const [sbT, sgT] = shareTenths(sT - shT, [split.sB, split.sG]);
+    const pct = hT > 0 ? Math.round((100 * (shT + bhT)) / hT) : null;
     const fr = t.flowRing;
-    const houseParts = [["sun", split.sH, fr.from.sun, housePct[0]], ["battery", split.bH, fr.from.battery, housePct[1]], ["grid", split.gH, fr.from.grid, housePct[2]]];
-    const sunParts = [["sun", split.sH, fr.to.house, sunPct[0]], ["battery", split.sB, fr.to.battery, sunPct[1]], ["grid", split.sG, fr.to.grid, sunPct[2]]];
-    const track = (r, parts, total, cls) => {
-      const C = 2 * Math.PI * r;
-      let at = 0;
-      const shown = parts.filter(([, v]) => total > 0.02 && v / total > 0.004);
-      return `<circle cx="70" cy="70" r="${r}" class="ring-bg ${cls}"/>` + shown.map(([key, v]) => {
-        const len = (C * v) / total;
-        const gap = shown.length > 1 ? Math.min(3, len / 3) : 0;
-        const seg = `<circle cx="70" cy="70" r="${r}" class="ring-seg ${cls} s-${key}" stroke-dasharray="${Math.max(0.1, len - gap)} ${C}"
+    const kw = (n) => this._fmt(n / 10);
+    // The ring: where the house gets its power now. Under it a bar, like the one for today: where the sun goes now.
+    const houseParts = [["sun", shT, fr.from.sun, "s-sun"], ["battery", bhT, fr.from.battery, "s-battout"], ["grid", ghT, fr.from.grid, "s-grid"]];
+    const sunParts = [["house", shT, fr.to.house, "s-sun"], ["battery", sbT, fr.to.battery, "s-battin"], ["export", sgT, fr.to.grid, "s-export"]];
+    const C = 2 * Math.PI * 60;
+    const ringParts = hT > 0 ? houseParts.filter(([, v]) => v > 0) : [];
+    let at = 0;
+    const segs = ringParts.map(([, v, , cls]) => {
+      const len = (C * v) / hT;
+      const gap = ringParts.length > 1 ? Math.min(3, len / 3) : 0;
+      const seg = `<circle cx="70" cy="70" r="60" class="ring-seg ${cls}" stroke-dasharray="${Math.max(0.1, len - gap)} ${C}"
           stroke-dashoffset="${-at}" transform="rotate(-90 70 70)"/>`;
-        at += len;
-        return seg;
-      }).join("");
-    };
-    const ring = `<svg class="ring" viewBox="0 0 140 140" role="img" aria-label="${esc(t.flowRing.title)}"><title>${esc(t.flowRing.title)}</title>
-        ${track(62, houseParts, H, "outer")}${track(49, sunParts, S, "inner")}
-        <text x="70" y="72" class="ring-v" data-c="ring-own=${pct === null ? "" : pct}">${pct === null ? "–" : pct}<tspan class="ring-u">${pct === null ? "" : "%"}</tspan></text>
-        <text x="70" y="90" class="ring-l">${esc(t.st.ring)}</text></svg>`;
-    const legend = (ring, head, parts) => `<div class="rl"><b>${esc(head)}</b>${parts.map(([key, , label, p]) =>
-      `<span data-c="ring-${ring}-${key}=${p}"><i class="sw s-${key}"></i>${esc(label)} ${p}%</span>`).join("")}</div>`;
-    const ringLegend = `<div class="ring-legend">${H > 0.02 ? legend("house", fr.house(this._fmt(H)), houseParts) : `<div class="rl"><b>${esc(fr.house(this._fmt(H)))}</b></div>`}
-      ${S > 0.02 ? legend("sun", fr.sun(this._fmt(S)), sunParts) : `<div class="rl"><b>${esc(fr.noSun)}</b></div>`}</div>`;
+      at += len;
+      return seg;
+    }).join("");
+    const ring = `<svg class="ring" viewBox="0 0 140 140" role="img" aria-label="${esc(fr.title)}"><title>${esc(fr.title)}</title>
+        <circle cx="70" cy="70" r="60" class="ring-bg"/>${segs}
+        <text x="70" y="74" class="ring-v" data-c="ring-own=${pct ?? ""}">${pct ?? "–"}<tspan class="ring-u">${pct === null ? "" : "%"}</tspan></text>
+        <text x="70" y="93" class="ring-l">${esc(t.st.ring)}</text></svg>`;
+    const chips = (id, parts) => parts.map(([key, v, label, cls]) =>
+      `<span data-c="ring-${id}-${key}=${kw(v)}"><i class="sw ${cls}"></i>${esc(label)} ${kw(v)}</span>`).join("");
+    const sunBar = `<div class="sb-bar">${sunParts.filter(([, v]) => v > 0).map(([, v, label, cls]) =>
+      `<i class="${cls}" style="width:${((100 * v) / sT).toFixed(1)}%" title="${esc(`${label} ${kw(v)} kW`)}"></i>`).join("")}</div>`;
+    const ringLegend = `<div class="ring-legend">
+      <div class="rl"><b data-c="ring-house=${kw(hT)}">${esc(fr.house(kw(hT)))}</b>${hT > 0 ? chips("house", houseParts) : ""}</div>
+      <div class="rl">${sT > 0 ? `<b data-c="sun-now=${kw(sT)}">${esc(fr.sun(kw(sT)))}</b>${sunBar}${chips("sun", sunParts)}` : `<b>${esc(fr.noSun)}</b>`}</div></div>`;
     const today = this._data.energy?.today;
     const soc = hub.battery_soc;
     const row = (label, value, cls = "") => `<div class="st-row"><span>${esc(label)}</span><b class="${cls}">${value}</b></div>`;
@@ -1721,16 +1733,16 @@ class HomeSaldoPanel extends HTMLElement {
     const bar = (id, head, parts) => {
       const sum = parts.reduce((a, [, v]) => a + v, 0);
       return `<div class="sb"><span class="sb-h" data-c="saldo-${id}=${kwh(sum)}">${esc(head(kwh(sum)))}</span><div class="sb-bar">${parts.filter(([, v]) => sum && v / sum > 0.005)
-        .map(([key, v, label]) => `<i class="s-${key}" style="width:${((100 * v) / sum).toFixed(1)}%" title="${esc(`${label} ${kwh(v)} kWh`)}"></i>`).join("")}</div>
-        <span class="sb-l">${parts.map(([key, v, label]) => `<span data-c="saldo-${id}-${key}=${kwh(v)}"><i class="sw s-${key}"></i>${esc(label)} ${kwh(v)}</span>`).join("")}</span></div>`;
+        .map(([, v, label, cls]) => `<i class="${cls}" style="width:${((100 * v) / sum).toFixed(1)}%" title="${esc(`${label} ${kwh(v)} kWh`)}"></i>`).join("")}</div>
+        <span class="sb-l">${parts.map(([key, v, label, cls]) => `<span data-c="saldo-${id}-${key}=${kwh(v)}"><i class="sw ${cls}"></i>${esc(label)} ${kwh(v)}</span>`).join("")}</span></div>`;
     };
     const fr = t.flowRing;
     const own = p.sH + p.sB, out = p.sG + p.bG, inn = p.gH + p.gB, net = out - inn;
     const via = [p.gB > 0 ? t.saldo.gridToBattery(kwh(p.gB)) : "", p.bG > 0 ? t.saldo.batteryToGrid(kwh(p.bG)) : ""].filter(Boolean).join(" ");
     return `<div class="saldo"><div class="saldo-h"><b>${esc(t.saldo.title)}</b>${this._info("saldo")}</div>
       ${this._helpText("saldo", esc(t.saldo.help))}
-      ${solar > 0.05 ? bar("sun", t.saldo.sun, [["sun", p.sH, fr.to.house], ["battery", p.sB, fr.to.battery], ["grid", p.sG, fr.to.grid]]) : ""}
-      ${bar("use", t.saldo.use, [["sun", p.sH, fr.from.sun], ["battery", p.bH, fr.from.battery], ["grid", p.gH, fr.from.grid]])}
+      ${solar > 0.05 ? bar("sun", t.saldo.sun, [["house", p.sH, fr.to.house, "s-sun"], ["battery", p.sB, fr.to.battery, "s-battin"], ["export", p.sG, fr.to.grid, "s-export"]]) : ""}
+      ${bar("use", t.saldo.use, [["sun", p.sH, fr.from.sun, "s-sun"], ["battery", p.bH, fr.from.battery, "s-battout"], ["grid", p.gH, fr.from.grid, "s-grid"]])}
       <p class="saldo-t"><span data-c="saldo-self=${kwh(own)}">${esc(t.saldo.self(kwh(own)))}</span>
         <span data-c="saldo-out=${kwh(out)}">${esc(t.saldo.grid(kwh(out), kwh(inn)))}</span><span data-c="saldo-in=${kwh(inn)}"></span>,
         <span data-c="saldo-net=${kwh(Math.abs(net))}">${esc(t.saldo.net(kwh(Math.abs(net)), net >= 0))}</span>${via ? ` ${esc(via)}` : ""}</p></div>`;
@@ -1831,7 +1843,7 @@ class HomeSaldoPanel extends HTMLElement {
         .map((shift) => {
           const begin = -((now + shift * dur) % dur);
           const order = reverse ? `keyPoints="1;0" keyTimes="0;1" calcMode="linear"` : "";
-          return `<circle r="4.2" fill="${color}"><animateMotion dur="${dur.toFixed(2)}s" begin="${begin.toFixed(2)}s" repeatCount="indefinite" path="${d}" ${order}/></circle>`;
+          return `<circle r="4.2" style="fill:${color}"><animateMotion dur="${dur.toFixed(2)}s" begin="${begin.toFixed(2)}s" repeatCount="indefinite" path="${d}" ${order}/></circle>`;
         })
         .join("");
     };
@@ -1841,7 +1853,7 @@ class HomeSaldoPanel extends HTMLElement {
     };
     const icon = (name, color, size, y) => {
       const sc = size / 24;
-      return `<path d="${FLOW_ICONS[name]}" fill="${color}" transform="translate(${-12 * sc},${y}) scale(${sc})"/>`;
+      return `<path d="${FLOW_ICONS[name]}" style="fill:${color}" transform="translate(${-12 * sc},${y}) scale(${sc})"/>`;
     };
     // labelAt: "below", "above" or "" (no outside label).
     const node = (key, label, color, value, sub, extra = "", labelAt = "below") => {
@@ -1861,8 +1873,10 @@ class HomeSaldoPanel extends HTMLElement {
     const batt = hub.battery_kw;
     let svg = "";
     svg += line("M220,110 L220,164", solar, COLORS.sun, false);
-    svg += line("M104,204 L180,204", grid, COLORS.grid, grid !== null && grid < 0);
-    if (hub.has_battery) svg += line("M260,204 L336,204", batt, COLORS.battery, batt !== null && batt < 0);
+    const gridColor = grid !== null && grid < -0.03 ? COLORS.export : COLORS.grid;
+    svg += line("M104,204 L180,204", grid, gridColor, grid !== null && grid < 0);
+    const battColor = batt !== null && batt > 0.03 ? COLORS.battIn : COLORS.battOut;
+    if (hub.has_battery) svg += line("M260,204 L336,204", batt, battColor, batt !== null && batt < 0);
 
     // Appliances in a row under the house.
     const n = comps.length;
@@ -1888,15 +1902,15 @@ class HomeSaldoPanel extends HTMLElement {
     const soc = hub.battery_soc;
     const circ = 2 * Math.PI * (R + 5);
     const socRing = hub.has_battery && soc !== null
-      ? `<circle r="${R + 5}" class="ring-bg"/><circle r="${R + 5}" class="ring" style="stroke:${COLORS.battery}"
+      ? `<circle r="${R + 5}" class="ring-bg"/><circle r="${R + 5}" class="ring" style="stroke:${battColor}"
           stroke-dasharray="${(circ * Math.max(0, Math.min(100, soc))) / 100} ${circ}" transform="rotate(-90)"/>`
       : "";
     svg += node("sun", t.sun, COLORS.sun, `${this._fmt(solar)} kW`, "", "", "above");
-    svg += node("grid", t.grid, COLORS.grid, grid === null ? "–" : `${this._fmt(Math.abs(grid))} kW`,
+    svg += node("grid", t.grid, gridColor, grid === null ? "–" : `${this._fmt(Math.abs(grid))} kW`,
       grid !== null && grid > 0.03 ? t.importing : grid !== null && grid < -0.03 ? t.exporting : "");
     svg += node("home", t.house, "var(--primary-text-color)", `${this._fmt(hub.house_kw)} kW`, t.house, "", "");
     if (hub.has_battery) {
-      svg += node("batt", t.battery, COLORS.battery, soc !== null ? `${this._fmt(soc, 0)}%` : "–",
+      svg += node("batt", t.battery, battColor, soc !== null ? `${this._fmt(soc, 0)}%` : "–",
         batt !== null && batt > 0.03 ? `${t.charging} ${this._fmt(batt)}` : batt !== null && batt < -0.03 ? `${t.discharging} ${this._fmt(-batt)}` : t.idle,
         socRing);
     }
@@ -1939,7 +1953,7 @@ class HomeSaldoPanel extends HTMLElement {
     const EPS = 0.01;
     // House use and who feeds whom follow from the same three numbers, so everything adds up.
     const { S, H, sH, sB, sG, bH, bG, gH, gB, gi, ge, bc, bd } = splitFlows(hub);
-    const mix = H > 0 ? [[COLORS.sun, sH / H], [COLORS.battery, bH / H], [COLORS.grid, gH / H]] : [];
+    const mix = H > 0 ? [[COLORS.sun, sH / H], [COLORS.battOut, bH / H], [COLORS.grid, gH / H]] : [];
     const sunShare = H > 0 ? sH / H : 0;
 
     let used = comps.map((c) => Math.max(0, num(c.power_kw)));
@@ -1954,14 +1968,14 @@ class HomeSaldoPanel extends HTMLElement {
     const nodes = [];
     nodes.push({ id: "sun", col: 0, value: S, color: COLORS.sun, icon: "sun", label: t.sun, sub: kw(S) });
     if (hub.has_battery && bd > EPS)
-      nodes.push({ id: "bout", col: 0, value: bd, color: COLORS.battery, icon: "battery", label: battLabel, sub: `${t.discharging} ${kw(bd)}` });
+      nodes.push({ id: "bout", col: 0, value: bd, color: COLORS.battOut, icon: "battery", label: battLabel, sub: `${t.discharging} ${kw(bd)}` });
     const gridIdle = gi <= EPS && ge <= EPS;
     if (gi > EPS || gridIdle)
       nodes.push({ id: "gin", col: 0, value: gi, color: COLORS.grid, icon: "grid", label: t.grid, sub: gridIdle ? (narrow ? kw(0) : t.balanced) : `${t.importing} ${kw(gi)}` });
     nodes.push({ id: "house", col: 1, value: H, color: "var(--primary-text-color)", icon: "home", label: t.house, sub: kw(H) });
     if (hub.has_battery && (bc > EPS || bd <= EPS))
-      nodes.push({ id: "bin", col: 1, value: bc, color: COLORS.battery, icon: "battery", label: battLabel, sub: bc > EPS ? `${t.charging} ${kw(bc)}` : t.idle });
-    if (sG + bG > EPS) nodes.push({ id: "gout", col: 1, value: sG + bG, color: COLORS.grid, icon: "grid", label: narrow ? t.exportShort : t.export, sub: kw(sG + bG) });
+      nodes.push({ id: "bin", col: 1, value: bc, color: COLORS.battIn, icon: "battery", label: battLabel, sub: bc > EPS ? `${t.charging} ${kw(bc)}` : t.idle });
+    if (sG + bG > EPS) nodes.push({ id: "gout", col: 1, value: sG + bG, color: COLORS.export, icon: "grid", label: narrow ? t.exportShort : t.export, sub: kw(sG + bG) });
     comps.forEach((c, i) => {
       const value = used[i];
       const color = c.mode !== "auto" ? COLORS.manual : value > EPS || c.on ? COLORS.on : "var(--secondary-text-color)";
@@ -1979,8 +1993,8 @@ class HomeSaldoPanel extends HTMLElement {
     link("sun", "house", sH, COLORS.sun);
     link("sun", "bin", sB, COLORS.sun);
     link("sun", "gout", sG, COLORS.sun);
-    link("bout", "house", bH, COLORS.battery);
-    link("bout", "gout", bG, COLORS.battery);
+    link("bout", "house", bH, COLORS.battOut);
+    link("bout", "gout", bG, COLORS.battOut);
     link("gin", "house", gH, COLORS.grid);
     link("gin", "bin", gB, COLORS.grid);
     comps.forEach((_, i) => link("house", `c${i}`, used[i], null));
@@ -3621,7 +3635,9 @@ class HomeSaldoPanel extends HTMLElement {
 
 const STYLE = `
   :host { display: block; min-height: 100vh; background: var(--primary-background-color); color: var(--primary-text-color);
-    font-family: var(--paper-font-body1_-_font-family, Roboto, sans-serif); --hs-sun: #f2b134; --hs-grid: #7aa2d6;
+    font-family: var(--paper-font-body1_-_font-family, Roboto, sans-serif); --hs-sun: var(--energy-solar-color, #ff9800); --hs-grid: var(--energy-grid-consumption-color, #488fc2);
+    --hs-export: var(--energy-grid-return-color, #8353d1); --hs-batt-in: var(--energy-battery-in-color, #f06292);
+    --hs-batt-out: var(--energy-battery-out-color, #4db6ac);
     --hs-on: #2bb091; --hs-manual: #a371f7; --hs-sun-text: var(--hs-sun); --hs-on-text: var(--hs-on);
     --hs-ok-text: var(--hs-on-text); --hs-ok-line: rgba(43, 176, 145, 0.45); --hs-ok-bg: rgba(43, 176, 145, 0.08);
     --hs-warn-text: #f0a020; --hs-warn-line: rgba(240, 160, 32, 0.5); --hs-warn-bg: rgba(240, 160, 32, 0.08); }
@@ -3683,13 +3699,13 @@ const STYLE = `
   .ev-sun-svg { width: 100%; height: auto; display: block; }
   .ev-gl { stroke: var(--divider-color); stroke-width: 0.5; }
   .ev-ax { font-size: 11px; fill: var(--secondary-text-color); }
-  .ev-sun { fill: var(--hs-sun); } .ev-green { fill: var(--hs-on); } .ev-batt { fill: var(--hs-grid); }
+  .ev-sun { fill: var(--hs-sun); } .ev-green { fill: var(--hs-on); } .ev-batt { fill: var(--hs-batt-in); }
   .ev-house { fill: var(--secondary-text-color); opacity: 0.35; }
   .ev-line { fill: none; stroke: var(--primary-text-color); stroke-width: 1.5; stroke-dasharray: 5 4; }
   .evsun-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--secondary-text-color); margin: 4px 0 8px; }
   .evsun-leg .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
   .evsun-leg .sw.ev-sun { background: var(--hs-sun); } .evsun-leg .sw.ev-green { background: var(--hs-on); }
-  .evsun-leg .sw.ev-batt { background: var(--hs-grid); } .evsun-leg .sw.ev-house { background: var(--secondary-text-color); opacity: 0.35; }
+  .evsun-leg .sw.ev-batt { background: var(--hs-batt-in); } .evsun-leg .sw.ev-house { background: var(--secondary-text-color); opacity: 0.35; }
   .evsun-leg .sw.ev-line { height: 0; border-top: 2px dashed var(--primary-text-color); border-radius: 0; vertical-align: 3px; }
   .evsun-start { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
   .evsun-start input[type=range] { flex: 1; min-width: 140px; accent-color: var(--hs-on); }
@@ -3893,18 +3909,18 @@ const STYLE = `
   .status { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
   svg.ring { width: 136px; height: 136px; flex: none; overflow: visible; }
   .ringbox { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: none; width: 190px; }
-  .ring-seg { fill: none; }
-  .ring-seg.outer, .ring-bg.outer { stroke-width: 10; }
-  .ring-seg.inner, .ring-bg.inner { stroke-width: 7; }
-  .ring-seg.inner { opacity: .75; }
+  .ring-seg { fill: none; stroke-width: 12; }
   .s-sun { stroke: var(--hs-sun); background: var(--hs-sun); }
-  .s-battery { stroke: var(--hs-on); background: var(--hs-on); }
+  .s-battin { stroke: var(--hs-batt-in); background: var(--hs-batt-in); }
+  .s-battout { stroke: var(--hs-batt-out); background: var(--hs-batt-out); }
   .s-grid { stroke: var(--hs-grid); background: var(--hs-grid); }
-  .ring-legend { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: var(--secondary-text-color); width: 100%; }
+  .s-export { stroke: var(--hs-export); background: var(--hs-export); }
+  .ring-legend { display: flex; flex-direction: column; gap: 8px; font-size: 11.5px; color: var(--secondary-text-color); width: 100%; }
   .rl { display: flex; flex-wrap: wrap; gap: 2px 8px; justify-content: center; }
   .rl b { width: 100%; text-align: center; font-weight: 500; color: var(--primary-text-color); }
   .rl span, .sb-l span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-  .sw.s-sun, .sw.s-battery, .sw.s-grid { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+  .sw.s-sun, .sw.s-battin, .sw.s-battout, .sw.s-grid, .sw.s-export { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+  .rl .sb-bar { width: 100%; height: 10px; margin: 2px 0 1px; }
   .saldo { margin-top: 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--divider-color); }
   .saldo-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
   .sb { display: grid; grid-template-columns: 120px 1fr; gap: 3px 10px; align-items: center; margin-bottom: 8px; font-size: 13px; }
@@ -3914,7 +3930,7 @@ const STYLE = `
   .sb-l { grid-column: 2; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--secondary-text-color); }
   .saldo-t { margin: 4px 0 0; font-size: 13px; }
   svg.ring text { font-family: inherit; text-anchor: middle; }
-  .ring-bg { fill: none; stroke: var(--divider-color); stroke-width: 11; }
+  .ring-bg { fill: none; stroke: var(--divider-color); stroke-width: 12; }
   .ring-v { fill: var(--primary-text-color); font-size: 28px; font-weight: 600; }
   .ring-u { font-size: 16px; font-weight: 500; }
   .ring-l { fill: var(--secondary-text-color); font-size: 10px; }
@@ -3999,7 +4015,7 @@ const STYLE = `
     background: var(--card-background-color); border: 2px solid var(--divider-color); position: relative; z-index: 1; box-sizing: border-box; }
   .cnode svg { width: 18px; height: 18px; fill: currentColor; }
   .cnode.sun { color: ${COLORS.sun}; border-color: ${COLORS.sun}; }
-  .cnode.batt { color: ${COLORS.battery}; border-color: ${COLORS.battery}; }
+  .cnode.batt { color: ${COLORS.battOut}; border-color: ${COLORS.battOut}; }
   .cnode.grid { color: ${COLORS.grid}; border-color: ${COLORS.grid}; }
   .cnode.num { font-size: 13px; font-weight: 600; color: var(--primary-text-color); }
   .ctext { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -4218,7 +4234,7 @@ const STYLE = `
   .tl-allowed { fill: var(--divider-color); opacity: 0.75; }
   .tl-expected { fill: none; stroke: var(--hs-on); stroke-width: 1.5; stroke-dasharray: 4 3; }
   .tl-ran { fill: var(--hs-on); }
-  .tl-batt { fill: var(--hs-sun); }
+  .tl-batt { fill: var(--hs-batt-in); }
   .tl-sim { fill: var(--hs-on); fill-opacity: 0.35; stroke: var(--hs-on); stroke-width: 1; stroke-dasharray: 3 2; }
   .tl-now { stroke: var(--error-color, #db4437); stroke-width: 1.5; }
   .tlwrap { position: relative; }
@@ -4244,15 +4260,15 @@ const STYLE = `
   .sw { width: 14px; height: 10px; border-radius: 3px; display: inline-block; margin-left: 10px; box-sizing: border-box; }
   .sw:first-child { margin-left: 0; }
   .sw.fc { width: 18px; height: 0; border-radius: 0; border-top: 2px dashed var(--hs-sun); }
-  .sw.sun { background: rgba(242, 177, 52, 0.35); border: 1.5px solid var(--hs-sun); }
+  .sw.sun { background: color-mix(in srgb, var(--hs-sun) 35%, transparent); border: 1.5px solid var(--hs-sun); }
   .sw.surplus { background: var(--hs-on); opacity: 0.75; }
   .sw.house { width: 18px; height: 3px; border-radius: 2px; background: var(--secondary-text-color); }
   .sw.allowed { background: var(--divider-color); }
   .sw.expected { border: 1.5px dashed var(--hs-on); }
   .sw.ran { background: var(--hs-on); }
-  .sw.batt { background: var(--hs-sun); }
+  .sw.batt { background: var(--hs-batt-in); }
   .sw.sim { background: rgba(43, 176, 145, 0.35); border: 1px dashed var(--hs-on); }
-  .sw.night { background: rgba(122, 162, 214, 0.25); }
+  .sw.night { background: color-mix(in srgb, var(--hs-grid) 25%, transparent); }
   .plan-row { display: flex; gap: 4px 10px; flex-wrap: wrap; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--divider-color); font-size: 14px; }
 
   /* Settings as cards. */

@@ -8,7 +8,8 @@ the battery. In each it reads the values the panel marks with data-c="key=value"
 in every appliance window and on Now & next, in English and in Dutch, and checks:
 
 - the same key always has the same value (the sun now, who goes next and at what time, the trial);
-- the ring: both tracks are exactly 100%, and the middle is sun plus battery of the outer track;
+- the ring and the sun bar under it: their parts add up to the house and the sun shown, the sun to the
+  house is the same number in both, and the middle is sun plus battery of the house, as a share of it;
 - the home balance: each bar's total is the sum of its parts, "used yourself" is the sun to the
   house plus the battery, export and import hold at least the bars' grid parts, and the balance is
   their difference;
@@ -67,21 +68,24 @@ def check(values: dict[str, set[str]], where: str) -> list[str]:
     def near(a: float, b: float) -> bool:
         return abs(a - b) < 0.051
 
-    for ring in ("house", "sun"):
+    for ring, total in (("house", "ring-house"), ("sun", "sun-now")):
         parts = [key for key in one if key.startswith(f"ring-{ring}-")]
-        if parts and round(sum(val(k) for k in parts)) != 100:
-            problems.append(f"{where}: ring {ring} adds up to {sum(val(k) for k in parts)}%")
-    if one.get("ring-own") and "ring-house-sun" in one:
-        if round(val("ring-own")) != round(val("ring-house-sun") + val("ring-house-battery")):
-            problems.append(f"{where}: ring middle {one['ring-own']}% is not sun + battery of the house")
+        if parts and not near(val(total), sum(val(k) for k in parts)):
+            problems.append(f"{where}: {ring} {one.get(total)} kW is not the sum of its parts")
+    if "ring-house-sun" in one and "ring-sun-house" in one and one["ring-house-sun"] != one["ring-sun-house"]:
+        problems.append(f"{where}: sun to the house is {one['ring-house-sun']} in the ring, {one['ring-sun-house']} under it")
+    if one.get("ring-own") and val("ring-house") > 0:
+        own = round(100 * (val("ring-house-sun") + val("ring-house-battery")) / val("ring-house"))
+        if round(val("ring-own")) != own:
+            problems.append(f"{where}: ring middle {one['ring-own']}% is not sun + battery of the house ({own}%)")
     for bar in ("sun", "use"):
         parts = [key for key in one if key.startswith(f"saldo-{bar}-")]
         if parts and not near(val(f"saldo-{bar}"), sum(val(k) for k in parts)):
             problems.append(f"{where}: {bar} bar {one[f'saldo-{bar}']} is not the sum of its parts")
     if "saldo-self" in one:
-        if "saldo-sun-sun" in one and not near(val("saldo-self"), val("saldo-sun-sun") + val("saldo-sun-battery")):
+        if "saldo-sun-house" in one and not near(val("saldo-self"), val("saldo-sun-house") + val("saldo-sun-battery")):
             problems.append(f"{where}: used yourself {one['saldo-self']} is not sun to house + battery")
-        if val("saldo-out") + 0.05 < val("saldo-sun-grid") or val("saldo-in") + 0.05 < val("saldo-use-grid"):
+        if val("saldo-out") + 0.05 < val("saldo-sun-export") or val("saldo-in") + 0.05 < val("saldo-use-grid"):
             problems.append(f"{where}: export or import is less than the grid part of its bar")
         if not near(val("saldo-net"), abs(val("saldo-out") - val("saldo-in"))):
             problems.append(f"{where}: the balance {one['saldo-net']} is not export minus import")

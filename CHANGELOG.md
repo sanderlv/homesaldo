@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.32.4
+
+Clearer colours and one ring.
+
+- **The colours of Home Assistant's energy dashboard, one meaning each**: orange the sun, blue power from the grid, purple power back to the grid, pink the battery charging, teal the battery delivering. Before, blue meant both taking from and returning to the grid, and yellow meant the sun in one ring and the house in the other. They follow your theme: a theme that changes Home Assistant's energy colours changes them in HomeSaldo too. The same colours in the ring, the home balance, the flows, the circles, the car's sun chart and the day plan.
+- **One ring instead of two.** The ring shows where the house gets its power now, with the own share in the middle. Where the sun goes now is a bar under it, like the bars of the home balance today.
+- **Numbers you can check by hand.** Ring and bar show their parts in kW, and these add up to the house and the sun shown; the middle is worked out from those same numbers. Before, *House 0.8 kW* and *sun 0.4 kW* could come with 53% in the middle.
+
 ## 0.32.3
 
 - **Thumbs in the logbook are for admins only, on the server too.** The panel already showed them only to admins; now the `homesaldo/feedback` command checks it as well, like every other command that changes something. Thanks to @frenck for the review.
