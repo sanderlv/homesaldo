@@ -104,7 +104,7 @@ The panel follows your Home Assistant theme, light or dark.
 
 ### Appliances
 
-**Where the sun goes now**, on one kW scale. The sun at the top, then each appliance in its order: it gets the sun minus what the appliances above it use right now. A solid bar is what it uses; a dashed block is what it needs to start. A block that reaches past the sun line waits, and the striped part beyond the line is what it is short. Everything that fits runs at the same time: the order only counts when the sun is short. Tap a row to open the appliance.
+**Where the sun goes now**, on one kW scale. The sun at the top, then each appliance in its order: it gets the sun minus what the appliances above it use right now. A solid bar is what it uses; a dashed block is what it needs to start. A block that reaches past the sun line waits, and the striped part beyond the line is what it is short. Everything that fits runs at the same time: the order only counts when the sun is short. The thresholds already leave room for the rest of your house, so it does not count here; the last row, **Not shared out yet**, says what really is left of the sun: into the battery and back to the grid, as under the ring on the dashboard. Tap a row to open the appliance.
 
 ![Where the sun goes now](images/stills/sun-chart.png)
 
@@ -426,7 +426,7 @@ Een nieuwe installatie begint met een korte kaart **Aan de slag** op het dashboa
   - **Gekoppeld**: wat elke entity voor HomeSaldo doet: **Bedient** (*Thermostaat Woonkamer*), **Meet het vermogen** (*Xtend Power*), **Leest** (een buitensensor, het bereik van de auto, een klaar-sensor).
 
   Klik op een stand, sensorwaarde of entity-naam voor het gewone Home Assistant-venster van die entity. Het paneel volgt je Home Assistant-thema, licht of donker.
-- **Verbruikers**: bovenaan **Waar de zon nu heen gaat**, alles op één schaal in kW. Elke verbruiker krijgt de zon min wat de verbruikers boven hem nu gebruiken; een volle balk is wat hij gebruikt, een gestippeld blok wat hij nodig heeft om te starten. Steekt dat blok voorbij de zonlijn, dan wacht hij, en het gearceerde stuk is het tekort. Alles wat past draait tegelijk: de volgorde telt alleen als de zon tekortschiet.
+- **Verbruikers**: bovenaan **Waar de zon nu heen gaat**, alles op één schaal in kW. Elke verbruiker krijgt de zon min wat de verbruikers boven hem nu gebruiken; een volle balk is wat hij gebruikt, een gestippeld blok wat hij nodig heeft om te starten. Steekt dat blok voorbij de zonlijn, dan wacht hij, en het gearceerde stuk is het tekort. Alles wat past draait tegelijk: de volgorde telt alleen als de zon tekortschiet. De drempels houden al ruimte voor de rest van je huis, daarom telt die hier niet mee; de laatste rij, **Nog niet verdeeld**, zegt wat er echt van de zon overblijft: naar de batterij en terug naar het net, net als onder de ring op het dashboard.
 
   ![Waar de zon nu heen gaat](images/stills/nl/sun-chart.png)
 

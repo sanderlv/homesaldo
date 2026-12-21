@@ -228,11 +228,11 @@ const TEXTS = {
     orderHelp: "The order counts when the sun is short: the one higher up gets it first. Tap an appliance for its rules. Drag ≡ to change the order; the eye shows or hides an appliance on the dashboard.",
     orderHelpView: "The order counts when the sun is short: the one higher up gets it first. Tap an appliance for its rules. Only an administrator can change the order.",
     sunChart: {
-      signalSun: "Sun", signalExport: "Surplus", free: "Still free", on: "on", charging: "charging", sent: "notification sent",
+      signalSun: "Sun", signalExport: "Surplus", free: "Not shared out yet", really: (parts) => `really ${parts || "nothing"}`, reallyB: "to battery", reallyG: "export", on: "on", charging: "charging", sent: "notification sent",
       short: (kw) => `${kw} kW short`, waits: "waits", sim: "simulation", noSignal: "No measurement of the sun right now.",
-      battFull: "full enough", away: "no car connected", battFirst: (pct) => `charges first, up to ${pct} %`,
-      legOn: "runs", legAvail: "left for it", legNeed: "needed to start", legShort: "short", legSun: "sun now",
-      help: "Everything on one scale, in kW. Each appliance gets the sun minus what the appliances above it use right now. The dashed block is what it needs to start; once it runs, what it really uses counts. A block that reaches past the sun line waits, and the part beyond the line is what is short. Everything that fits runs at the same time: the order only counts when the sun is short.",
+      battFull: "full enough", away: "not connected", battFirst: (pct) => `charges first, up to ${pct} %`,
+      legOn: "runs", legAvail: "sun left for it", legNeed: "needed to start", legShort: "short", legSun: "sun now",
+      help: "Everything on one scale, in kW. Each appliance gets the sun minus what the appliances above it use right now. The dashed block is what it needs to start; once it runs, what it really uses counts. A block that reaches past the sun line waits, and the part beyond the line is what is short. Everything that fits runs at the same time: the order only counts when the sun is short. The thresholds already leave room for the rest of your house, so it does not count here. What really is left of the sun stands under Not shared out yet: into the battery and back to the grid, as in the bar under the ring on the dashboard.",
     },
     chain: {
       surplus: "Solar surplus", sun: (kw) => `sun the house does not use itself (sun now ${kw} kW)`,
@@ -573,11 +573,11 @@ const TEXTS = {
     orderHelp: "De volgorde telt als de zon tekortschiet: wie hoger staat, krijgt eerst. Tik op een verbruiker voor zijn regels. Sleep ≡ om de volgorde te wijzigen; het oogje toont of verbergt een verbruiker op het dashboard.",
     orderHelpView: "De volgorde telt als de zon tekortschiet: wie hoger staat, krijgt eerst. Tik op een verbruiker voor zijn regels. Alleen een beheerder kan de volgorde wijzigen.",
     sunChart: {
-      signalSun: "Zon", signalExport: "Overschot", free: "Nog vrij", on: "aan", charging: "laadt", sent: "melding gestuurd",
+      signalSun: "Zon", signalExport: "Overschot", free: "Nog niet verdeeld", really: (parts) => `echt ${parts || "niets"}`, reallyB: "naar batterij", reallyG: "terug", on: "aan", charging: "laadt", sent: "melding gestuurd",
       short: (kw) => `${kw} kW tekort`, waits: "wacht", sim: "simulatie", noSignal: "Nu geen meting van de zon.",
-      battFull: "vol genoeg", away: "geen auto aangesloten", battFirst: (pct) => `laadt eerst, tot ${pct} %`,
-      legOn: "draait", legAvail: "nog vrij voor hem", legNeed: "nodig om te starten", legShort: "tekort", legSun: "zon nu",
-      help: "Alles op één schaal, in kW. Elke verbruiker krijgt de zon min wat de verbruikers boven hem nu gebruiken. Het gestippelde blok is wat hij nodig heeft om te starten; draait hij eenmaal, dan telt wat hij echt gebruikt. Steekt het blok voorbij de zonlijn, dan wacht hij, en het stuk voorbij de lijn is het tekort. Alles wat past draait tegelijk: de volgorde telt alleen als de zon tekortschiet.",
+      battFull: "vol genoeg", away: "niet aangesloten", battFirst: (pct) => `laadt eerst, tot ${pct} %`,
+      legOn: "draait", legAvail: "zon over voor hem", legNeed: "nodig om te starten", legShort: "tekort", legSun: "zon nu",
+      help: "Alles op één schaal, in kW. Elke verbruiker krijgt de zon min wat de verbruikers boven hem nu gebruiken. Het gestippelde blok is wat hij nodig heeft om te starten; draait hij eenmaal, dan telt wat hij echt gebruikt. Steekt het blok voorbij de zonlijn, dan wacht hij, en het stuk voorbij de lijn is het tekort. Alles wat past draait tegelijk: de volgorde telt alleen als de zon tekortschiet. De drempels houden al ruimte voor de rest van je huis, daarom telt die hier niet mee. Wat er echt van de zon overblijft, staat onder Nog niet verdeeld: naar de batterij en terug naar het net, net als in de balk onder de ring op het dashboard.",
     },
     chain: {
       surplus: "Zonoverschot", sun: (kw) => `zon die het huis niet zelf gebruikt (zon nu ${kw} kW)`,
@@ -2373,6 +2373,10 @@ class HomeSaldoPanel extends HTMLElement {
         <span class="sc-track">${bars}${line}</span></button>`;
     }).join("");
     const free = Math.max(0, signal - used);
+    // What really is left of the sun, as the bar under the ring on the dashboard shows it.
+    const real = shownSplit(splitFlows(hub));
+    const k10 = (n) => this._fmt(n / 10);
+    const really = real.sT > 0 ? `<small><span data-c="ring-sun-battery=${k10(real.sbT)}"></span><span data-c="ring-sun-export=${k10(real.sgT)}"></span>${esc(st.really([[real.sbT, st.reallyB], [real.sgT, st.reallyG]].filter(([v]) => v > 0).map(([v, w]) => `${w} ${k10(v)} kW`).join(" · ")))}</small>` : "";
     const ticks = [];
     for (let v = 0; v <= max + 1e-9; v += step) ticks.push(`<span style="left:${pct(v)}%">${this._fmt(v, step < 1 ? 1 : 0)}</span>`);
     return `<div class="card">${head}${this._helpText("sunchart", esc(st.help))}
@@ -2380,7 +2384,7 @@ class HomeSaldoPanel extends HTMLElement {
         <div class="sc-row fixed"><span class="sc-name"><b>${esc(label)}</b></span>
           <span class="sc-track"><span class="sc-bar sun" style="left:0;width:${pct(signal)}%">${kw(signal)} kW</span>${line}</span></div>
         ${battery}${body}
-        <div class="sc-row fixed"><span class="sc-name"><b>${esc(st.free)}</b><small>${kw(free)} kW</small></span>
+        <div class="sc-row fixed"><span class="sc-name"><b>${esc(st.free)}</b><small>${kw(free)} kW</small>${really}</span>
           <span class="sc-track"><span class="sc-bar free" style="left:${pct(Math.min(used, signal))}%;width:${pct(free)}%"></span>${line}</span></div>
         <div class="sc-row fixed sc-axis"><span class="sc-name"></span><span class="sc-ticks">${ticks.join("")}</span></div>
       </div>
@@ -4021,7 +4025,7 @@ const STYLE = `
   button.sc-row:hover { background: rgba(127, 127, 127, 0.08); }
   .sc-name { display: flex; flex-direction: column; min-width: 0; font-size: 13px; line-height: 1.25; }
   .sc-name b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .sc-name small { font-size: 12px; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sc-name small { font-size: 12px; color: var(--secondary-text-color); white-space: normal; overflow-wrap: anywhere; }
   .sc-name small.is-on { color: var(--hs-on-text); }
   .sc-name small.is-short { color: var(--hs-sun-text); }
   .sc-track { position: relative; height: 18px; }

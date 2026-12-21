@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.32.6
+
+- **Where the sun goes now: *Not shared out yet* instead of *Still free*.** The row is the sun no appliance counts on yet, not power that is free: the thresholds already leave room for the rest of your house, so the house does not count here. Under it, what really is left of the sun: *really export 0.6 kW*, the same numbers as the bar under the ring on the dashboard. The (i) explains it.
+- The legend says *sun left for it*, the words of the checklists, and a car that is not connected says so in full instead of being cut off.
+- The check before every release also looks at the Appliances tab.
+
 ## 0.32.5
 
 A critical look at every screen, and checks so it stays right.

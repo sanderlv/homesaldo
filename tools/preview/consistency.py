@@ -20,7 +20,7 @@ in every appliance window and on Now & next, in English and in Dutch, and checks
 - every colour in every legend means one thing: its label is one of the words declared for that
   colour below. A new legend, or a colour with a second meaning, fails until it is declared here.
 
-It looks at the dashboard in both views (flows and circles), every appliance window and Now & next.
+It looks at the dashboard in both views (flows and circles), every appliance window, Appliances and Now & next.
 """
 
 from __future__ import annotations
@@ -71,7 +71,7 @@ MEANINGS = {
     (240, 98, 146): ("the battery charging", {"batterij", "battery", "thuisbatterij eerst tot", "home battery first up to"}),
     (77, 182, 172): ("the battery delivering", {"batterij", "battery"}),
     (76, 175, 80): ("runs, or may run", {"draait", "runs", "draaide", "ran", "waarschijnlijk", "probably", "nog vrij voor hem",
-                                         "left for it", "uur waarin de auto op zon kan laden", "hour the car can charge on sun"}),
+                                         "left for it", "zon over voor hem", "sun left for it", "uur waarin de auto op zon kan laden", "hour the car can charge on sun"}),
 }
 NEUTRAL = {"rest van het huis", "rest of the house", "boven deze lijn laadt de auto op zon", "the car charges on sun above this line"}
 
@@ -220,7 +220,7 @@ def main(executable: str | None = None) -> int:
                 values: dict[str, set[str]] = defaultdict(set)
                 ids = page.evaluate("() => document.querySelector('homesaldo-panel')._data.components.map((c) => c.id)")
                 where = f"{lang} · {name}"
-                for view in ["dashboard:flows", "dashboard:circles", *[f"dialog:{i}" for i in ids], "plan"]:
+                for view in ["dashboard:flows", "dashboard:circles", *[f"dialog:{i}" for i in ids], "appliances", "plan"]:
                     tab = "dashboard" if view.startswith(("dialog:", "dashboard:")) else view
                     dialog = view.split(":", 1)[1] if view.startswith("dialog:") else ""
                     look = view.split(":", 1)[1] if view.startswith("dashboard:") else "flows"
