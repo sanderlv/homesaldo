@@ -13,11 +13,19 @@ in every appliance window and on Now & next, in English and in Dutch, and checks
 - the home balance: each bar's total is the sum of its parts, "used yourself" is the sun to the
   house plus the battery, export and import hold at least the bars' grid parts, and the balance is
   their difference;
-- trials that are on day 1 add up to what the dashboard says simulation gave today.
+- trials that are on day 1 add up to what the dashboard says simulation gave today;
+- any total shown with its parts shown (key and key-part) is exactly the sum of those parts;
+- every percentage marked with data-p="percent|part|total" is the part of the total as shown, so
+  you can work it out by hand from the numbers next to it;
+- every colour in every legend means one thing: its label is one of the words declared for that
+  colour below. A new legend, or a colour with a second meaning, fails until it is declared here.
+
+It looks at the dashboard in both views (flows and circles), every appliance window and Now & next.
 """
 
 from __future__ import annotations
 
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -38,6 +46,9 @@ SITUATIONS = [
     ("the grid filled the battery today", 0, {}, {"grid_battery": 1.2, "battery_grid": 0.4, "imported": 4.4, "exported": 5.9,
                                                     "sun_grid": 5.5, "grid_house": 3.2}, False, {}),
     ("sun comes later today", 0, {}, {}, False, LATER),
+    ("the circles", 2, {}, {}, False, {}),
+    ("an appliance set by hand", 4, {}, {}, False, {}),
+    ("on holiday", 10, {}, {}, False, {}),
     ("the next one goes after others", 0, {"signal_kw": 2.4, "next": {"id": "boiler", "name": "Kitchen boiler", "limit": 1.5,
                                                                         "signal": 0.8, "simulation": True}}, {}, False, LATER),
 ]
@@ -48,6 +59,75 @@ COLLECT = """() => {
   const tips = (p._data.tips || []).filter((t) => t.id.startsWith('live:')).map((t) => `tip-${t.id}=${t.text}`);
   return [...[...p.shadowRoot.querySelectorAll('[data-c]')].map((el) => el.dataset.c), ...tips];
 }"""
+
+
+# What each colour means, with the words its legends may use. The colours are Home Assistant's
+# energy colours (the panel's fallbacks, used when the theme has none) and HomeSaldo's green for "runs".
+MEANINGS = {
+    (255, 152, 0): ("the sun", {"zon", "sun", "huis", "house", "verwachting zon", "sun forecast", "zonoverschot",
+                                "solar surplus", "zon (verwachting)", "sun (forecast)", "nodig om te starten", "needed to start"}),
+    (72, 143, 194): ("power from the grid", {"net", "grid"}),
+    (131, 83, 209): ("power back to the grid", {"terug", "export"}),
+    (240, 98, 146): ("the battery charging", {"batterij", "battery", "thuisbatterij eerst tot", "home battery first up to"}),
+    (77, 182, 172): ("the battery delivering", {"batterij", "battery"}),
+    (76, 175, 80): ("runs, or may run", {"draait", "runs", "draaide", "ran", "waarschijnlijk", "probably", "nog vrij voor hem",
+                                         "left for it", "uur waarin de auto op zon kan laden", "hour the car can charge on sun"}),
+}
+NEUTRAL = {"rest van het huis", "rest of the house", "boven deze lijn laadt de auto op zon", "the car charges on sun above this line"}
+
+SWATCHES = """() => {
+  const p = document.querySelector('homesaldo-panel');
+  const out = [];
+  for (const sw of p.shadowRoot.querySelectorAll('.sw')) {
+    const cs = getComputedStyle(sw);
+    let color = cs.backgroundColor;
+    if (!color || color === 'rgba(0, 0, 0, 0)' || color === 'transparent') {
+      color = parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== 'none' ? cs.borderTopColor : '';
+    }
+    const label = (sw.parentElement?.textContent || '').replace(/[0-9.,%]+/g, ' ').replace(/\\s+/g, ' ').trim().toLowerCase();
+    if (color) out.push([color, label]);
+  }
+  return out;
+}"""
+
+PERCENTS = """() => [...document.querySelector('homesaldo-panel').shadowRoot.querySelectorAll('[data-p]')].map((el) => el.dataset.p)"""
+
+
+def rgb(css: str) -> tuple[int, int, int] | None:
+    """The colour without its transparency, from rgb(), rgba() or color(srgb ...)."""
+    nums = [float(x) for x in re.findall(r"[0-9.]+", css)]
+    if css.startswith("color(srgb") and len(nums) >= 3:
+        return tuple(round(v * 255) for v in nums[:3])
+    if css.startswith("rgb") and len(nums) >= 3:
+        return tuple(round(v) for v in nums[:3])
+    return None
+
+
+def check_colours(pairs: list[list[str]], where: str) -> list[str]:
+    problems: list[str] = []
+    for css, label in pairs:
+        colour = rgb(css)
+        if colour is None:
+            continue
+        if max(colour) - min(colour) < 12:  # grey or white: no meaning of its own
+            if label not in NEUTRAL:
+                problems.append(f"{where}: grey swatch for '{label}' is not declared")
+            continue
+        meaning = MEANINGS.get(colour)
+        if meaning is None:
+            problems.append(f"{where}: colour {colour} for '{label}' means nothing declared")
+        elif label not in meaning[1]:
+            problems.append(f"{where}: colour {colour} means {meaning[0]}, but its legend says '{label}'")
+    return problems
+
+
+def check_percents(marks: list[str], where: str) -> list[str]:
+    problems: list[str] = []
+    for mark in marks:
+        shown, part, total = mark.split("|")
+        if number(total) > 0 and round(100 * number(part) / number(total)) != int(shown):
+            problems.append(f"{where}: {shown}% is not {part} of {total}")
+    return problems
 
 
 def number(text: str) -> float:
@@ -68,20 +148,25 @@ def check(values: dict[str, set[str]], where: str) -> list[str]:
     def near(a: float, b: float) -> bool:
         return abs(a - b) < 0.051
 
-    for ring, total in (("house", "ring-house"), ("sun", "sun-now")):
-        parts = [key for key in one if key.startswith(f"ring-{ring}-")]
-        if parts and not near(val(total), sum(val(k) for k in parts)):
-            problems.append(f"{where}: {ring} {one.get(total)} kW is not the sum of its parts")
+    # Any total shown with its parts: key and key-part.
+    for key in one:
+        if ":" in key:
+            continue
+        parts = [k for k in one if k.startswith(f"{key}-") and "-" not in k[len(key) + 1:] and ":" not in k]
+        if parts and not near(val(key), sum(val(k) for k in parts)):
+            problems.append(f"{where}: {key} {one[key]} is not the sum of {', '.join(f'{k} {one[k]}' for k in sorted(parts))}")
+    parts = [key for key in one if key.startswith("ring-sun-")]
+    if parts and not near(val("sun-now"), sum(val(k) for k in parts)):
+        problems.append(f"{where}: the sun now {one.get('sun-now')} kW is not the sum of the bar under the ring")
+    for a, b in (("batt-charge-sun", "ring-sun-battery"), ("batt-discharge-house", "ring-house-battery")):
+        if a in one and b in one and one[a] != one[b]:
+            problems.append(f"{where}: {a} {one[a]} differs from {b} {one[b]}")
     if "ring-house-sun" in one and "ring-sun-house" in one and one["ring-house-sun"] != one["ring-sun-house"]:
         problems.append(f"{where}: sun to the house is {one['ring-house-sun']} in the ring, {one['ring-sun-house']} under it")
     if one.get("ring-own") and val("ring-house") > 0:
         own = round(100 * (val("ring-house-sun") + val("ring-house-battery")) / val("ring-house"))
         if round(val("ring-own")) != own:
             problems.append(f"{where}: ring middle {one['ring-own']}% is not sun + battery of the house ({own}%)")
-    for bar in ("sun", "use"):
-        parts = [key for key in one if key.startswith(f"saldo-{bar}-")]
-        if parts and not near(val(f"saldo-{bar}"), sum(val(k) for k in parts)):
-            problems.append(f"{where}: {bar} bar {one[f'saldo-{bar}']} is not the sum of its parts")
     if "saldo-self" in one:
         if "saldo-sun-house" in one and not near(val("saldo-self"), val("saldo-sun-house") + val("saldo-sun-battery")):
             problems.append(f"{where}: used yourself {one['saldo-self']} is not sun to house + battery")
@@ -134,17 +219,21 @@ def main(executable: str | None = None) -> int:
                 )
                 values: dict[str, set[str]] = defaultdict(set)
                 ids = page.evaluate("() => document.querySelector('homesaldo-panel')._data.components.map((c) => c.id)")
-                for view in ["dashboard", *[f"dialog:{i}" for i in ids], "plan"]:
-                    tab = "dashboard" if view.startswith("dialog:") else view
+                where = f"{lang} · {name}"
+                for view in ["dashboard:flows", "dashboard:circles", *[f"dialog:{i}" for i in ids], "plan"]:
+                    tab = "dashboard" if view.startswith(("dialog:", "dashboard:")) else view
                     dialog = view.split(":", 1)[1] if view.startswith("dialog:") else ""
+                    look = view.split(":", 1)[1] if view.startswith("dashboard:") else "flows"
                     page.evaluate(
-                        "([tab, dialog]) => { const p = document.querySelector('homesaldo-panel'); p._tab = tab; p._dialog = dialog || null; p._render(); }",
-                        [tab, dialog],
+                        "([tab, dialog, look]) => { const p = document.querySelector('homesaldo-panel'); p._tab = tab; p._view = look; p._dialog = dialog || null; p._render(); }",
+                        [tab, dialog, look],
                     )
                     for item in page.evaluate(COLLECT):
                         key, _, value = item.partition("=")
                         values[key].add(value)
-                problems += check(values, f"{lang} · {name}")
+                    problems += check_percents(page.evaluate(PERCENTS), f"{where} · {view}")
+                    problems += check_colours(page.evaluate(SWATCHES), f"{where} · {view}")
+                problems += check(values, where)
             page.close()
         browser.close()
     for problem in problems:

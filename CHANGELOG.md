@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.32.5
+
+A critical look at every screen, and checks so it stays right.
+
+- **The battery says where its power goes.** When the battery charges partly from the grid, or delivers partly to the grid, the status says so: *charging 0.4 kW, of which 0.3 kW from the grid*. With the bar under the ring (*battery 0.1*), that adds up.
+- **The circles show the house as the ring does.** Before, the house could show 2.7 kW in the circles and 2.5 kW in the ring. The battery now shows its kW too.
+- **An appliance in simulation shows its real state in the flows and circles**, as the power there is real; the flask says it is simulated. Before, a heat pump that was really on could show *Off*.
+- **Own sun per appliance in sun, battery and grid**, in kWh and in the colours of the home balance. The sun of the appliances HomeSaldo runs live adds up to the number in the green card, which now says which appliances it counts.
+- **Colours with one meaning, everywhere.** *Set by hand* no longer has the purple of export; it is shown in the text colour. Green (runs) is no longer the teal of the battery. In the day plan the solar surplus is orange (sun) instead of green, the battery's expected hours pink, and the room for the sun a grey block instead of the grid's blue. Appliance icons are neutral.
+- **Clearer words.** The car's checklist says *Not full yet* instead of *Room for the sun*, which is the night feature. *on sun now* became *during the day on sun only*, so it no longer reads as charging when the car is not. The go-live advice says *would have used live*.
+- **A trial without its own start date counts today only**, as its sentence says.
+- **A car that is not connected does not wait for sun.** *Where the sun goes now* says *no car connected* instead of *waiting* with a block it would need.
+- **The check before every release** (`tools/preview/consistency.py`) now also checks every total against its parts, every percentage against the numbers next to it, and the meaning of every colour in every legend, in the flows and the circles, by hand and on holiday. `CONTRIBUTING.md` has a list for looking at every screen as a new user.
+- **The demo tells a story that adds up**: reasons and checklists follow the sun of the scene and what the appliances above take, the go-live advice only for an appliance in simulation, and the washer's best moment also in the day plan.
+
 ## 0.32.4
 
 Clearer colours and one ring.
