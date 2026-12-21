@@ -99,7 +99,7 @@ async def test_the_car_and_a_message_have_checks_too(hass: HomeAssistant) -> Non
     await runtime.async_evaluate()
     texts = [text for _ok, text in _texts(car)]
     assert "The car is plugged in" in texts
-    assert any(text.startswith("Room for the sun: 236 km") for text in texts)
+    assert any(text.startswith("Not full yet: 236 km") for text in texts)
     assert any(text.startswith("More than") for text in texts)
 
     hass.states.async_set("sensor.charger_state", "disconnected")
