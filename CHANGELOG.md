@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.33.0
+
+Choose how you see the house and the sun.
+
+- **Two rings, two bars, or a ring and a bar.** Icons at the top right of the system status; each Home Assistant user chooses for himself, and Home Assistant remembers it per user (the choice between flows and circles too, which before was kept per browser). New users start with two rings. The choice applies to now and to the home balance of today alike.
+- **Two rings side by side**: the house (where its power comes from) and the sun (where it goes). In the middle the total, *0.8 kW use* and *0.4 kW produced*, instead of a percentage.
+- **Fewer small numbers, with icons.** Under a ring or bar only the parts above zero, each with an icon for sun, battery, grid or house in its colour and its number; together they are the total. The own sun per appliance in Now & next uses the same icons.
+- The house is always first, then the sun, in every look.
+- On a narrow card the status list goes under the rings instead of being squeezed next to them.
+- The check before every release looks at all three looks, and at the colours of the icons too.
+
 ## 0.32.6
 
 - **Where the sun goes now: *Not shared out yet* instead of *Still free*.** The row is the sun no appliance counts on yet, not power that is free: the thresholds already leave room for the rest of your house, so the house does not count here. Under it, what really is left of the sun: *really export 0.6 kW*, the same numbers as the bar under the ring on the dashboard. The (i) explains it.

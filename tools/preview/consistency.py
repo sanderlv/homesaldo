@@ -8,8 +8,8 @@ the battery. In each it reads the values the panel marks with data-c="key=value"
 in every appliance window and on Now & next, in English and in Dutch, and checks:
 
 - the same key always has the same value (the sun now, who goes next and at what time, the trial);
-- the ring and the sun bar under it: their parts add up to the house and the sun shown, the sun to the
-  house is the same number in both, and the middle is sun plus battery of the house, as a share of it;
+- the house and the sun, in all three looks (two rings, two bars, ring and bar): their parts add up to
+  the totals shown, and sun to the house is the same number for both;
 - the home balance: each bar's total is the sum of its parts, "used yourself" is the sun to the
   house plus the battery, export and import hold at least the bars' grid parts, and the balance is
   their difference;
@@ -17,10 +17,11 @@ in every appliance window and on Now & next, in English and in Dutch, and checks
 - any total shown with its parts shown (key and key-part) is exactly the sum of those parts;
 - every percentage marked with data-p="percent|part|total" is the part of the total as shown, so
   you can work it out by hand from the numbers next to it;
-- every colour in every legend means one thing: its label is one of the words declared for that
-  colour below. A new legend, or a colour with a second meaning, fails until it is declared here.
+- every colour in every legend means one thing, for swatches and for the icons next to the numbers:
+  its label is one of the words declared for that colour below. A new legend, or a colour with a second meaning, fails until it is declared here.
 
-It looks at the dashboard in both views (flows and circles), every appliance window, Appliances and Now & next.
+It looks at the dashboard in both views (flows and circles) and all three looks, every appliance window,
+Appliances and Now & next.
 """
 
 from __future__ import annotations
@@ -78,6 +79,9 @@ NEUTRAL = {"rest van het huis", "rest of the house", "boven deze lijn laadt de a
 SWATCHES = """() => {
   const p = document.querySelector('homesaldo-panel');
   const out = [];
+  for (const ei of p.shadowRoot.querySelectorAll('.ei')) {
+    out.push([getComputedStyle(ei.querySelector('svg')).fill, (ei.dataset.l || '').trim().toLowerCase()]);
+  }
   for (const sw of p.shadowRoot.querySelectorAll('.sw')) {
     const cs = getComputedStyle(sw);
     let color = cs.backgroundColor;
@@ -163,10 +167,6 @@ def check(values: dict[str, set[str]], where: str) -> list[str]:
             problems.append(f"{where}: {a} {one[a]} differs from {b} {one[b]}")
     if "ring-house-sun" in one and "ring-sun-house" in one and one["ring-house-sun"] != one["ring-sun-house"]:
         problems.append(f"{where}: sun to the house is {one['ring-house-sun']} in the ring, {one['ring-sun-house']} under it")
-    if one.get("ring-own") and val("ring-house") > 0:
-        own = round(100 * (val("ring-house-sun") + val("ring-house-battery")) / val("ring-house"))
-        if round(val("ring-own")) != own:
-            problems.append(f"{where}: ring middle {one['ring-own']}% is not sun + battery of the house ({own}%)")
     if "saldo-self" in one:
         if "saldo-sun-house" in one and not near(val("saldo-self"), val("saldo-sun-house") + val("saldo-sun-battery")):
             problems.append(f"{where}: used yourself {one['saldo-self']} is not sun to house + battery")
@@ -220,13 +220,14 @@ def main(executable: str | None = None) -> int:
                 values: dict[str, set[str]] = defaultdict(set)
                 ids = page.evaluate("() => document.querySelector('homesaldo-panel')._data.components.map((c) => c.id)")
                 where = f"{lang} · {name}"
-                for view in ["dashboard:flows", "dashboard:circles", *[f"dialog:{i}" for i in ids], "appliances", "plan"]:
+                dashboards = ["dashboard:flows:rings", "dashboard:circles:bars", "dashboard:flows:ringbar"]
+                for view in [*dashboards, *[f"dialog:{i}" for i in ids], "appliances", "plan"]:
                     tab = "dashboard" if view.startswith(("dialog:", "dashboard:")) else view
                     dialog = view.split(":", 1)[1] if view.startswith("dialog:") else ""
-                    look = view.split(":", 1)[1] if view.startswith("dashboard:") else "flows"
+                    flows, look = view.split(":")[1:] if view.startswith("dashboard:") else ("flows", "rings")
                     page.evaluate(
-                        "([tab, dialog, look]) => { const p = document.querySelector('homesaldo-panel'); p._tab = tab; p._view = look; p._dialog = dialog || null; p._render(); }",
-                        [tab, dialog, look],
+                        "([tab, dialog, flows, look]) => { const p = document.querySelector('homesaldo-panel'); p._tab = tab; p._view = flows; p._look = look; p._dialog = dialog || null; p._render(); }",
+                        [tab, dialog, flows, look],
                     )
                     for item in page.evaluate(COLLECT):
                         key, _, value = item.partition("=")
