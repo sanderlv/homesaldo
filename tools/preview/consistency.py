@@ -8,8 +8,8 @@ the battery. In each it reads the values the panel marks with data-c="key=value"
 in every appliance window and on Now & next, in English and in Dutch, and checks:
 
 - the same key always has the same value (the sun now, who goes next and at what time, the trial);
-- the house and the sun, in all three looks (two rings, two bars, ring and bar): their parts add up to
-  the totals shown, and sun to the house is the same number for both;
+- today's use, as a ring and as a bar, and the line with where the sun went: their parts add up to the
+  totals shown;
 - the home balance: each bar's total is the sum of its parts, "used yourself" is the sun to the
   house plus the battery, export and import hold at least the bars' grid parts, and the balance is
   their difference;
@@ -17,10 +17,11 @@ in every appliance window and on Now & next, in English and in Dutch, and checks
 - any total shown with its parts shown (key and key-part) is exactly the sum of those parts;
 - every percentage marked with data-p="percent|part|total" is the part of the total as shown, so
   you can work it out by hand from the numbers next to it;
+- the system status card has one picture (today's use), and in it every number shows once;
 - every colour in every legend means one thing, for swatches and for the icons next to the numbers:
   its label is one of the words declared for that colour below. A new legend, or a colour with a second meaning, fails until it is declared here.
 
-It looks at the dashboard in both views (flows and circles) and all three looks, every appliance window,
+It looks at the dashboard in both views (flows and circles) and both looks (ring and bar), every appliance window,
 Appliances and Now & next.
 """
 
@@ -94,6 +95,21 @@ SWATCHES = """() => {
   return out;
 }"""
 
+ONCE = """() => {
+  const card = document.querySelector('homesaldo-panel').shadowRoot.querySelector('.status')?.closest('.card');
+  if (!card) return [];
+  const problems = [];
+  const pictures = card.querySelectorAll('svg.ring, .sb-bar').length;
+  if (pictures > 1) problems.push(`the status card has ${pictures} pictures`);
+  const seen = {};
+  for (const el of card.querySelectorAll('[data-c]')) {
+    const key = el.dataset.c.split('=')[0];
+    seen[key] = (seen[key] || 0) + 1;
+  }
+  for (const [key, n] of Object.entries(seen)) if (n > 1) problems.push(`${key} shows ${n} times in the status card`);
+  return problems;
+}"""
+
 PERCENTS = """() => [...document.querySelector('homesaldo-panel').shadowRoot.querySelectorAll('[data-p]')].map((el) => el.dataset.p)"""
 
 
@@ -159,10 +175,7 @@ def check(values: dict[str, set[str]], where: str) -> list[str]:
         parts = [k for k in one if k.startswith(f"{key}-") and "-" not in k[len(key) + 1:] and ":" not in k]
         if parts and not near(val(key), sum(val(k) for k in parts)):
             problems.append(f"{where}: {key} {one[key]} is not the sum of {', '.join(f'{k} {one[k]}' for k in sorted(parts))}")
-    parts = [key for key in one if key.startswith("ring-sun-")]
-    if parts and not near(val("sun-now"), sum(val(k) for k in parts)):
-        problems.append(f"{where}: the sun now {one.get('sun-now')} kW is not the sum of the bar under the ring")
-    for a, b in (("batt-charge-sun", "ring-sun-battery"), ("batt-discharge-house", "ring-house-battery")):
+    for a, b in (("batt-charge-sun", "real-battery"),):
         if a in one and b in one and one[a] != one[b]:
             problems.append(f"{where}: {a} {one[a]} differs from {b} {one[b]}")
     if "ring-house-sun" in one and "ring-sun-house" in one and one["ring-house-sun"] != one["ring-sun-house"]:
@@ -220,11 +233,11 @@ def main(executable: str | None = None) -> int:
                 values: dict[str, set[str]] = defaultdict(set)
                 ids = page.evaluate("() => document.querySelector('homesaldo-panel')._data.components.map((c) => c.id)")
                 where = f"{lang} · {name}"
-                dashboards = ["dashboard:flows:rings", "dashboard:circles:bars", "dashboard:flows:ringbar"]
+                dashboards = ["dashboard:flows:ring", "dashboard:circles:bar"]
                 for view in [*dashboards, *[f"dialog:{i}" for i in ids], "appliances", "plan"]:
                     tab = "dashboard" if view.startswith(("dialog:", "dashboard:")) else view
                     dialog = view.split(":", 1)[1] if view.startswith("dialog:") else ""
-                    flows, look = view.split(":")[1:] if view.startswith("dashboard:") else ("flows", "rings")
+                    flows, look = view.split(":")[1:] if view.startswith("dashboard:") else ("flows", "ring")
                     page.evaluate(
                         "([tab, dialog, flows, look]) => { const p = document.querySelector('homesaldo-panel'); p._tab = tab; p._view = flows; p._look = look; p._dialog = dialog || null; p._render(); }",
                         [tab, dialog, flows, look],
@@ -233,6 +246,7 @@ def main(executable: str | None = None) -> int:
                         key, _, value = item.partition("=")
                         values[key].add(value)
                     problems += check_percents(page.evaluate(PERCENTS), f"{where} · {view}")
+                    problems += [f"{where} · {view}: {p}" for p in page.evaluate(ONCE)]
                     problems += check_colours(page.evaluate(SWATCHES), f"{where} · {view}")
                 problems += check(values, where)
             page.close()

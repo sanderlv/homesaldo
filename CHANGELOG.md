@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.34.0b1
+
+Beta. One picture instead of four rings.
+
+- **The system status shows each number once.** The rings for now are gone from it: what happens now is in Flows / Circles, which shows it per appliance too. The status keeps its rows (sun now, who goes next, the battery, night and holiday).
+- **Home balance today is one picture: what the house used today and where it came from**, as a ring (*21.8 kWh used* in the middle) or a bar. Next to it each part with its icon, number and words (*14.3 from your sun*, *4.3 from the battery*, *3.2 from the grid*), only the parts above zero.
+- **Where your sun went is one line**, only when there was sun: *Your sun (24.6 kWh) went to: the house 14.3, the battery 4.8, the grid 5.5*.
+- **Two key numbers instead of a long sentence**: *Balanced at home: 19.1 kWh · with the grid: 2.3 kWh out on balance*.
+- **Ring or bar**, with the icons next to Home balance today, per Home Assistant user. *Two rings* and *ring and bar* are gone; who chose bars keeps bars.
+- **Betas.** A version with a b, like this one, is a pre-release: only who turns on the Pre-release switch of HomeSaldo (Marketplace, or HACS before 2026.11; see the README) gets it. Everyone else gets an update when the tested version comes out. The demo on homesaldo.com stays on the tested version.
+- The check before every release also checks that the status card has one picture and shows every number once.
+
 ## 0.33.0
 
 Choose how you see the house and the sun.

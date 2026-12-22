@@ -2,6 +2,8 @@ name: Release
 
 # After Validate passes on main, create a GitHub release for the version in
 # manifest.json if it does not exist yet. The notes come from CHANGELOG.md.
+# A version with a letter (0.34.0b1) becomes a pre-release: HACS and the
+# Marketplace offer it only to users who turned on its Pre-release switch.
 on:
   workflow_run:
     workflows: [Validate]
@@ -36,4 +38,6 @@ jobs:
             found { print }
           ' CHANGELOG.md > notes.md
           if [ ! -s notes.md ]; then echo "Release ${version}" > notes.md; fi
-          gh release create "$tag" --target "$SHA" --title "$version" --notes-file notes.md
+          pre=""
+          if [[ "$version" =~ [a-z] ]]; then pre="--prerelease"; fi
+          gh release create "$tag" --target "$SHA" --title "$version" --notes-file notes.md $pre

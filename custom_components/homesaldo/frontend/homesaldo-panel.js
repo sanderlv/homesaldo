@@ -86,14 +86,16 @@ const TEXTS = {
       nextSim: (kw, name, limit, left) => `The sun gives ${kw} kW now; ${name} would go on next, at ${limit} kW${left ? ` left for it (now ${left.left} kW)` : ""}.`,
       sun: (kw) => `The sun gives ${kw} kW now.`,
       dark: "No sun now; HomeSaldo waits for the next sunny hours." },
-    flowRing: { noSun: "No sun", houseTitle: "House", sunTitle: "Sun", houseWord: "use", sunWord: "produced",
-      from: { sun: "sun", battery: "battery", grid: "grid" }, to: { house: "house", battery: "battery", grid: "export" },
-      houseAria: "Where the house gets its power", sunAria: "Where the sun goes" },
-    looks: { rings: "Two rings", bars: "Two bars", ringbar: "Ring and bar" },
+    flowRing: { from: { sun: "sun", battery: "battery", grid: "grid" }, to: { house: "house", battery: "battery", grid: "export" },
+      fromLong: { sun: "from your sun", battery: "from the battery", grid: "from the grid" },
+      toLong: { house: "the house", battery: "the battery", export: "the grid" } },
+    looks: { ring: "Ring", bar: "Bar" },
     saldo: { title: "Home balance today",
-      self: (kwh) => `Balanced at home: ${kwh} kWh of your own sun used yourself.`,
+      used: "used", usedHead: (kwh) => `Used: ${kwh} kWh`, aria: "Where your power came from today",
+      sunWent: (kwh) => `Your sun (${kwh} kWh) went to:`,
+      self: (kwh) => `Balanced at home: ${kwh} kWh`,
       grid: (out, inn) => `With the grid: ${out} kWh out, ${inn} kWh in`,
-      net: (kwh, out) => `on balance ${kwh} kWh ${out ? "out" : "in"}.`,
+      net: (kwh, out) => `with the grid: ${kwh} kWh ${out ? "out" : "in"} on balance`,
       gridToBattery: (kwh) => `Of what came in, ${kwh} kWh went into the battery.`,
       batteryToGrid: (kwh) => `Of what went out, ${kwh} kWh came from the battery.`,
       help: "Net metering let the grid count what you exported against what you took. Without it, every kWh of your own sun that you use yourself is worth the full price, and every kWh you export much less. HomeSaldo balances at home: as much of your sun as possible into your own appliances and battery." },
@@ -432,14 +434,16 @@ const TEXTS = {
       nextSim: (kw, name, limit, left) => `De zon levert nu ${kw} kW; ${name} zou als volgende aangaan, bij ${limit} kW${left ? ` over voor hem (nu ${left.left} kW)` : ""}.`,
       sun: (kw) => `De zon levert nu ${kw} kW.`,
       dark: "Er is nu geen zon; HomeSaldo wacht op de volgende zonnige uren." },
-    flowRing: { noSun: "Geen zon", houseTitle: "Huis", sunTitle: "Zon", houseWord: "verbruik", sunWord: "opgewekt",
-      from: { sun: "zon", battery: "batterij", grid: "net" }, to: { house: "huis", battery: "batterij", grid: "terug" },
-      houseAria: "Waar je huis zijn stroom vandaan haalt", sunAria: "Waar je zon heen gaat" },
-    looks: { rings: "Twee ringen", bars: "Twee balken", ringbar: "Ring en balk" },
+    flowRing: { from: { sun: "zon", battery: "batterij", grid: "net" }, to: { house: "huis", battery: "batterij", grid: "terug" },
+      fromLong: { sun: "van je zon", battery: "uit de batterij", grid: "uit het net" },
+      toLong: { house: "huis", battery: "batterij", export: "het net" } },
+    looks: { ring: "Ring", bar: "Balk" },
     saldo: { title: "Thuissaldo vandaag",
-      self: (kwh) => `Zelf gesaldeerd: ${kwh} kWh van je eigen zon zelf gebruikt.`,
+      used: "verbruikt", usedHead: (kwh) => `Verbruikt: ${kwh} kWh`, aria: "Waar je stroom vandaag vandaan kwam",
+      sunWent: (kwh) => `Je zon (${kwh} kWh) ging naar:`,
+      self: (kwh) => `Zelf gesaldeerd: ${kwh} kWh`,
       grid: (out, inn) => `Met het net: ${out} kWh terug, ${inn} kWh afgenomen`,
-      net: (kwh, out) => `saldo ${kwh} kWh ${out ? "terug" : "afgenomen"}.`,
+      net: (kwh, out) => `met het net: ${kwh} kWh ${out ? "terug" : "afgenomen"}`,
       gridToBattery: (kwh) => `Van het afgenomen ging ${kwh} kWh in de batterij.`,
       batteryToGrid: (kwh) => `Van het teruggeleverde kwam ${kwh} kWh uit de batterij.`,
       help: "Met salderen trok het net wat je terugleverde af van wat je afnam. Zonder salderen is elke kWh eigen zon die je zelf gebruikt de volle prijs waard, en elke kWh die je teruglevert veel minder. HomeSaldo saldeert thuis: zoveel mogelijk van je zon naar je eigen verbruikers en batterij." },
@@ -709,11 +713,10 @@ Object.assign(UI2, {"eye": "M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12
 const svgIcon = (name, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${UI2[name] || ""}"/></svg>`;
 const TAB_ICONS = { dashboard: "dashboard", appliances: "appliances", plan: "plan", settings: "settings", logbook: "logbook" };
 
-// The three looks for the house and the sun: two rings, two bars, a ring with a bar.
+// Today's use as a ring or as a bar.
 const LOOK_ICONS = {
-  rings: '<circle cx="6.5" cy="12" r="4.3" class="o"/><circle cx="17.5" cy="12" r="4.3" class="o"/>',
-  bars: '<rect x="3" y="6.5" width="18" height="4" rx="1.6"/><rect x="3" y="13.5" width="12" height="4" rx="1.6"/>',
-  ringbar: '<circle cx="7" cy="12" r="4.3" class="o"/><rect x="13.5" y="10" width="8.5" height="4" rx="1.6"/>',
+  ring: '<circle cx="12" cy="12" r="7" class="o"/>',
+  bar: '<rect x="3" y="7" width="18" height="4" rx="1.6"/><rect x="3" y="13.5" width="11" height="4" rx="1.6"/>',
 };
 const LOOKS = Object.keys(LOOK_ICONS);
 const COLOR_OF = { "s-sun": "var(--hs-sun)", "s-battin": "var(--hs-batt-in)", "s-battout": "var(--hs-batt-out)", "s-grid": "var(--hs-grid)", "s-export": "var(--hs-export)" };
@@ -801,10 +804,10 @@ class HomeSaldoPanel extends HTMLElement {
     this._form = null;
     this._notice = null;
     this._view = "flows";
-    this._look = "rings";
+    this._look = "ring";
     try {
       this._view = window.localStorage.getItem("homesaldo.view") || "flows";
-      this._look = LOOKS.includes(window.localStorage.getItem("homesaldo.look")) ? window.localStorage.getItem("homesaldo.look") : "rings";
+      this._look = String(window.localStorage.getItem("homesaldo.look") || "").startsWith("bar") ? "bar" : "ring";
     } catch {
       // No storage available: just use the defaults.
     }
@@ -1184,7 +1187,7 @@ class HomeSaldoPanel extends HTMLElement {
     try {
       const { value } = await this._hass.callWS({ type: "frontend/get_user_data", key: "homesaldo" });
       if (value && typeof value === "object") {
-        if (LOOKS.includes(value.look)) this._look = value.look;
+        if (value.look) this._look = String(value.look).startsWith("bar") ? "bar" : "ring";
         if (["flows", "circles"].includes(value.view)) this._view = value.view;
         this._render();
       }
@@ -1204,57 +1207,18 @@ class HomeSaldoPanel extends HTMLElement {
       .catch(() => {});
   }
 
-  // The house and the sun, as this user chose: two rings, two bars, or the house as a ring with the sun as a bar.
-  // Each group is a total in tenths with its parts; only parts above zero show, each with its icon and number.
-  _looks(unit, house, sun) {
-    const look = this._look;
-    const parts = look === "rings" ? [this._ringOf(house, unit), this._ringOf(sun, unit)]
-      : look === "bars" ? [this._barOf(house, unit), this._barOf(sun, unit)]
-        : [this._ringOf(house, unit), this._barOf(sun, unit)];
-    return `<div class="looks ${look}">${parts.join("")}</div>`;
-  }
-
   _lookSwitch() {
     const t = this._t;
     return `<span class="segs">${LOOKS.map((look) => `<button class="seg icon ${this._look === look ? "active" : ""}" data-look="${look}"
       title="${esc(t.looks[look])}" aria-label="${esc(t.looks[look])}"><svg viewBox="0 0 24 24">${LOOK_ICONS[look]}</svg></button>`).join("")}</span>`;
   }
 
-  _legendOf(g, unit) {
+  // Icons with their numbers: only parts above zero, each in its colour. With words, each says what it is.
+  _legendOf(g, unit, words = null) {
     const val = (n) => this._fmt(n / 10);
     const shown = g.parts.filter(([, v]) => v > 0);
-    if (!shown.length) return `<div class="elg">${g.empty ? `<span class="none">${esc(g.empty)}</span>` : ""}</div>`;
-    return `<div class="elg">${shown.map(([key, v, label, cls, icon]) => `<span class="ei" style="--c:${COLOR_OF[cls]}" data-l="${esc(label)}"
-      title="${esc(`${label} ${val(v)} ${unit}`)}" data-c="${g.prefix}-${key}=${val(v)}"><svg viewBox="0 0 24 24" aria-label="${esc(label)}"><path d="${FLOW_ICONS[icon]}"/></svg>${val(v)}</span>`).join("")}</div>`;
-  }
-
-  _ringOf(g, unit) {
-    const val = this._fmt(g.total / 10);
-    const C = 2 * Math.PI * 50;
-    const shown = g.total > 0 ? g.parts.filter(([, v]) => v > 0) : [];
-    let at = 0;
-    const segs = shown.map(([, v, , cls]) => {
-      const len = (C * v) / g.total;
-      const gap = shown.length > 1 ? Math.min(3, len / 3) : 0;
-      const seg = `<circle cx="60" cy="60" r="50" class="ring-seg ${cls}" stroke-dasharray="${Math.max(0.1, len - gap)} ${C}"
-        stroke-dashoffset="${-at}" transform="rotate(-90 60 60)"/>`;
-      at += len;
-      return seg;
-    }).join("");
-    return `<div class="eg ring"><b class="eh">${esc(g.title)}</b>
-      <svg class="ring" viewBox="0 0 120 120" role="img" aria-label="${esc(g.aria)}"><title>${esc(g.aria)}</title>
-        <circle cx="60" cy="60" r="50" class="ring-bg"/>${segs}
-        <text x="60" y="63" class="er-v" data-c="${g.key}=${val}">${val}<tspan class="er-u"> ${unit}</tspan></text>
-        <text x="60" y="81" class="er-l">${esc(g.word)}</text></svg>${this._legendOf(g, unit)}</div>`;
-  }
-
-  _barOf(g, unit) {
-    const val = this._fmt(g.total / 10);
-    const shown = g.total > 0 ? g.parts.filter(([, v]) => v > 0) : [];
-    return `<div class="eg bar"><div class="eh"><b>${esc(g.title)}</b> <span data-c="${g.key}=${val}">${val} ${unit}</span></div>
-      <div class="sb-bar" role="img" aria-label="${esc(g.aria)}">${shown.map(([, v, label, cls]) =>
-        `<i class="${cls}" style="width:${((100 * v) / g.total).toFixed(1)}%" title="${esc(`${label} ${this._fmt(v / 10)} ${unit}`)}"></i>`).join("")}</div>
-      ${this._legendOf(g, unit)}</div>`;
+    return `<div class="elg${words ? " words" : ""}">${shown.map(([key, v, label, cls, icon]) => `<span class="ei" style="--c:${COLOR_OF[cls]}" data-l="${esc(label)}"
+      title="${esc(`${label} ${val(v)} ${unit}`)}" data-c="${g.prefix}-${key}=${val(v)}"><svg viewBox="0 0 24 24" aria-label="${esc(label)}"><path d="${FLOW_ICONS[icon]}"/></svg>${val(v)}${words ? `<small>${esc(words[key])}</small>` : ""}</span>`).join("")}</div>`;
   }
 
   _sect(icon, title, right = "") {
@@ -1625,12 +1589,6 @@ class HomeSaldoPanel extends HTMLElement {
     const { hT, sT, shT, bhT, ghT, sbT, sgT } = split10;
     const fr = t.flowRing;
     const kw = (n) => this._fmt(n / 10);
-    // The house and the sun now, in the look this user chose.
-    const nowLooks = this._looks("kW",
-      { key: "ring-house", prefix: "ring-house", title: fr.houseTitle, word: fr.houseWord, aria: fr.houseAria, total: hT,
-        parts: [["sun", shT, fr.from.sun, "s-sun", "sun"], ["battery", bhT, fr.from.battery, "s-battout", "battery"], ["grid", ghT, fr.from.grid, "s-grid", "grid"]] },
-      { key: "sun-now", prefix: "ring-sun", title: fr.sunTitle, word: fr.sunWord, aria: fr.sunAria, total: sT, empty: fr.noSun,
-        parts: [["house", shT, fr.to.house, "s-sun", "home"], ["battery", sbT, fr.to.battery, "s-battin", "battery"], ["export", sgT, fr.to.grid, "s-export", "grid"]] });
     const today = this._data.energy?.today;
     const soc = hub.battery_soc;
     const row = (label, value, cls = "") => `<div class="st-row"><span>${esc(label)}</span><b class="${cls}">${value}</b></div>`;
@@ -1665,7 +1623,7 @@ class HomeSaldoPanel extends HTMLElement {
       row(t.st.holiday, this._holidayStatus()),
     ];
     const groups = group(t.st.gNow, statusRows) + group(t.st.gBattery, batteryRows) + group(t.st.gNight, nightRows);
-    const status = `<div class="card">${this._sect("status", t.sect.status, this._lookSwitch())}<div class="status">${nowLooks}<div class="st-list">${groups}</div></div>
+    const status = `<div class="card">${this._sect("status", t.sect.status)}<div class="status"><div class="st-list">${groups}</div></div>
       ${this._saldo(today)}
       ${this._yield(today)}
       ${manual.length ? `<div class="statusline"><span class="chip manual">${t.overrideActive}: ${manual.map((c) => `${esc(c.name)} ${esc((c.type === "ev_load" && t.evModesLong[c.mode]) || this._modeNames(c)[c.mode] || c.mode)}`).join(", ")}</span>
@@ -1822,16 +1780,41 @@ class HomeSaldoPanel extends HTMLElement {
     const fr = t.flowRing;
     const own = p.sH + p.sB, out = p.sG + p.bG, inn = p.gH + p.gB, net = out - inn;
     const via = [p.gB > 0 ? t.saldo.gridToBattery(kwh(p.gB)) : "", p.bG > 0 ? t.saldo.batteryToGrid(kwh(p.bG)) : ""].filter(Boolean).join(" ");
-    return `<div class="saldo"><div class="saldo-h"><b>${esc(t.saldo.title)}</b>${this._info("saldo")}</div>
+    const use = { prefix: "saldo-use", total: p.sH + p.bH + p.gH,
+      parts: [["sun", p.sH, fr.from.sun, "s-sun", "sun"], ["battery", p.bH, fr.from.battery, "s-battout", "battery"], ["grid", p.gH, fr.from.grid, "s-grid", "grid"]] };
+    const sun = { prefix: "saldo-sun", total: p.sH + p.sB + p.sG,
+      parts: [["house", p.sH, fr.to.house, "s-sun", "home"], ["battery", p.sB, fr.to.battery, "s-battin", "battery"], ["export", p.sG, fr.to.grid, "s-export", "grid"]] };
+    const shown = use.total > 0 ? use.parts.filter(([, v]) => v > 0) : [];
+    let picture;
+    if (this._look === "bar") {
+      picture = `<div class="today bar"><div class="eh" data-c="saldo-use=${kwh(use.total)}">${esc(t.saldo.usedHead(kwh(use.total)))}</div>
+        <div class="sb-bar" role="img" aria-label="${esc(t.saldo.aria)}">${shown.map(([, v, label, cls]) =>
+          `<i class="${cls}" style="width:${((100 * v) / use.total).toFixed(1)}%" title="${esc(`${label} ${kwh(v)} kWh`)}"></i>`).join("")}</div>
+        ${this._legendOf(use, "kWh", fr.fromLong)}</div>`;
+    } else {
+      const C = 2 * Math.PI * 50;
+      let at = 0;
+      const segs = shown.map(([, v, , cls]) => {
+        const len = (C * v) / use.total;
+        const gap = shown.length > 1 ? Math.min(3, len / 3) : 0;
+        const seg = `<circle cx="60" cy="60" r="50" class="ring-seg ${cls}" stroke-dasharray="${Math.max(0.1, len - gap)} ${C}"
+          stroke-dashoffset="${-at}" transform="rotate(-90 60 60)"/>`;
+        at += len;
+        return seg;
+      }).join("");
+      picture = `<div class="today ring"><svg class="ring" viewBox="0 0 120 120" role="img" aria-label="${esc(t.saldo.aria)}"><title>${esc(t.saldo.aria)}</title>
+          <circle cx="60" cy="60" r="50" class="ring-bg"/>${segs}
+          <text x="60" y="63" class="er-v" data-c="saldo-use=${kwh(use.total)}">${kwh(use.total)}<tspan class="er-u"> kWh</tspan></text>
+          <text x="60" y="81" class="er-l">${esc(t.saldo.used)}</text></svg>
+        ${this._legendOf(use, "kWh", fr.fromLong)}</div>`;
+    }
+    const sunLine = sun.total > 0 ? `<div class="sunline"><span data-c="saldo-sun=${kwh(sun.total)}">${esc(t.saldo.sunWent(kwh(sun.total)))}</span>
+      ${this._legendOf(sun, "kWh", fr.toLong)}</div>` : "";
+    return `<div class="saldo"><div class="saldo-h"><b>${esc(t.saldo.title)}</b><span class="grow"></span>${this._lookSwitch()}${this._info("saldo")}</div>
       ${this._helpText("saldo", esc(t.saldo.help))}
-      ${this._looks("kWh",
-        { key: "saldo-use", prefix: "saldo-use", title: fr.houseTitle, word: fr.houseWord, aria: fr.houseAria, total: p.sH + p.bH + p.gH,
-          parts: [["sun", p.sH, fr.from.sun, "s-sun", "sun"], ["battery", p.bH, fr.from.battery, "s-battout", "battery"], ["grid", p.gH, fr.from.grid, "s-grid", "grid"]] },
-        { key: "saldo-sun", prefix: "saldo-sun", title: fr.sunTitle, word: fr.sunWord, aria: fr.sunAria, total: p.sH + p.sB + p.sG, empty: fr.noSun,
-          parts: [["house", p.sH, fr.to.house, "s-sun", "home"], ["battery", p.sB, fr.to.battery, "s-battin", "battery"], ["export", p.sG, fr.to.grid, "s-export", "grid"]] })}
-      <p class="saldo-t"><span data-c="saldo-self=${kwh(own)}">${esc(t.saldo.self(kwh(own)))}</span>
-        <span data-c="saldo-out=${kwh(out)}">${esc(t.saldo.grid(kwh(out), kwh(inn)))}</span><span data-c="saldo-in=${kwh(inn)}"></span>,
-        <span data-c="saldo-net=${kwh(Math.abs(net))}">${esc(t.saldo.net(kwh(Math.abs(net)), net >= 0))}</span>${via ? ` ${esc(via)}` : ""}</p></div>`;
+      ${picture}${sunLine}
+      <p class="saldo-t"><span data-c="saldo-self=${kwh(own)}">${esc(t.saldo.self(kwh(own)))}</span> ·
+        <span data-c="saldo-net=${kwh(Math.abs(net))}">${esc(t.saldo.net(kwh(Math.abs(net)), net >= 0))}</span><span data-c="saldo-out=${kwh(out)}"></span><span data-c="saldo-in=${kwh(inn)}"></span>${via ? `. ${esc(via)}` : ""}</p></div>`;
   }
 
   // Three steps for a new installation; gone once all are done, or when hidden.
@@ -2442,7 +2425,7 @@ class HomeSaldoPanel extends HTMLElement {
     // What really is left of the sun, as the bar under the ring on the dashboard shows it.
     const real = shownSplit(splitFlows(hub));
     const k10 = (n) => this._fmt(n / 10);
-    const really = real.sT > 0 ? `<small><span data-c="ring-sun-battery=${k10(real.sbT)}"></span><span data-c="ring-sun-export=${k10(real.sgT)}"></span>${esc(st.really([[real.sbT, st.reallyB], [real.sgT, st.reallyG]].filter(([v]) => v > 0).map(([v, w]) => `${w} ${k10(v)} kW`).join(" · ")))}</small>` : "";
+    const really = real.sT > 0 ? `<small><span data-c="real-battery=${k10(real.sbT)}"></span><span data-c="real-export=${k10(real.sgT)}"></span>${esc(st.really([[real.sbT, st.reallyB], [real.sgT, st.reallyG]].filter(([v]) => v > 0).map(([v, w]) => `${w} ${k10(v)} kW`).join(" · ")))}</small>` : "";
     const ticks = [];
     for (let v = 0; v <= max + 1e-9; v += step) ticks.push(`<span style="left:${pct(v)}%">${this._fmt(v, step < 1 ? 1 : 0)}</span>`);
     return `<div class="card">${head}${this._helpText("sunchart", esc(st.help))}
@@ -4016,28 +3999,21 @@ const STYLE = `
   /* Status: ring for own power now, then the facts. */
   .status { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
   svg.ring { width: 136px; height: 136px; flex: none; overflow: visible; }
-  .looks { display: flex; gap: 10px 18px; justify-content: center; flex-wrap: wrap; flex: none; }
-  .status .looks { margin: 0 auto; }
-  .status .looks.rings { width: 300px; }
-  .status .looks.bars { width: 300px; }
-  .status .looks.ringbar { width: 210px; }
-  .looks.bars, .looks.ringbar { flex-direction: column; align-items: stretch; }
-  .saldo .looks.bars, .saldo .looks.ringbar { width: 100%; }
-  .looks.ringbar .eg.ring { align-self: center; }
-  .eg { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  .eg.ring { align-items: center; width: 140px; }
-  .eg .eh { font-size: 13px; font-weight: 500; }
-  .eg.bar .eh b { font-weight: 500; }
-  .eg.bar .eh span { color: var(--secondary-text-color); }
-  .eg.ring svg.ring { width: 120px; height: 120px; }
   .er-v { fill: var(--primary-text-color); font-size: 19px; font-weight: 600; text-anchor: middle; }
   .er-u { font-size: 12px; font-weight: 500; }
   .er-l { fill: var(--secondary-text-color); font-size: 11px; text-anchor: middle; }
   .elg { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 13px; min-height: 18px; }
-  .eg.ring .elg { justify-content: center; }
   .ei { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+  .ei small { font-size: 13px; color: var(--secondary-text-color); margin-left: 3px; }
+  .today.ring { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .today.ring svg.ring { width: 120px; height: 120px; }
+  .today .elg.words { flex-direction: column; gap: 6px; font-size: 14px; }
+  .today.bar { display: flex; flex-direction: column; gap: 6px; }
+  .today.bar .eh { font-size: 13px; font-weight: 500; }
+  .today.bar .elg.words { flex-direction: row; gap: 4px 16px; }
+  .sunline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 10px; font-size: 13px; }
+  .saldo-h .segs { margin-right: 6px; }
   .ei svg { width: 16px; height: 16px; fill: var(--c); flex: none; }
-  .elg .none { color: var(--secondary-text-color); }
   .seg.icon { padding: 4px 7px; }
   .seg.icon svg { fill: currentColor; stroke: currentColor; stroke-width: 0; }
   .seg.icon svg .o { fill: none; stroke-width: 2.2; }
@@ -4050,7 +4026,8 @@ const STYLE = `
   .sb-l span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
   .sw.s-sun, .sw.s-battin, .sw.s-battout, .sw.s-grid, .sw.s-export { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
   .saldo { margin-top: 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--divider-color); }
-  .saldo-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .saldo-h { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .saldo-h .grow { flex: 1; }
   .sb { display: grid; grid-template-columns: 120px 1fr; gap: 3px 10px; align-items: center; margin-bottom: 8px; font-size: 13px; }
   .sb-h { color: var(--secondary-text-color); }
   .sb-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px; background: rgba(127, 127, 127, 0.12); }
