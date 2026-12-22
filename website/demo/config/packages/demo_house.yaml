@@ -28,7 +28,7 @@ input_number:
     min: 0
     max: 100
     step: 1
-    initial: 60
+    initial: 100
     unit_of_measurement: "%"
     mode: slider
   play_car_level:
@@ -182,8 +182,8 @@ template:
         state_class: measurement
         state: "{{ 1.2 if is_state('input_boolean.airco_compressor', 'on') else 0 }}"
 
-      # The charger follows the sun by itself in its solar mode (from 1.4 kW, up to 7.4 kW),
-      # and charges at full power in its default mode.
+      # The charger follows the sun by itself in its solar mode (from 1.4 kW, up to 7.4 kW), with what the
+      # home battery leaves, and charges at full power in its default mode.
       - name: Charger power
         unique_id: demo_charger_power
         unit_of_measurement: kW
@@ -201,11 +201,14 @@ template:
             {% set spare = states('input_number.play_sun') | float(0)
                          - states('input_number.play_house') | float(0)
                          - states('sensor.boiler_power') | float(0)
-                         - states('sensor.airco_power') | float(0) %}
+                         - states('sensor.airco_power') | float(0)
+                         - [states('sensor.battery_power') | float(0), 0] | max %}
             {{ ([spare, 7.4] | min) | round(2) if spare >= 1.4 else 0 }}
           {% endif %}
 
-      # Home battery with zero export: it takes what is left over and delivers what is short (max 2.4 kW).
+      # Home battery with zero export, like most plug-in batteries (max 0.8 kW): it gets the sun first that the
+      # house and the appliances leave, and delivers what is short. What it cannot take or give goes to or
+      # comes from the grid, so the demo shows what HomeSaldo changes.
       - name: Battery power
         unique_id: demo_battery_power
         unit_of_measurement: kW
@@ -215,13 +218,12 @@ template:
           {% set spare = states('input_number.play_sun') | float(0)
                        - states('input_number.play_house') | float(0)
                        - states('sensor.boiler_power') | float(0)
-                       - states('sensor.airco_power') | float(0)
-                       - states('sensor.charger_power') | float(0) %}
+                       - states('sensor.airco_power') | float(0) %}
           {% set level = states('input_number.play_battery_level') | float(0) %}
           {% if spare > 0 and level < 100 %}
-            {{ ([spare, 2.4] | min) | round(2) }}
+            {{ ([spare, 0.8] | min) | round(2) }}
           {% elif spare < 0 and level > 5 %}
-            {{ ([spare, -2.4] | max) | round(2) }}
+            {{ ([spare, -0.8] | max) | round(2) }}
           {% else %}
             0
           {% endif %}
@@ -243,7 +245,7 @@ template:
 script:
   demo_reset:
     alias: Demo terugzetten
-    description: Zet het nagebootste huis terug naar een zonnige middag en alle HomeSaldo-standen op Automatisch.
+    description: Zet het nagebootste huis terug naar een zonnige middag met een volle thuisbatterij, en alle HomeSaldo-standen op Automatisch.
     icon: mdi:restore
     sequence:
       - action: input_number.set_value
@@ -260,7 +262,7 @@ script:
         target:
           entity_id: input_number.play_battery_level
         data:
-          value: 60
+          value: 100
       - action: input_number.set_value
         target:
           entity_id: input_number.play_car_level
