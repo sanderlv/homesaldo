@@ -1,5 +1,9 @@
 # Changelog
 
+## Next
+
+- The card with the flows and circles is called **Where your power goes now**. It shows power at this moment (kW); the card above it shows today (kWh).
+
 ## 0.35.0b3
 
 Beta.

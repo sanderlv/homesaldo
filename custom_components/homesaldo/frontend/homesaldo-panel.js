@@ -5,7 +5,7 @@ const TEXTS = {
     tabs: { dashboard: "Dashboard", appliances: "Appliances", plan: "Now & next", settings: "Settings", logbook: "Logbook" },
     subtitle: "Net metering, settled at home",
     sect: {
-      status: "System status", attention: "Attention points", tips: "Tips", flow: "Where your power goes", appliances: "Appliances",
+      status: "System status", attention: "Attention points", tips: "Tips", flow: "Where your power goes now", appliances: "Appliances",
       order: "Who gets the sun first?", sunNow: "Who has enough sun now?", today: "Today", tomorrow: "Tomorrow", report: "In simulation", ownSun: "What your appliances used today",
       sources: "Energy sources", battery: "Home battery", notifications: "Notifications", night: "Room for the sun",
       behaviour: "Language", holiday: "Holiday", backup: "Backup", explain: "Explained", price: "Power price",
@@ -336,7 +336,7 @@ const TEXTS = {
     tabs: { dashboard: "Dashboard", appliances: "Verbruikers", plan: "Nu & straks", settings: "Instellingen", logbook: "Logboek" },
     subtitle: "Salderen doen we voortaan zelf",
     sect: {
-      status: "Systeemstatus", attention: "Aandachtspunten", tips: "Tips", flow: "Waar je stroom heen gaat", appliances: "Verbruikers",
+      status: "Systeemstatus", attention: "Aandachtspunten", tips: "Tips", flow: "Waar je stroom nu heen gaat", appliances: "Verbruikers",
       order: "Wie krijgt de zon eerst?", sunNow: "Wie heeft er nu genoeg zon?", today: "Vandaag", tomorrow: "Morgen", report: "In simulatie", ownSun: "Wat je verbruikers vandaag gebruikten",
       sources: "Energiebronnen", battery: "Thuisbatterij", notifications: "Meldingen", night: "Ruimte voor de zon",
       behaviour: "Taal", holiday: "Vakantie", backup: "Back-up", explain: "Uitleg", price: "Stroomprijs",

@@ -102,7 +102,7 @@ One sentence at the top says what happens now, for example *The sun gives 2.4 kW
 
 - **Home balance today**: one picture of what the house used today and where it came from, as a ring or a bar (pick with the icons next to the title; Home Assistant remembers it per user). Next to it each part with its icon, number and word, and one line with where the solar power went and how much of it you used yourself. The green box says how much solar power went into your appliances today. Net metering used to do the balancing on your bill; HomeSaldo does it at home.
 - **System status**: the switches for HomeSaldo and Holiday, the home battery, room for the sun and the power price.
-- **Where your power goes** now: sun, battery and grid on the left, the house in the middle, every appliance on the right. Prefer circles? One click switches to the round view.
+- **Where your power goes now**: sun, battery and grid on the left, the house in the middle, every appliance on the right. Prefer circles? One click switches to the round view.
 
 Every number shows once. The colours are those of Home Assistant's energy dashboard, one meaning each: orange the sun, blue power from the grid, purple power back to the grid, pink the battery charging, teal the battery delivering (a theme that changes them there changes them here too).
 
@@ -460,7 +460,7 @@ Een nieuwe installatie begint met een korte kaart **Aan de slag** op het dashboa
 - **Dashboard**: bovenaan één zin over wat er nu gebeurt, bijvoorbeeld *De zon levert nu 2,4 kW. Nu aan: Keukenboiler. Als volgende: Airco's, vanaf 3,0 kW, rond 14:15.* Ernaast: **Alles in orde**, of hoeveel punten er zijn om naar te kijken, en hoeveel verbruikers in simulatie staan. Aandachtspunten staan er alleen als er iets mis is. Tips, zoals een verbruiker die je kunt laten meten, staan onderaan en tellen niet mee. Daaronder:
   - **Thuissaldo vandaag**: één beeld van wat je huis vandaag verbruikte en waar dat vandaan kwam, als ring of als balk (kies met de iconen naast de titel; Home Assistant onthoudt het per gebruiker). Ernaast elk deel met icoon, getal en woord, en één regel met waar de zonnestroom heen ging en hoeveel je er zelf van gebruikte. Het groene vak zegt hoeveel zonnestroom er vandaag in je verbruikers ging. Vroeger deed salderen het verrekenen op je rekening; HomeSaldo doet het thuis.
   - **Systeemstatus**: de schakelaars van HomeSaldo en Vakantie, de thuisbatterij, ruimte voor de zon en de stroomprijs.
-  - **Waar je stroom heen gaat**: nu, als **Stromen** of als **Bolletjes**.
+  - **Waar je stroom nu heen gaat**: als **Stromen** of als **Bolletjes**.
 
   Elk getal staat er één keer. De kleuren zijn die van het energiedashboard van Home Assistant, met één betekenis per kleur: oranje de zon, blauw stroom uit het net, paars stroom terug naar het net, roze de batterij die laadt, turquoise de batterij die levert (een thema dat ze daar aanpast, past ze hier ook aan).
 
