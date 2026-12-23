@@ -106,6 +106,24 @@ climate:
     target_temp_step: 0.5
 
 template:
+  # Reports every minute, also when nothing changes: a full battery stays at 100% for hours.
+  - triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+      - trigger: state
+        entity_id: input_number.play_battery_level
+      - trigger: time_pattern
+        minutes: "/1"
+    sensor:
+      - name: Home battery level
+        unique_id: demo_home_battery_level
+        unit_of_measurement: "%"
+        device_class: battery
+        state_class: measurement
+        state: "{{ states('input_number.play_battery_level') | float(0) | round(0) }}"
+
   - binary_sensor:
       - name: Car plugged in
         unique_id: demo_car_plugged_in
@@ -140,12 +158,26 @@ template:
               entity_id: input_boolean.charger_allowed
 
   - sensor:
+      # A real meter never stands still. The sun and the house therefore move a little every minute;
+      # without that HomeSaldo rightly warns that the grid meter or the solar sensor is stuck.
       - name: Solar power
         unique_id: demo_solar_power
         unit_of_measurement: kW
         device_class: power
         state_class: measurement
-        state: "{{ states('input_number.play_sun') | float(0) }}"
+        state: >
+          {{ (states('input_number.play_sun') | float(0)
+              * [1, 0.996, 1.004, 0.998, 1.006, 0.994, 1.002][now().minute % 7]) | round(3) }}
+
+      # What the house uses besides the appliances, with a fridge and the like that come and go.
+      - name: House base power
+        unique_id: demo_house_base_power
+        unit_of_measurement: kW
+        device_class: power
+        state_class: measurement
+        state: >
+          {{ (states('input_number.play_house') | float(0)
+              + [0, 0.03, 0.01, 0.04, 0.02][now().minute % 5]) | round(3) }}
 
       - name: Living room temperature
         unique_id: demo_living_room_temperature
@@ -153,13 +185,6 @@ template:
         device_class: temperature
         state_class: measurement
         state: "{{ states('input_number.play_room_temp') | float(0) }}"
-
-      - name: Home battery level
-        unique_id: demo_home_battery_level
-        unit_of_measurement: "%"
-        device_class: battery
-        state_class: measurement
-        state: "{{ states('input_number.play_battery_level') | float(0) | round(0) }}"
 
       - name: Car level
         unique_id: demo_car_level
@@ -198,7 +223,7 @@ template:
           {% elif is_state('input_select.charger_mode_store', 'default') %}
             7.4
           {% else %}
-            {% set spare = states('input_number.play_sun') | float(0)
+            {% set spare = states('sensor.solar_power') | float(0)
                          - states('input_number.play_house') | float(0)
                          - states('sensor.boiler_power') | float(0)
                          - states('sensor.airco_power') | float(0)
@@ -215,7 +240,7 @@ template:
         device_class: power
         state_class: measurement
         state: >
-          {% set spare = states('input_number.play_sun') | float(0)
+          {% set spare = states('sensor.solar_power') | float(0)
                        - states('input_number.play_house') | float(0)
                        - states('sensor.boiler_power') | float(0)
                        - states('sensor.airco_power') | float(0) %}
@@ -235,12 +260,12 @@ template:
         device_class: power
         state_class: measurement
         state: >
-          {{ (states('input_number.play_house') | float(0)
+          {{ (states('sensor.house_base_power') | float(0)
               + states('sensor.boiler_power') | float(0)
               + states('sensor.airco_power') | float(0)
               + states('sensor.charger_power') | float(0)
               + states('sensor.battery_power') | float(0)
-              - states('input_number.play_sun') | float(0)) | round(2) }}
+              - states('sensor.solar_power') | float(0)) | round(2) + 0 }}
 
 script:
   demo_reset:
