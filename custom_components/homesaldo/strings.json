@@ -377,13 +377,13 @@
         "name": "House power"
       },
       "solar_used_today": {
-        "name": "Own sun used today"
+        "name": "Solar power used today"
       },
       "exported_today": {
         "name": "Exported today"
       },
       "simulation_extra_today": {
-        "name": "Simulation: extra own sun today"
+        "name": "Simulation: extra solar power today"
       },
       "self_consumption_today": {
         "name": "Self-consumption today"

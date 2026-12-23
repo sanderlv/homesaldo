@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.35.0b3
+
+Beta.
+
+- **Points of attention** are only there when something is wrong, such as a sensor without a value. Only those are orange and counted at the top; otherwise it says *All good*.
+- **Ready to go live** is no point of attention any more. It shows with the appliance itself: in its window and on *Now & next*, with the button.
+- **Tips**, such as an appliance that could be measured, stand calmly at the bottom of the dashboard.
+- It is *the sun*, not *your sun*: the words are changed everywhere, also in notifications and in the names of two sensors. Entity ids stay as they are.
+
 ## 0.35.0b2
 
 Beta. The same HomeSaldo, easier to read: less on the screen, everything said once, plain words. Your settings and numbers stay as they are.

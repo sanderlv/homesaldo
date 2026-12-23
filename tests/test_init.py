@@ -1258,7 +1258,7 @@ async def test_one_morning_message_for_several_appliances(hass: HomeAssistant) -
     assert sent == []
     await runtime._async_flush_morning()
     await hass.async_block_till_done()
-    assert sent == ["Good moments today, on your own sun: Washer 11:15–15:45 · Dryer 12:00–15:00 (forecast 21.4 kWh)."]
+    assert sent == ["Good moments today, on the sun: Washer 11:15–15:45 · Dryer 12:00–15:00 (forecast 21.4 kWh)."]
 
     # Only one appliance with advice: its own message, as before.
     appliance.history.clear()
@@ -1330,7 +1330,7 @@ async def test_remote_start_washer(hass: HomeAssistant) -> None:
     await runtime.async_evaluate()
     await hass.async_block_till_done()
     assert pressed == ["button.washer_start"]
-    assert sent and sent[-1].startswith("Washer started on your own sun")
+    assert sent and sent[-1].startswith("Washer started on the sun")
     await runtime.async_evaluate()
     await hass.async_block_till_done()
     assert pressed == ["button.washer_start"]  # never twice

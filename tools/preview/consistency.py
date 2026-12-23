@@ -16,6 +16,7 @@ in every appliance window and on Now & next, in English and in Dutch, and checks
   you can work it out by hand from the numbers next to it;
 - the card of today has one picture, and in it every number shows once;
 - every reason, check and attention point on the demo page is a sentence HomeSaldo itself can write (texts.py);
+- only problems are orange and counted at the top, tips are not;
 - with a meter away the dashboard says so, instead of showing zeros or "all good";
 - every colour in every legend means one thing, for swatches and for the icons next to the numbers:
   its label is one of the words declared for that colour below. A new legend, or a colour with a second meaning, fails until it is declared here.
@@ -93,11 +94,24 @@ def sentence_patterns(lang: str) -> re.Pattern[str]:
     return re.compile(rf"(?:{prefix})?(?:{whole})(?:{after})*")
 
 
-COLLECT = """() => {
+COLLECT = """() => [...document.querySelector('homesaldo-panel').shadowRoot.querySelectorAll('[data-c]')].map((el) => el.dataset.c)"""
+
+# Only what is wrong is orange and counted at the top; a tip stands apart, and then all is good.
+TIPS = """() => {
   const p = document.querySelector('homesaldo-panel');
-  // The go-live advice comes as a sentence: its kWh must be the trial's.
-  const tips = (p._data.tips || []).filter((t) => t.id.startsWith('live:')).map((t) => `tip-${t.id}=${t.text}`);
-  return [...[...p.shadowRoot.querySelectorAll('[data-c]')].map((el) => el.dataset.c), ...tips];
+  const tip = (id, level) => ({ id, level, text: id, action: null, action_label: null });
+  const look = (tips) => {
+    p._data.tips = tips; p._dialog = null; p._tab = 'dashboard'; p._load = async () => {}; p._render();
+    const root = p.shadowRoot;
+    return [root.querySelector('.health.ok') ? 'good' : (root.querySelector('.health.warn')?.textContent.match(/[0-9]+/) || ['?'])[0],
+      root.querySelectorAll('.attention .tip').length, root.querySelector('.attention .count')?.textContent || '', root.querySelectorAll('.tips .tip').length].join('|');
+  };
+  const out = [];
+  const expect = (what, got, want) => { if (got !== want) out.push(`${what}: ${got} instead of ${want}`); };
+  expect('nothing to say', look([]), 'good|0||0');
+  expect('only a tip', look([tip('a', 'info')]), 'good|0||1');
+  expect('two problems and a tip', look([tip('a', 'warn'), tip('b', 'warn'), tip('c', 'info')]), '2|2|2|1');
+  return out;
 }"""
 
 
@@ -218,11 +232,6 @@ def check(values: dict[str, set[str]], where: str) -> list[str]:
             problems.append(f"{where}: {a} {one[a]} differs from {b} {one[b]}")
     if "ring-house-sun" in one and "ring-sun-house" in one and one["ring-house-sun"] != one["ring-sun-house"]:
         problems.append(f"{where}: sun to the house is {one['ring-house-sun']} in the ring, {one['ring-sun-house']} under it")
-    for key, text in one.items():
-        if key.startswith("tip-live:"):
-            trial = one.get(f"trial-sun:{key.split(':', 1)[1]}")
-            if trial and f"{trial.split('|')[1]} kWh" not in text:
-                problems.append(f"{where}: the go-live advice says '{text}', the trial {trial.split('|')[1]} kWh")
     trials = {k: v for k, v in one.items() if k.startswith("trial-sun:")}
     if trials and "sim-today" in one and all(v.split("|")[0] == "1" for v in trials.values()):
         total = sum(number(v.split("|")[1]) for v in trials.values())
@@ -247,6 +256,7 @@ def main(executable: str | None = None) -> int:
                              for line in page.evaluate(SPOKEN) if not spoken.fullmatch(line)]
             page.evaluate("window.showScene(0)")
             page.wait_for_timeout(150)
+            problems += [f"{lang} · points of attention, {what}" for what in page.evaluate(TIPS)]
             problems += [f"{lang} · a meter is away: the dashboard {what}" for what in page.evaluate(AWAY)]
             page.evaluate("() => { delete document.querySelector('homesaldo-panel')._load; }")
             for name, scene, hub, today, day_one, later in SITUATIONS:
@@ -265,7 +275,6 @@ def main(executable: str | None = None) -> int:
                       }
                       if (dayOne) {
                         p._data.components.forEach((c) => { if (c.trial) { c.trial.days = 1; c.trial.since = p._data.energy.today.day; } });
-                        p._data.tips = (p._data.tips || []).filter((t) => !t.id.startsWith('live:'));  // its fixed text is for day 3
                       }
                       p._load = async () => {};  // keep the changed numbers while we look
                     }""",

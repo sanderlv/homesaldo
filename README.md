@@ -6,7 +6,7 @@
 
 **Net metering, settled at home.** *Salderen doen we voortaan zelf.*
 
-When net metering ends, every kWh you export is worth little and every kWh you import costs full price. HomeSaldo is a Home Assistant integration that makes your appliances run on your own sun: it switches the boiler on, lets the air conditioners cool, chooses how the car charges and tells you when to start the dryer. Every decision comes with a reason in plain language.
+When net metering ends, every kWh you export is worth little and every kWh you import costs full price. HomeSaldo is a Home Assistant integration that makes your appliances run on the sun: it switches the boiler on, lets the air conditioners cool, chooses how the car charges and tells you when to start the dryer. Every decision comes with a reason in plain language.
 
 ![The HomeSaldo panel](images/preview.gif)
 
@@ -39,7 +39,7 @@ HomeSaldo never sets battery power or charge current. If HomeSaldo or Home Assis
 4. **Every decision has a reason**, in one sentence, in English or Dutch.
 5. **Manual always wins**, and goes back to automatic by itself.
 6. **No YAML.** Everything is set up in the HomeSaldo panel.
-7. **It tells you what is missing.** Points of attention show what would make HomeSaldo work better, with a button that fixes it, and warn when a meter seems stuck or gives no value, so it never decides on old numbers without you knowing.
+7. **It tells you what is missing.** Points of attention warn when something is wrong, such as a meter that seems stuck or gives no value, and tips show what would make HomeSaldo work better, with a button that fixes it. So it never decides on old numbers without you knowing.
 
 ## Installation
 
@@ -90,7 +90,7 @@ A new installation opens with a short **Getting started** card on the dashboard:
 
 1. **Discover.** On the Appliances tab, press **Discover**. HomeSaldo looks through your devices and suggests the biggest users first. Add the ones you want, or press **Add appliance**.
 2. **Put them in order.** Who gets the sun first? Drag the handles (≡) on the Appliances tab.
-3. **Watch the simulation.** For a few sunny days HomeSaldo decides and explains, without switching. The dashboard shows what it would do; the appliance window counts the days and decisions and how much more of your own sun it would have used. Give its decisions a 👍 or 👎 in the logbook.
+3. **Watch the simulation.** For a few sunny days HomeSaldo decides and explains, without switching. The dashboard shows what it would do; the appliance window counts the days and decisions and how much more solar power it would have used. Give its decisions a 👍 or 👎 in the logbook. When it does well, **Ready to go live** shows there and on **Now & next**.
 4. **Follow the points of attention.** Missing a power sensor, a forecast or a phone for notifications? A sensor or switch that no longer exists? The dashboard says so, with a button that fills it in. Give a sensor or switch a new entity id and HomeSaldo follows it by itself.
 5. **Go live**, one appliance at a time.
 
@@ -98,9 +98,9 @@ A new installation opens with a short **Getting started** card on the dashboard:
 
 ### Dashboard
 
-One sentence at the top says what happens now, for example *The sun gives 2.4 kW now. On now: Kitchen boiler. Next: Air conditioners, from 3.0 kW, around 14:15.* Next to it: **All good**, or how many points there are to look at, and how many appliances are in simulation. Points of attention only take room when there are any. Below that:
+One sentence at the top says what happens now, for example *The sun gives 2.4 kW now. On now: Kitchen boiler. Next: Air conditioners, from 3.0 kW, around 14:15.* Next to it: **All good**, or how many points there are to look at, and how many appliances are in simulation. Points of attention are only there when something is wrong. Tips, such as an appliance that could be measured, stand at the bottom and do not count. Below that:
 
-- **Home balance today**: one picture of what the house used today and where it came from, as a ring or a bar (pick with the icons next to the title; Home Assistant remembers it per user). Next to it each part with its icon, number and word, and one line with where your sun went and how much of it you used yourself. The green box says how much of your own sun went into your appliances today. Net metering used to do the balancing on your bill; HomeSaldo does it at home.
+- **Home balance today**: one picture of what the house used today and where it came from, as a ring or a bar (pick with the icons next to the title; Home Assistant remembers it per user). Next to it each part with its icon, number and word, and one line with where the solar power went and how much of it you used yourself. The green box says how much solar power went into your appliances today. Net metering used to do the balancing on your bill; HomeSaldo does it at home.
 - **System status**: the switches for HomeSaldo and Holiday, the home battery, room for the sun and the power price.
 - **Where your power goes** now: sun, battery and grid on the left, the house in the middle, every appliance on the right. Prefer circles? One click switches to the round view.
 
@@ -118,7 +118,7 @@ The tiles stay calm: the state, a short reason and one button with the mode, whi
 
 The panel follows your Home Assistant theme, light or dark.
 
-![Status and points of attention](images/stills/status.png)
+![Home balance today and system status](images/stills/status.png)
 
 ![Flows](images/stills/flows.png)
 
@@ -196,7 +196,7 @@ The level can be in % or in km (the range of your car). When the car is asleep a
 
 For appliances you start yourself, such as a washing machine or dryer. HomeSaldo never switches them; it tells you when.
 
-- **Every morning**: the best time of the day, and why: *"Forecast today 31 kWh. Dryer needs about 2.1 kW, the rest of your house 0.3 kW: the sun probably covers that between 11:15 and 15:45."* Several appliances with advice at the same time share one message: *"Good moments today, on your own sun: Washer 11:15–15:45 · Dryer 12:00–15:00."*
+- **Every morning**: the best time of the day, and why: *"Forecast today 31 kWh. Dryer needs about 2.1 kW, the rest of your house 0.3 kW: the sun probably covers that between 11:15 and 15:45."* Several appliances with advice at the same time share one message: *"Good moments today, on the sun: Washer 11:15–15:45 · Dryer 12:00–15:00."*
 - **Live**: *"Dryer: now is a good moment"*, once a day, when the sun has been strong enough for a while, and not when it already ran.
 
 The phones are set once under **Settings > Notifications**; an appliance can choose its own instead. **Send test notification** (in Settings and in the appliance's window) checks that they arrive.
@@ -266,7 +266,7 @@ This makes it easy to keep a backup, move to another Home Assistant, or get help
 
 Under **Settings > Power price** you can give HomeSaldo a price: a sensor of your dynamic tariff (Nord Pool, ENTSO-E, Tibber, Frank and so on, in per kWh, per MWh or cents) or a fixed price, and what exporting pays (may be negative). Two things come with it:
 
-- **What it saved, as an indication.** The own sun that went into your appliances, times the price of buying minus what exporting pays, at the price of that moment. It shows on the dashboard (*≈ € 0.62 saved*) and as the sensor *Saved today*. Appliances in simulation count apart, as what they would have saved.
+- **What it saved, as an indication.** The solar power that went into your appliances, times the price of buying minus what exporting pays, at the price of that moment. It shows on the dashboard (*≈ € 0.62 saved*) and as the sensor *Saved today*. Appliances in simulation count apart, as what they would have saved.
 - **Cheap power counts as sun.** Below a limit you choose (for example € 0.00, for negative prices) appliances on Automatic go on within their allowed times, also when the battery would go first, and the car charges at full power up to its solar limit. Their reason says so: *Power costs € -0.02 per kWh now, below € 0.00: that counts as sun, so on.*
 
 HomeSaldo does not plan ahead on prices.
@@ -315,7 +315,7 @@ HomeSaldo works with what Home Assistant already knows; it talks to no device or
 ## Known limitations
 
 - One HomeSaldo per Home Assistant.
-- Prices are optional and simple: an indication of what the own sun saved, and *cheap power counts as sun* below a limit you choose. No planning ahead on prices, on purpose; evcc or Smart Battery Pilot do that well.
+- Prices are optional and simple: an indication of what the solar power saved, and *cheap power counts as sun* below a limit you choose. No planning ahead on prices, on purpose; evcc or Smart Battery Pilot do that well.
 - HomeSaldo never sets battery power or charge current; a charger without its own solar mode can only be allowed or stopped.
 - Learning needs the recorder. Without history HomeSaldo uses the fixed power you enter.
 - A car that sleeps reports no level; HomeSaldo uses the last known one and says how old it is.
@@ -343,7 +343,7 @@ HomeSaldo follows every rule of Home Assistant's [Integration Quality Scale](htt
 
 **A house where everything goes wrong.** Tests let HomeSaldo run a simulated house for days, with clouds, a plug that is slow, deaf or cut off, a meter that drops out, and people who press switches and use the remote control. Whatever happens: what someone switched on is never switched off, what someone changed is left alone that day, and without sun nothing stays on because of HomeSaldo.
 
-**Numbers that agree.** A number that shows in more than one place is the same everywhere, and parts add up to their total. Tests check that the day's sun, use and grid always add up, and that the sentence at the top and the appliance's checklist show the same sun. Before every release, [tools/preview/consistency.py](tools/preview/consistency.py) opens the panel in English and Dutch, in situations like little sun in the evening, a battery charging from the grid, or a simulation on day 1. It checks every window and tab, in the flows and the circles: the ring and the bar add up to the kWh they show, the own sun per appliance adds up, every percentage can be worked out from the numbers next to it, the times match, the simulations add up to the dashboard, every colour in every legend means one thing, and every sentence on the demo page (and so in the pictures here) is one HomeSaldo really writes.
+**Numbers that agree.** A number that shows in more than one place is the same everywhere, and parts add up to their total. Tests check that the day's sun, use and grid always add up, and that the sentence at the top and the appliance's checklist show the same sun. Before every release, [tools/preview/consistency.py](tools/preview/consistency.py) opens the panel in English and Dutch, in situations like little sun in the evening, a battery charging from the grid, or a simulation on day 1. It checks every window and tab, in the flows and the circles: the ring and the bar add up to the kWh they show, the solar power per appliance adds up, every percentage can be worked out from the numbers next to it, the times match, the simulations add up to the dashboard, every colour in every legend means one thing, and every sentence on the demo page (and so in the pictures here) is one HomeSaldo really writes.
 
 ## Help and bugs
 
@@ -373,7 +373,7 @@ GPL-3.0. See [LICENSE](LICENSE).
 
 **Salderen doen we voortaan zelf.**
 
-Als de salderingsregeling stopt, levert elke teruggeleverde kWh weinig op en kost elke kWh uit het net de volle prijs. HomeSaldo is een integratie voor Home Assistant die je apparaten op je eigen zon laat draaien: het zet de boiler aan, laat de airco's koelen, kiest hoe de auto laadt en meldt wanneer je de droger kunt starten. Bij elke beslissing staat een uitleg in gewone taal.
+Als de salderingsregeling stopt, levert elke teruggeleverde kWh weinig op en kost elke kWh uit het net de volle prijs. HomeSaldo is een integratie voor Home Assistant die je apparaten op de zon laat draaien: het zet de boiler aan, laat de airco's koelen, kiest hoe de auto laadt en meldt wanneer je de droger kunt starten. Bij elke beslissing staat een uitleg in gewone taal.
 
 ![Het HomeSaldo-paneel](images/preview-nl.gif)
 
@@ -402,7 +402,7 @@ HomeSaldo stuurt nooit het vermogen van een batterij of de laadstroom. Stopt Hom
 4. **Bij elke beslissing een uitleg**, in één zin.
 5. **Handmatig gaat altijd voor**, en springt vanzelf terug naar Automatisch.
 6. **Geen YAML.** Alles stel je in via het HomeSaldo-paneel.
-7. **Het zegt wat er ontbreekt.** Aandachtspunten laten zien wat HomeSaldo beter laat werken, met een knop die het regelt, en waarschuwen als een meter stilstaat of geen waarde geeft.
+7. **Het zegt wat er ontbreekt.** Aandachtspunten waarschuwen als er iets mis is, zoals een meter die stilstaat of geen waarde geeft. Tips laten zien wat HomeSaldo beter laat werken, met een knop die het regelt.
 
 ### Installeren
 
@@ -451,14 +451,14 @@ Een nieuwe installatie begint met een korte kaart **Aan de slag** op het dashboa
 
 1. **Ontdekken.** Druk op het tabblad Verbruikers op **Ontdekken**. HomeSaldo zoekt in je apparaten en stelt de grootste verbruikers eerst voor. Voeg toe wat je wilt, of druk op **Verbruiker toevoegen**.
 2. **Op volgorde zetten.** Wie krijgt de zon als eerste? Sleep de handvatten (≡) op het tabblad Verbruikers.
-3. **Simulatie bekijken.** Een paar zonnige dagen beslist en verklaart HomeSaldo zonder te schakelen. **In simulatie** op **Nu & straks** laat zien hoeveel meer eigen zon het had gebruikt.
+3. **Simulatie bekijken.** Een paar zonnige dagen beslist en verklaart HomeSaldo zonder te schakelen. **In simulatie** op **Nu & straks** laat zien hoeveel meer zonnestroom het had gebruikt, en welke verbruiker klaar is om live te gaan.
 4. **Aandachtspunten volgen.** Mist er een vermogenssensor, een zonverwachting of een telefoon voor meldingen? Bestaat een sensor of schakelaar niet meer? Het dashboard zegt het, met een knop die het invult. Geef je een sensor of schakelaar een nieuwe entity-ID, dan volgt HomeSaldo die vanzelf.
 5. **Live gaan**, één verbruiker tegelijk.
 
 ### Het paneel
 
-- **Dashboard**: bovenaan één zin over wat er nu gebeurt, bijvoorbeeld *De zon levert nu 2,4 kW. Nu aan: Keukenboiler. Als volgende: Airco's, vanaf 3,0 kW, rond 14:15.* Ernaast: **Alles in orde**, of hoeveel punten er zijn om naar te kijken, en hoeveel verbruikers in simulatie staan. Aandachtspunten staan er alleen als ze er zijn. Daaronder:
-  - **Thuissaldo vandaag**: één beeld van wat je huis vandaag verbruikte en waar dat vandaan kwam, als ring of als balk (kies met de iconen naast de titel; Home Assistant onthoudt het per gebruiker). Ernaast elk deel met icoon, getal en woord, en één regel met waar je zon heen ging en hoeveel je er zelf van gebruikte. Het groene vak zegt hoeveel eigen zon er vandaag in je verbruikers ging. Vroeger deed salderen het verrekenen op je rekening; HomeSaldo doet het thuis.
+- **Dashboard**: bovenaan één zin over wat er nu gebeurt, bijvoorbeeld *De zon levert nu 2,4 kW. Nu aan: Keukenboiler. Als volgende: Airco's, vanaf 3,0 kW, rond 14:15.* Ernaast: **Alles in orde**, of hoeveel punten er zijn om naar te kijken, en hoeveel verbruikers in simulatie staan. Aandachtspunten staan er alleen als er iets mis is. Tips, zoals een verbruiker die je kunt laten meten, staan onderaan en tellen niet mee. Daaronder:
+  - **Thuissaldo vandaag**: één beeld van wat je huis vandaag verbruikte en waar dat vandaan kwam, als ring of als balk (kies met de iconen naast de titel; Home Assistant onthoudt het per gebruiker). Ernaast elk deel met icoon, getal en woord, en één regel met waar de zonnestroom heen ging en hoeveel je er zelf van gebruikte. Het groene vak zegt hoeveel zonnestroom er vandaag in je verbruikers ging. Vroeger deed salderen het verrekenen op je rekening; HomeSaldo doet het thuis.
   - **Systeemstatus**: de schakelaars van HomeSaldo en Vakantie, de thuisbatterij, ruimte voor de zon en de stroomprijs.
   - **Waar je stroom heen gaat**: nu, als **Stromen** of als **Bolletjes**.
 
@@ -510,7 +510,7 @@ Een nieuwe installatie begint met een korte kaart **Aan de slag** op het dashboa
 
 Onder **Instellingen > Stroomprijs** kun je HomeSaldo een prijs geven: een sensor van je dynamische tarief (Nord Pool, ENTSO-E, Tibber, Frank enzovoort, per kWh, per MWh of in centen) of een vaste prijs, en wat terugleveren oplevert (mag negatief). Daarmee krijg je:
 
-- **Wat het bespaarde, als indicatie**: de eigen zon in je verbruikers, maal de inkoopprijs min de terugleververgoeding, tegen de prijs van dat moment. Op het dashboard (*≈ € 0,62 bespaard*) en als sensor *Bespaard vandaag*. Verbruikers in simulatie tellen apart, als wat ze bespaard zouden hebben.
+- **Wat het bespaarde, als indicatie**: de zonnestroom in je verbruikers, maal de inkoopprijs min de terugleververgoeding, tegen de prijs van dat moment. Op het dashboard (*≈ € 0,62 bespaard*) en als sensor *Bespaard vandaag*. Verbruikers in simulatie tellen apart, als wat ze bespaard zouden hebben.
 - **Goedkope stroom telt als zon**: onder een grens die je kiest (bijvoorbeeld € 0,00, voor negatieve prijzen) gaan verbruikers op Automatisch aan binnen hun toegestane tijden, ook als de batterij eerst zou gaan, en laadt de auto op vol vermogen tot zijn zongrens. De reden zegt het erbij.
 
 HomeSaldo plant niet vooruit op prijzen.
@@ -518,7 +518,7 @@ HomeSaldo plant niet vooruit op prijzen.
 ### Bijwerken, beperkingen en problemen
 
 - **Elke 30 seconden** leest HomeSaldo zijn sensoren en beslist; door de vertragingen in de regels schakelt hij hooguit een paar keer per uur. **'s Nachts (03:17)** leert hij uit de history wat elk apparaat en het huis gebruiken. Na een herstart wacht hij twee minuten met schakelen.
-- **Prijzen zijn optioneel en eenvoudig**: een indicatie van wat de eigen zon bespaarde, en *goedkope stroom telt als zon* onder een grens die je zelf kiest. Geen vooruitplanning op prijzen, bewust. HomeSaldo stuurt nooit het vermogen van de batterij of de laadstroom. Eén HomeSaldo per Home Assistant.
+- **Prijzen zijn optioneel en eenvoudig**: een indicatie van wat de zonnestroom bespaarde, en *goedkope stroom telt als zon* onder een grens die je zelf kiest. Geen vooruitplanning op prijzen, bewust. HomeSaldo stuurt nooit het vermogen van de batterij of de laadstroom. Eén HomeSaldo per Home Assistant.
 - **Er schakelt niets?** Kijk naar de reden bij de verbruiker: staat hij nog in **simulatie**, staat HomeSaldo **uit**, op **vakantie**, in een **handmatige stand**, of zette iemand hem zelf om (dan blijft HomeSaldo er tot middernacht af)?
 - **"Gebruikt een entity die niet meer bestaat"** onder Repairs of op het dashboard: kies de entity opnieuw in het paneel. Een hernoemde entity volgt HomeSaldo vanzelf.
 - **"Is sinds … niet veranderd"** op het dashboard: de netmeter meldt al een half uur niets, de batterij al zes uur, of het zonvermogen staat een uur stil terwijl de zon schijnt. Kijk naar de meter of de verbinding; verberg het punt als dit bij jouw meter normaal is.
@@ -536,7 +536,7 @@ HomeSaldo volgt alle regels van de [Integration Quality Scale](https://developer
 
 **Een huis waar alles misgaat.** Tests laten HomeSaldo dagenlang een nagebootst huis draaien, met wolken, een stekker die traag, doof of stroomloos is, een meter die wegvalt, en mensen die op schakelaars drukken en de afstandsbediening pakken. Wat er ook gebeurt: wat iemand aanzette gaat nooit uit, wat iemand veranderde blijft die dag met rust, en zonder zon blijft er niets aan door HomeSaldo.
 
-**Getallen die kloppen.** Een getal dat op meer plekken staat, is overal hetzelfde, en delen tellen op tot hun totaal. Tests controleren dat zon, verbruik en net van de dag altijd optellen, en dat de zin bovenaan en de checklist van de verbruiker dezelfde zon laten zien. Voor elke release opent [tools/preview/consistency.py](tools/preview/consistency.py) het paneel in het Engels en Nederlands, in situaties als weinig zon 's avonds, een batterij die uit het net laadt of een simulatie op dag 1. Het controleert elk venster en elk tabblad, in de stromen en de bolletjes: de ring en de balk tellen op tot de kWh die ze laten zien, de eigen zon per verbruiker telt op, elk percentage is na te rekenen uit de getallen ernaast, de tijden kloppen, de simulaties tellen op tot het dashboard, elke kleur in elke legenda betekent één ding en elke zin op de demopagina (en dus in de plaatjes hier) is er een die HomeSaldo echt schrijft.
+**Getallen die kloppen.** Een getal dat op meer plekken staat, is overal hetzelfde, en delen tellen op tot hun totaal. Tests controleren dat zon, verbruik en net van de dag altijd optellen, en dat de zin bovenaan en de checklist van de verbruiker dezelfde zon laten zien. Voor elke release opent [tools/preview/consistency.py](tools/preview/consistency.py) het paneel in het Engels en Nederlands, in situaties als weinig zon 's avonds, een batterij die uit het net laadt of een simulatie op dag 1. Het controleert elk venster en elk tabblad, in de stromen en de bolletjes: de ring en de balk tellen op tot de kWh die ze laten zien, de zonnestroom per verbruiker telt op, elk percentage is na te rekenen uit de getallen ernaast, de tijden kloppen, de simulaties tellen op tot het dashboard, elke kleur in elke legenda betekent één ding en elke zin op de demopagina (en dus in de plaatjes hier) is er een die HomeSaldo echt schrijft.
 
 ### Hulp en bugs
 

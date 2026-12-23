@@ -22,7 +22,7 @@ from .config_flow import SCHEMAS, _sources_schema, validate_appliance
 from .discover import async_discover, async_ignored, async_set_ignored
 from .runtime import shared_store
 from .texts import language, localize, notify_text
-from .tips import collect_tips
+from .tips import collect_tips, ready_for_live
 from .const import (
     entry_sources,
     CONF_BATTERY_CHARGE_POSITIVE,
@@ -147,6 +147,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
                 "on_real": runtime.real_on(component),
                 "reason": component.reason,
                 "note": component.note,
+                "live_ready": ready_for_live(runtime, component),
                 "rules": component.rules,
                 "priority": component.priority,
                 "hidden": component.subentry_id in runtime.hidden,

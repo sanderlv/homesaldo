@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from custom_components.homesaldo.const import SUBENTRY_COMPONENT
-from custom_components.homesaldo.tips import collect_tips
+from custom_components.homesaldo.tips import ready_for_live
 
 from .test_init import _heatpump_setup, _setup
 from .test_websocket import _send
@@ -214,10 +214,14 @@ async def test_simulation_runs_as_a_trial_with_your_thumbs(hass: HomeAssistant, 
 
     # A thumbs down: no advice to go live, however much sun it would have used.
     runtime.today.simulated[boiler.subentry_id] = {"sun": 9.0, "other": 0.0}
-    assert not any(t["id"].startswith("live:") for t in collect_tips(hass, runtime, set()))
+    assert not ready_for_live(runtime, boiler)
     reply = await _send(client, {"type": "homesaldo/feedback", "subentry_id": boiler.subentry_id, "time": time, "value": None}, counter)
     assert reply["success"] and "feedback" not in boiler.history[0]
-    assert any(t["id"].startswith("live:") for t in collect_tips(hass, runtime, set()))
+    assert ready_for_live(runtime, boiler)
+    # Ready to go live is said with the appliance itself; it is no point of attention.
+    reply = await _send(client, {"type": "homesaldo/state"}, counter)
+    assert next(c for c in reply["result"]["components"] if c["id"] == boiler.subentry_id)["live_ready"] is True
+    assert not any("live" in t["id"] for t in reply["result"]["tips"])
 
     reply = await _send(client, {"type": "homesaldo/feedback", "subentry_id": boiler.subentry_id, "time": "never", "value": "up"}, counter)
     assert not reply["success"] and reply["error"]["code"] == "not_found"
@@ -338,11 +342,8 @@ async def test_go_live_advice_counts_the_trial_days(hass: HomeAssistant) -> None
     runtime.today = DayLedger(today.isoformat(), simulated={boiler.subentry_id: {"sun": 0.6, "other": 0.0}})
     runtime.days = [DayLedger((today - timedelta(days=1)).isoformat(), simulated={boiler.subentry_id: {"sun": 3.0, "other": 0.0}})]
     boiler.sim_since = today.isoformat()
-    assert not any(t["id"].startswith("live:") for t in collect_tips(hass, runtime, set()))  # only today's 0.6 counts
+    assert not ready_for_live(runtime, boiler)  # only today's 0.6 counts
     boiler.sim_since = (today - timedelta(days=1)).isoformat()
-    tip = next(t for t in collect_tips(hass, runtime, set()) if t["id"].startswith("live:"))
-    assert "last 2 days" in str(tip["text"]) and "3.6 kWh" in str(tip["text"])
-    runtime.days = []
-    runtime.today = DayLedger(today.isoformat(), simulated={boiler.subentry_id: {"sun": 1.5, "other": 0.0}})
-    tip = next(t for t in collect_tips(hass, runtime, set()) if t["id"].startswith("live:"))
-    assert str(tip["text"]).startswith("Ready to go live? Today")
+    assert ready_for_live(runtime, boiler)  # 3.6 kWh in two days
+    boiler.simulation = False
+    assert not ready_for_live(runtime, boiler)  # already live

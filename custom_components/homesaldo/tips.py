@@ -2,6 +2,7 @@
 
 Every tip has an id (so it can be hidden for good), a text in the user's
 language and, where possible, an action the panel can do in one click.
+Level "warn" is something wrong (a point of attention), "info" only a tip.
 """
 
 from __future__ import annotations
@@ -45,7 +46,7 @@ from .forecast import day_forecast_sensors
 from .texts import tip_text
 
 if TYPE_CHECKING:
-    from .runtime import HomeSaldoRuntime
+    from .runtime import ComponentRuntime, HomeSaldoRuntime
 
 POWER_UNITS = ("W", "kW")
 # Domains of the entities HomeSaldo reads or switches (phones are services, not entities).
@@ -71,6 +72,17 @@ def missing_entities(hass: HomeAssistant, settings: Mapping[str, Any]) -> list[s
                     and hass.states.get(item) is None and registry.async_get(item) is None):
                 found.append(item)
     return found
+
+
+def ready_for_live(runtime: HomeSaldoRuntime, c: ComponentRuntime) -> bool:
+    """In simulation it would have used a good amount of sun, and nobody disliked a decision."""
+    if not c.simulation or c.ctype not in (TYPE_SWITCH_LOAD, TYPE_CLIMATE_LOAD, TYPE_HEATPUMP_LOAD):
+        return False
+    if any(row.get("feedback") == "down" for row in c.history if row.get("simulated")):
+        return False
+    # Over the days of its simulation (at most the last 7), the same days its window counts.
+    days = [day for day in [runtime.today, *runtime.days[:6]] if not c.sim_since or day.day >= c.sim_since]
+    return sum(day.simulated.get(c.subentry_id, {}).get("sun", 0.0) for day in days) >= 1.0
 
 
 def collect_tips(hass: HomeAssistant, runtime: HomeSaldoRuntime, hidden: set[str]) -> list[dict[str, Any]]:
@@ -187,16 +199,6 @@ def collect_tips(hass: HomeAssistant, runtime: HomeSaldoRuntime, hidden: set[str
             if not config.get(CONF_FORECAST_TODAY) and today_forecast:
                 add(f"nforecast:{c.subentry_id}", "notify_forecast_available", "info", {"name": c.name},
                     {"type": "patch_appliance", "id": c.subentry_id, "data": {CONF_FORECAST_TODAY: today_forecast}})
-        # Ready to go live: in simulation it would have used a good amount of own sun.
-        doubted = any(row.get("feedback") == "down" for row in c.history if row.get("simulated"))
-        if c.simulation and not doubted and c.ctype in (TYPE_SWITCH_LOAD, TYPE_CLIMATE_LOAD, TYPE_HEATPUMP_LOAD):
-            # Over the days of its trial (at most the last 7), the same days its window counts.
-            days = [day for day in [runtime.today, *runtime.days[:6]] if not c.sim_since or day.day >= c.sim_since]
-            extra = sum(day.simulated.get(c.subentry_id, {}).get("sun", 0.0) for day in days)
-            if extra >= 1.0:
-                add(f"live:{c.subentry_id}", "ready_live" if len(days) > 1 else "ready_live_today", "info",
-                    {"name": c.name, "kwh": round(extra, 1), "days": len(days)},
-                    {"type": "go_live", "id": c.subentry_id})
 
     if not sources.get(CONF_BATTERY_SOC) and not sources.get(CONF_BATTERY_POWER):
         add("battery", "no_battery", "info", {}, {"type": "settings"})

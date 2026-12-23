@@ -64,7 +64,6 @@ const NL = {
  "Outside 20.5 °C; cooling only above 23 °C.": "Buiten 20,5 °C; koelen pas boven 23 °C.",
  "Outside 21.5 °C; cooling only above 23 °C.": "Buiten 21,5 °C; koelen pas boven 23 °C.",
  "Inside 22.5 °C; cooling only above 24.0 °C.": "Binnen 22,5 °C; koelen pas boven 24,0 °C.",
- "Ready to go live? In the last 3 days, in simulation, Kitchen boiler would have used 2.2 kWh more of your own sun.": "Klaar om live te gaan? De afgelopen 3 dagen, in simulatie, had Keukenboiler live 2,2 kWh meer van je eigen zon gebruikt.",
  "Simulation, would turn off. Outside the time window 08:00–20:00: off.": "Simulatie, zou uitzetten. Buiten het tijdvenster 08:00–20:00: uit.",
  "Sun at 4.6 kW, above 3.0 kW: on. On holiday: to 27 °C, without solar buffer.": "Zon 4,6 kW, boven 3,0 kW: aan. Vakantie: naar 27 °C, zonder zonnebuffer.",
  "On holiday: HomeSaldo leaves it alone.": "Vakantie: HomeSaldo laat hem met rust.",
@@ -160,8 +159,6 @@ const NIGHT_EXPLAIN = [
 const TIPS = [
   { id: "power:boiler", level: "info", action: { type: "patch_appliance", id: "boiler", data: {} }, action_label: "Use it",
     text: "Kitchen boiler is not measured, but Wallswitch04 power is on the same device. Use it, then HomeSaldo works with the real power and can suggest the numbers." },
-  { id: "live:boiler", level: "info", action: { type: "go_live", id: "boiler" }, action_label: "Go live",
-    text: "Ready to go live? In the last 3 days, in simulation, Kitchen boiler would have used 2.2 kWh more of your own sun." },
 ];
 
 const ordered = (data) => {
@@ -358,11 +355,12 @@ const state = (scene) => {
       }
     });
   }
-  st.tips = (st.tips || []).filter((tip) => !tip.id.startsWith("live:") || st.components.find((c) => c.id === tip.id.slice(5))?.simulation);
   if (scene.welcome) {
     st.welcome = true;
     st.components.forEach((c) => { c.simulation = true; });
   }
+  // As HomeSaldo decides it (tips.py): enough sun in simulation, and no thumbs down. The car and the washer never say it.
+  st.components.forEach((c) => { c.live_ready = c.simulation && c.id === "boiler"; });
   // The rules as a checklist with the values of now, as HomeSaldo sends them; and simulation as a trial.
   const nl = LANG === "nl";
   const n1 = (v) => (nl ? v.toFixed(1).replace(".", ",") : v.toFixed(1));

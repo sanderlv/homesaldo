@@ -5,7 +5,7 @@ const TEXTS = {
     tabs: { dashboard: "Dashboard", appliances: "Appliances", plan: "Now & next", settings: "Settings", logbook: "Logbook" },
     subtitle: "Net metering, settled at home",
     sect: {
-      status: "System status", attention: "Attention points", flow: "Where your power goes", appliances: "Appliances",
+      status: "System status", attention: "Attention points", tips: "Tips", flow: "Where your power goes", appliances: "Appliances",
       order: "Who gets the sun first?", sunNow: "Who has enough sun now?", today: "Today", tomorrow: "Tomorrow", report: "In simulation", ownSun: "What your appliances used today",
       sources: "Energy sources", battery: "Home battery", notifications: "Notifications", night: "Room for the sun",
       behaviour: "Language", holiday: "Holiday", backup: "Backup", explain: "Explained", price: "Power price",
@@ -74,15 +74,15 @@ const TEXTS = {
       running: (names) => ` On now: ${names}.`,
       next: (name, limit, left, start, sim) => ` Next${sim ? " (simulation)" : ""}: ${name}, from ${limit} kW${left ? ` left over (now ${left})` : ""}${start ? `, around ${start}` : ""}.`,
       dark: "No sun now; HomeSaldo waits for the next sunny hours.",
-      noMeasure: "HomeSaldo gets no measurement of your sun or grid right now, so it switches nothing on." },
+      noMeasure: "HomeSaldo gets no measurement of the sun or the grid right now, so it switches nothing on." },
     flowRing: { from: { sun: "sun", battery: "battery", grid: "grid" }, to: { house: "house", battery: "battery", grid: "export" },
-      fromLong: { sun: "from your sun", battery: "from the battery", grid: "from the grid" },
+      fromLong: { sun: "from the sun", battery: "from the battery", grid: "from the grid" },
       toLong: { house: "the house", battery: "the battery", export: "the grid" } },
     looks: { ring: "Ring", bar: "Bar" },
     saldo: { title: "Home balance today",
       used: "used", usedHead: (kwh) => `Used: ${kwh} kWh`, aria: "Where your power came from today",
-      sunWent: (kwh, pct) => `Your sun (${kwh} kWh, ${pct}% used yourself) went to:`,
-      help: "Net metering let the grid count what you exported against what you took. Without it, every kWh of your own sun that you use yourself is worth the full price, and every kWh you export much less. HomeSaldo balances at home: as much of your sun as possible into your own appliances and battery." },
+      sunWent: (kwh, pct) => `Solar power (${kwh} kWh, ${pct}% used yourself) went to:`,
+      help: "Net metering let the grid count what you exported against what you took. Without it, every kWh of solar power that you use yourself is worth the full price, and every kWh you export much less. HomeSaldo balances at home: as much solar power as possible into your own appliances and battery." },
     health: { ok: "All good", noMeasure: "No measurement", warn: (n) => `${n} ${n === 1 ? "point" : "points"} to look at`, trial: (n) => `${n} in simulation` },
     sub: { measure: "Measuring", steer: "Steering on", first: "Battery first", buy: "Buying", sell: "Selling back",
       cheap: "Cheap power", standard: "Standard", per: "Per appliance" },
@@ -91,7 +91,7 @@ const TEXTS = {
     batteryCapHelp: (kw) => `Capacity and charging power tell HomeSaldo what the battery takes first, for example in the car's picture.${kw ? ` Learned: at most ${kw} kW.` : ""}`,
     batteryTodayHelp: "Forecasts are often too sunny, so HomeSaldo only counts on part of it. It checks again all day: if the battery falls behind, it goes first again.",
     batteryNone: "Today probably hardly any solar surplus: the house uses the sun itself, so the battery hardly charges.",
-    goLive: "Switch to live", goLiveConfirm: (n) => `Switch ${n} to live? From then on HomeSaldo really switches it.`,
+    goLive: "Switch to live", readyLive: "Ready to go live", goLiveConfirm: (n) => `Switch ${n} to live? From then on HomeSaldo really switches it.`,
     noData: "No measurements yet today.",
     sun: "Sun", grid: "Grid", home: "Meter cupboard", battery: "Battery",
     importing: "importing", exporting: "exporting", balanced: "in balance",
@@ -99,7 +99,7 @@ const TEXTS = {
     views: { flows: "Flows", circles: "Circles" },
     house: "House", export: "Export", exportShort: "To grid", restOfHouse: "Rest of the house", sunWord: "sun",
     flowAria: "Where the power comes from and where it goes",
-    noFlow: "No measurement of your sun or grid right now. This picture is back as soon as there is one.",
+    noFlow: "No measurement of the sun or the grid right now. This picture is back as soon as there is one.",
     powerFixed: (x) => `Not measured: HomeSaldo counts ${x} kW when it runs.`,
     powerLearning: (now) => `Now ${now}. Still learning what it usually uses; that needs some history.`,
     powerProfile: (now, typ, lo, hi, start, share, kwh) =>
@@ -241,11 +241,11 @@ const TEXTS = {
     holidayKeeps: (list) => `On · keeps going: ${list}`, holidayAllAlone: "On · everything left alone",
     holidayHelp: "On holiday HomeSaldo puts back what it switched on itself, and then leaves your appliances alone. Tick what should keep going, for example an air conditioner, so the empty house does not get too warm.",
     holidayList: "Keep going on holiday", holidayTo: "to", holidayAlone: "left alone", holidayGoes: "keeps going", holidayGuard: (buffer) => `keeps going, only on sun${buffer ? ", without solar buffer" : ""}`,
-    yieldLive: "of your own sun went into your appliances today", yieldSim: "of your own sun would have gone into your appliances today, in simulation",
+    yieldLive: "of solar power went into your appliances today", yieldSim: "of solar power would have gone into your appliances today, in simulation",
     yieldNone: "No sun yet today in the appliances HomeSaldo runs.",
     yieldSaved: (m, sim) => (sim ? ` (≈ ${m})` : `, ≈ ${m} saved`), yieldPlusSim: (v, m) => `In simulation another ${v} kWh${m ? ` (≈ ${m})` : ""}.`,
     priceNow: (m, cheap) => `Now ${m} per kWh${cheap ? ": counts as sun" : ""}.`,
-    priceHelp: "Optional. With a price, HomeSaldo shows what the own sun in your appliances was worth: an indication, the kWh times the price of buying minus what exporting pays. With a limit, power below it counts as sun: appliances on Automatic go on within their allowed times (the battery does not have to go first), and the car charges at full power up to its solar limit. Nothing is planned ahead on prices.",
+    priceHelp: "Optional. With a price, HomeSaldo shows what the solar power in your appliances was worth: an indication, the kWh times the price of buying minus what exporting pays. With a limit, power below it counts as sun: appliances on Automatic go on within their allowed times (the battery does not have to go first), and the car charges at full power up to its solar limit. Nothing is planned ahead on prices.",
     untilTime: (hm) => `until ${hm}`, untilTomorrow: (hm) => `until tomorrow ${hm}`, untilMidnight: "until midnight", untilUnplug: "until unplugged",
     howLong: "for how long?", oneHour: "1 hour", threeHours: "3 hours", keepMidnight: "Until midnight", keepUnplug: "Until unplugged", keepNever: "Until I change it",
     untilLine: (mode, until) => `${mode} ${until}, then back to Automatic.`, untilNever: (mode) => `${mode} until you change it.`,
@@ -253,9 +253,9 @@ const TEXTS = {
     testSent: (names) => `Sent to ${names}; check your phone.`, testFailed: (names) => `Could not send to ${names}.`,
     welcome: {
       title: "Getting started",
-      intro: "Three steps to run your house on your own sun. Every appliance starts in simulation: HomeSaldo explains what it would do, but switches nothing until you say so.",
+      intro: "Three steps to run your house on the sun. Every appliance starts in simulation: HomeSaldo explains what it would do, but switches nothing until you say so.",
       steps: {
-        sources: ["Energy sources", "Where your sun, grid and home battery are measured.", "Settings"],
+        sources: ["Energy sources", "Where the sun, the grid and the home battery are measured.", "Settings"],
         appliances: ["Appliances", "Let HomeSaldo find them, or add one yourself.", "Find appliances"],
         live: ["Go live", "Watch the simulation for a few days, then switch an appliance to live.", "View the simulation"],
       },
@@ -264,7 +264,7 @@ const TEXTS = {
     hiddenNote: (n) => `${n} ${n === 1 ? "appliance is" : "appliances are"} hidden here; the eye in the order list on Appliances shows ${n === 1 ? "it" : "them"} again.`,
     up: "Higher", down: "Lower",
     discover: "Discover", discoverTitle: "Suggestions", discovering: "HomeSaldo is looking around your house…",
-    discoverHelp: "Appliances that could run on your own sun, the biggest users first. Nothing is added until you choose, and new appliances start in simulation.",
+    discoverHelp: "Appliances that could run on the sun, the biggest users first. Nothing is added until you choose, and new appliances start in simulation.",
     discoverNone: "Nothing new found.", discoverShowIgnored: (n) => `Show ${n} hidden ${n === 1 ? "suggestion" : "suggestions"} again`,
     addThis: "Add", never: "Never suggest",
     sharedUnit: "These share an outdoor unit, so they become one appliance with one power sensor.",
@@ -327,7 +327,7 @@ const TEXTS = {
           note: c.grey ? "when at least one hour is green" : c.forecast ? "on other days" : undefined },
         c.grey && { icon: "grey", key: "greyDay", v: `${i("grey_night_level")} ${c.unit}`, tag: c.tag("grey"),
           note: "when no hour is green: the car gets no sun that day" },
-        { head: "By day on your own sun:" },
+        { head: "By day on the sun:" },
         { icon: "max", key: "sunUpTo", v: `${i("solar_max")} ${c.unit}`, note: c.maxNote, live: true },
       ],
     },
@@ -336,7 +336,7 @@ const TEXTS = {
     tabs: { dashboard: "Dashboard", appliances: "Verbruikers", plan: "Nu & straks", settings: "Instellingen", logbook: "Logboek" },
     subtitle: "Salderen doen we voortaan zelf",
     sect: {
-      status: "Systeemstatus", attention: "Aandachtspunten", flow: "Waar je stroom heen gaat", appliances: "Verbruikers",
+      status: "Systeemstatus", attention: "Aandachtspunten", tips: "Tips", flow: "Waar je stroom heen gaat", appliances: "Verbruikers",
       order: "Wie krijgt de zon eerst?", sunNow: "Wie heeft er nu genoeg zon?", today: "Vandaag", tomorrow: "Morgen", report: "In simulatie", ownSun: "Wat je verbruikers vandaag gebruikten",
       sources: "Energiebronnen", battery: "Thuisbatterij", notifications: "Meldingen", night: "Ruimte voor de zon",
       behaviour: "Taal", holiday: "Vakantie", backup: "Back-up", explain: "Uitleg", price: "Stroomprijs",
@@ -405,15 +405,15 @@ const TEXTS = {
       running: (names) => ` Nu aan: ${names}.`,
       next: (name, limit, left, start, sim) => ` Als volgende${sim ? " (simulatie)" : ""}: ${name}, vanaf ${limit} kW${left ? ` over (nu ${left})` : ""}${start ? `, rond ${start}` : ""}.`,
       dark: "Er is nu geen zon; HomeSaldo wacht op de volgende zonnige uren.",
-      noMeasure: "HomeSaldo krijgt nu geen meting van je zon of je net, en zet daarom niets aan." },
+      noMeasure: "HomeSaldo krijgt nu geen meting van de zon of het net, en zet daarom niets aan." },
     flowRing: { from: { sun: "zon", battery: "batterij", grid: "net" }, to: { house: "huis", battery: "batterij", grid: "terug" },
-      fromLong: { sun: "van je zon", battery: "uit de batterij", grid: "uit het net" },
+      fromLong: { sun: "van de zon", battery: "uit de batterij", grid: "uit het net" },
       toLong: { house: "huis", battery: "batterij", export: "het net" } },
     looks: { ring: "Ring", bar: "Balk" },
     saldo: { title: "Thuissaldo vandaag",
       used: "verbruikt", usedHead: (kwh) => `Verbruikt: ${kwh} kWh`, aria: "Waar je stroom vandaag vandaan kwam",
-      sunWent: (kwh, pct) => `Je zon (${kwh} kWh, ${pct}% zelf gebruikt) ging naar:`,
-      help: "Met salderen trok het net wat je terugleverde af van wat je afnam. Zonder salderen is elke kWh eigen zon die je zelf gebruikt de volle prijs waard, en elke kWh die je teruglevert veel minder. HomeSaldo saldeert thuis: zoveel mogelijk van je zon naar je eigen verbruikers en batterij." },
+      sunWent: (kwh, pct) => `Zonnestroom (${kwh} kWh, ${pct}% zelf gebruikt) ging naar:`,
+      help: "Met salderen trok het net wat je terugleverde af van wat je afnam. Zonder salderen is elke kWh zonnestroom die je zelf gebruikt de volle prijs waard, en elke kWh die je teruglevert veel minder. HomeSaldo saldeert thuis: zoveel mogelijk zonnestroom naar je eigen verbruikers en batterij." },
     health: { ok: "Alles in orde", noMeasure: "Geen meting", warn: (n) => `${n} ${n === 1 ? "punt" : "punten"} om naar te kijken`, trial: (n) => `${n} in simulatie` },
     sub: { measure: "Meten", steer: "Sturen op", first: "Batterij eerst", buy: "Inkoop", sell: "Teruglevering",
       cheap: "Goedkope stroom", standard: "Standaard", per: "Per verbruiker" },
@@ -422,7 +422,7 @@ const TEXTS = {
     batteryCapHelp: (kw) => `Capaciteit en laadvermogen vertellen HomeSaldo wat de batterij eerst krijgt, bijvoorbeeld in de grafiek van de auto.${kw ? ` Geleerd: maximaal ${kw} kW.` : ""}`,
     batteryTodayHelp: "Zonverwachtingen zijn vaak te rooskleurig, dus HomeSaldo rekent maar met een deel ervan. Hij kijkt de hele dag opnieuw: loopt de batterij achter, dan gaat hij weer voor.",
     batteryNone: "Vandaag waarschijnlijk nauwelijks zonoverschot: het huis gebruikt de zon zelf, dus de batterij laadt nauwelijks.",
-    goLive: "Live zetten", goLiveConfirm: (n) => `${n} live zetten? Vanaf dan schakelt HomeSaldo hem echt.`,
+    goLive: "Live zetten", readyLive: "Klaar om live te gaan", goLiveConfirm: (n) => `${n} live zetten? Vanaf dan schakelt HomeSaldo hem echt.`,
     noData: "Vandaag nog geen metingen.",
     sun: "Zon", grid: "Net", home: "Meterkast", battery: "Batterij",
     importing: "afnemen", exporting: "terugleveren", balanced: "in balans",
@@ -430,7 +430,7 @@ const TEXTS = {
     views: { flows: "Stromen", circles: "Bolletjes" },
     house: "Huis", export: "Teruglevering", exportShort: "Naar net", restOfHouse: "Rest van het huis", sunWord: "zon",
     flowAria: "Waar de stroom vandaan komt en waar hij heen gaat",
-    noFlow: "Nu geen meting van je zon of je net. Dit plaatje is terug zodra die er weer is.",
+    noFlow: "Nu geen meting van de zon of het net. Dit plaatje is terug zodra die er weer is.",
     powerFixed: (x) => `Niet gemeten: HomeSaldo rekent met ${x} kW als hij draait.`,
     powerLearning: (now) => `Nu ${now}. HomeSaldo leert nog wat hij meestal gebruikt; daar is wat geschiedenis voor nodig.`,
     powerProfile: (now, typ, lo, hi, start, share, kwh) =>
@@ -571,11 +571,11 @@ const TEXTS = {
     holidayKeeps: (list) => `Aan · gaat door: ${list}`, holidayAllAlone: "Aan · alles met rust gelaten",
     holidayHelp: "Op vakantie zet HomeSaldo terug wat hij zelf aanzette, en laat daarna je verbruikers met rust. Vink aan wat moet doorgaan, bijvoorbeeld een airco, zodat het lege huis niet te warm wordt.",
     holidayList: "Doorgaan op vakantie", holidayTo: "naar", holidayAlone: "met rust gelaten", holidayGoes: "gaat door", holidayGuard: (buffer) => `gaat door, alleen op zon${buffer ? ", zonder zonnebuffer" : ""}`,
-    yieldLive: "eigen zon ging vandaag in je verbruikers", yieldSim: "eigen zon was vandaag in je verbruikers gegaan, in simulatie",
+    yieldLive: "zonnestroom ging vandaag in je verbruikers", yieldSim: "zonnestroom was vandaag in je verbruikers gegaan, in simulatie",
     yieldNone: "Vandaag nog geen zon in de verbruikers die HomeSaldo stuurt.",
     yieldSaved: (m, sim) => (sim ? ` (≈ ${m})` : `, ≈ ${m} bespaard`), yieldPlusSim: (v, m) => `In simulatie nog ${v} kWh erbij${m ? ` (≈ ${m})` : ""}.`,
     priceNow: (m, cheap) => `Nu ${m} per kWh${cheap ? ": telt als zon" : ""}.`,
-    priceHelp: "Optioneel. Met een prijs laat HomeSaldo zien wat de eigen zon in je verbruikers waard was: een indicatie, de kWh maal de inkoopprijs min wat terugleveren oplevert. Met een grens telt stroom onder die prijs als zon: verbruikers op Automatisch gaan aan binnen hun toegestane tijden (de batterij hoeft dan niet eerst), en de auto laadt op vol vermogen tot zijn zongrens. Er wordt niets vooruit gepland op prijzen.",
+    priceHelp: "Optioneel. Met een prijs laat HomeSaldo zien wat de zonnestroom in je verbruikers waard was: een indicatie, de kWh maal de inkoopprijs min wat terugleveren oplevert. Met een grens telt stroom onder die prijs als zon: verbruikers op Automatisch gaan aan binnen hun toegestane tijden (de batterij hoeft dan niet eerst), en de auto laadt op vol vermogen tot zijn zongrens. Er wordt niets vooruit gepland op prijzen.",
     untilTime: (hm) => `tot ${hm}`, untilTomorrow: (hm) => `tot morgen ${hm}`, untilMidnight: "tot middernacht", untilUnplug: "tot afkoppelen",
     howLong: "hoe lang?", oneHour: "1 uur", threeHours: "3 uur", keepMidnight: "Tot middernacht", keepUnplug: "Tot afkoppelen", keepNever: "Tot ik het wijzig",
     untilLine: (mode, until) => `${mode} ${until}, daarna weer Automatisch.`, untilNever: (mode) => `${mode} tot je het wijzigt.`,
@@ -583,9 +583,9 @@ const TEXTS = {
     testSent: (names) => `Verstuurd naar ${names}; kijk op je telefoon.`, testFailed: (names) => `Niet gelukt naar ${names}.`,
     welcome: {
       title: "Aan de slag",
-      intro: "Drie stappen om je huis op je eigen zon te laten draaien. Elke verbruiker begint in simulatie: HomeSaldo legt uit wat hij zou doen, maar schakelt niets tot jij dat zegt.",
+      intro: "Drie stappen om je huis op de zon te laten draaien. Elke verbruiker begint in simulatie: HomeSaldo legt uit wat hij zou doen, maar schakelt niets tot jij dat zegt.",
       steps: {
-        sources: ["Energiebronnen", "Waar je zon, net en thuisbatterij gemeten worden.", "Instellingen"],
+        sources: ["Energiebronnen", "Waar de zon, het net en de thuisbatterij gemeten worden.", "Instellingen"],
         appliances: ["Verbruikers", "Laat HomeSaldo ze zoeken, of voeg er zelf een toe.", "Verbruikers zoeken"],
         live: ["Live gaan", "Kijk een paar dagen naar de simulatie en zet dan een verbruiker live.", "Simulatie bekijken"],
       },
@@ -594,7 +594,7 @@ const TEXTS = {
     hiddenNote: (n) => `${n} ${n === 1 ? "verbruiker is" : "verbruikers zijn"} hier verborgen; het oogje in de volgorde bij Verbruikers maakt ${n === 1 ? "hem" : "ze"} weer zichtbaar.`,
     up: "Hoger", down: "Lager",
     discover: "Ontdekken", discoverTitle: "Voorstellen", discovering: "HomeSaldo kijkt rond in je huis…",
-    discoverHelp: "Apparaten die op je eigen zon kunnen draaien, de grootste verbruikers eerst. Er wordt niets toegevoegd tot jij kiest, en nieuwe verbruikers beginnen in simulatie.",
+    discoverHelp: "Apparaten die op de zon kunnen draaien, de grootste verbruikers eerst. Er wordt niets toegevoegd tot jij kiest, en nieuwe verbruikers beginnen in simulatie.",
     discoverNone: "Niets nieuws gevonden.", discoverShowIgnored: (n) => `${n} verborgen ${n === 1 ? "voorstel" : "voorstellen"} weer tonen`,
     addThis: "Toevoegen", never: "Nooit voorstellen",
     sharedUnit: "Deze delen een buitenunit en worden daarom één verbruiker met één vermogenssensor.",
@@ -657,7 +657,7 @@ const TEXTS = {
           note: c.grey ? "als minstens één uur groen is" : c.forecast ? "op andere dagen" : undefined },
         c.grey && { icon: "grey", key: "greyDay", v: `${i("grey_night_level")} ${c.unit}`, tag: c.tag("grey"),
           note: "als geen enkel uur groen is: de auto komt die dag niet aan zon toe" },
-        { head: "Overdag op eigen zon:" },
+        { head: "Overdag op de zon:" },
         { icon: "max", key: "sunUpTo", v: `${i("solar_max")} ${c.unit}`, note: c.maxNote, live: true },
       ],
     },
@@ -1622,8 +1622,8 @@ class HomeSaldoPanel extends HTMLElement {
     const hiddenCount = comps.length - shown.length;
     const cards = comps.length ? shown.map((c) => this._applianceCard(c)).join("") : `<div class="card">${t.noAppliances}</div>`;
     const welcome = this._welcomeCard();
-    return `${welcome}${welcome ? "" : this._hero(S)}${this._attentionCard()}<div class="grid2">${this._saldo(today)}${status}</div>${flow}<div class="cards">${cards}</div>
-      ${hiddenCount ? `<p class="help hidden-note">${esc(t.hiddenNote(hiddenCount))}</p>` : ""}`;
+    return `${welcome}${welcome ? "" : this._hero(S)}${this._tipsCard("warn")}<div class="grid2">${this._saldo(today)}${status}</div>${flow}<div class="cards">${cards}</div>
+      ${hiddenCount ? `<p class="help hidden-note">${esc(t.hiddenNote(hiddenCount))}</p>` : ""}${this._tipsCard("info")}`;
   }
 
   // In simulation, over the last 7 days: own sun it would have used, and what would have come from elsewhere.
@@ -1656,13 +1656,12 @@ class HomeSaldoPanel extends HTMLElement {
     const t = this._t;
     if (!c.simulation) return "";
     const trial = c.trial || { days: 1, decisions: 0, up: 0, down: 0 };
-    const ready = (this._data.tips || []).some((tip) => tip.id === `live:${c.id}`);
-    const live = this._isAdmin && c.entities.simulation ? `<button class="${ready ? "primary" : "secondary"} small" data-go-live="${esc(c.id)}">${t.goLive}</button>` : "";
+    const live = this._isAdmin && c.entities.simulation ? `<button class="${c.live_ready ? "primary" : "secondary"} small" data-go-live="${esc(c.id)}">${t.goLive}</button>` : "";
     const summary = this._trialHead(c);
     const head = summary.text;
     const rated = trial.up || trial.down ? t.trial.thumbs(trial.up, trial.down) : t.trial.ask;
-    return `<div class="simbox ${ready ? "ready" : ""} ${trial.down ? "doubt" : ""}">${svgIcon("flask")}
-      <div class="simtext"><b data-c="trial-sun:${esc(c.id)}=${summary.days}|${summary.sun}">${esc(head)}</b><span>${esc(rated)}</span>${trial.down ? `<span>${esc(t.trial.doubt)}</span>` : ""}</div>${live}</div>`;
+    return `<div class="simbox ${c.live_ready ? "ready" : ""} ${trial.down ? "doubt" : ""}">${svgIcon("flask")}
+      <div class="simtext"><b data-c="trial-sun:${esc(c.id)}=${summary.days}|${summary.sun}">${esc(head)}</b>${c.live_ready ? `<span class="rdy">${esc(t.readyLive)}</span>` : ""}<span>${esc(rated)}</span>${trial.down ? `<span>${esc(t.trial.doubt)}</span>` : ""}</div>${live}</div>`;
   }
 
   // "On · Air conditioners keep going (to 27 °C)", or "Off" with a button to turn it on.
@@ -1835,9 +1834,9 @@ class HomeSaldoPanel extends HTMLElement {
       : hub.measured === false ? t.hero.noMeasure
       : sun < 0.05 && !running.length ? t.hero.dark
       : t.hero.sun(kw) + (running.length ? t.hero.running(list) : "") + next;
-    const tips = (this._data.tips || []).length;
+    const tips = (this._data.tips || []).filter((tip) => tip.level === "warn").length;
     const sim = comps.filter((c) => c.simulation).length;
-    const ready = (this._data.tips || []).filter((tip) => tip.id.startsWith("live:")).length;
+    const ready = comps.filter((c) => c.live_ready).length;
     const health = hub.measured === false && !tips ? `<span class="health warn">${svgIcon("warn")}${esc(t.health.noMeasure)}</span>`
       : tips ? `<span class="health warn">${svgIcon("warn")}${esc(t.health.warn(tips))}</span>`
       : `<span class="health ok">${svgIcon("ok")}${esc(t.health.ok)}</span>`;
@@ -1861,16 +1860,17 @@ class HomeSaldoPanel extends HTMLElement {
     return entityId ? `<span class="more" data-more="${esc(entityId)}" title="${esc(this._t.openEntity)}">${html}</span>` : html;
   }
 
-  // Only there when something needs a look; "All good" is the label at the top.
-  _attentionCard() {
+  // "warn": something is wrong, at the top and counted in the label there. "info": only a tip, at the bottom.
+  _tipsCard(level) {
     const t = this._t;
-    const tips = this._data.tips || [];
+    const tips = (this._data.tips || []).filter((tip) => tip.level === level);
     if (!tips.length) return "";
     const items = tips.map((tip) => `<div class="tip ${tip.level}">${svgIcon(tip.level === "warn" ? "warn" : "info")}
         <div class="tip-t">${esc(tip.text)}</div>
         <div class="tip-a">${tip.action && this._isAdmin ? `<button class="primary small" data-tip="${esc(tip.id)}">${esc(tip.action_label)}</button>` : ""}
           ${this._isAdmin ? `<button class="link" data-tip-hide="${esc(tip.id)}">${t.hide}</button>` : ""}</div></div>`).join("");
-    return `<div class="card attention">${this._sect("warn", t.sect.attention, `<span class="count">${tips.length}</span>`)}${items}</div>`;
+    return `<div class="card ${level === "warn" ? "attention" : "tips"}">${level === "warn"
+      ? this._sect("warn", t.sect.attention, `<span class="count">${tips.length}</span>`) : this._sect("info", t.sect.tips)}${items}</div>`;
   }
 
   // The round view: sun, grid, house and battery as circles, appliances below.
@@ -2683,8 +2683,8 @@ class HomeSaldoPanel extends HTMLElement {
       .filter((c) => c.simulation)
       .map((c) => {
         const summary = this._trialHead(c);
-        const live = this._isAdmin && c.entities.simulation ? `<button class="link" data-go-live="${esc(c.id)}">${t.goLive}</button>` : "";
-        return `<div class="simrow"><b>${esc(c.name)}</b><span class="help" data-c="trial-sun:${esc(c.id)}=${summary.days}|${summary.sun}">${esc(summary.text)}</span>${live}</div>`;
+        const live = this._isAdmin && c.entities.simulation ? `<button class="${c.live_ready ? "primary small" : "link"}" data-go-live="${esc(c.id)}">${t.goLive}</button>` : "";
+        return `<div class="simrow"><b>${esc(c.name)}</b>${c.live_ready ? `<span class="rdy">${esc(t.readyLive)}</span>` : ""}<span class="help" data-c="trial-sun:${esc(c.id)}=${summary.days}|${summary.sun}">${esc(summary.text)}</span>${live}</div>`;
       }).join("");
     const simCard = simRows ? `<div class="card">${this._sect("sim", t.sect.report)}${simRows}</div>` : "";
     const d = energy.today;
@@ -3630,11 +3630,6 @@ class HomeSaldoPanel extends HTMLElement {
       this._render();
       return;
     }
-    if (a.type === "go_live") {
-      const c = this._data.components.find((x) => x.id === a.id);
-      if (c && window.confirm(this._t.goLiveConfirm(c.name))) this._call("switch", "turn_off", { entity_id: c.entities.simulation });
-      return;
-    }
     const message = a.type === "patch_appliance"
       ? { type: "homesaldo/appliance/patch", subentry_id: a.id, data: a.data }
       : { type: "homesaldo/sources/patch", data: a.data };
@@ -3755,6 +3750,7 @@ const STYLE = `
   .mini > div { height: 100%; background: var(--hs-sun); }
   .simrow { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--divider-color); }
   .simrow .help { flex: 1; min-width: 240px; }
+  .rdy { color: var(--hs-on); font-size: 13px; }
   td .simpill { margin-left: 6px; }
   .seg { display: inline-flex; align-items: center; gap: 6px; background: none; border: 1px solid var(--divider-color);
     color: var(--secondary-text-color); padding: 5px 12px; font-size: 13px; cursor: pointer; }

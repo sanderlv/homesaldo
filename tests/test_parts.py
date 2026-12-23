@@ -216,8 +216,11 @@ async def test_every_attention_point(hass: HomeAssistant) -> None:
     runtime = entry.runtime_data
     boiler = next(c for c in runtime.components.values() if c.name == "Boiler")
     runtime.today.simulated[boiler.subentry_id] = {"sun": 2.5}
-    ids = {tip["id"].split(":")[0] for tip in collect_tips(hass, runtime, set())}
-    assert {"hppower", "outside", "level", "evforecast", "phones", "nforecast", "live", "nightforecast", "nightnone", "missing"} <= ids
+    levels = {tip["id"].split(":")[0]: tip["level"] for tip in collect_tips(hass, runtime, set())}
+    assert {"hppower", "outside", "level", "evforecast", "phones", "nforecast", "nightforecast", "nightnone", "missing"} <= levels.keys()
+    # What does not work is a point of attention; what could be better is only a tip. Doing well in simulation is neither.
+    assert {kind for kind, level in levels.items() if level == "warn"} == {"hppower", "level", "phones", "nightforecast", "missing"}
+    assert "live" not in levels
 
     # Without a forecast sensor, room for the sun asks for one in the settings.
     hass.states.async_remove("sensor.energy_production_today")
