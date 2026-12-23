@@ -1301,6 +1301,8 @@ class HomeSaldoRuntime:
         elif signal is not None:
             key, rule, default = ("chk_sun_keep", RULE_OFF_BELOW, 0.8) if is_on else ("chk_sun_on", RULE_ON_ABOVE, 1.5)
             limit = float(component.rules.get(rule, default))
+            if is_on:  # never "off" above "on", as in the decision itself
+                limit = min(limit, float(component.rules.get(RULE_ON_ABOVE, limit)))
             self._sun_check(component, signal, limit, key)
         first = float(self.sources.get(CONF_BATTERY_FIRST_SOC) or 0)
         if first > 0 and self.battery_soc is not None and not is_on and not self.cheap:

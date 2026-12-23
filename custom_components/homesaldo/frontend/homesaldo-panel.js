@@ -142,7 +142,7 @@ const TEXTS = {
     remoteType: "Remote start",
     remoteState: { ready: "Ready to start", notReady: "Not ready", pressed: "Started" },
     remoteHelp: "With a start button HomeSaldo starts it itself on the sun, instead of sending a message. Make it ready on the machine (for a Bosch or Siemens: Remote Start). It never stops a program, and starting it yourself always works.",
-    typePick: { switch_load: "Switch or smart plug (a boiler, for example)", climate_load: "Air conditioner", heatpump_load: "Heat pump", ev_load: "Car (charger)", notify_load: "Washer, dryer or dishwasher" },
+    typePick: { switch_load: "Switch or smart plug", climate_load: "Air conditioner", heatpump_load: "Heat pump", ev_load: "Car (charger)", notify_load: "Washer, dryer or dishwasher" },
     typeHelp: { switch_load: "HomeSaldo switches it on when there is enough sun, and off again.", climate_load: "HomeSaldo lets them cool or heat on the sun, and then puts them back as they were.",
       ev_load: "HomeSaldo chooses the charger's mode: on the sun, at full power, or stop.",
       notify_load: "You get a message when there is enough sun. With a start button HomeSaldo starts it itself." },
@@ -168,6 +168,8 @@ const TEXTS = {
       noHours: "No forecast per hour, so HomeSaldo cannot see which hours have sun.",
     },
     simulation: "Simulation", simulationHelp: { on: "HomeSaldo shows what it would do, but does not do it.", off: "HomeSaldo does it for real." },
+    pickFirst: (what) => `Choose first: ${what}.`,
+    offAboveOn: (kw) => `The number for Off is higher than the one for On. HomeSaldo uses ${kw} kW for Off too.`,
     add: "Add appliance", edit: "Change", remove: "Remove", save: "Save", cancel: "Cancel",
     confirmRemove: (n) => `Remove ${n}? Its settings are deleted. If HomeSaldo has it on now, it first goes back to how it was.`,
     saved: "Saved. HomeSaldo reloads in a moment.",
@@ -474,7 +476,7 @@ const TEXTS = {
     remoteType: "Start op afstand",
     remoteState: { ready: "Klaar om te starten", notReady: "Niet klaargezet", pressed: "Gestart" },
     remoteHelp: "Met een startknop start HomeSaldo hem zelf op de zon, in plaats van een melding te sturen. Zet hem klaar op de machine (bij Bosch of Siemens: Remote Start). Een programma stopt HomeSaldo nooit, en zelf starten kan altijd.",
-    typePick: { switch_load: "Schakelaar of slimme stekker (bijvoorbeeld een boiler)", climate_load: "Airco", heatpump_load: "Warmtepomp", ev_load: "Auto (laadpaal)", notify_load: "Wasmachine, droger of vaatwasser" },
+    typePick: { switch_load: "Schakelaar of slimme stekker", climate_load: "Airco", heatpump_load: "Warmtepomp", ev_load: "Auto (laadpaal)", notify_load: "Wasmachine, droger of vaatwasser" },
     typeHelp: { switch_load: "HomeSaldo zet hem aan als er genoeg zon is, en weer uit.", climate_load: "HomeSaldo laat ze koelen of verwarmen op de zon, en zet ze daarna terug zoals ze stonden.",
       ev_load: "HomeSaldo kiest de stand van de laadpaal: op de zon, op vol vermogen, of stoppen.",
       notify_load: "Je krijgt een melding als er genoeg zon is. Met een startknop start HomeSaldo hem zelf." },
@@ -500,6 +502,8 @@ const TEXTS = {
       noHours: "Geen zonverwachting per uur: HomeSaldo ziet niet welke uren zon hebben.",
     },
     simulation: "Simulatie", simulationHelp: { on: "HomeSaldo laat zien wat hij zou doen, maar doet het niet.", off: "HomeSaldo doet het echt." },
+    pickFirst: (what) => `Kies eerst: ${what}.`,
+    offAboveOn: (kw) => `Het getal bij Uit is hoger dan dat bij Aan. HomeSaldo rekent daarom ook voor Uit met ${kw} kW.`,
     add: "Verbruiker toevoegen", edit: "Wijzigen", remove: "Verwijderen", save: "Opslaan", cancel: "Annuleren",
     confirmRemove: (n) => `${n} verwijderen? De instellingen gaan weg. Heeft HomeSaldo hem nu aan staan, dan gaat hij eerst terug naar hoe hij stond.`,
     saved: "Opgeslagen. HomeSaldo laadt zo opnieuw.",
@@ -929,7 +933,11 @@ class HomeSaldoPanel extends HTMLElement {
   }
 
   async _call(domain, service, data) {
-    await this._hass.callService(domain, service, data);
+    try {
+      await this._hass.callService(domain, service, data);
+    } catch (err) {
+      this._warn(err);
+    }
     setTimeout(() => this._load(), 400);
   }
 
@@ -1062,6 +1070,7 @@ class HomeSaldoPanel extends HTMLElement {
     // A price per kWh needs its cents; watts and percentages need no decimals.
     const digits = /\/\s*kWh$/i.test(unit) ? 2 : Math.abs(n) >= 100 || ["W", "Wh", "%"].includes(unit) ? 0 : 1;
     if (st.state !== "" && Number.isFinite(n)) return `${this._fmt(n, digits)}${unit ? ` ${unit}` : ""}`;
+    if (st.state === "on" || st.state === "off") return this._t[st.state].toLowerCase();
     return this._hass.formatEntityState ? this._hass.formatEntityState(st) : String(st.state);
   }
 
@@ -2215,7 +2224,9 @@ class HomeSaldoPanel extends HTMLElement {
         <span class="help">${t.simulationHelp[c.simulation ? "on" : "off"]}</span>
       </div>
       ${this._simBox(c)}`;
+    const flipped = !c.ev && !c.notify && Number(c.rules.off_below) > Number(c.rules.on_above);
     const rules = `${rule}
+      ${flipped ? `<p class="help warn">${esc(t.offAboveOn(this._fmt(c.rules.on_above)))}</p>` : ""}
       ${c.ev ? `${this._evBar(c, false, evDay?.kind)}${this._evSunBox(c, evDay)}` : ""}
       ${c.entities.rules.on_above && ["switch_load", "climate_load", "heatpump_load"].includes(c.type)
         ? `<p class="preview" data-preview="${esc(c.id)}" ${this._previews?.[c.id] ? "" : "hidden"}>${svgIcon("solar")}<span>${esc(this._previews?.[c.id] || "")}</span></p>` : ""}`;
@@ -2586,7 +2597,7 @@ class HomeSaldoPanel extends HTMLElement {
     const comps = this._data.components;
     if (!plan) return `<div class="card">${t.noData}</div>`;
     const W = Math.round(Math.max(320, Math.min(1700, this._innerW())));
-    const left = W < 500 ? 84 : 150, right = 14, top = 24, chartH = W < 500 ? 110 : 170, rowH = W < 500 ? 26 : 30;
+    const left = W < 500 ? 112 : 150, right = 14, top = 24, chartH = W < 500 ? 110 : 170, rowH = W < 500 ? 26 : 30;
     const minutes = (hm) => { if (!hm) return null; const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
     const x = (min) => left + ((W - left - right) * Math.max(0, Math.min(1440, min))) / 1440;
     const f = (v) => v.toFixed(1);
@@ -2635,7 +2646,7 @@ class HomeSaldoPanel extends HTMLElement {
     let rows = "";
     lines.forEach((l, i) => {
       const yy = top + chartH + 10 + i * rowH;
-      const name = l.name.length > (W < 500 ? 10 : 20) ? `${l.name.slice(0, W < 500 ? 9 : 19)}…` : l.name;
+      const name = l.name.length > (W < 500 ? 16 : 20) ? `${l.name.slice(0, W < 500 ? 15 : 19)}…` : l.name;
       // A tap on a row opens that appliance (or the battery in Home Assistant).
       const open = l.id ? `data-open="${esc(l.id)}"` : l.more ? `data-more="${esc(l.more)}"` : "";
       rows += `<g class="tl-row ${open ? "tap" : ""}" ${open}><rect x="0" y="${yy}" width="${W}" height="${rowH}" class="tl-rowbg"/>
@@ -3609,6 +3620,13 @@ class HomeSaldoPanel extends HTMLElement {
       // No name filled in: the name of the device itself, or else the kind of appliance.
       const device = d.target_entity || (d.target_entities || [])[0] || d.start_entity || d.busy_sensor || d.mode_select;
       const title = root.querySelector('[data-field="title"]')?.value.trim() || (device ? this._label(device) : this._t.types[d.component_type]);
+      const need = { switch_load: ["target_entity"], climate_load: ["target_entities"], heatpump_load: ["target_entities"], ev_load: ["level_sensor", "mode_select"] }[d.component_type] || [];
+      const missing = need.filter((key) => !(Array.isArray(d[key]) ? d[key].length : d[key]));
+      if (missing.length) {
+        const label = (key) => (key === "target_entities" && d.component_type === "heatpump_load" ? this._t.f.thermostat : this._t.f[key]);
+        this._warn({ message: this._t.pickFirst(missing.map(label).join(", ")) });
+        return;
+      }
       const message = { type: "homesaldo/appliance/save", title, data: this._cleanAppliance(this._form.data) };
       if (this._form.candidate && this._discover?.candidates) {
         this._discover = { ...this._discover, candidates: this._discover.candidates.filter((x) => x.key !== this._form.candidate) };
@@ -3745,7 +3763,10 @@ const STYLE = `
   .card { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: var(--ha-card-border-radius, 14px);
     padding: 16px 18px; box-shadow: var(--ha-card-box-shadow, none); min-width: 0; }
   .card.error { color: var(--error-color); }
-  .notice { border: 1px solid var(--primary-color); border-radius: 8px; padding: 8px 12px; }
+  .help.warn { color: var(--warning-color, #ff9800); }
+  .notice { border: 1px solid var(--primary-color); border-radius: 8px; padding: 10px 14px; position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 30; width: max-content; max-width: calc(100% - 32px); box-sizing: border-box;
+    background: var(--card-background-color); color: var(--primary-text-color); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4); }
 
   .flowsvg { width: 100%; max-width: 580px; margin: 0 auto; }
   .flowsvg svg { width: 100%; height: auto; display: block; overflow: visible; }

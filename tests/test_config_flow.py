@@ -84,6 +84,10 @@ async def test_climate_component(hass: HomeAssistant) -> None:
     result = await hass.config_entries.subentries.async_configure(
         result["flow_id"], {"name": "Airco's", "component_type": "climate_load"}
     )
+    empty = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"target_entities": [], "hvac_mode": "cool"}
+    )
+    assert empty["errors"] == {"target_entities": "no_target"}
     result = await hass.config_entries.subentries.async_configure(
         result["flow_id"],
         {

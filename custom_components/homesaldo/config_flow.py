@@ -410,7 +410,15 @@ def validate_appliance(ctype: str, data: dict[str, Any]) -> dict[str, Any]:
     """Check the settings of an appliance: the form fields, plus the holiday settings from the panel."""
     data = dict(data)
     holiday = {key: data.pop(key) for key in HOLIDAY_KEYS if key in data}
-    return {**SCHEMAS[ctype]({})(data), **HOLIDAY_SCHEMA(holiday)}
+    cleaned = {**SCHEMAS[ctype]({})(data), **HOLIDAY_SCHEMA(holiday)}
+    if _no_target(cleaned):
+        raise vol.Invalid("choose at least one device", path=[CONF_TARGET_ENTITIES])
+    return cleaned
+
+
+def _no_target(data: dict[str, Any]) -> bool:
+    """The list of devices is there but empty: such an appliance would do nothing."""
+    return CONF_TARGET_ENTITIES in data and not data[CONF_TARGET_ENTITIES]
 
 
 class ComponentSubentryFlow(ConfigSubentryFlow):
@@ -438,20 +446,27 @@ class ComponentSubentryFlow(ConfigSubentryFlow):
         return self.async_show_form(step_id="user", data_schema=schema)
 
     async def async_step_details(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        if user_input is not None:
+        errors: dict[str, str] = {}
+        if user_input is not None and _no_target(user_input):
+            errors[CONF_TARGET_ENTITIES] = "no_target"
+        elif user_input is not None:
             return self.async_create_entry(
                 title=self._name, data={CONF_COMPONENT_TYPE: self._type, **user_input}
             )
         return self.async_show_form(
             step_id="details",
-            data_schema=SCHEMAS[self._type]({}),
+            data_schema=SCHEMAS[self._type](user_input or {}),
+            errors=errors,
             description_placeholders={"name": self._name},
         )
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         subentry = self._get_reconfigure_subentry()
         ctype = subentry.data.get(CONF_COMPONENT_TYPE, TYPE_SWITCH_LOAD)
-        if user_input is not None:
+        errors: dict[str, str] = {}
+        if user_input is not None and _no_target(user_input):
+            errors[CONF_TARGET_ENTITIES] = "no_target"
+        elif user_input is not None:
             kept = {key: subentry.data[key] for key in HOLIDAY_KEYS if key in subentry.data}
             return self.async_update_and_abort(
                 self._get_entry(), subentry, data={CONF_COMPONENT_TYPE: ctype, **user_input, **kept}

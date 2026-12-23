@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.35.1b1
+
+A last check of everything before 1 January.
+
+- **Error messages are visible** when saving fails with a window open, and say which field is still empty.
+- **An air conditioner or heat pump without a device** can no longer be saved.
+- **An Off number above the On number** no longer makes a switch flap; a line in the rules says so.
+- **Every setting has a short explanation** in the Home Assistant screens.
+- **Diagnostics leave out phone names.**
+- Small fixes: *on* and *off* in your language, longer names in *Now & next* on a phone, and a clearer *Switch or smart plug*.
+
 ## 0.35.0
 
 The same HomeSaldo, easier to read and safer. Tested as 0.35.0b1 to 0.35.0b4. Your settings and numbers stay as they are.

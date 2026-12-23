@@ -116,8 +116,10 @@ def decide_switch_load(
             return Decision(False, "signal_lost_off", {"minutes": _minutes(gone_for)})
         return Decision(None, "signal_lost", {"minutes": max(1, _minutes(wait - gone_for))})
 
+    # Never "off" above "on": with the two the wrong way round it would switch on and off over and over.
+    off_below_kw = min(rules.off_below_kw, rules.on_above_kw)
     if is_on:
-        if signal_kw < rules.off_below_kw:
+        if signal_kw < off_below_kw:
             if memory.below_since is None:
                 memory.below_since = now
             below_for = now - memory.below_since
@@ -131,19 +133,19 @@ def decide_switch_load(
                 return Decision(
                     False,
                     "below_off",
-                    {"signal": signal_kw, "limit": rules.off_below_kw, "minutes": _minutes(below_for)},
+                    {"signal": signal_kw, "limit": off_below_kw, "minutes": _minutes(below_for)},
                 )
             return Decision(
                 None,
                 "below_waiting",
                 {
                     "signal": signal_kw,
-                    "limit": rules.off_below_kw,
+                    "limit": off_below_kw,
                     "minutes": max(1, _minutes(rules.off_delay - below_for)),
                 },
             )
         memory.below_since = None
-        return Decision(None, "on_enough_sun", {"signal": signal_kw, "limit": rules.off_below_kw})
+        return Decision(None, "on_enough_sun", {"signal": signal_kw, "limit": off_below_kw})
 
     memory.below_since = None
     if signal_kw >= rules.on_above_kw:

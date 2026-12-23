@@ -44,10 +44,19 @@
           "pause_entity": "For example your own holiday mode. On holiday HomeSaldo leaves appliances alone, except the ones you tick on the Holiday card of the panel.",
           "notify_default": "The standard phones for every notification. An appliance can have its own phones instead; then only those get its notifications.",
           "battery_full_today": "With Battery first: an appliance may go first when the sun that is left today still fills the battery as well.",
-          "battery_capacity_kwh": "How much the home battery stores when full (kWh). Needed for Battery full today.",
+          "battery_capacity_kwh": "How much the home battery stores when full (kWh). Needed to tell whether the sun still fills it today.",
           "battery_max_kw": "Optional (kW). The most the home battery charges with, for example 3 for three units of 1 kW. Empty: learned from its power sensor. Above this, the sun is there for the appliances.",
           "battery_full_margin": "Forecasts are often too sunny: HomeSaldo only counts on this share of it.",
-          "night_keep_soc": "Below this charge HomeSaldo switches nothing on before sunrise. The battery itself keeps delivering to the house, down to its own minimum."
+          "night_keep_soc": "Below this charge HomeSaldo switches nothing on before sunrise. The battery itself keeps delivering to the house, down to its own minimum.",
+          "battery_charge_positive": "On when a positive battery power means charging.",
+          "night_forecast_sensor": "Today's expected solar energy in kWh, for example from Forecast.Solar.",
+          "night_refill_kwh": "With less sun expected, the battery is left as it is.",
+          "night_minutes": "The chosen appliances may run on the battery from this long before sunrise.",
+          "price_sensor": "Only needed with a price that changes, such as hourly prices.",
+          "price_buy": "Used to show what HomeSaldo saves. Leave empty to show kWh only.",
+          "price_sell_sensor": "Only needed when your export price changes over the day.",
+          "price_sell": "What you get for one kWh you give back to the grid.",
+          "cheap_below": "Leave empty to switch on solar power only."
         }
       },
       "reconfigure": {
@@ -93,10 +102,19 @@
           "pause_entity": "For example your own holiday mode. On holiday HomeSaldo leaves appliances alone, except the ones you tick on the Holiday card of the panel.",
           "notify_default": "The standard phones for every notification. An appliance can have its own phones instead; then only those get its notifications.",
           "battery_full_today": "With Battery first: an appliance may go first when the sun that is left today still fills the battery as well.",
-          "battery_capacity_kwh": "How much the home battery stores when full (kWh). Needed for Battery full today.",
+          "battery_capacity_kwh": "How much the home battery stores when full (kWh). Needed to tell whether the sun still fills it today.",
           "battery_max_kw": "Optional (kW). The most the home battery charges with, for example 3 for three units of 1 kW. Empty: learned from its power sensor. Above this, the sun is there for the appliances.",
           "battery_full_margin": "Forecasts are often too sunny: HomeSaldo only counts on this share of it.",
-          "night_keep_soc": "Below this charge HomeSaldo switches nothing on before sunrise. The battery itself keeps delivering to the house, down to its own minimum."
+          "night_keep_soc": "Below this charge HomeSaldo switches nothing on before sunrise. The battery itself keeps delivering to the house, down to its own minimum.",
+          "battery_charge_positive": "On when a positive battery power means charging.",
+          "night_forecast_sensor": "Today's expected solar energy in kWh, for example from Forecast.Solar.",
+          "night_refill_kwh": "With less sun expected, the battery is left as it is.",
+          "night_minutes": "The chosen appliances may run on the battery from this long before sunrise.",
+          "price_sensor": "Only needed with a price that changes, such as hourly prices.",
+          "price_buy": "Used to show what HomeSaldo saves. Leave empty to show kWh only.",
+          "price_sell_sensor": "Only needed when your export price changes over the day.",
+          "price_sell": "What you get for one kWh you give back to the grid.",
+          "cheap_below": "Leave empty to switch on solar power only."
         }
       }
     },
@@ -150,10 +168,19 @@
           "pause_entity": "For example your own holiday mode. On holiday HomeSaldo leaves appliances alone, except the ones you tick on the Holiday card of the panel.",
           "notify_default": "The standard phones for every notification. An appliance can have its own phones instead; then only those get its notifications.",
           "battery_full_today": "With Battery first: an appliance may go first when the sun that is left today still fills the battery as well.",
-          "battery_capacity_kwh": "How much the home battery stores when full (kWh). Needed for Battery full today.",
+          "battery_capacity_kwh": "How much the home battery stores when full (kWh). Needed to tell whether the sun still fills it today.",
           "battery_max_kw": "Optional (kW). The most the home battery charges with, for example 3 for three units of 1 kW. Empty: learned from its power sensor. Above this, the sun is there for the appliances.",
           "battery_full_margin": "Forecasts are often too sunny: HomeSaldo only counts on this share of it.",
-          "night_keep_soc": "Below this charge HomeSaldo switches nothing on before sunrise. The battery itself keeps delivering to the house, down to its own minimum."
+          "night_keep_soc": "Below this charge HomeSaldo switches nothing on before sunrise. The battery itself keeps delivering to the house, down to its own minimum.",
+          "battery_charge_positive": "On when a positive battery power means charging.",
+          "night_forecast_sensor": "Today's expected solar energy in kWh, for example from Forecast.Solar.",
+          "night_refill_kwh": "With less sun expected, the battery is left as it is.",
+          "night_minutes": "The chosen appliances may run on the battery from this long before sunrise.",
+          "price_sensor": "Only needed with a price that changes, such as hourly prices.",
+          "price_buy": "Used to show what HomeSaldo saves. Leave empty to show kWh only.",
+          "price_sell_sensor": "Only needed when your export price changes over the day.",
+          "price_sell": "What you get for one kWh you give back to the grid.",
+          "cheap_below": "Leave empty to switch on solar power only."
         }
       }
     }
@@ -173,7 +200,8 @@
             "component_type": "Type"
           },
           "data_description": {
-            "name": "For example: Kitchen boiler."
+            "name": "For example: Kitchen boiler.",
+            "component_type": "What kind of appliance it is; this decides the next questions."
           }
         },
         "reconfigure": {
@@ -239,7 +267,12 @@
             "latest_start": "Optional. Within the window, at this time it starts anyway, also without sun.",
             "run_hours": "For the morning message: there must be enough sun for at least this long.",
             "morning": "Every morning a message with the best time of the day.",
-            "buffer_degrees": "With a lot of sun, heat this much warmer (or cool this much cooler) and go back when the sun drops. 0 turns it off."
+            "buffer_degrees": "With a lot of sun, heat this much warmer (or cool this much cooler) and go back when the sun drops. 0 turns it off.",
+            "window_end": "After this time HomeSaldo switches it off again.",
+            "min_on_minutes": "Once on, it stays on at least this long.",
+            "min_off_minutes": "Once off, it stays off at least this long.",
+            "hvac_mode": "What the air conditioners are set to when there is enough sun.",
+            "morning_time": "When the morning advice is sent, if it is on."
           }
         },
         "details": {
@@ -305,12 +338,20 @@
             "latest_start": "Optional. Within the window, at this time it starts anyway, also without sun.",
             "run_hours": "For the morning message: there must be enough sun for at least this long.",
             "morning": "Every morning a message with the best time of the day.",
-            "buffer_degrees": "With a lot of sun, heat this much warmer (or cool this much cooler) and go back when the sun drops. 0 turns it off."
+            "buffer_degrees": "With a lot of sun, heat this much warmer (or cool this much cooler) and go back when the sun drops. 0 turns it off.",
+            "window_end": "After this time HomeSaldo switches it off again.",
+            "min_on_minutes": "Once on, it stays on at least this long.",
+            "min_off_minutes": "Once off, it stays off at least this long.",
+            "hvac_mode": "What the air conditioners are set to when there is enough sun.",
+            "morning_time": "When the morning advice is sent, if it is on."
           }
         }
       },
       "abort": {
         "reconfigure_successful": "The appliance has been changed."
+      },
+      "error": {
+        "no_target": "Choose at least one device."
       }
     }
   },

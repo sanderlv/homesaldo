@@ -466,3 +466,19 @@ def test_small_helpers_at_their_edges() -> None:
     assert engine.weighted_quantile([], 0.5) is None
     assert engine.weighted_quantile([(1.0, 0.0), (2.0, 0.0)], 0.99) is None or engine.weighted_quantile([(1.0, 0.0), (2.0, 0.0)], 0.99) == 2.0
     assert engine.busy_from("lots", "W") is None
+
+
+def test_off_above_on_does_not_flap() -> None:
+    """Off set higher than on by mistake: just enough sun to go on also keeps it on."""
+    rules = engine.SwitchLoadRules(
+        on_above_kw=0.5,
+        off_below_kw=2.0,
+        off_delay=timedelta(minutes=15),
+        window_start=time(8, 0),
+        window_end=time(20, 0),
+        min_on=timedelta(minutes=5),
+        min_off=timedelta(minutes=5),
+    )
+    decision = engine.decide_switch_load(NOON, "auto", True, 1.0, rules, engine.SwitchLoadMemory())
+    assert decision.target_on is None
+    assert decision.reason == "on_enough_sun"

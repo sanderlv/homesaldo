@@ -1008,6 +1008,7 @@ async def test_pause_by_holiday_mode_and_diagnostics(hass: HomeAssistant) -> Non
     assert runtime.paused_by == "switch"
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
     assert diagnostics["appliances"][0]["type"] == "switch_load"
+    assert diagnostics["sources"].get("notify_default", "**REDACTED**") == "**REDACTED**"
 
 
 async def test_holiday_puts_back_and_keeps_going(hass: HomeAssistant) -> None:
@@ -1640,3 +1641,15 @@ async def test_switched_on_this_round_counts_for_the_ones_after_it(hass: HomeAss
     assert heater.claimed_before_kw == 1.0
     assert boiler.claim_kw == 1.0 and heater.claim_kw == 0.0  # what the panel draws
     assert [call.data["entity_id"] for call in calls] == ["input_boolean.boiler"]
+
+
+async def test_an_appliance_without_a_device_is_refused(hass: HomeAssistant, hass_ws_client) -> None:
+    entry = await _setup(hass)
+    client = await hass_ws_client(hass)
+    for number, ctype in enumerate(("climate_load", "heatpump_load"), start=1):
+        data = {"component_type": ctype, "target_entities": []}
+        await client.send_json({"id": number, "type": "homesaldo/appliance/save", "title": "Empty", "data": data})
+        msg = await client.receive_json()
+        assert not msg["success"]
+        assert msg["error"]["code"] == "invalid_data"
+    assert len(entry.subentries) == 1
