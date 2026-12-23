@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
 from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
@@ -158,7 +159,20 @@ def test_forecast_helpers_skip_what_does_not_fit() -> None:
 
 def test_a_reason_with_a_missing_value_still_reads() -> None:
     """A text whose value is missing shows the text itself instead of failing."""
-    assert reason_text("en", "above_on", {}).startswith("Sun at {signal}")
+    assert reason_text("en", "above_on", {}) == "{Sun}, above {limit} kW: on."
+
+
+@pytest.mark.parametrize(("signal", "left", "en", "nl"), [
+    (2.4, False, "Sun at 2.4 kW", "Zon 2,4 kW"),
+    (2.4, True, "2.4 kW of sun left", "Nog 2,4 kW zon over"),
+    (0.0, False, "No sun", "Geen zon"),
+    (0.0, True, "No sun left", "Geen zon over"),
+    (-0.6, False, "No sun left", "Geen zon over"),  # looking at the grid: the house takes power
+])
+def test_the_sun_reads_as_a_plain_phrase(signal: float, left: bool, en: str, nl: str) -> None:
+    args = {"signal": signal, "limit": 1.5, **({"left": True} if left else {})}
+    assert reason_text("en", "notify_not_yet", args).startswith(f"{en}; ")
+    assert reason_text("nl", "notify_not_yet", args).startswith(f"{nl}; ")
 
 
 async def test_every_attention_point(hass: HomeAssistant) -> None:

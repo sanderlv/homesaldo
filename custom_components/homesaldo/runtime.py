@@ -280,6 +280,8 @@ class ComponentRuntime:
     rules: dict[str, float] = field(default_factory=dict)
     memory: SwitchLoadMemory = field(default_factory=SwitchLoadMemory)
     reason: str = ""
+    # The part of the reason that says who goes first. The panel leaves it out where its checklist says it already.
+    note: str = ""
     last_decision: Decision | None = None
     simulated_on: bool | None = None
     # Climate only: HomeSaldo has the units running, and how they were before.
@@ -2575,14 +2577,12 @@ class HomeSaldoRuntime:
 
     def _sentence(self, component: ComponentRuntime, decision: Decision) -> str:
         """The reason. When others go first: how much of the sun is left for it, and who has the rest."""
-        signal = decision.args.get("signal")
-        if decision.manual or component.claimed_before_kw < 0.05 or signal is None or self.signal_kw is None:
+        component.note = ""
+        if decision.manual or component.claimed_before_kw < 0.05 or decision.args.get("signal") is None:
             return reason_text(self.lang, decision.reason, decision.args)
-        left = reason_text(self.lang, "left_of", {"signal": float(signal), "total": float(self.signal_kw)})
         key = "after_higher" if len(component.claimed_by) > 1 else "after_higher_one"
-        return reason_text(self.lang, decision.reason, {**decision.args, "signal": left}) + reason_text(
-            self.lang, key, {"names": ", ".join(component.claimed_by), "used": component.claimed_before_kw}
-        )
+        component.note = reason_text(self.lang, key, {"names": ", ".join(component.claimed_by), "used": component.claimed_before_kw})
+        return reason_text(self.lang, decision.reason, {**decision.args, "left": True}) + component.note
 
     async def _async_apply(
         self, component: ComponentRuntime, decision: Decision, is_on: bool | None, now: datetime

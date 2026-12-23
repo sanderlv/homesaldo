@@ -64,7 +64,7 @@ const NL = {
  "Outside 20.5 °C; cooling only above 23 °C.": "Buiten 20,5 °C; koelen pas boven 23 °C.",
  "Outside 21.5 °C; cooling only above 23 °C.": "Buiten 21,5 °C; koelen pas boven 23 °C.",
  "Inside 22.5 °C; cooling only above 24.0 °C.": "Binnen 22,5 °C; koelen pas boven 24,0 °C.",
- "Ready to go live? In the last 3 days of its trial, Kitchen boiler would have used 2.2 kWh more of your own sun.": "Klaar om live te gaan? De afgelopen 3 dagen van zijn proefperiode had Keukenboiler live 2,2 kWh meer van je eigen zon gebruikt.",
+ "Ready to go live? In the last 3 days, in simulation, Kitchen boiler would have used 2.2 kWh more of your own sun.": "Klaar om live te gaan? De afgelopen 3 dagen, in simulatie, had Keukenboiler live 2,2 kWh meer van je eigen zon gebruikt.",
  "Simulation, would turn off. Outside the time window 08:00–20:00: off.": "Simulatie, zou uitzetten. Buiten het tijdvenster 08:00–20:00: uit.",
  "Sun at 4.6 kW, above 3.0 kW: on. On holiday: to 27 °C, without solar buffer.": "Zon 4,6 kW, boven 3,0 kW: aan. Vakantie: naar 27 °C, zonder zonnebuffer.",
  "On holiday: HomeSaldo leaves it alone.": "Vakantie: HomeSaldo laat hem met rust.",
@@ -161,7 +161,7 @@ const TIPS = [
   { id: "power:boiler", level: "info", action: { type: "patch_appliance", id: "boiler", data: {} }, action_label: "Use it",
     text: "Kitchen boiler is not measured, but Wallswitch04 power is on the same device. Use it, then HomeSaldo works with the real power and can suggest the numbers." },
   { id: "live:boiler", level: "info", action: { type: "go_live", id: "boiler" }, action_label: "Go live",
-    text: "Ready to go live? In the last 3 days of its trial, Kitchen boiler would have used 2.2 kWh more of your own sun." },
+    text: "Ready to go live? In the last 3 days, in simulation, Kitchen boiler would have used 2.2 kWh more of your own sun." },
 ];
 
 const ordered = (data) => {
@@ -373,27 +373,35 @@ const state = (scene) => {
     if (c.mode !== "auto" || scene.holiday || c.type === "ev_load") return;
     // Word for word the sentences of HomeSaldo itself (texts.py), so the pictures show what you really get.
     const used = c.claimed_before_kw || 0, left = Math.max(0, sig - used), first = before(c).map((x) => x.name);
-    const x = used >= 0.05 ? `${n1(left)} ${nl ? "van" : "of"} ${n1(sig)}` : n1(sig);
+    // The sun as a phrase: what it gives, or what the ones that go first leave.
+    const none = n1(used >= 0.05 ? left : sig).replace(/[0.,]/g, "") === "";
+    const sun = none ? (nl ? "geen zon" : "no sun") + (used >= 0.05 ? (nl ? " over" : " left") : "") : used >= 0.05 ? (nl ? `nog ${n1(left)} kW zon over` : `${n1(left)} kW of sun left`) : (nl ? `zon ${n1(sig)} kW` : `sun at ${n1(sig)} kW`);
+    const Sun = sun[0].toUpperCase() + sun.slice(1);
+    const x = n1(used >= 0.05 ? left : sig);
     const note = used < 0.05 ? "" : nl ? ` (${first.join(", ")} ${first.length > 1 ? "gaan" : "gaat"} voor: ${n1(used)} kW)` : ` (${first.join(", ")} first: ${n1(used)} kW)`;
     const lim = n1(c.rules.on_above);
     if (c.id === "heatpump") {
       c.on = left >= c.rules.on_above;
       c.reason = c.on
-        ? (nl ? `Aan: zon ${x} kW, blijft aan boven ${n1(c.rules.off_below)} kW.${note} Thermostaat +1,0 °C op de zon.`
-          : `On: sun at ${x} kW, stays on above ${n1(c.rules.off_below)} kW.${note} Thermostat +1.0 °C on the sun.`)
-        : (nl ? `Uit: zon ${x} kW, gaat aan vanaf ${lim} kW.${note}` : `Off: sun at ${x} kW, switches on from ${lim} kW.${note}`);
+        ? (nl ? `Aan: ${sun}, blijft aan boven ${n1(c.rules.off_below)} kW.${note} Thermostaat +1,0 °C op de zon.`
+          : `On: ${sun}, stays on above ${n1(c.rules.off_below)} kW.${note} Thermostat +1.0 °C on the sun.`)
+        : (nl ? `Uit: ${sun}, gaat aan vanaf ${lim} kW.${note}` : `Off: ${sun}, switches on from ${lim} kW.${note}`);
     } else if (c.id === "dryer") {
       // Above its limit the notification has gone out, as the backend does once the sun holds.
       if (left >= c.rules.on_above) c.notify = { ...c.notify, sent_live: true };
       c.reason = c.notify.sent_live ? (nl ? "De melding van vandaag is verstuurd." : "Today's notification has been sent.")
-        : (nl ? `Zon ${x} kW; een melding vanaf ${lim} kW.${note}` : `Sun at ${x} kW; a notification from ${lim} kW.${note}`);
+        : (nl ? `${Sun}; een melding vanaf ${lim} kW.${note}` : `${Sun}; a notification from ${lim} kW.${note}`);
     } else if (c.id === "washer") {
       c.reason = left >= c.rules.on_above
         ? (nl ? `Genoeg zon (${x} kW): start over 10 min als het zo blijft.${note}` : `Enough sun (${x} kW): starts in 10 min if it stays.${note}`)
         : (nl ? `Start zodra de zon ${lim} kW over heeft (nu ${x} kW), uiterlijk om 14:00.${note}` : `Starts once the sun has ${lim} kW to spare (now ${x} kW), at the latest at 14:00.${note}`);
-    } else if (used >= 0.05 && c.reason.includes(`${n1(sig)} kW`)) {
-      c.reason = c.reason.replace(`${n1(sig)} kW`, `${x} kW`) + note;
+    } else if (used >= 0.05) {
+      const at = nl ? `on ${n1(sig)} kW` : `un at ${n1(sig)} kW`;
+      for (const [lead, phrase] of [[nl ? "Z" : "S", Sun], [nl ? "z" : "s", sun]]) {
+        if (c.reason.includes(lead + at)) c.reason = c.reason.replace(lead + at, phrase) + note;
+      }
     }
+    c.note = c.reason.includes(note) ? note : "";
   });
   st.components.forEach((c) => {
     c.trial = c.simulation ? { since: c.id === "boiler" ? ENERGY.days[1].day : ENERGY.today.day, days: c.id === "boiler" ? 3 : 1,

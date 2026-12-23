@@ -953,7 +953,10 @@ async def test_the_reason_says_how_much_is_left_and_who_has_the_rest(hass: HomeA
     runtime = entry.runtime_data
     await runtime.async_evaluate()
     await runtime.async_evaluate()
-    assert part(entry, "Heater").reason == "Off: sun at 1.0 of 2.5 kW, switches on from 1.5 kW. (A boiler first: 1.5 kW)"
+    heater = part(entry, "Heater")
+    assert heater.reason == "Off: 1.0 kW of sun left, switches on from 1.5 kW. (A boiler first: 1.5 kW)"
+    assert heater.note and heater.reason.endswith(heater.note)  # the panel shows it apart, where there is room
+    assert not part(entry, "A boiler").note
     assert part(entry, "A boiler").reason == "On: sun at 2.5 kW, stays on above 0.8 kW."
 
 

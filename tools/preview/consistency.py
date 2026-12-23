@@ -10,14 +10,11 @@ in every appliance window and on Now & next, in English and in Dutch, and checks
 - the same key always has the same value (the sun now, who goes next and at what time, the trial);
 - today's use, as a ring and as a bar, and the line with where the sun went: their parts add up to the
   totals shown;
-- the home balance: each bar's total is the sum of its parts, "used yourself" is the sun to the
-  house plus the battery, export and import hold at least the bars' grid parts, and the balance is
-  their difference;
 - trials that are on day 1 add up to what the dashboard says simulation gave today;
 - any total shown with its parts shown (key and key-part) is exactly the sum of those parts;
 - every percentage marked with data-p="percent|part|total" is the part of the total as shown, so
   you can work it out by hand from the numbers next to it;
-- the system status card has one picture (today's use), and in it every number shows once;
+- the card of today has one picture, and in it every number shows once;
 - every reason, check and attention point on the demo page is a sentence HomeSaldo itself can write (texts.py);
 - with a meter away the dashboard says so, instead of showing zeros or "all good";
 - every colour in every legend means one thing, for swatches and for the icons next to the numbers:
@@ -113,8 +110,8 @@ MEANINGS = {
     (131, 83, 209): ("power back to the grid", {"terug", "export"}),
     (240, 98, 146): ("the battery charging", {"batterij", "battery", "thuisbatterij eerst tot", "home battery first up to"}),
     (77, 182, 172): ("the battery delivering", {"batterij", "battery"}),
-    (76, 175, 80): ("runs, or may run", {"draait", "runs", "draaide", "ran", "waarschijnlijk", "probably", "nog vrij voor hem",
-                                         "left for it", "zon over voor hem", "sun left for it", "uur waarin de auto op zon kan laden", "hour the car can charge on sun"}),
+    (76, 175, 80): ("runs, or may run", {"draait", "runs", "draaide", "ran", "waarschijnlijk", "probably", "zon voor hem",
+                                         "sun for it", "uur waarin de auto op zon kan laden", "hour the car can charge on sun"}),
 }
 NEUTRAL = {"rest van het huis", "rest of the house", "boven deze lijn laadt de auto op zon", "the car charges on sun above this line"}
 
@@ -137,17 +134,17 @@ SWATCHES = """() => {
 }"""
 
 ONCE = """() => {
-  const card = document.querySelector('homesaldo-panel').shadowRoot.querySelector('.status')?.closest('.card');
+  const card = document.querySelector('homesaldo-panel').shadowRoot.querySelector('.card.day');
   if (!card) return [];
   const problems = [];
   const pictures = card.querySelectorAll('svg.ring, .sb-bar').length;
-  if (pictures > 1) problems.push(`the status card has ${pictures} pictures`);
+  if (pictures > 1) problems.push(`the card of today has ${pictures} pictures`);
   const seen = {};
   for (const el of card.querySelectorAll('[data-c]')) {
     const key = el.dataset.c.split('=')[0];
     seen[key] = (seen[key] || 0) + 1;
   }
-  for (const [key, n] of Object.entries(seen)) if (n > 1) problems.push(`${key} shows ${n} times in the status card`);
+  for (const [key, n] of Object.entries(seen)) if (n > 1) problems.push(`${key} shows ${n} times in the card of today`);
   return problems;
 }"""
 
@@ -221,13 +218,6 @@ def check(values: dict[str, set[str]], where: str) -> list[str]:
             problems.append(f"{where}: {a} {one[a]} differs from {b} {one[b]}")
     if "ring-house-sun" in one and "ring-sun-house" in one and one["ring-house-sun"] != one["ring-sun-house"]:
         problems.append(f"{where}: sun to the house is {one['ring-house-sun']} in the ring, {one['ring-sun-house']} under it")
-    if "saldo-self" in one:
-        if "saldo-sun-house" in one and not near(val("saldo-self"), val("saldo-sun-house") + val("saldo-sun-battery")):
-            problems.append(f"{where}: used yourself {one['saldo-self']} is not sun to house + battery")
-        if val("saldo-out") + 0.05 < val("saldo-sun-export") or val("saldo-in") + 0.05 < val("saldo-use-grid"):
-            problems.append(f"{where}: export or import is less than the grid part of its bar")
-        if not near(val("saldo-net"), abs(val("saldo-out") - val("saldo-in"))):
-            problems.append(f"{where}: the balance {one['saldo-net']} is not export minus import")
     for key, text in one.items():
         if key.startswith("tip-live:"):
             trial = one.get(f"trial-sun:{key.split(':', 1)[1]}")

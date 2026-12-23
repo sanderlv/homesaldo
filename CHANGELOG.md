@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.35.0b2
+
+Beta. The same HomeSaldo, easier to read: less on the screen, everything said once, plain words. Your settings and numbers stay as they are.
+
+**Dashboard**
+
+- The sentence at the top says it all: *The sun gives 2.4 kW now. On now: Kitchen boiler. Next: Air conditioners, from 3.0 kW, around 14:15.* The rows *Sun now*, *Next on* and *Battery first* that said the same again are gone.
+- **Home balance today** has its own card, with the ring or bar, where your sun went and how much of it you used yourself. *Balanced at home* and *on balance with the grid* are gone.
+- **System status** only has the switches, the battery, room for the sun and the price.
+- **Attention points** only take room when there are any.
+- Tiles show an icon for the type and a short reason, such as *3.3 kW of sun left, stays on above 0.8 kW*. Who goes first is in the window.
+
+**Appliances**
+
+- Clear titles: **Who has enough sun now?** and **Who gets the sun first?**
+- The chart ends with the rest of the house and what is left over for the battery or the grid, instead of *Not shared out yet*.
+- **Adding an appliance** starts with what it is, with one line on what HomeSaldo does with it. Then the device; the name fills itself in. Fields that only matter with something else (a start button, a charger mode) show when you need them.
+- *Climate* is now called **Air conditioner**.
+
+**Words**
+
+- Settings read like questions you can answer: *Appliances wait until the battery is at*, *HomeSaldo looks at: the sun*, *Keep this much in the battery*. The same words are in Home Assistant's own windows.
+- *Trial period* is simply **simulation** everywhere.
+- Settings you hardly ever touch (most the battery charges with, share of the forecast) are under **Advanced**.
+
 ## 0.35.0b1
 
 Beta. Everything gone through once more: the steering, the panel, the texts, the demo. It looks the same; most of this is about what happens when something goes wrong.

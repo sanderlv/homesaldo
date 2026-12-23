@@ -151,7 +151,7 @@ async def test_leaves_alone_what_someone_else_switched_on(hass: HomeAssistant) -
     await runtime.async_evaluate()
     await hass.async_block_till_done()
     assert calls == [] and component.last_decision.reason == "someone_else_on"
-    assert component.reason.startswith("Someone else switched it on")
+    assert component.reason.startswith("Not switched on by HomeSaldo")
 
     # Off again: from then on HomeSaldo decides again, and switches off what it turned on itself.
     hass.states.async_set("input_boolean.boiler", "off")
@@ -796,7 +796,7 @@ async def test_battery_full_today(hass: HomeAssistant) -> None:
     assert ok is True
     assert args == {"left": 12.6, "need": 2.0, "extra": 0.4, "margin": 70}
     assert runtime._battery_first_block(boiler, now) is None
-    assert "goes first" in boiler.extra_reason
+    assert "may go first" in boiler.extra_reason
 
     # A grey day: 1 kWh above the house, at 70% = 0.7 kWh: the battery goes first.
     runtime.forecast_hours = [(now + timedelta(hours=h), 0.8) for h in range(2)]
@@ -1375,7 +1375,7 @@ async def test_switched_off_by_someone_else_stays_off_today(hass: HomeAssistant)
     await runtime.async_evaluate()
     await hass.async_block_till_done()
     assert calls == ["on"] and boiler.last_decision.reason == "hands_off"
-    assert boiler.history[0]["reason"].startswith("Switched off by someone else")
+    assert boiler.history[0]["reason"].startswith("Switched off outside HomeSaldo")
     await runtime.async_evaluate()
     await hass.async_block_till_done()
     assert calls == ["on"]

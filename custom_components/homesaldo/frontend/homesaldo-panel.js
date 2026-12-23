@@ -1,26 +1,23 @@
 // HomeSaldo sidebar panel: dashboard, appliances, settings and logbook.
 // Plain web component without a build step, so anyone can read and change it.
-
 const TEXTS = {
   en: {
     tabs: { dashboard: "Dashboard", appliances: "Appliances", plan: "Now & next", settings: "Settings", logbook: "Logbook" },
     subtitle: "Net metering, settled at home",
     sect: {
       status: "System status", attention: "Attention points", flow: "Where your power goes", appliances: "Appliances",
-      order: "Order on solar surplus", sunNow: "Where the sun goes now", today: "Today", tomorrow: "Tomorrow", report: "Simulation report", ownSun: "Own sun per appliance today",
+      order: "Who gets the sun first?", sunNow: "Who has enough sun now?", today: "Today", tomorrow: "Tomorrow", report: "In simulation", ownSun: "What your appliances used today",
       sources: "Energy sources", battery: "Home battery", notifications: "Notifications", night: "Room for the sun",
       behaviour: "Language", holiday: "Holiday", backup: "Backup", explain: "Explained", price: "Power price",
     },
     st: {
-      next: "Next on", nextAt: (limit, now) => `from ${limit} kW of sun (now ${now})`,
-      nextAtLeft: (limit, left, total) => `from ${limit} kW of sun left for it (now ${left} of ${total} kW)`,
+      next: "Next on",
       price: "Power price", perKwh: (m) => `${m} per kWh`, cheap: "counts as sun",
       active: "On", paused: "Off: HomeSaldo touches nothing", holiday: "Holiday", touchesNothing: "off, touches nothing", sim: "Simulation", sun: "Sun now", battery: "Home battery", batteryFirst: "Battery first",
       night: "Room for the sun", today: "Used yourself today", off: "off", on: "on", upTo: (v) => `up to ${v}%`, upToToday: (v) => `up to ${v}%, or earlier when it gets full today anyway`, none: "not set", noMeasure: "no measurement",
-      fromGrid: (kw) => `of which ${kw} kW from the grid`, toGrid: (kw) => `of which ${kw} kW back to the grid`, simCount: (n, m) => `${n} of ${m} appliances`,
-      gNow: "Now", gBattery: "Battery", gNight: "Night and holiday", around: (hm) => `around ${hm}`,
+      fromGrid: (kw) => `of which ${kw} kW from the grid`, toGrid: (kw) => `of which ${kw} kW back to the grid`,
     },
-    allGood: "All good: HomeSaldo has nothing to point out.", hide: "Hide",
+    hide: "Hide",
     backupHelp: "A readable JSON file with your energy sources and every appliance with its numbers. Handy as a backup, to move to another Home Assistant, or to share when someone helps you. Imported appliances always start in simulation.",
     exportBtn: "Export configuration", importBtn: "Import configuration",
     importTitle: (n) => `Import ${n} ${n === 1 ? "appliance" : "appliances"}`,
@@ -36,7 +33,7 @@ const TEXTS = {
       unauthorized: "Only an administrator can change this.",
     },
     notifyHelp: "The standard phones for every notification. An appliance can have its own phones instead (at Change); then only those get its notifications.",
-    notifyPer: "Per appliance", notifyStandard: "standard phones", notifyTo: "Notifications go to",
+    notifyStandard: "standard phones", notifyTo: "Notifications go to",
     usingStandard: "The standard phones (Settings > Notifications). Tap a phone to choose for this appliance.", backToStandard: "Back to the standard phones", noPhones: "No phones with the Home Assistant app found.",
     phonesOwnHelp: "Nothing chosen: the standard phones under Settings > Notifications.",
     nightKeepHelp: "Below this, HomeSaldo switches nothing on before sunrise. The battery itself keeps delivering to the house, down to its own minimum; keep this above it.",
@@ -46,21 +43,13 @@ const TEXTS = {
     planHelp: "Today at a glance: what the sun did and will probably do, and when each appliance may run, ran or will probably run. The grey line is the rest of the house, without the appliances below.",
     leg: { forecast: "sun forecast", sun: "sun", house: "rest of the house", surplus: "solar surplus", allowed: "may run", expected: "probably", ran: "ran", batt: "battery charged",
       sim: "would run (simulation)", night: "room for the sun", now: "now" },
-    expectedNext: (w) => `Probably enough sun: ${w}`, nothingExpected: "Today there is probably not enough sun for this appliance.", nothingTomorrow: "Tomorrow there is probably not enough sun for this appliance.",
-    nothingMore: "No more sun expected for it today.", nothingMoreMany: "No more sun expected for these today.",
-    nothingExpectedMany: "Today there is probably not enough sun for these.", nothingTomorrowMany: "Tomorrow there is probably not enough sun for these.",
+    planTable: "When there is probably enough sun",
+    nothingToday: "Probably not enough sun today", nothingTomorrow: "Probably not enough sun tomorrow", nothingMore: "No more sun expected today",
     planHelpTomorrow: "Tomorrow, from the forecast: when each appliance may run and will probably run.", planNoTomorrow: "No forecast for tomorrow yet.",
     batteryTomorrow: (w, kwh, first) => `Probably charges on solar surplus ${w}, about ${kwh} kWh tomorrow.${first ? ` Appliances wait until it is at ${first}% (Battery first).` : ""}`,
     batteryNoneTomorrow: "Tomorrow probably hardly any solar surplus: the house uses the sun itself, so the battery hardly charges.",
     forecastSource: { energy: "Hourly forecast of your energy dashboard.", estimate: "Estimated from the day total of your solar forecast.", none: "No solar forecast found." },
-    today: "Today", generated: "Generated", usedOwn: "Used yourself", exportedT: "Exported", importedT: "From the grid",
-    selfSufficient: "self-sufficient", simExtra: "Simulation: extra own sun", lastDays: "Last 7 days",
-    weekLine: (solar, pct) => `${solar} kWh of sun, ${pct}% used yourself`,
-    appliancesToday: "Appliances today",
-    simReport: "Simulation report",
-    simLine: (sun, other) =>
-      `Live, HomeSaldo would have used ${sun} kWh more of your own sun in the last 7 days; ${other} kWh would have come from the grid or the battery.`,
-    nowWord: "Now",
+    today: "Today",
     box: { now: "Now", control: "Control", rules: "Rules", usage: "Usage", linked: "Linked" },
     usageSrc: { measured: (names, days) => `${names}, last ${days} days`, learning: (names) => names,
       fixed: (kw) => `estimated with the fixed power of ${kw} kW` },
@@ -70,7 +59,7 @@ const TEXTS = {
       stays: (end) => `Probably stays on until about ${end}`,
       window: (end) => `Probably enough sun for it until about ${end}`,
       none: "No sun expected for it today", noneLeft: "No more sun expected for it today" },
-    trial: { line: (day, n) => `Trial day ${day}: ${n} ${n === 1 ? "decision" : "decisions"}`,
+    trial: { line: (day, n) => `Day ${day} of the simulation: ${n} ${n === 1 ? "decision" : "decisions"}`,
       sun: (kwh, days) => `${days === 1 ? "today" : `in the last ${days} days`} live it would have used ${kwh} kWh more sun`,
       thumbs: (up, down) => `Your rating: ${up} × 👍, ${down} × 👎`,
       ask: "Rate its decisions in the logbook: would you have wanted this?",
@@ -81,10 +70,9 @@ const TEXTS = {
       same: (day, h) => `With these numbers ${day}: about ${h} h, the same as now`,
       none: (day, was) => `With these numbers it would not run ${day} (now ${was} h)` },
     hero: { and: "and",
-      running: (kw, names, many) => `The sun gives ${kw} kW now; ${names} ${many ? "are" : "is"} on.`,
-      next: (kw, name, limit, left) => `The sun gives ${kw} kW now; ${name} goes on next, at ${limit} kW${left ? ` left for it (now ${left.left} kW)` : ""}.`,
-      nextSim: (kw, name, limit, left) => `The sun gives ${kw} kW now; ${name} would go on next, at ${limit} kW${left ? ` left for it (now ${left.left} kW)` : ""}.`,
       sun: (kw) => `The sun gives ${kw} kW now.`,
+      running: (names) => ` On now: ${names}.`,
+      next: (name, limit, left, start, sim) => ` Next${sim ? " (simulation)" : ""}: ${name}, from ${limit} kW${left ? ` left over (now ${left})` : ""}${start ? `, around ${start}` : ""}.`,
       dark: "No sun now; HomeSaldo waits for the next sunny hours.",
       noMeasure: "HomeSaldo gets no measurement of your sun or grid right now, so it switches nothing on." },
     flowRing: { from: { sun: "sun", battery: "battery", grid: "grid" }, to: { house: "house", battery: "battery", grid: "export" },
@@ -93,26 +81,20 @@ const TEXTS = {
     looks: { ring: "Ring", bar: "Bar" },
     saldo: { title: "Home balance today",
       used: "used", usedHead: (kwh) => `Used: ${kwh} kWh`, aria: "Where your power came from today",
-      sunWent: (kwh) => `Your sun (${kwh} kWh) went to:`,
-      self: (kwh) => `Balanced at home: ${kwh} kWh`,
-      grid: (out, inn) => `With the grid: ${out} kWh out, ${inn} kWh in`,
-      net: (kwh, out) => `with the grid: ${kwh} kWh ${out ? "out" : "in"} on balance`,
-      gridToBattery: (kwh) => `Of what came in, ${kwh} kWh went into the battery.`,
-      batteryToGrid: (kwh) => `Of what went out, ${kwh} kWh came from the battery.`,
+      sunWent: (kwh, pct) => `Your sun (${kwh} kWh, ${pct}% used yourself) went to:`,
       help: "Net metering let the grid count what you exported against what you took. Without it, every kWh of your own sun that you use yourself is worth the full price, and every kWh you export much less. HomeSaldo balances at home: as much of your sun as possible into your own appliances and battery." },
-    health: { ok: "All good", noMeasure: "No measurement", warn: (n) => `${n} ${n === 1 ? "point" : "points"} to look at`, trial: (n) => `${n} in trial` },
+    health: { ok: "All good", noMeasure: "No measurement", warn: (n) => `${n} ${n === 1 ? "point" : "points"} to look at`, trial: (n) => `${n} in simulation` },
     sub: { measure: "Measuring", steer: "Steering on", first: "Battery first", buy: "Buying", sell: "Selling back",
       cheap: "Cheap power", standard: "Standard", per: "Per appliance" },
     batteryNext: (w, kwh, first) => `Probably charges on solar surplus ${w}, about ${kwh} kWh more today.${first ? ` Appliances wait until it is at ${first}% (Battery first).` : ""}`,
-    batteryToday: (x) => x.ok ? ` Battery full today: it needs ${x.need} kWh and about ${x.left} kWh of sun is left (at ${x.margin}%), so appliances may go first.`
-      : ` Battery full today: it needs ${x.need} kWh and only about ${x.left} kWh of sun is left (at ${x.margin}%), so the battery goes first.`,
+    batteryToday: (x) => ` The battery needs ${x.need} kWh more and about ${x.left} kWh of sun is still coming, so the appliances ${x.ok ? "do not have to wait" : "wait"}.`,
     batteryCapHelp: (kw) => `Capacity and charging power tell HomeSaldo what the battery takes first, for example in the car's picture.${kw ? ` Learned: at most ${kw} kW.` : ""}`,
     batteryTodayHelp: "Forecasts are often too sunny, so HomeSaldo only counts on part of it. It checks again all day: if the battery falls behind, it goes first again.",
     batteryNone: "Today probably hardly any solar surplus: the house uses the sun itself, so the battery hardly charges.",
     goLive: "Switch to live", goLiveConfirm: (n) => `Switch ${n} to live? From then on HomeSaldo really switches it.`,
-    noData: "No measurements yet today.", legendUsed: "used yourself", legendExported: "exported",
-    sun: "Sun", grid: "Grid", home: "Meter cupboard", homeSub: "house use", battery: "Battery",
-    noBattery: "Not set up", importing: "importing", exporting: "exporting", balanced: "in balance",
+    noData: "No measurements yet today.",
+    sun: "Sun", grid: "Grid", home: "Meter cupboard", battery: "Battery",
+    importing: "importing", exporting: "exporting", balanced: "in balance",
     charging: "charging", discharging: "discharging", idle: "idle",
     views: { flows: "Flows", circles: "Circles" },
     house: "House", export: "Export", exportShort: "To grid", restOfHouse: "Rest of the house", sunWord: "sun",
@@ -127,7 +109,6 @@ const TEXTS = {
     suggestConfirm: (on, off, base, typ, hi) =>
       `Suggestion: on above ${on} kW, off below ${off} kW.\n\n` +
       (base ? `The house uses ${base} kW at night; ` : "") + `this appliance usually uses ${typ} kW, up to ${hi} kW.\n\nUse these values?`,
-    simulationCount: (n, m) => `Simulation: ${n} of ${m} appliances`,
     overrideActive: "Set by hand", allAuto: "Everything back to Automatic",
     on: "On", off: "Off", unavailable: "Unavailable",
     modes: { auto: "Automatic", on: "On", off: "Off", leave: "Leave alone" },
@@ -158,7 +139,11 @@ const TEXTS = {
     remoteType: "Remote start",
     remoteState: { ready: "Ready to start", notReady: "Not ready", pressed: "Started" },
     remoteHelp: "With a start button HomeSaldo starts it itself on the sun, instead of sending a message. Make it ready on the machine (for a Bosch or Siemens: Remote Start). It never stops a program, and starting it yourself always works.",
-    types: { switch_load: "Switch", climate_load: "Climate", heatpump_load: "Heat pump", ev_load: "EV charger", notify_load: "Notification" },
+    typePick: { switch_load: "Switch or smart plug (a boiler, for example)", climate_load: "Air conditioner", heatpump_load: "Heat pump", ev_load: "Car (charger)", notify_load: "Washer, dryer or dishwasher" },
+    typeHelp: { switch_load: "HomeSaldo switches it on when there is enough sun, and off again.", climate_load: "HomeSaldo lets them cool or heat on the sun, and then puts them back as they were.",
+      ev_load: "HomeSaldo chooses the charger's mode: on the sun, at full power, or stop.",
+      notify_load: "You get a message when there is enough sun. With a start button HomeSaldo starts it itself." },
+    types: { switch_load: "Switch", climate_load: "Air conditioner", heatpump_load: "Heat pump", ev_load: "EV charger", notify_load: "Notification" },
     notifyState: { running: "Running", ranToday: "Ran today", sent: "Notification sent", waiting: "Waiting for sun" },
     windowToday: (w) => `Best time today: ${w}`,
     pause: "Turn off", resume: "Turn on", paused: "Off: HomeSaldo touches nothing",
@@ -172,16 +157,14 @@ const TEXTS = {
       legSun: "sun (forecast)", legGreen: "hour the car can charge on sun", legBatt: (soc) => `home battery first, up to ${soc}%`,
       legHouse: "rest of the house", legLine: "the car charges on sun above this line",
       start: "Charges on sun from", learned: "learned", phase1: "1 phase", phase3: "3 phases",
-      startHelp: "The least a charger charges with is 6 A: about 1.4 kW on one phase, 4.2 kW on three.",
       battery: (soc, need, first, day) =>
         `The home battery is about ${soc}% ${day === "tomorrow" ? "tomorrow morning" : "now"} and first takes ${need} kWh of sun, up to ${first}%.`,
-      batteryFull: (first) => `The home battery is full enough (${first}%): all sun above the house is there for the car.`,
       green: (n) => (n === 0 ? "no green hour" : n === 1 ? "1 green hour" : `${n} green hours`),
       verdict: (name, green, kwh, level, unit) => `${name}: ${green}, ${kwh} kWh of sun expected. At night it charges up to ${level} ${unit}.`,
       hasEnough: (level, unit) => ` The car already has ${level} ${unit}, so it does not charge at night.`,
       noHours: "No forecast per hour, so HomeSaldo cannot see which hours have sun.",
     },
-    simulation: "Simulation", simulationHelp: "On: decide and explain, but switch nothing. Off: switch for real.",
+    simulation: "Simulation", simulationHelp: { on: "HomeSaldo shows what it would do, but does not do it.", off: "HomeSaldo does it for real." },
     add: "Add appliance", edit: "Change", remove: "Remove", save: "Save", cancel: "Cancel",
     confirmRemove: (n) => `Remove ${n}? Its settings are deleted. If HomeSaldo has it on now, it first goes back to how it was.`,
     saved: "Saved. HomeSaldo reloads in a moment.",
@@ -192,51 +175,49 @@ const TEXTS = {
       name: "Name", type: "Type", target_entity: "Device to switch", target_entities: "Air conditioners",
       hvac_mode: "What they do on solar power", cool: "Cool", heat: "Heat", outside_sensor: "Outside temperature sensor (optional)",
       window_start: "Allowed from", window_end: "Allowed until", min_on_minutes: "Minimum on time (min)",
-      min_off_minutes: "Minimum off time (min)", nominal_power_kw: "Power when not measured (kW)",
-      power_sensors: "Power measured by (optional)", power_sensors_climate: "Power measured by (optional; one sensor per outdoor unit)",
-      power_sensors_hp: "Power of the heat pump (recommended: so HomeSaldo sees it runs by itself)", thermostat: "Thermostat",
+      min_off_minutes: "Minimum off time (min)", nominal_power_kw: "No meter? Fill in what it uses (kW)",
+      power_sensors: "Power meter (optional)", power_sensors_climate: "Power meter (optional; one per outdoor unit)",
+      power_sensors_hp: "Power meter of the heat pump (recommended: it shows whether it runs by itself)", thermostat: "Thermostat",
       revert: "Manual mode goes back to Automatic", midnight: "At midnight", never: "Never",
-      solar_sensors: "Solar power sensors", grid_sensor: "Grid power sensor (P1)", grid_import_positive: "Import from the grid is positive",
-      control_signal: "What the rules look at", solar_power: "Solar power (with a home battery)",
-      grid_export: "Export to the grid (without a home battery)", battery_soc_sensor: "Battery charge (%) (optional)",
-      battery_power_sensor: "Battery power (optional)", battery_charge_positive: "Charging the battery is positive",
+      solar_sensors: "Solar power sensors", grid_sensor: "Grid power sensor (P1)", grid_import_positive: "It shows a plus when you take power from the grid",
+      control_signal: "HomeSaldo looks at", solar_power: "The sun (with a home battery)",
+      grid_export: "What goes to the grid (without a home battery)", battery_soc_sensor: "Battery charge (%) (optional)",
+      battery_power_sensor: "Battery power (optional)", battery_charge_positive: "It shows a plus when the battery charges",
       addEntity: "Add", language: "Language of HomeSaldo's texts", langAuto: "Follow Home Assistant (everyone their own)",
-      battery_first_soc: "Battery first: appliances start from this charge (%, 0 = off)",
-      battery_full_today: "Battery full today: appliances may go first when the sun still fills it",
-      battery_capacity_kwh: "Battery capacity (kWh)", battery_max_kw: "Most it charges with (kW, empty: learned)", battery_full_margin: "Count with this share of the forecast (%)",
-      buffer_degrees: "Solar buffer: degrees further with a lot of sun (0 = off)", notify_default: "Phones for notifications",
+      battery_first_soc: "Appliances wait until the battery is at (%, 0 = no waiting)",
+      battery_full_today: "Do not wait when today's sun will fill it anyway",
+      battery_capacity_kwh: "Battery capacity (kWh)", battery_max_kw: "Most it charges with (kW, empty: learned)", battery_full_margin: "Count on this share of the forecast (%)",
+      buffer_degrees: "Solar buffer: with a lot of sun this many degrees extra (0 = off)", notify_default: "Phones for notifications",
       notify_services_own: "Send to (empty: the phones under Settings > Notifications)",
       pause_entity: "On holiday when this is on (optional, for example your own holiday mode)",
-      busy_sensor: "Running sensor (optional; an on/off sensor, a program state or a power sensor)",
+      busy_sensor: "What shows that it runs? (optional; an on/off sensor, its program or a power meter)",
       start_entity: "Start button (optional; then HomeSaldo starts it itself on the sun)",
       ready_sensor: "Ready to start (optional; for example Remote Start allowed)",
       latest_start: "Start at the latest at (optional; also without sun)",
-      run_hours: "How long a run takes (hours)", morning: "Every morning a message with the best time of the day",
-      morning_time: "Morning advice at", notify_start: "Notifications from", notify_end: "Notifications until",
-      expected_kw: "Power while running (kW)",
+      run_hours: "How long does a program take? (hours)", morning: "Every morning a message with the best time of the day",
+      morning_time: "Morning advice at",
       night_remainder: "Before sunrise, use what is left in the battery",
       price_sensor: "Power price, sensor (optional)", price_buy: "Or a fixed price per kWh",
       price_sell_sensor: "What exporting pays, sensor (optional)", price_sell: "Or a fixed amount per kWh (may be negative)",
-      cheap_below: "Cheap power counts as sun below (per kWh, empty: off)",
-      night_keep_soc: "Stop at battery charge (%)", night_forecast_sensor: "Solar forecast today, kWh (optional)",
-      night_refill_kwh: "Only when the forecast is at least (kWh)", night_minutes: "Minutes before sunrise",
+      cheap_below: "Below this price, power counts as sun (per kWh, empty: never)",
+      night_keep_soc: "Keep this much in the battery (%)", night_forecast_sensor: "Solar forecast today, kWh (optional)",
+      night_refill_kwh: "Only when at least this much sun is coming (kWh)", night_minutes: "Start this long before sunrise (min)",
       use_night_remainder: "Room for the sun: before sunrise, switch on early on what is left in the battery",
       level_sensor: "Charge level of the car (% or km)", level_max: "Full car (100 for %, or the range in km)",
       solar_min_kw: "Charges on sun from (kW, empty: learned)",
-      mode_select: "Charger mode (select)", solar_option: "Option for solar charging", full_option: "Option for full power",
+      mode_select: "Charger mode (select)", solar_option: "Its mode for charging on the sun", full_option: "Its mode for full power",
       charge_switch: "Charge switch (optional; to stop at the solar limit)", plug_sensor: "Car connected (optional)",
       forecast_today: "Solar forecast today, kWh (optional)", forecast_tomorrow: "Solar forecast tomorrow, kWh (optional)",
       night_start: "Night charging from", night_end: "Night charging until", unplug: "When the car is unplugged",
     },
-    sourcesTitle: "Energy sources", nightTitle: "Room for the sun",
-    orderHelp: "The order counts when the sun is short: the one higher up gets it first. Tap an appliance for its rules. Drag ≡ to change the order; the eye shows or hides an appliance on the dashboard.",
-    orderHelpView: "The order counts when the sun is short: the one higher up gets it first. Tap an appliance for its rules. Only an administrator can change the order.",
+    orderHelp: "Not enough sun for everything? Then the one higher up goes first. Drag ≡ to change the order, tap an appliance for its rules. The eye shows or hides it on the dashboard.",
+    orderHelpView: "Not enough sun for everything? Then the one higher up goes first. Tap an appliance for its rules. Only an administrator can change the order.",
     sunChart: {
-      signalSun: "Sun", signalExport: "Surplus", free: "Not shared out yet", really: (parts) => `really ${parts || "nothing"}`, reallyB: "to battery", reallyG: "export", on: "on", charging: "charging", sent: "notification sent",
+      signalSun: "Sun", signalExport: "Surplus", rest: "Rest of the house", free: "Left over", freeTo: "to the battery or the grid", on: "on", charging: "charging", sent: "notification sent",
       short: (kw) => `${kw} kW short`, waits: "waits", sim: "simulation", noSignal: "No measurement of the sun right now.",
       battFull: "full enough", away: "not connected", battFirst: (pct) => `charges first, up to ${pct}%`,
-      legOn: "runs", legAvail: "sun left for it", legNeed: "needed to start", legShort: "short", legSun: "sun now",
-      help: "Everything on one scale, in kW. Each appliance gets the sun minus what the appliances above it use right now. The dashed block is what it needs to start; once it runs, what it really uses counts. A block that reaches past the sun line waits, and the part beyond the line is what is short. Everything that fits runs at the same time: the order only counts when the sun is short. The thresholds already leave room for the rest of your house, so it does not count here. What really is left of the sun stands under Not shared out yet: into the battery and back to the grid, as in the bar under the ring on the dashboard.",
+      legOn: "runs", legAvail: "sun for it", legShort: "short",
+      help: "Everything in kW, on one scale. From the top down, each appliance gets the sun that is left. Solid: it runs. Light: the sun there is for it. Striped: what it is short to start. When everything fits, everything runs at the same time. The number an appliance starts at already leaves room for the rest of your house.",
     },
     chain: {
       surplus: "Solar surplus", sun: (kw) => `sun the house does not use itself (sun now ${kw} kW)`,
@@ -252,7 +233,7 @@ const TEXTS = {
     simTitle: "In simulation: HomeSaldo decides and explains, but switches nothing", changeMode: "Change the mode",
     simBar: (n, m, ready) => `${n} of ${m} appliances in simulation${ready ? `, ${ready} ready to go live` : ""}. HomeSaldo explains what it would do, but switches nothing.`,
     advanced: "Advanced",
-    advancedHint: { outside: "outside temperature and solar buffer", delays: "delays", power: "measured power", night: "Room for the sun",
+    advancedHint: { outside: "outside temperature and solar buffer", delays: "delays", night: "Room for the sun",
       phones: "phones", morning: "morning message", plug: "plug sensor, full car, charges on sun from", forecast: "forecast", revert: "when a manual mode ends" },
     tl: { sun: "Sun", house: "Rest of the house", forecast: "Sun forecast", surplus: "Solar surplus", on: "On", sim: "Would run", nothing: "Nothing measured yet" },
     log: { all: "All", today: "Today", yesterday: "Yesterday" },
@@ -260,10 +241,9 @@ const TEXTS = {
     holidayKeeps: (list) => `On · keeps going: ${list}`, holidayAllAlone: "On · everything left alone",
     holidayHelp: "On holiday HomeSaldo puts back what it switched on itself, and then leaves your appliances alone. Tick what should keep going, for example an air conditioner, so the empty house does not get too warm.",
     holidayList: "Keep going on holiday", holidayTo: "to", holidayAlone: "left alone", holidayGoes: "keeps going", holidayGuard: (buffer) => `keeps going, only on sun${buffer ? ", without solar buffer" : ""}`,
-    yieldLive: "of your own sun went into the appliances HomeSaldo runs live today", yieldSim: "of your own sun would have gone into your appliances today, in simulation",
+    yieldLive: "of your own sun went into your appliances today", yieldSim: "of your own sun would have gone into your appliances today, in simulation",
     yieldNone: "No sun yet today in the appliances HomeSaldo runs.",
-    yieldPlusSim: (v) => `${v} kWh more in simulation`,
-    yieldSaved: (m) => `≈ ${m} saved`, yieldSavedSim: (m) => `≈ ${m} more in simulation`,
+    yieldSaved: (m, sim) => (sim ? ` (≈ ${m})` : `, ≈ ${m} saved`), yieldPlusSim: (v, m) => `In simulation another ${v} kWh${m ? ` (≈ ${m})` : ""}.`,
     priceNow: (m, cheap) => `Now ${m} per kWh${cheap ? ": counts as sun" : ""}.`,
     priceHelp: "Optional. With a price, HomeSaldo shows what the own sun in your appliances was worth: an indication, the kWh times the price of buying minus what exporting pays. With a limit, power below it counts as sun: appliances on Automatic go on within their allowed times (the battery does not have to go first), and the car charges at full power up to its solar limit. Nothing is planned ahead on prices.",
     untilTime: (hm) => `until ${hm}`, untilTomorrow: (hm) => `until tomorrow ${hm}`, untilMidnight: "until midnight", untilUnplug: "until unplugged",
@@ -357,20 +337,18 @@ const TEXTS = {
     subtitle: "Salderen doen we voortaan zelf",
     sect: {
       status: "Systeemstatus", attention: "Aandachtspunten", flow: "Waar je stroom heen gaat", appliances: "Verbruikers",
-      order: "Volgorde bij zonoverschot", sunNow: "Waar de zon nu heen gaat", today: "Vandaag", tomorrow: "Morgen", report: "Simulatierapport", ownSun: "Eigen zon per verbruiker vandaag",
+      order: "Wie krijgt de zon eerst?", sunNow: "Wie heeft er nu genoeg zon?", today: "Vandaag", tomorrow: "Morgen", report: "In simulatie", ownSun: "Wat je verbruikers vandaag gebruikten",
       sources: "Energiebronnen", battery: "Thuisbatterij", notifications: "Meldingen", night: "Ruimte voor de zon",
       behaviour: "Taal", holiday: "Vakantie", backup: "Back-up", explain: "Uitleg", price: "Stroomprijs",
     },
     st: {
-      next: "Volgende aan", nextAt: (limit, now) => `vanaf ${limit} kW zon (nu ${now})`,
-      nextAtLeft: (limit, left, total) => `vanaf ${limit} kW zon over voor hem (nu ${left} van ${total} kW)`,
+      next: "Volgende aan",
       price: "Stroomprijs", perKwh: (m) => `${m} per kWh`, cheap: "telt als zon",
       active: "Aan", paused: "Uit: HomeSaldo raakt niets aan", holiday: "Vakantie", touchesNothing: "uit, raakt niets aan", sim: "Simulatie", sun: "Zon nu", battery: "Thuisbatterij", batteryFirst: "Batterij eerst",
       night: "Ruimte voor de zon", today: "Vandaag zelf gebruikt", off: "uit", on: "aan", upTo: (v) => `tot ${v}%`, upToToday: (v) => `tot ${v}%, of eerder als hij vandaag toch vol wordt`, none: "niet ingesteld", noMeasure: "geen meting",
-      fromGrid: (kw) => `waarvan ${kw} kW uit het net`, toGrid: (kw) => `waarvan ${kw} kW terug naar het net`, simCount: (n, m) => `${n} van ${m} verbruikers`,
-      gNow: "Nu", gBattery: "Batterij", gNight: "Nacht en vakantie", around: (hm) => `rond ${hm}`,
+      fromGrid: (kw) => `waarvan ${kw} kW uit het net`, toGrid: (kw) => `waarvan ${kw} kW terug naar het net`,
     },
-    allGood: "Alles in orde: HomeSaldo heeft niets op te merken.", hide: "Verbergen",
+    hide: "Verbergen",
     backupHelp: "Een leesbaar JSON-bestand met je energiebronnen en alle verbruikers met hun getallen. Handig als back-up, om te verhuizen naar een andere Home Assistant, of om te delen als iemand je helpt. Geïmporteerde verbruikers beginnen altijd in simulatie.",
     exportBtn: "Configuratie exporteren", importBtn: "Configuratie importeren",
     importTitle: (n) => `${n} ${n === 1 ? "verbruiker" : "verbruikers"} importeren`,
@@ -386,7 +364,7 @@ const TEXTS = {
       unauthorized: "Alleen een beheerder kan dit wijzigen.",
     },
     notifyHelp: "De standaardtelefoons voor alle meldingen. Een verbruiker kan eigen telefoons krijgen (bij Wijzigen); dan krijgen alleen die zijn meldingen.",
-    notifyPer: "Per verbruiker", notifyStandard: "standaardtelefoons", notifyTo: "Meldingen gaan naar",
+    notifyStandard: "standaardtelefoons", notifyTo: "Meldingen gaan naar",
     usingStandard: "De standaardtelefoons (Instellingen > Meldingen). Tik op een telefoon om voor deze verbruiker te kiezen.", backToStandard: "Terug naar de standaardtelefoons", noPhones: "Geen telefoons met de Home Assistant-app gevonden.",
     phonesOwnHelp: "Niets gekozen: de standaardtelefoons bij Instellingen > Meldingen.",
     nightKeepHelp: "Daaronder zet HomeSaldo voor zonsopkomst niets meer aan. De batterij zelf levert gewoon door aan het huis, tot zijn eigen minimum; houd dit daarboven.",
@@ -396,21 +374,13 @@ const TEXTS = {
     planHelp: "Vandaag in één oogopslag: wat de zon deed en waarschijnlijk nog doet, en wanneer elke verbruiker mag, draaide of waarschijnlijk gaat draaien. De grijze lijn is de rest van het huis, zonder de verbruikers hieronder.",
     leg: { forecast: "verwachting zon", sun: "zon", house: "rest van het huis", surplus: "zonoverschot", allowed: "mag draaien", expected: "waarschijnlijk", ran: "draaide", batt: "batterij laadde",
       sim: "zou draaien (simulatie)", night: "ruimte voor de zon", now: "nu" },
-    expectedNext: (w) => `Waarschijnlijk genoeg zon: ${w}`, nothingExpected: "Vandaag komt er waarschijnlijk niet genoeg zon voor deze verbruiker.", nothingTomorrow: "Morgen komt er waarschijnlijk niet genoeg zon voor deze verbruiker.",
-    nothingMore: "Vandaag komt er waarschijnlijk geen zon meer voor deze verbruiker.", nothingMoreMany: "Vandaag komt er waarschijnlijk geen zon meer voor deze verbruikers.",
-    nothingExpectedMany: "Vandaag komt er waarschijnlijk niet genoeg zon voor deze verbruikers.", nothingTomorrowMany: "Morgen komt er waarschijnlijk niet genoeg zon voor deze verbruikers.",
+    planTable: "Wanneer er waarschijnlijk genoeg zon is",
+    nothingToday: "Vandaag waarschijnlijk niet genoeg zon", nothingTomorrow: "Morgen waarschijnlijk niet genoeg zon", nothingMore: "Vandaag geen zon meer verwacht",
     planHelpTomorrow: "Morgen, uit de verwachting: wanneer elke verbruiker mag en waarschijnlijk gaat draaien.", planNoTomorrow: "Nog geen verwachting voor morgen.",
     batteryTomorrow: (w, kwh, first) => `Laadt waarschijnlijk met zonoverschot ${w}, morgen ongeveer ${kwh} kWh.${first ? ` Verbruikers wachten tot hij op ${first}% staat (Batterij eerst).` : ""}`,
     batteryNoneTomorrow: "Morgen waarschijnlijk nauwelijks zonoverschot: het huis gebruikt de zon zelf, dus de batterij laadt nauwelijks.",
     forecastSource: { energy: "Verwachting per uur van je energiedashboard.", estimate: "Geschat uit het dagtotaal van je zonverwachting.", none: "Geen zonverwachting gevonden." },
-    today: "Vandaag", generated: "Opgewekt", usedOwn: "Zelf gebruikt", exportedT: "Teruggeleverd", importedT: "Uit het net",
-    selfSufficient: "zelfvoorzienend", simExtra: "Simulatie: extra eigen zon", lastDays: "Afgelopen 7 dagen",
-    weekLine: (solar, pct) => `${solar} kWh zon, ${pct}% zelf gebruikt`,
-    appliancesToday: "Verbruikers vandaag",
-    simReport: "Simulatierapport",
-    simLine: (sun, other) =>
-      `Live had HomeSaldo de afgelopen 7 dagen ${sun} kWh meer van je eigen zon gebruikt; ${other} kWh was uit het net of de batterij gekomen.`,
-    nowWord: "Nu",
+    today: "Vandaag",
     box: { now: "Nu", control: "Bediening", rules: "Regels", usage: "Verbruik", linked: "Gekoppeld" },
     usageSrc: { measured: (names, days) => `${names}, afgelopen ${days} dagen`, learning: (names) => names,
       fixed: (kw) => `geschat met het vaste vermogen van ${kw} kW` },
@@ -420,7 +390,7 @@ const TEXTS = {
       stays: (end) => `Blijft waarschijnlijk aan tot ±${end}`,
       window: (end) => `Waarschijnlijk genoeg zon voor hem tot ±${end}`,
       none: "Vandaag verwacht HomeSaldo er geen zon voor", noneLeft: "Vandaag komt er waarschijnlijk geen zon meer voor" },
-    trial: { line: (day, n) => `Proefperiode dag ${day}: ${n} ${n === 1 ? "beslissing" : "beslissingen"}`,
+    trial: { line: (day, n) => `Dag ${day} van de simulatie: ${n} ${n === 1 ? "beslissing" : "beslissingen"}`,
       sun: (kwh, days) => `${days === 1 ? "vandaag" : `de afgelopen ${days} dagen`} had dit live ${kwh} kWh meer zon gebruikt`,
       thumbs: (up, down) => `Jouw oordeel: ${up} × 👍, ${down} × 👎`,
       ask: "Beoordeel de beslissingen in het logboek: had je dit gewild?",
@@ -431,10 +401,9 @@ const TEXTS = {
       same: (day, h) => `Met deze getallen ${day}: ±${h} uur, net als nu`,
       none: (day, was) => `Met deze getallen draait hij ${day} niet (nu ${was} uur)` },
     hero: { and: "en",
-      running: (kw, names, many) => `De zon levert nu ${kw} kW; ${names} ${many ? "staan" : "staat"} aan.`,
-      next: (kw, name, limit, left) => `De zon levert nu ${kw} kW; ${name} gaat als volgende aan, bij ${limit} kW${left ? ` over voor hem (nu ${left.left} kW)` : ""}.`,
-      nextSim: (kw, name, limit, left) => `De zon levert nu ${kw} kW; ${name} zou als volgende aangaan, bij ${limit} kW${left ? ` over voor hem (nu ${left.left} kW)` : ""}.`,
       sun: (kw) => `De zon levert nu ${kw} kW.`,
+      running: (names) => ` Nu aan: ${names}.`,
+      next: (name, limit, left, start, sim) => ` Als volgende${sim ? " (simulatie)" : ""}: ${name}, vanaf ${limit} kW${left ? ` over (nu ${left})` : ""}${start ? `, rond ${start}` : ""}.`,
       dark: "Er is nu geen zon; HomeSaldo wacht op de volgende zonnige uren.",
       noMeasure: "HomeSaldo krijgt nu geen meting van je zon of je net, en zet daarom niets aan." },
     flowRing: { from: { sun: "zon", battery: "batterij", grid: "net" }, to: { house: "huis", battery: "batterij", grid: "terug" },
@@ -443,26 +412,20 @@ const TEXTS = {
     looks: { ring: "Ring", bar: "Balk" },
     saldo: { title: "Thuissaldo vandaag",
       used: "verbruikt", usedHead: (kwh) => `Verbruikt: ${kwh} kWh`, aria: "Waar je stroom vandaag vandaan kwam",
-      sunWent: (kwh) => `Je zon (${kwh} kWh) ging naar:`,
-      self: (kwh) => `Zelf gesaldeerd: ${kwh} kWh`,
-      grid: (out, inn) => `Met het net: ${out} kWh terug, ${inn} kWh afgenomen`,
-      net: (kwh, out) => `met het net: ${kwh} kWh ${out ? "terug" : "afgenomen"}`,
-      gridToBattery: (kwh) => `Van het afgenomen ging ${kwh} kWh in de batterij.`,
-      batteryToGrid: (kwh) => `Van het teruggeleverde kwam ${kwh} kWh uit de batterij.`,
+      sunWent: (kwh, pct) => `Je zon (${kwh} kWh, ${pct}% zelf gebruikt) ging naar:`,
       help: "Met salderen trok het net wat je terugleverde af van wat je afnam. Zonder salderen is elke kWh eigen zon die je zelf gebruikt de volle prijs waard, en elke kWh die je teruglevert veel minder. HomeSaldo saldeert thuis: zoveel mogelijk van je zon naar je eigen verbruikers en batterij." },
-    health: { ok: "Alles in orde", noMeasure: "Geen meting", warn: (n) => `${n} ${n === 1 ? "punt" : "punten"} om naar te kijken`, trial: (n) => `${n} in proefperiode` },
+    health: { ok: "Alles in orde", noMeasure: "Geen meting", warn: (n) => `${n} ${n === 1 ? "punt" : "punten"} om naar te kijken`, trial: (n) => `${n} in simulatie` },
     sub: { measure: "Meten", steer: "Sturen op", first: "Batterij eerst", buy: "Inkoop", sell: "Teruglevering",
       cheap: "Goedkope stroom", standard: "Standaard", per: "Per verbruiker" },
     batteryNext: (w, kwh, first) => `Laadt waarschijnlijk met zonoverschot ${w}, vandaag nog ongeveer ${kwh} kWh.${first ? ` Verbruikers wachten tot hij op ${first}% staat (Batterij eerst).` : ""}`,
-    batteryToday: (x) => x.ok ? ` Batterij vandaag vol: hij heeft ${x.need} kWh nodig en er is nog ongeveer ${x.left} kWh zon (gerekend met ${x.margin}%), dus verbruikers mogen eerst.`
-      : ` Batterij vandaag vol: hij heeft ${x.need} kWh nodig en er is nog maar ongeveer ${x.left} kWh zon (gerekend met ${x.margin}%), dus de batterij gaat voor.`,
+    batteryToday: (x) => ` De batterij heeft nog ${x.need} kWh nodig en er komt nog ongeveer ${x.left} kWh zon, dus de verbruikers ${x.ok ? "hoeven niet te wachten" : "wachten"}.`,
     batteryCapHelp: (kw) => `Capaciteit en laadvermogen vertellen HomeSaldo wat de batterij eerst krijgt, bijvoorbeeld in de grafiek van de auto.${kw ? ` Geleerd: maximaal ${kw} kW.` : ""}`,
     batteryTodayHelp: "Zonverwachtingen zijn vaak te rooskleurig, dus HomeSaldo rekent maar met een deel ervan. Hij kijkt de hele dag opnieuw: loopt de batterij achter, dan gaat hij weer voor.",
     batteryNone: "Vandaag waarschijnlijk nauwelijks zonoverschot: het huis gebruikt de zon zelf, dus de batterij laadt nauwelijks.",
     goLive: "Live zetten", goLiveConfirm: (n) => `${n} live zetten? Vanaf dan schakelt HomeSaldo hem echt.`,
-    noData: "Vandaag nog geen metingen.", legendUsed: "zelf gebruikt", legendExported: "teruggeleverd",
-    sun: "Zon", grid: "Net", home: "Meterkast", homeSub: "verbruik huis", battery: "Batterij",
-    noBattery: "Niet ingesteld", importing: "afnemen", exporting: "terugleveren", balanced: "in balans",
+    noData: "Vandaag nog geen metingen.",
+    sun: "Zon", grid: "Net", home: "Meterkast", battery: "Batterij",
+    importing: "afnemen", exporting: "terugleveren", balanced: "in balans",
     charging: "laadt", discharging: "levert", idle: "staat stil",
     views: { flows: "Stromen", circles: "Bolletjes" },
     house: "Huis", export: "Teruglevering", exportShort: "Naar net", restOfHouse: "Rest van het huis", sunWord: "zon",
@@ -477,7 +440,6 @@ const TEXTS = {
     suggestConfirm: (on, off, base, typ, hi) =>
       `Voorstel: aan vanaf ${on} kW, uit onder ${off} kW.\n\n` +
       (base ? `Het huis gebruikt 's nachts ${base} kW; ` : "") + `dit apparaat meestal ${typ} kW, tot ${hi} kW.\n\nDeze waarden overnemen?`,
-    simulationCount: (n, m) => `Simulatie: ${n} van ${m} verbruikers`,
     overrideActive: "Met de hand gezet", allAuto: "Alles terug naar Automatisch",
     on: "Aan", off: "Uit", unavailable: "Niet bereikbaar",
     modes: { auto: "Automatisch", on: "Aan", off: "Uit", leave: "Met rust laten" },
@@ -507,7 +469,11 @@ const TEXTS = {
     remoteType: "Start op afstand",
     remoteState: { ready: "Klaar om te starten", notReady: "Niet klaargezet", pressed: "Gestart" },
     remoteHelp: "Met een startknop start HomeSaldo hem zelf op de zon, in plaats van een melding te sturen. Zet hem klaar op de machine (bij Bosch of Siemens: Remote Start). Een programma stopt HomeSaldo nooit, en zelf starten kan altijd.",
-    types: { switch_load: "Schakelaar", climate_load: "Klimaat", heatpump_load: "Warmtepomp", ev_load: "Laadpaal", notify_load: "Melding" },
+    typePick: { switch_load: "Schakelaar of slimme stekker (bijvoorbeeld een boiler)", climate_load: "Airco", heatpump_load: "Warmtepomp", ev_load: "Auto (laadpaal)", notify_load: "Wasmachine, droger of vaatwasser" },
+    typeHelp: { switch_load: "HomeSaldo zet hem aan als er genoeg zon is, en weer uit.", climate_load: "HomeSaldo laat ze koelen of verwarmen op de zon, en zet ze daarna terug zoals ze stonden.",
+      ev_load: "HomeSaldo kiest de stand van de laadpaal: op de zon, op vol vermogen, of stoppen.",
+      notify_load: "Je krijgt een melding als er genoeg zon is. Met een startknop start HomeSaldo hem zelf." },
+    types: { switch_load: "Schakelaar", climate_load: "Airco", heatpump_load: "Warmtepomp", ev_load: "Laadpaal", notify_load: "Melding" },
     notifyState: { running: "Draait", ranToday: "Heeft vandaag gedraaid", sent: "Melding verstuurd", waiting: "Wacht op zon" },
     windowToday: (w) => `Beste moment vandaag: ${w}`,
     pause: "Uitzetten", resume: "Aanzetten", paused: "Uit: HomeSaldo raakt niets aan",
@@ -521,16 +487,14 @@ const TEXTS = {
       legSun: "zon (verwachting)", legGreen: "uur waarin de auto op zon kan laden", legBatt: (soc) => `thuisbatterij eerst, tot ${soc}%`,
       legHouse: "rest van het huis", legLine: "boven deze lijn laadt de auto op zon",
       start: "Laadt op zon vanaf", learned: "geleerd", phase1: "1 fase", phase3: "3 fasen",
-      startHelp: "Het minste waarmee een laadpaal laadt is 6 A: ongeveer 1,4 kW op één fase, 4,2 kW op drie.",
       battery: (soc, need, first, day) =>
         `De thuisbatterij is ${day === "tomorrow" ? "morgenochtend" : "nu"} ongeveer ${soc}% en krijgt eerst ${need} kWh zon, tot ${first}%.`,
-      batteryFull: (first) => `De thuisbatterij is vol genoeg (${first}%): alle zon boven het huis is voor de auto.`,
       green: (n) => (n === 0 ? "geen groen uur" : n === 1 ? "1 groen uur" : `${n} groene uren`),
       verdict: (name, green, kwh, level, unit) => `${name}: ${green}, ${kwh} kWh zon verwacht. 's Nachts laden tot ${level} ${unit}.`,
       hasEnough: (level, unit) => ` De auto heeft al ${level} ${unit}, dus 's nachts laadt hij niet.`,
       noHours: "Geen zonverwachting per uur: HomeSaldo ziet niet welke uren zon hebben.",
     },
-    simulation: "Simulatie", simulationHelp: "Aan: beslissen en uitleggen, maar niets schakelen. Uit: echt schakelen.",
+    simulation: "Simulatie", simulationHelp: { on: "HomeSaldo laat zien wat hij zou doen, maar doet het niet.", off: "HomeSaldo doet het echt." },
     add: "Verbruiker toevoegen", edit: "Wijzigen", remove: "Verwijderen", save: "Opslaan", cancel: "Annuleren",
     confirmRemove: (n) => `${n} verwijderen? De instellingen gaan weg. Heeft HomeSaldo hem nu aan staan, dan gaat hij eerst terug naar hoe hij stond.`,
     saved: "Opgeslagen. HomeSaldo laadt zo opnieuw.",
@@ -541,51 +505,49 @@ const TEXTS = {
       name: "Naam", type: "Soort", target_entity: "Apparaat om te schakelen", target_entities: "Airco's",
       hvac_mode: "Wat ze doen op zon", cool: "Koelen", heat: "Verwarmen", outside_sensor: "Sensor buitentemperatuur (optioneel)",
       window_start: "Toegestaan vanaf", window_end: "Toegestaan tot", min_on_minutes: "Minimale aan-tijd (min)",
-      min_off_minutes: "Minimale uit-tijd (min)", nominal_power_kw: "Vermogen als je niet meet (kW)",
-      power_sensors: "Vermogen gemeten door (optioneel)", power_sensors_climate: "Vermogen gemeten door (optioneel; één sensor per buitenunit)",
-      power_sensors_hp: "Vermogen van de warmtepomp (aanbevolen: zo ziet HomeSaldo dat hij zelf draait)", thermostat: "Thermostaat",
+      min_off_minutes: "Minimale uit-tijd (min)", nominal_power_kw: "Geen meter? Vul in wat hij gebruikt (kW)",
+      power_sensors: "Vermogensmeter (optioneel)", power_sensors_climate: "Vermogensmeter (optioneel; één per buitenunit)",
+      power_sensors_hp: "Vermogensmeter van de warmtepomp (aanbevolen: die laat zien of hij zelf draait)", thermostat: "Thermostaat",
       revert: "Handmatige stand gaat terug naar Automatisch", midnight: "Om 00:00", never: "Nooit",
-      solar_sensors: "Sensoren zonnevermogen", grid_sensor: "Sensor netvermogen (P1)", grid_import_positive: "Afnemen van het net is positief",
-      control_signal: "Waar de regels naar kijken", solar_power: "Zonvermogen (met thuisbatterij)",
-      grid_export: "Teruglevering (zonder thuisbatterij)", battery_soc_sensor: "Batterijlading (%) (optioneel)",
-      battery_power_sensor: "Batterijvermogen (optioneel)", battery_charge_positive: "Laden van de batterij is positief",
+      solar_sensors: "Sensoren zonnevermogen", grid_sensor: "Sensor netvermogen (P1)", grid_import_positive: "Die geeft een plusgetal als je stroom afneemt",
+      control_signal: "HomeSaldo kijkt naar", solar_power: "De zon (met thuisbatterij)",
+      grid_export: "Wat er naar het net gaat (zonder thuisbatterij)", battery_soc_sensor: "Batterijlading (%) (optioneel)",
+      battery_power_sensor: "Batterijvermogen (optioneel)", battery_charge_positive: "Die geeft een plusgetal als de batterij laadt",
       addEntity: "Toevoegen", language: "Taal van de HomeSaldo-teksten", langAuto: "Volg Home Assistant (ieder zijn eigen taal)",
-      battery_first_soc: "Batterij eerst: verbruikers starten vanaf deze lading (%, 0 = uit)",
-      battery_full_today: "Batterij vandaag vol: verbruikers mogen eerst als de zon hem toch vol krijgt",
-      battery_capacity_kwh: "Capaciteit van de batterij (kWh)", battery_max_kw: "Maximaal laadvermogen (kW, leeg: geleerd)", battery_full_margin: "Reken met dit deel van de verwachting (%)",
-      buffer_degrees: "Zonnebuffer: graden verder bij veel zon (0 = uit)", notify_default: "Telefoons voor meldingen",
+      battery_first_soc: "Verbruikers wachten tot de batterij staat op (%, 0 = niet wachten)",
+      battery_full_today: "Niet wachten als de zon hem vandaag toch wel vol krijgt",
+      battery_capacity_kwh: "Capaciteit van de batterij (kWh)", battery_max_kw: "Maximaal laadvermogen (kW, leeg: geleerd)", battery_full_margin: "Reken op dit deel van de verwachting (%)",
+      buffer_degrees: "Zonnebuffer: bij veel zon zoveel graden extra (0 = uit)", notify_default: "Telefoons voor meldingen",
       notify_services_own: "Sturen naar (leeg: de telefoons bij Instellingen > Meldingen)",
       pause_entity: "Op vakantie als dit aan staat (optioneel, bijvoorbeeld je eigen vakantiestand)",
-      busy_sensor: "Sensor 'draait' (optioneel; een aan/uit-sensor, een programmastatus of een vermogenssensor)",
+      busy_sensor: "Waaraan zie je dat hij draait? (optioneel; een aan/uit-sensor, zijn programma of een vermogensmeter)",
       start_entity: "Startknop (optioneel; dan start HomeSaldo hem zelf op de zon)",
       ready_sensor: "Mag starten (optioneel; bijvoorbeeld Remote Start allowed)",
       latest_start: "Uiterlijk starten om (optioneel; ook zonder zon)",
-      run_hours: "Hoe lang een keer draaien duurt (uur)", morning: "Elke ochtend een bericht met het beste moment van de dag",
-      morning_time: "Ochtendadvies om", notify_start: "Meldingen vanaf", notify_end: "Meldingen tot",
-      expected_kw: "Vermogen tijdens draaien (kW)",
+      run_hours: "Hoe lang duurt een programma? (uur)", morning: "Elke ochtend een bericht met het beste moment van de dag",
+      morning_time: "Ochtendadvies om",
       night_remainder: "Voor zonsopkomst gebruiken wat er nog in de batterij zit",
       price_sensor: "Stroomprijs, sensor (optioneel)", price_buy: "Of een vaste prijs per kWh",
       price_sell_sensor: "Vergoeding voor terugleveren, sensor (optioneel)", price_sell: "Of een vast bedrag per kWh (mag negatief)",
-      cheap_below: "Goedkope stroom telt als zon onder (per kWh, leeg: uit)",
-      night_keep_soc: "Stoppen bij batterijstand (%)", night_forecast_sensor: "Zonverwachting vandaag, kWh (optioneel)",
-      night_refill_kwh: "Alleen als de verwachting minstens is (kWh)", night_minutes: "Minuten voor zonsopkomst",
+      cheap_below: "Onder deze prijs telt stroom als zon (per kWh, leeg: nooit)",
+      night_keep_soc: "Zoveel blijft in de batterij (%)", night_forecast_sensor: "Zonverwachting vandaag, kWh (optioneel)",
+      night_refill_kwh: "Alleen als er minstens zoveel zon komt (kWh)", night_minutes: "Begin zo lang voor zonsopkomst (min)",
       use_night_remainder: "Ruimte voor de zon: voor zonsopkomst alvast aan op wat er nog in de batterij zit",
       level_sensor: "Lading van de auto (% of km)", level_max: "Volle auto (100 bij %, of de actieradius in km)",
       solar_min_kw: "Laadt op zon vanaf (kW, leeg: geleerd)",
-      mode_select: "Stand van de laadpaal (select)", solar_option: "Optie voor zonneladen", full_option: "Optie voor vol vermogen",
+      mode_select: "Stand van de laadpaal (select)", solar_option: "Zijn stand voor laden op zon", full_option: "Zijn stand voor vol vermogen",
       charge_switch: "Laadschakelaar (optioneel; om te stoppen bij de zongrens)", plug_sensor: "Auto aangesloten (optioneel)",
       forecast_today: "Zonverwachting vandaag, kWh (optioneel)", forecast_tomorrow: "Zonverwachting morgen, kWh (optioneel)",
       night_start: "Nachtladen vanaf", night_end: "Nachtladen tot", unplug: "Als de kabel eruit gaat",
     },
-    sourcesTitle: "Energiebronnen", nightTitle: "Ruimte voor de zon",
-    orderHelp: "De volgorde telt als de zon tekortschiet: wie hoger staat, krijgt eerst. Tik op een verbruiker voor zijn regels. Sleep ≡ om de volgorde te wijzigen; het oogje toont of verbergt een verbruiker op het dashboard.",
-    orderHelpView: "De volgorde telt als de zon tekortschiet: wie hoger staat, krijgt eerst. Tik op een verbruiker voor zijn regels. Alleen een beheerder kan de volgorde wijzigen.",
+    orderHelp: "Niet genoeg zon voor alles? Dan gaat wie hoger staat voor. Sleep ≡ om de volgorde te wijzigen, tik op een verbruiker voor zijn regels. Het oogje toont of verbergt hem op het dashboard.",
+    orderHelpView: "Niet genoeg zon voor alles? Dan gaat wie hoger staat voor. Tik op een verbruiker voor zijn regels. Alleen een beheerder kan de volgorde wijzigen.",
     sunChart: {
-      signalSun: "Zon", signalExport: "Overschot", free: "Nog niet verdeeld", really: (parts) => `echt ${parts || "niets"}`, reallyB: "naar batterij", reallyG: "terug", on: "aan", charging: "laadt", sent: "melding gestuurd",
+      signalSun: "Zon", signalExport: "Overschot", rest: "Rest van het huis", free: "Over", freeTo: "naar de batterij of het net", on: "aan", charging: "laadt", sent: "melding gestuurd",
       short: (kw) => `${kw} kW tekort`, waits: "wacht", sim: "simulatie", noSignal: "Nu geen meting van de zon.",
       battFull: "vol genoeg", away: "niet aangesloten", battFirst: (pct) => `laadt eerst, tot ${pct}%`,
-      legOn: "draait", legAvail: "zon over voor hem", legNeed: "nodig om te starten", legShort: "tekort", legSun: "zon nu",
-      help: "Alles op één schaal, in kW. Elke verbruiker krijgt de zon min wat de verbruikers boven hem nu gebruiken. Het gestippelde blok is wat hij nodig heeft om te starten; draait hij eenmaal, dan telt wat hij echt gebruikt. Steekt het blok voorbij de zonlijn, dan wacht hij, en het stuk voorbij de lijn is het tekort. Alles wat past draait tegelijk: de volgorde telt alleen als de zon tekortschiet. De drempels houden al ruimte voor de rest van je huis, daarom telt die hier niet mee. Wat er echt van de zon overblijft, staat onder Nog niet verdeeld: naar de batterij en terug naar het net, net als in de balk onder de ring op het dashboard.",
+      legOn: "draait", legAvail: "zon voor hem", legShort: "tekort",
+      help: "Alles in kW, op één schaal. Van boven naar beneden krijgt elke verbruiker de zon die er nog over is. Vol: hij draait. Licht: de zon die er voor hem is. Gestreept: wat hij tekortkomt om te starten. Past alles, dan draait alles tegelijk. Het getal waarop een verbruiker start houdt al ruimte voor de rest van je huis.",
     },
     chain: {
       surplus: "Zonoverschot", sun: (kw) => `zon die het huis niet zelf gebruikt (zon nu ${kw} kW)`,
@@ -601,7 +563,7 @@ const TEXTS = {
     simTitle: "In simulatie: HomeSaldo beslist en legt uit, maar schakelt niets", changeMode: "Stand wijzigen",
     simBar: (n, m, ready) => `${n} van ${m} verbruikers in simulatie${ready ? `, ${ready} klaar om live te gaan` : ""}. HomeSaldo legt uit wat hij zou doen, maar schakelt niets.`,
     advanced: "Geavanceerd",
-    advancedHint: { outside: "buitentemperatuur en zonnebuffer", delays: "vertragingen", power: "gemeten vermogen", night: "ruimte voor de zon",
+    advancedHint: { outside: "buitentemperatuur en zonnebuffer", delays: "vertragingen", night: "ruimte voor de zon",
       phones: "telefoons", morning: "ochtendbericht", plug: "stekkersensor, volle auto, laadt op zon vanaf", forecast: "verwachting", revert: "wanneer een handmatige stand stopt" },
     tl: { sun: "Zon", house: "Rest van het huis", forecast: "Verwachting zon", surplus: "Zonoverschot", on: "Aan", sim: "Zou draaien", nothing: "Nog niets gemeten" },
     log: { all: "Alles", today: "Vandaag", yesterday: "Gisteren" },
@@ -609,10 +571,9 @@ const TEXTS = {
     holidayKeeps: (list) => `Aan · gaat door: ${list}`, holidayAllAlone: "Aan · alles met rust gelaten",
     holidayHelp: "Op vakantie zet HomeSaldo terug wat hij zelf aanzette, en laat daarna je verbruikers met rust. Vink aan wat moet doorgaan, bijvoorbeeld een airco, zodat het lege huis niet te warm wordt.",
     holidayList: "Doorgaan op vakantie", holidayTo: "naar", holidayAlone: "met rust gelaten", holidayGoes: "gaat door", holidayGuard: (buffer) => `gaat door, alleen op zon${buffer ? ", zonder zonnebuffer" : ""}`,
-    yieldLive: "eigen zon ging vandaag in de verbruikers die HomeSaldo live stuurt", yieldSim: "eigen zon was vandaag in je verbruikers gegaan, in simulatie",
+    yieldLive: "eigen zon ging vandaag in je verbruikers", yieldSim: "eigen zon was vandaag in je verbruikers gegaan, in simulatie",
     yieldNone: "Vandaag nog geen zon in de verbruikers die HomeSaldo stuurt.",
-    yieldPlusSim: (v) => `${v} kWh meer in simulatie`,
-    yieldSaved: (m) => `≈ ${m} bespaard`, yieldSavedSim: (m) => `≈ ${m} meer in simulatie`,
+    yieldSaved: (m, sim) => (sim ? ` (≈ ${m})` : `, ≈ ${m} bespaard`), yieldPlusSim: (v, m) => `In simulatie nog ${v} kWh erbij${m ? ` (≈ ${m})` : ""}.`,
     priceNow: (m, cheap) => `Nu ${m} per kWh${cheap ? ": telt als zon" : ""}.`,
     priceHelp: "Optioneel. Met een prijs laat HomeSaldo zien wat de eigen zon in je verbruikers waard was: een indicatie, de kWh maal de inkoopprijs min wat terugleveren oplevert. Met een grens telt stroom onder die prijs als zon: verbruikers op Automatisch gaan aan binnen hun toegestane tijden (de batterij hoeft dan niet eerst), en de auto laadt op vol vermogen tot zijn zongrens. Er wordt niets vooruit gepland op prijzen.",
     untilTime: (hm) => `tot ${hm}`, untilTomorrow: (hm) => `tot morgen ${hm}`, untilMidnight: "tot middernacht", untilUnplug: "tot afkoppelen",
@@ -1063,6 +1024,7 @@ class HomeSaldoPanel extends HTMLElement {
       if (!value) return;
       const data = this._formData();
       data[field] = [...(data[field] || []).filter((v) => v !== value), value];
+      if (field === "target_entities" && this._form?.kind === "appliance" && !this._form.title) this._form.title = this._label(value);
       picker.value = "";
     } else {
       const current = (this._form ? this._form.data : this._sourcesDraft)?.[field] || "";
@@ -1156,7 +1118,7 @@ class HomeSaldoPanel extends HTMLElement {
       return "";
     }
     this._dlgKey = `card:${c.id}`;
-    return this._dialogHtml(`${esc(c.name)} <span class="type">${esc(this._typeName(c))}</span>`, this._configCard(c), "card", this._manageFoot(c));
+    return this._dialogHtml(`${esc(c.name)}${c.name.toLowerCase() === this._typeName(c).toLowerCase() ? "" : ` <span class="type">${esc(this._typeName(c))}</span>`}`, this._configCard(c), "card", this._manageFoot(c));
   }
 
   // Change and Remove sit at the bottom, away from the close button and the name; Remove asks first.
@@ -1390,18 +1352,36 @@ class HomeSaldoPanel extends HTMLElement {
         : c.on ? t.ev.charging(c.power_kw ? `${this._fmt(c.power_kw)} kW` : "") : t.ev.notCharging;
     }
     const main = this._mainEntity(c);
-    const reason = c.reason || (hub.warming_up ? t.warmup : "");
+    const reason = this._tileReason(c, String(state).replace(/<[^>]*>.*$/, "").trim()) || (hub.warming_up && !c.reason ? t.warmup : "");
     // The tile stays calm: the state, a short reason and one mode button. The rest is in the window.
     return `<div class="card comp tile ${c.simulation ? "simulated" : ""} ${c.mode !== "auto" ? "override" : ""}" data-card="${esc(c.id)}" data-goto="${esc(c.id)}">
-      <div class="comp-head"><span class="name">${esc(c.name)}</span><span class="type">${esc(this._typeName(c))}</span>
+      <div class="comp-head">${this._typeIcon(c)}<span class="name">${esc(c.name)}</span>
         ${c.simulation ? this._simPill() : ""}
         <button class="cfg" data-goto="${esc(c.id)}" title="${esc(t.configure)}" aria-label="${esc(t.configure)}">${svgIcon("cog")}</button></div>
       <div class="state ${c.on && !c.on_simulated ? "on" : ""} ${c.on_simulated ? "simstate" : ""} ${main ? "more" : ""}" ${main ? `data-more="${esc(main)}" title="${esc(t.openEntity)}"` : ""}>${state}</div>
-      <div class="reason clamp" title="${esc(reason)}">${esc(reason)}</div>
+      ${reason ? `<div class="reason clamp" title="${esc(c.reason || "")}">${esc(reason)}</div>` : ""}
       ${c.notify?.window && !quiet ? `<div class="help">${esc(t.windowToday(c.notify.window))}</div>` : ""}
       ${c.ev ? this._evBar(c, true, this._evDay(c, Number(c.ev.min_kw) || 1.4)?.kind) : ""}
       ${this._modePick(c)}
     </div>`;
+  }
+
+  // The kind of appliance as a small icon; its word is in the tooltip.
+  _typeIcon(c) {
+    return `<svg class="ic type" viewBox="0 0 24 24" role="img" aria-label="${esc(this._typeName(c))}"><title>${esc(this._typeName(c))}</title><path d="${FLOW_ICONS[c.type] || FLOW_ICONS.switch_load}"/></svg>`;
+  }
+
+  // The reason without who goes first: next to it the checklist or the order already says so.
+  _reason(c) {
+    return c.note ? String(c.reason || "").replace(c.note, "") : c.reason || "";
+  }
+
+  // On a tile only what is not on it yet: "Off" with "Off: sun at 0.8 kW, ..." says off twice, and so does
+  // "Simulation, would turn on." next to the label Simulation.
+  _tileReason(c, state) {
+    const plain = (x) => x.toLowerCase().replace(/[.\s]+$/, "");
+    const text = this._reason(c).replace(/^(Simulation, would|Simulatie, zou) [^.]+\.\s*/, "").replace(/^(On|Off|Aan|Uit): /, "");
+    return plain(text) === plain(state) ? "" : text ? text[0].toUpperCase() + text.slice(1) : "";
   }
 
   // "Simulation" as a label with the flask, instead of a dashed border.
@@ -1500,6 +1480,7 @@ class HomeSaldoPanel extends HTMLElement {
     const admin = this._isAdmin;
     return `<div class="evsun" data-evsun="${esc(c.id)}">
       <div class="evsun-head"><b>${esc(e.day[sd.day])}</b></div>
+      <p class="evsun-verdict">${esc(e.verdict(name, e.green(evDay.green), kwh, this._fmt(level, 0), unit))}${has ? esc(e.hasEnough(this._fmt(Number(c.ev.level), 0), unit)) : ""}</p>
       ${this._evSunSvg(sd, start)}
       <div class="evsun-leg">
         <span><i class="sw ev-sun"></i>${esc(e.legSun)}</span><span><i class="sw ev-green"></i>${esc(e.legGreen)}</span>
@@ -1513,9 +1494,7 @@ class HomeSaldoPanel extends HTMLElement {
         ${admin ? `<button class="link" data-ev-preset="1.4" data-ev-id="${esc(c.id)}">${esc(e.phase1)} ${this._fmt(1.4)}</button>
         <button class="link" data-ev-preset="4.2" data-ev-id="${esc(c.id)}">${esc(e.phase3)} ${this._fmt(4.2)}</button>` : ""}
       </div>
-      <p class="help">${esc(e.startHelp)}</p>
-      ${bat ? `<p class="help">${esc(Number(bat.need_kwh) > 0 ? e.battery(bat.soc, this._fmt(Number(bat.need_kwh)), bat.first_soc, sd.day) : e.batteryFull(bat.first_soc))}</p>` : ""}
-      <p class="evsun-verdict">${esc(e.verdict(name, e.green(evDay.green), kwh, this._fmt(level, 0), unit))}${has ? esc(e.hasEnough(this._fmt(Number(c.ev.level), 0), unit)) : ""}</p>
+      ${bat && Number(bat.need_kwh) > 0 ? `<p class="help">${esc(e.battery(bat.soc, this._fmt(Number(bat.need_kwh)), bat.first_soc, sd.day))}</p>` : ""}
     </div>`;
   }
 
@@ -1609,41 +1588,23 @@ class HomeSaldoPanel extends HTMLElement {
     const soc = hub.battery_soc;
     const row = (label, value, cls = "") => `<div class="st-row"><span>${esc(label)}</span><b class="${cls}">${value}</b></div>`;
     const onOff = this._switch(!hub.paused, "data-active", hub.paused ? "on" : "off", hub.paused ? t.resume : t.pause, !hub.active_entity);
-    const nextStart = hub.next ? (this._data.plan?.appliances?.[hub.next.id]?.expected || [])
-      .find(([, end]) => end > (this._data.plan?.now || "00:00"))?.[0] : null;
-    const group = (title, rows) => (rows.filter(Boolean).length ? `<div class="st-group"><h4>${esc(title)}</h4>${rows.join("")}</div>` : "");
-    const statusRows = [
+    // What the sun gives and who goes next is the sentence at the top; what each one uses is in the flows below.
+    const battery = hub.has_battery && soc !== null && soc !== undefined
+      ? this._moreWrap(`${this._fmt(soc, 0)}% · ${B > 0.03
+        ? `<span data-c="batt-charge=${kw(split10.bcT)}">${t.charging} ${kw(split10.bcT)} kW</span><span data-c="batt-charge-sun=${kw(sbT)}"></span>${split10.gbT > 0 && hub.measured !== false
+          ? `<span data-c="batt-charge-grid=${kw(split10.gbT)}">, ${esc(t.st.fromGrid(kw(split10.gbT)))}</span>` : ""}`
+        : B < -0.03
+          ? `<span data-c="batt-discharge=${kw(split10.bdT)}">${t.discharging} ${kw(split10.bdT)} kW</span><span data-c="batt-discharge-house=${kw(bhT)}"></span>${split10.bgT > 0 && hub.measured !== false
+            ? `<span data-c="batt-discharge-grid=${kw(split10.bgT)}">, ${esc(t.st.toGrid(kw(split10.bgT)))}</span>` : ""}`
+          : t.idle}`, this._data.sources.battery_soc || this._data.sources.battery_power) : "";
+    const rows = [
       row("HomeSaldo", `${hub.paused ? `<span class="swnote">${esc(t.st.touchesNothing)}</span>` : ""}${onOff}`),
-      hub.solar_kw === null || hub.solar_kw === undefined
-        ? row(t.st.sun, this._moreWrap(esc(t.st.noMeasure), (this._data.sources.solar || [])[0]))
-        : row(t.st.sun, `<span data-c="sun-now=${this._fmt(S)}">${this._moreWrap(`${this._fmt(S)} kW`, (this._data.sources.solar || [])[0])}</span>`, "sun"),
-      hub.price ? row(t.st.price, `${esc(t.st.perKwh(this._money(hub.price.buy)))}${hub.price.cheap ? ` <span class="nextat">· ${esc(t.st.cheap)}</span>` : ""}`) : "",
-      // Who goes next, and from how much sun: the first appliance in the order that waits for more.
-      hub.next ? row(t.st.next, `<span class="openable" data-open="${esc(hub.next.id)}">${esc(hub.next.name)}</span>${hub.next.simulation ? this._simPill() : ""}
-        <span class="nextat" data-c="next-limit=${this._fmt(hub.next.limit)}">${esc(this._nextAt(hub.next))}${nextStart && nextStart > (this._data.plan?.now || "")
-          ? ` · <span data-c="expect-start:${esc(hub.next.id)}=${esc(nextStart)}">${esc(t.st.around(nextStart))}</span>` : ""}</span>`) : "",
-    ];
-    const batteryRows = [
-      row(t.st.battery, hub.has_battery && soc !== null && soc !== undefined
-        ? this._moreWrap(`${this._fmt(soc, 0)}% · ${B > 0.03
-          ? `<span data-c="batt-charge=${kw(split10.bcT)}">${t.charging} ${kw(split10.bcT)} kW</span><span data-c="batt-charge-sun=${kw(sbT)}"></span>${split10.gbT > 0 && hub.measured !== false
-            ? `<span data-c="batt-charge-grid=${kw(split10.gbT)}">, ${esc(t.st.fromGrid(kw(split10.gbT)))}</span>` : ""}`
-          : B < -0.03
-            ? `<span data-c="batt-discharge=${kw(split10.bdT)}">${t.discharging} ${kw(split10.bdT)} kW</span><span data-c="batt-discharge-house=${kw(bhT)}"></span>${split10.bgT > 0 && hub.measured !== false
-              ? `<span data-c="batt-discharge-grid=${kw(split10.bgT)}">, ${esc(t.st.toGrid(kw(split10.bgT)))}</span>` : ""}`
-            : t.idle}`,
-          this._data.sources.battery_soc || this._data.sources.battery_power) : t.st.none),
-      row(t.st.batteryFirst, hub.battery_first_soc
-        ? (this._data.sources.battery_full_today ? t.st.upToToday : t.st.upTo)(this._fmt(hub.battery_first_soc, 0)) : t.st.off),
-    ];
-    const nightRows = [
-      row(t.st.night, hub.night?.enabled ? esc(this._short(hub.night.text) || t.st.on) : t.st.off),
       row(t.st.holiday, this._holidayStatus()),
-    ];
-    const groups = group(t.st.gNow, statusRows) + group(t.st.gBattery, batteryRows) + group(t.st.gNight, nightRows);
-    const status = `<div class="card">${this._sect("status", t.sect.status)}<div class="status"><div class="st-list">${groups}</div></div>
-      ${this._saldo(today)}
-      ${this._yield(today)}
+      battery ? row(t.st.battery, battery) : "",
+      hub.night?.enabled ? row(t.st.night, esc(this._short(hub.night.text) || t.st.on)) : "",
+      hub.price ? row(t.st.price, `${esc(t.st.perKwh(this._money(hub.price.buy)))}${hub.price.cheap ? ` <span class="nextat">· ${esc(t.st.cheap)}</span>` : ""}`) : "",
+    ].join("");
+    const status = `<div class="card">${this._sect("status", t.sect.status)}<div class="status"><div class="st-list">${rows}</div></div>
       ${manual.length ? `<div class="statusline"><span class="chip manual">${t.overrideActive}: ${manual.map((c) => `${esc(c.name)} ${esc((c.type === "ev_load" && t.evModesLong[c.mode]) || this._modeNames(c)[c.mode] || c.mode)}`).join(", ")}</span>
         <button class="link" data-all-auto>${t.allAuto}</button></div>` : ""}</div>`;
 
@@ -1661,7 +1622,7 @@ class HomeSaldoPanel extends HTMLElement {
     const hiddenCount = comps.length - shown.length;
     const cards = comps.length ? shown.map((c) => this._applianceCard(c)).join("") : `<div class="card">${t.noAppliances}</div>`;
     const welcome = this._welcomeCard();
-    return `${welcome}${welcome ? "" : this._hero(S)}<div class="grid2">${status}${this._attentionCard()}</div>${flow}<div class="cards">${cards}</div>
+    return `${welcome}${welcome ? "" : this._hero(S)}${this._attentionCard()}<div class="grid2">${this._saldo(today)}${status}</div>${flow}<div class="cards">${cards}</div>
       ${hiddenCount ? `<p class="help hidden-note">${esc(t.hiddenNote(hiddenCount))}</p>` : ""}`;
   }
 
@@ -1761,30 +1722,26 @@ class HomeSaldoPanel extends HTMLElement {
   // What HomeSaldo brought today: own sun that went into the appliances it decides for.
   _yield(today) {
     const t = this._t;
-    if (!today) return "";
     const comps = this._data.components;
     const live = comps.filter((c) => !c.simulation).reduce((sum, c) => sum + (today.appliances?.[c.id]?.sun || 0), 0);
     const sim = comps.filter((c) => c.simulation).reduce((sum, c) => sum + (today.simulated?.[c.id]?.sun || 0), 0);
     const kwh = (v) => `${this._fmt(v)} kWh`;
-    const [big, text] = live >= 0.05 ? [kwh(live), t.yieldLive] : sim >= 0.05 ? [kwh(sim), t.yieldSim] : ["", t.yieldNone];
-    const sub = [
-      live >= 0.05 && sim >= 0.05 ? t.yieldPlusSim(this._fmt(sim)) : "",
-      // With a price set: what that sun was worth, as an indication.
-      ...(this._data.hub?.price ? (() => {
-        const money = (list, key) => list.reduce((sum, c) => sum + (today[key]?.[c.id]?.money || 0), 0);
-        const saved = money(comps.filter((c) => !c.simulation), "appliances");
-        const would = money(comps.filter((c) => c.simulation), "simulated");
-        return [saved >= 0.005 ? t.yieldSaved(this._money(saved)) : "", would >= 0.005 ? t.yieldSavedSim(this._money(would)) : ""];
-      })() : []),
-    ].filter(Boolean).join(" · ");
-    return `<div class="yield" data-c="sim-today=${this._fmt(sim)}">${svgIcon("leaf")}<div><div class="ymain">${big ? `<b>${esc(big)}</b> ` : ""}${esc(text)}</div>
+    // With a price set: what that sun was worth, as an indication.
+    const money = (list, key) => (this._data.hub?.price ? list.reduce((sum, c) => sum + (today[key]?.[c.id]?.money || 0), 0) : 0);
+    const saved = money(comps.filter((c) => !c.simulation), "appliances");
+    const would = money(comps.filter((c) => c.simulation), "simulated");
+    const isLive = live >= 0.05;
+    const [big, text, worth] = isLive ? [kwh(live), t.yieldLive, saved] : sim >= 0.05 ? [kwh(sim), t.yieldSim, would] : ["", t.yieldNone, 0];
+    const sub = isLive && sim >= 0.05 ? t.yieldPlusSim(this._fmt(sim), would >= 0.005 ? this._money(would) : "") : "";
+    return `<div class="yield" data-c="sim-today=${this._fmt(sim)}">${svgIcon("leaf")}<div><div class="ymain">${big ? `<b>${esc(big)}</b> ` : ""}${esc(text)}${worth >= 0.005 ? esc(t.yieldSaved(this._money(worth), !isLive)) : ""}</div>
       ${sub ? `<div class="ysub">${esc(sub)}</div>` : ""}</div></div>`;
   }
 
-  // Home balance today: where the sun went, where the use came from, and the balance with the grid.
+  // Home balance today: where the use came from, where the sun went, and what HomeSaldo brought.
   _saldo(today) {
     const t = this._t;
-    if (!today || (today.solar || 0) + (today.house || 0) < 0.05) return "";
+    const head = this._sect("solar", t.saldo.title, `${this._lookSwitch()}${this._info("saldo")}`);
+    if (!today || (today.solar || 0) + (today.house || 0) < 0.05) return `<div class="card">${this._sect("solar", t.saldo.title)}<p class="help">${esc(t.noData)}</p></div>`;
     // Every part in tenths of a kWh, rounded once; every total is the sum of its shown parts.
     // So the bars, their legends and the sentence below always add up to the same numbers.
     const n = (v) => Math.max(0, Math.round((Number(v) || 0) * 10));
@@ -1793,12 +1750,10 @@ class HomeSaldoPanel extends HTMLElement {
     const sunBatt = today.sun_battery ?? Math.max(0, (today.used || 0) - sunHouse);
     const sunGrid = today.sun_grid ?? Math.max(0, solar - sunHouse - sunBatt);
     const p = { sH: n(sunHouse), sB: n(sunBatt), sG: n(sunGrid), bH: n(today.battery_house ?? today.battery_out),
-      bG: n(today.battery_grid ?? Math.max(0, (today.exported || 0) - sunGrid)), gH: n(today.grid_house ?? today.imported),
-      gB: n(today.grid_battery ?? 0) };
+      gH: n(today.grid_house ?? today.imported) };
     const kwh = (tenths) => this._fmt(tenths / 10);
     const fr = t.flowRing;
-    const own = p.sH + p.sB, out = p.sG + p.bG, inn = p.gH + p.gB, net = out - inn;
-    const via = [p.gB > 0 ? t.saldo.gridToBattery(kwh(p.gB)) : "", p.bG > 0 ? t.saldo.batteryToGrid(kwh(p.bG)) : ""].filter(Boolean).join(" ");
+    const own = p.sH + p.sB;
     const use = { prefix: "saldo-use", total: p.sH + p.bH + p.gH,
       parts: [["sun", p.sH, fr.from.sun, "s-sun", "sun"], ["battery", p.bH, fr.from.battery, "s-battout", "battery"], ["grid", p.gH, fr.from.grid, "s-grid", "grid"]] };
     const sun = { prefix: "saldo-sun", total: p.sH + p.sB + p.sG,
@@ -1827,13 +1782,11 @@ class HomeSaldoPanel extends HTMLElement {
           <text x="60" y="81" class="er-l">${esc(t.saldo.used)}</text></svg>
         ${this._legendOf(use, "kWh", fr.fromLong)}</div>`;
     }
-    const sunLine = sun.total > 0 ? `<div class="sunline"><span data-c="saldo-sun=${kwh(sun.total)}">${esc(t.saldo.sunWent(kwh(sun.total)))}</span>
+    const pct = sun.total > 0 ? Math.round((100 * own) / sun.total) : 0;
+    const sunLine = sun.total > 0 ? `<div class="sunline"><span data-c="saldo-sun=${kwh(sun.total)}" data-p="${pct}|${kwh(own)}|${kwh(sun.total)}">${esc(t.saldo.sunWent(kwh(sun.total), pct))}</span>
       ${this._legendOf(sun, "kWh", fr.toLong)}</div>` : "";
-    return `<div class="saldo"><div class="saldo-h"><b>${esc(t.saldo.title)}</b><span class="grow"></span>${this._lookSwitch()}${this._info("saldo")}</div>
-      ${this._helpText("saldo", esc(t.saldo.help))}
-      ${picture}${sunLine}
-      <p class="saldo-t"><span data-c="saldo-self=${kwh(own)}">${esc(t.saldo.self(kwh(own)))}</span> ·
-        <span data-c="saldo-net=${kwh(Math.abs(net))}">${esc(t.saldo.net(kwh(Math.abs(net)), net >= 0))}</span><span data-c="saldo-out=${kwh(out)}"></span><span data-c="saldo-in=${kwh(inn)}"></span>${via ? `. ${esc(via)}` : ""}</p></div>`;
+    return `<div class="card day">${head}${this._helpText("saldo", esc(t.saldo.help))}
+      ${picture}${sunLine}${this._yield(today)}</div>`;
   }
 
   // Three steps for a new installation; gone once all are done, or when hidden.
@@ -1859,22 +1812,29 @@ class HomeSaldoPanel extends HTMLElement {
       <p class="help">${esc(t.welcome.intro)}</p><ol class="wsteps">${items}</ol></div>`;
   }
 
-  // One line for everything in simulation, instead of a label on every tile.
   // One sentence on what happens now, and one label on how things are: all good, or what to look at.
   _hero(sun) {
     const t = this._t;
     const hub = this._data.hub;
+    const plan = this._data.plan;
     const comps = this._data.components;
+    const link = (id, name) => `<b class="openable" data-open="${esc(id)}">${esc(name)}</b>`;
     // Really on, by HomeSaldo: not in simulation, not a message, not a manual mode.
-    const running = comps.filter((c) => c.on && !c.simulation && c.mode === "auto" && c.type !== "notify_load").map((c) => c.name);
+    const running = comps.filter((c) => c.on && !c.simulation && c.mode === "auto" && c.type !== "notify_load").map((c) => link(c.id, c.name));
     const list = running.length > 1 ? `${running.slice(0, -1).join(", ")} ${t.hero.and} ${running[running.length - 1]}` : running[0];
     const kw = this._fmt(sun);
-    const next = hub.next ? (hub.next.simulation ? t.hero.nextSim : t.hero.next)(kw, hub.next.name, this._fmt(hub.next.limit), this._left(hub.next)) : "";
+    let next = "";
+    if (hub.next) {
+      // Who goes next, from how much sun and probably at what time.
+      const start = (plan?.appliances?.[hub.next.id]?.expected || []).find(([, end]) => end > (plan?.now || "00:00"))?.[0];
+      const later = start && start > (plan?.now || "") ? `<span data-c="expect-start:${esc(hub.next.id)}=${esc(start)}">${esc(start)}</span>` : "";
+      next = t.hero.next(link(hub.next.id, hub.next.name),
+        `<span data-c="next-limit=${this._fmt(hub.next.limit)}">${this._fmt(hub.next.limit)}</span>`, this._left(hub.next)?.left, later, hub.next.simulation);
+    }
     const sentence = hub.paused ? t.st.paused
       : hub.measured === false ? t.hero.noMeasure
-      : running.length ? t.hero.running(kw, list, running.length > 1)
-      : sun < 0.05 ? t.hero.dark
-      : next || t.hero.sun(kw);
+      : sun < 0.05 && !running.length ? t.hero.dark
+      : t.hero.sun(kw) + (running.length ? t.hero.running(list) : "") + next;
     const tips = (this._data.tips || []).length;
     const sim = comps.filter((c) => c.simulation).length;
     const ready = (this._data.tips || []).filter((tip) => tip.id.startsWith("live:")).length;
@@ -1882,7 +1842,7 @@ class HomeSaldoPanel extends HTMLElement {
       : tips ? `<span class="health warn">${svgIcon("warn")}${esc(t.health.warn(tips))}</span>`
       : `<span class="health ok">${svgIcon("ok")}${esc(t.health.ok)}</span>`;
     const trial = sim ? `<button class="health sim" data-tab="plan" title="${esc(t.simBar(sim, comps.length, ready))}">${svgIcon("flask")}${esc(t.health.trial(sim))}</button>` : "";
-    return `<div class="hero"><p${hub.measured === false ? "" : ` data-c="sun-now=${kw}"`}>${esc(sentence)}</p><div class="health-row">${health}${trial}</div></div>`;
+    return `<div class="hero"><p${hub.measured === false ? "" : ` data-c="sun-now=${kw}"`}>${sentence}</p><div class="health-row">${health}${trial}</div></div>`;
   }
 
   // What is left for the next appliance, when the ones above it take part of the sun; else null.
@@ -1890,13 +1850,6 @@ class HomeSaldoPanel extends HTMLElement {
     const total = this._data.hub.signal_kw;
     if (next.signal === null || next.signal === undefined || total === null || total === undefined) return null;
     return Math.abs(Number(total) - Number(next.signal)) >= 0.05 ? { left: this._fmt(next.signal), total: this._fmt(total) } : null;
-  }
-
-  _nextAt(next) {
-    const t = this._t;
-    const left = this._left(next);
-    if (left) return t.st.nextAtLeft(this._fmt(next.limit), left.left, left.total);
-    return t.st.nextAt(this._fmt(next.limit), next.signal === null || next.signal === undefined ? "–" : `${this._fmt(next.signal)} kW`);
   }
 
   // Numbers in the reader's own notation (1,2 in Dutch).
@@ -1908,15 +1861,16 @@ class HomeSaldoPanel extends HTMLElement {
     return entityId ? `<span class="more" data-more="${esc(entityId)}" title="${esc(this._t.openEntity)}">${html}</span>` : html;
   }
 
+  // Only there when something needs a look; "All good" is the label at the top.
   _attentionCard() {
     const t = this._t;
     const tips = this._data.tips || [];
+    if (!tips.length) return "";
     const items = tips.map((tip) => `<div class="tip ${tip.level}">${svgIcon(tip.level === "warn" ? "warn" : "info")}
         <div class="tip-t">${esc(tip.text)}</div>
         <div class="tip-a">${tip.action && this._isAdmin ? `<button class="primary small" data-tip="${esc(tip.id)}">${esc(tip.action_label)}</button>` : ""}
           ${this._isAdmin ? `<button class="link" data-tip-hide="${esc(tip.id)}">${t.hide}</button>` : ""}</div></div>`).join("");
-    return `<div class="card attention">${this._sect("warn", t.sect.attention, tips.length ? `<span class="count">${tips.length}</span>` : "")}
-      ${items || (this._data.hub.measured === false ? `<div class="tip warn">${svgIcon("warn")}<div class="tip-t">${esc(t.hero.noMeasure)}</div></div>` : "") || `<div class="tip ok">${svgIcon("ok")}<div class="tip-t">${t.allGood}</div></div>`}</div>`;
+    return `<div class="card attention">${this._sect("warn", t.sect.attention, `<span class="count">${tips.length}</span>`)}${items}</div>`;
   }
 
   // The round view: sun, grid, house and battery as circles, appliances below.
@@ -2066,7 +2020,7 @@ class HomeSaldoPanel extends HTMLElement {
       nodes.push({ id: "bout", col: 0, value: bd, color: COLORS.battOut, icon: "battery", label: battLabel, sub: `${t.discharging} ${kw(bd)}` });
     const gridIdle = gi <= EPS && ge <= EPS;
     if (gi > EPS || gridIdle)
-      nodes.push({ id: "gin", col: 0, value: gi, color: COLORS.grid, icon: "grid", label: t.grid, sub: gridIdle ? (narrow ? kw(0) : t.balanced) : `${t.importing} ${kw(gi)}` });
+      nodes.push({ id: "gin", col: 0, value: gi, color: COLORS.grid, icon: "grid", label: t.grid, sub: gridIdle ? t.balanced : `${t.importing} ${kw(gi)}` });
     nodes.push({ id: "house", col: 1, value: H, color: "var(--primary-text-color)", icon: "home", label: t.house, sub: kw(H), dc: `ring-house=${this._fmt(H)}` });
     if (hub.has_battery && (bc > EPS || bd <= EPS))
       nodes.push({ id: "bin", col: 1, value: bc, color: COLORS.battIn, icon: "battery", label: battLabel, sub: bc > EPS ? `${t.charging} ${kw(bc)}` : t.idle });
@@ -2229,7 +2183,7 @@ class HomeSaldoPanel extends HTMLElement {
     // Always the same five boxes in the same order: what happens now, how you steer it, its rules,
     // what it uses and what it is linked to. Green is a result, amber asks for attention.
     const expected = this._expected(c);
-    const now = `${c.reason ? `<p class="box-lead">${esc(c.reason)}</p>` : ""}
+    const now = `${c.reason ? `<p class="box-lead">${esc((c.checks || []).length ? this._reason(c) : c.reason)}</p>` : ""}
       ${expected ? `<p class="box-when">${svgIcon("clock")}<span>${esc(expected)}</span></p>` : ""}
       ${this._expectStart(c)}
       ${this._checkList(c)}
@@ -2240,7 +2194,7 @@ class HomeSaldoPanel extends HTMLElement {
       <div class="row">
         <button class="toggle ${c.simulation ? "on" : ""}" data-sim="${c.simulation ? "on" : "off"}" data-entity="${esc(c.entities.simulation)}">
           <span class="knob"></span>${t.simulation}</button>
-        <span class="help">${t.simulationHelp}</span>
+        <span class="help">${t.simulationHelp[c.simulation ? "on" : "off"]}</span>
       </div>
       ${this._simBox(c)}`;
     const rules = `${rule}
@@ -2437,17 +2391,18 @@ class HomeSaldoPanel extends HTMLElement {
       } else {
         status = st.waits;
       }
+      if (c.simulation) cls += " sim";
       if (c.mode !== "auto") status = this._modeNames(c)[c.mode] || c.mode;
-      if (c.simulation) status += ` · ${st.sim}`;
       return `<button class="sc-row" data-open="${esc(c.id)}" title="${esc(c.reason || "")}">
-        <span class="sc-name"><b>${i + 1 + (batteryFirst ? 1 : 0)} ${esc(c.name)}</b><small class="${cls}">${esc(status)}</small></span>
+        <span class="sc-name"><b>${i + 1 + (batteryFirst ? 1 : 0)} ${esc(c.name)}</b><small class="${cls.trim()}">${esc(status)}${c.simulation ? `<span class="simicon" title="${esc(t.simTitle)}">${svgIcon("flask")}</span>` : ""}</small></span>
         <span class="sc-track">${bars}${line}</span></button>`;
     }).join("");
-    const free = Math.max(0, signal - used);
-    // What really is left of the sun, as the bar under the ring on the dashboard shows it.
-    const real = shownSplit(splitFlows(hub));
-    const k10 = (n) => this._fmt(n / 10);
-    const really = real.sT > 0 ? `<small><span data-c="real-battery=${k10(real.sbT)}"></span><span data-c="real-export=${k10(real.sgT)}"></span>${esc(st.really([[real.sbT, st.reallyB], [real.sgT, st.reallyG]].filter(([v]) => v > 0).map(([v, w]) => `${w} ${k10(v)} kW`).join(" · ")))}</small>` : "";
+    // What the rest of the house takes, and what is then left for the battery or the grid. With "What goes to the
+    // grid" the house is already out of the number.
+    const house = hub.control_signal === "grid_export" || hub.measured === false ? 0
+      : Math.max(0, splitFlows(hub).H - comps.reduce((sum, c) => sum + Math.max(0, Number(c.power_kw) || 0), 0));
+    const rest = Math.min(house, Math.max(0, signal - used));
+    const free = Math.max(0, signal - used - rest);
     const ticks = [];
     for (let v = 0; v <= max + 1e-9; v += step) ticks.push(`<span style="left:${pct(v)}%">${this._fmt(v, step < 1 ? 1 : 0)}</span>`);
     return `<div class="card">${head}${this._helpText("sunchart", esc(st.help))}
@@ -2455,13 +2410,14 @@ class HomeSaldoPanel extends HTMLElement {
         <div class="sc-row fixed"><span class="sc-name"><b>${esc(label)}</b></span>
           <span class="sc-track"><span class="sc-bar sun" style="left:0;width:${pct(signal)}%">${kw(signal)} kW</span>${line}</span></div>
         ${battery}${body}
-        <div class="sc-row fixed"><span class="sc-name"><b>${esc(st.free)}</b><small>${kw(free)} kW</small>${really}</span>
-          <span class="sc-track"><span class="sc-bar free" style="left:${pct(Math.min(used, signal))}%;width:${pct(free)}%"></span>${line}</span></div>
+        ${house > 0.05 ? `<div class="sc-row fixed"><span class="sc-name"><b>${esc(st.rest)}</b><small>${kw(house)} kW</small></span>
+          <span class="sc-track"><span class="sc-bar rest" style="left:${pct(Math.min(used, signal))}%;width:${pct(rest)}%"></span>${line}</span></div>` : ""}
+        ${free > 0.05 ? `<div class="sc-row fixed"><span class="sc-name"><b>${esc(st.free)}</b><small>${kw(free)} kW ${esc(st.freeTo)}</small></span>
+          <span class="sc-track"><span class="sc-bar free" style="left:${pct(used + rest)}%;width:${pct(free)}%"></span>${line}</span></div>` : ""}
         <div class="sc-row fixed sc-axis"><span class="sc-name"></span><span class="sc-ticks">${ticks.join("")}</span></div>
       </div>
       <div class="sc-legend"><span><i class="sw on"></i>${esc(st.legOn)}</span><span><i class="sw avail"></i>${esc(st.legAvail)}</span>
-        <span><i class="sw need"></i>${esc(st.legNeed)}</span><span><i class="sw short"></i>${esc(st.legShort)}</span>
-        <span><i class="sw line"></i>${esc(st.legSun)}</span></div></div>`;
+        <span><i class="sw short"></i>${esc(st.legShort)}</span></div></div>`;
   }
 
   // Who gets the sun first: drag the handle to change the order; the eye shows or hides a tile on the dashboard.
@@ -2487,7 +2443,7 @@ class HomeSaldoPanel extends HTMLElement {
         <span class="cnode num">${i + 1 + offset}</span>
         <button class="ctext copen" data-open="${esc(c.id)}">
           <span class="cname"><svg class="ic type" viewBox="0 0 24 24"><path d="${FLOW_ICONS[c.type] || FLOW_ICONS.switch_load}"/></svg>
-            <span class="name">${esc(c.name)}</span><span class="type">${esc(this._typeName(c))}</span>
+            <span class="name">${esc(c.name)}</span>
             ${c.simulation ? this._simPill() : ""}
             ${c.mode !== "auto" ? `<span class="chip manual">${esc(this._modeNames(c)[c.mode] || c.mode)}</span>` : ""}</span>
           <span class="csum">${esc(this._summary(c))}</span></button>
@@ -2707,16 +2663,14 @@ class HomeSaldoPanel extends HTMLElement {
       const w = a.expected.map(([s0, e0]) => `${s0}–${e0}`).join(", ");
       // One that already ran today did get sun: then there is none left, not none at all.
       const kind = w ? "" : isTomorrow ? "tomorrow" : this._ranToday(c) ? "more" : "today";
-      const text = w ? t.expectedNext(w) : { tomorrow: t.nothingTomorrow, more: t.nothingMore, today: t.nothingExpected }[kind];
+      const text = w ? "" : { tomorrow: t.nothingTomorrow, more: t.nothingMore, today: t.nothingToday }[kind];
       const same = kind && planRows.find((r) => r.kind === kind);
       if (same) same.comps.push(c);
       else planRows.push({ comps: [c], text, none: !w, kind });
     }
     // A tidy table: who, and when it probably gets sun.
-    const next = `<table class="nexttbl">${batteryRow}${planRows.map((r) => `<tr><th>${r.comps.map((c) =>
-      `<b class="openable" data-open="${esc(c.id)}">${esc(c.name)}</b>`).join(", ")}</th><td colspan="2" class="${r.none ? "help" : ""}">${esc(r.none
-      ? (r.comps.length > 1 ? { tomorrow: t.nothingTomorrowMany, more: t.nothingMoreMany, today: t.nothingExpectedMany }[r.kind] : r.text)
-      : (plan.appliances[r.comps[0].id]?.expected || []).map(([s0, e0]) => `${s0}–${e0}`).join(", "))}</td></tr>`).join("")}</table>`;
+    const next = `<h4 class="tblh">${esc(t.planTable)}</h4><table class="nexttbl">${batteryRow}${planRows.map((r) => `<tr><th>${r.comps.map((c) =>
+      `<b class="openable" data-open="${esc(c.id)}">${esc(c.name)}</b>`).join(", ")}</th><td colspan="2" class="${r.none ? "help" : ""}">${esc(r.none ? r.text : (plan.appliances[r.comps[0].id]?.expected || []).map(([s0, e0]) => `${s0}–${e0}`).join(", "))}</td></tr>`).join("")}</table>`;
     const daySeg = this._data.plan_tomorrow ? `<span class="segs">${["today", "tomorrow"].map((d) => `<button class="seg ${(isTomorrow ? "tomorrow" : "today") === d ? "active" : ""}" data-planday="${d}">
       ${svgIcon(d === "today" ? "cal" : "clock")}${d === "today" ? t.sect.today : t.sect.tomorrow}</button>`).join("")}</span>` : "";
     const help = isTomorrow ? (plan.forecast.length ? t.planHelpTomorrow : t.planNoTomorrow) : t.planHelp;
@@ -3049,7 +3003,7 @@ class HomeSaldoPanel extends HTMLElement {
     const evFields = () =>
       this._entityField("level_sensor", f.level_sensor, d.level_sensor, levelOk, false) +
       this._entityField("mode_select", f.mode_select, d.mode_select, (id) => id.startsWith("select."), false) +
-      `<div class="two">${optionField("solar_option", f.solar_option)}${optionField("full_option", f.full_option)}</div>` +
+      (d.mode_select ? `<div class="two">${optionField("solar_option", f.solar_option)}${optionField("full_option", f.full_option)}</div>` : "") +
       this._entityField("charge_switch", f.charge_switch, d.charge_switch, (id) => id.startsWith("switch."), false);
     const evNow = this._data.components.find((x) => x.id === this._form?.subentry_id)?.ev?.min_kw;
     const evAdvanced = () =>
@@ -3067,9 +3021,10 @@ class HomeSaldoPanel extends HTMLElement {
       this._textField("run_hours", f.run_hours, d.run_hours, "number", "0.5") +
       this._entityField("start_entity", f.start_entity, d.start_entity,
         (id) => ["button.", "input_button.", "script.", "switch."].some((p) => id.startsWith(p)), false) +
-      this._entityField("ready_sensor", f.ready_sensor, d.ready_sensor, (id) => id.startsWith("binary_sensor."), false) +
+      // Only with a start button: when it may start, and the latest time.
+      (d.start_entity ? this._entityField("ready_sensor", f.ready_sensor, d.ready_sensor, (id) => id.startsWith("binary_sensor."), false) +
       `<div class="two">${this._textField("latest_start", f.latest_start, (d.latest_start || "").slice(0, 5), "time")}<div></div></div>` +
-      `<p class="help">${esc(t.remoteHelp)}</p>`;
+      `<p class="help">${esc(t.remoteHelp)}</p>` : "");
     const notifyAdvanced = () =>
       this._phoneField("notify_services", f.notify_services_own.split(" (")[0], d.notify_services || [], t.phonesOwnHelp) +
       this._entityField("forecast_today", f.forecast_today, d.forecast_today, kwh, false) +
@@ -3091,7 +3046,7 @@ class HomeSaldoPanel extends HTMLElement {
     const h = t.advancedHint;
     const type = d.component_type;
     const hint = [
-      type === "climate_load" ? h.outside : "", isEv ? h.plug : isNotify ? "" : h.delays, h.power,
+      type === "climate_load" ? h.outside : "", isEv ? h.plug : isNotify ? "" : h.delays,
       ["switch_load", "climate_load"].includes(type) ? h.night : "", isNotify ? h.phones : "", isNotify ? h.morning : "",
       isEv || isNotify ? h.forecast : "", h.revert,
     ].filter(Boolean).join(", ");
@@ -3101,20 +3056,23 @@ class HomeSaldoPanel extends HTMLElement {
       ${["switch_load", "climate_load"].includes(d.component_type) ? this._checkField("use_night_remainder", f.use_night_remainder, d.use_night_remainder) : ""}
       ${isEv || isNotify ? "" : `<div class="two">${this._textField("min_on_minutes", f.min_on_minutes, d.min_on_minutes, "number", "1")}
         ${this._textField("min_off_minutes", f.min_off_minutes, d.min_off_minutes, "number", "1")}</div>`}
-      ${this._entityField("power_sensors", d.component_type === "climate_load" ? f.power_sensors_climate
-        : d.component_type === "heatpump_load" ? f.power_sensors_hp : f.power_sensors, d.power_sensors || [],
-        (id, st) => id.startsWith("sensor.") && ["W", "kW"].includes(st.attributes.unit_of_measurement), true)}
       ${this._selectField("revert", f.revert, d.revert,
         [...(isEv ? [["unplug", f.unplug]] : []), ["midnight", f.midnight], ["never", f.never]])}`;
+    // How much it uses: measured, or filled in when there is no meter.
+    const power = `${this._entityField("power_sensors", type === "climate_load" ? f.power_sensors_climate
+      : type === "heatpump_load" ? f.power_sensors_hp : f.power_sensors, d.power_sensors || [],
+      (id, st) => id.startsWith("sensor.") && ["W", "kW"].includes(st.attributes.unit_of_measurement), true)}
+      ${(d.power_sensors || []).length ? "" : `<div class="two">${this._textField("nominal_power_kw", f.nominal_power_kw, d.nominal_power_kw, "number", "0.1")}<div></div></div>`}`;
+    const name = this._textField("title", f.name, this._form.title);
+    // New: first what it is and which device; its name then fills itself in.
     return `<div class="form">
-      ${this._textField("title", f.name, this._form.title)}
-      ${this._form.subentry_id ? "" : this._selectField("component_type", f.type, d.component_type,
-        [["switch_load", t.types.switch_load], ["climate_load", t.types.climate_load], ["heatpump_load", t.types.heatpump_load],
-         ["ev_load", t.types.ev_load], ["notify_load", t.types.notify_load]])}
+      ${this._form.subentry_id ? name : `${this._selectField("component_type", f.type, d.component_type, Object.entries(t.typePick))}
+        ${t.typeHelp[type] ? `<p class="help typehelp">${esc(t.typeHelp[type])}</p>` : ""}`}
       ${typeFields}
+      ${this._form.subentry_id ? "" : name}
+      ${power}
       <div class="two">${this._textField("window_start", isEv ? f.night_start : f.window_start, (d.window_start || "").slice(0, 5), "time")}
         ${this._textField("window_end", isEv ? f.night_end : f.window_end, (d.window_end || "").slice(0, 5), "time")}</div>
-      <div class="two">${this._textField("nominal_power_kw", isNotify ? f.expected_kw : f.nominal_power_kw, d.nominal_power_kw, "number", "0.1")}<div></div></div>
       <details class="adv" ${this._form.adv ? "open" : ""}><summary>${t.advanced}<span class="help">${esc(hint)}</span></summary>
         <div class="advbody">${advanced}</div></details>
       <div class="actions"><button class="primary" data-save-appliance>${t.save}</button><button class="link" data-cancel>${t.cancel}</button></div>
@@ -3166,10 +3124,12 @@ class HomeSaldoPanel extends HTMLElement {
         ${this._checkField("battery_charge_positive", f.battery_charge_positive, d.battery_charge_positive)}`)}
         ${sub(t.sub.first, `        ${this._textField("battery_first_soc", f.battery_first_soc, d.battery_first_soc ?? 0, "number", "5")}
         ${Number(d.battery_first_soc) > 0 ? `<div class="two">${this._textField("battery_capacity_kwh", f.battery_capacity_kwh, d.battery_capacity_kwh ?? 0, "number", "0.1")}
-          ${this._textField("battery_max_kw", f.battery_max_kw, d.battery_max_kw ?? "", "number", "0.1")}</div>
+          <div></div></div>
           ${this._checkField("battery_full_today", f.battery_full_today, d.battery_full_today)}
-          ${d.battery_full_today ? `<div class="two">${this._textField("battery_full_margin", f.battery_full_margin, d.battery_full_margin ?? 70, "number", "5")}<div></div></div>
-            ${this._data.plan?.battery?.today ? `<p class="help">${esc(this._batteryToday(this._data.plan.battery.today).trim())}</p>` : ""}` : ""}` : ""}`)}`,
+          <details class="adv" ${this._battAdv ? "open" : ""} data-battadv><summary>${t.advanced}</summary><div class="advbody"><div class="two">
+            ${this._textField("battery_max_kw", f.battery_max_kw, d.battery_max_kw ?? "", "number", "0.1")}
+            ${d.battery_full_today ? this._textField("battery_full_margin", f.battery_full_margin, d.battery_full_margin ?? 70, "number", "5") : ""}</div></div></details>
+          ${d.battery_full_today ? `${this._data.plan?.battery?.today ? `<p class="help">${esc(this._batteryToday(this._data.plan.battery.today).trim())}</p>` : ""}` : ""}` : ""}`)}`,
         `${esc(t.batteryCapHelp(this._data.sources?.battery_max_learned ? this._fmt(this._data.sources.battery_max_learned) : ""))} ${t.batteryTodayHelp}`)}
       ${card("night", t.sect.night, `
         ${this._checkField("night_remainder", f.night_remainder, d.night_remainder)}
@@ -3208,6 +3168,10 @@ class HomeSaldoPanel extends HTMLElement {
   _setField(field, value) {
     const data = this._formData();
     data[field] = value;
+    if (this._form?.kind === "appliance" && !this._form.title && value && ["target_entity", "mode_select", "start_entity"].includes(field)) {
+      this._form.title = this._label(value);
+    }
+    if (["target_entity", "mode_select", "start_entity"].includes(field) && this._form?.kind === "appliance") this._render();  // fields that belong to it come and go
     if (["night_remainder", "battery_full_today", "battery_first_soc", "price_sensor", "price_sell_sensor"].includes(field)) this._render();
     if (field === "component_type") {
       const base = value === "ev_load" ? EV_DEFAULTS : value === "notify_load" ? NOTIFY_DEFAULTS
@@ -3426,7 +3390,8 @@ class HomeSaldoPanel extends HTMLElement {
       }
     });
     on("details.adv", "toggle", (el) => {
-      if (this._form) this._form.adv = el.open;
+      if (el.hasAttribute("data-battadv")) this._battAdv = el.open;
+      else if (this._form) this._form.adv = el.open;
     });
     on("[data-planday]", "click", (el) => {
       this._planDay = el.dataset.planday;
@@ -3593,6 +3558,7 @@ class HomeSaldoPanel extends HTMLElement {
       if (!value) return;
       const data = this._formData();
       data[field] = [...(data[field] || []).filter((v) => v !== value), value];
+      if (field === "target_entities" && this._form?.kind === "appliance" && !this._form.title) this._form.title = this._label(value);
       this._render();
     });
     on("[data-nphone]", "click", (el) => {
@@ -4026,7 +3992,7 @@ const STYLE = `
   .sect > svg.ic { width: 20px; height: 20px; padding: 7px; border-radius: 11px; box-sizing: content-box;
     fill: var(--primary-color); background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.12); }
   .sect .grow { flex: 1; }
-  .grid2 { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
 
   /* Status: ring for own power now, then the facts. */
   .status { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
@@ -4131,7 +4097,9 @@ const STYLE = `
   .sc-bar.sun { background: var(--hs-sun); color: #3d2800; }
   .sc-bar.on { background: var(--hs-on); color: #fff; }
   .sc-bar.avail { background: color-mix(in srgb, var(--hs-on) 35%, transparent); }
-  .sc-bar.free { background: rgba(127, 127, 127, 0.3); }
+  .sc-bar.rest { background: rgba(127, 127, 127, 0.45); }
+  .sc-bar.free { background: color-mix(in srgb, var(--hs-sun) 45%, transparent); }
+  .sc-name small .simicon svg { width: 12px; height: 12px; margin-left: 4px; vertical-align: -2px; fill: var(--secondary-text-color); }
   .sc-need { position: absolute; top: 0; bottom: 0; border-radius: 4px; border: 1.5px dashed var(--hs-sun-text); box-sizing: border-box; }
   .sc-short { position: absolute; top: 0; bottom: 0; border-radius: 0 4px 4px 0;
     background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--hs-sun) 45%, transparent) 0 4px, transparent 4px 8px); }
@@ -4180,7 +4148,11 @@ const STYLE = `
   .badge + .cfg { margin-left: 6px; }
   .cfg svg { width: 20px; height: 20px; fill: currentColor; }
   /* On a tile the cog stays top right; name, type and the Simulation label wrap next to it. */
-  .tile .comp-head { position: relative; padding-right: 30px; }
+  .tile .comp-head { position: relative; padding-right: 30px; align-items: center; }
+  .comp-head .ic.type { width: 18px; height: 18px; fill: var(--secondary-text-color); flex: none; }
+  .hero .openable { font-weight: 500; }
+  .typehelp { margin: -6px 0 0; }
+  .day .yield { margin-top: 14px; }
   .tile .comp-head .cfg { position: absolute; right: 0; top: -2px; }
   .cfg:hover { color: var(--primary-color); }
   .state.more, .more { cursor: pointer; }
@@ -4261,7 +4233,8 @@ const STYLE = `
   .health.sim { cursor: pointer; color: var(--secondary-text-color); }
   .st-group + .st-group { margin-top: 10px; }
   .st-group h4 { margin: 0 0 2px; font-size: 11.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--secondary-text-color); }
-  .nexttbl { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+  .tblh { margin: 16px 0 6px; font-size: 14px; font-weight: 500; }
+  .nexttbl { width: 100%; border-collapse: collapse; font-size: 14px; }
   .nexttbl th, .nexttbl td { text-align: left; padding: 7px 8px 7px 0; border-top: 1px solid var(--divider-color); vertical-align: top; }
   .nexttbl th { font-weight: 500; width: 1%; white-space: nowrap; padding-right: 28px; }
   .nexttbl td { border-bottom: none; }

@@ -66,7 +66,7 @@ class HomeSaldoComponentEntity(HomeSaldoEntity):
         super().__init__(runtime, key)
         self.component = component
         self._attr_unique_id = f"{component.subentry_id}_{key}"
-        model = {"climate_load": "Climate", "heatpump_load": "Heat pump", "ev_load": "EV charger", "notify_load": "Notification"}.get(
+        model = {"climate_load": "Air conditioner", "heatpump_load": "Heat pump", "ev_load": "EV charger", "notify_load": "Notification"}.get(
             component.ctype, "Switch"
         )
         identifiers = {(DOMAIN, component.subentry_id)}
