@@ -133,7 +133,10 @@ const TEXTS = {
     remoteModeHelp: { auto: "Starts on the sun once you made it ready.", on: "Starts as soon as it may, once; then automatic again.",
       off: "HomeSaldo does not start it and sends no messages." },
     simManualNote: "In simulation a manual mode switches nothing either: HomeSaldo only shows what it would do.",
-    simState: { on: "Would be on", off: "Would be off" }, realState: (on) => `actually ${on ? "on" : "off"}`,
+    // On the tile: what it really does, and next to it what HomeSaldo would do in simulation.
+    hpState: { on: "Turned up on the sun", off: "Normal" },
+    simSays: { on: "With HomeSaldo live it would be on now", off: "With HomeSaldo live it would be off now", up: "With HomeSaldo live it would be a little higher now" },
+    notByUs: "Not switched on by HomeSaldo",
     notifyModes: { auto: "Automatic", off: "No notifications" },
     remoteModes: { auto: "Automatic", on: "Start now", off: "Off" },
     remoteType: "Remote start",
@@ -213,7 +216,7 @@ const TEXTS = {
     orderHelp: "Not enough sun for everything? Then the one higher up goes first. Drag ≡ to change the order, tap an appliance for its rules. The eye shows or hides it on the dashboard.",
     orderHelpView: "Not enough sun for everything? Then the one higher up goes first. Tap an appliance for its rules. Only an administrator can change the order.",
     sunChart: {
-      signalSun: "Sun", signalExport: "Surplus", rest: "Rest of the house", free: "Left over", freeTo: "to the battery or the grid", on: "on", charging: "charging", sent: "notification sent",
+      signalSun: "Sun", signalExport: "Surplus", rest: "Rest of the house", free: "Left over", freeTo: "to the battery or the grid", on: "on", would: "would be on", charging: "charging", sent: "notification sent",
       short: (kw) => `${kw} kW short`, waits: "waits", sim: "simulation", noSignal: "No measurement of the sun right now.",
       battFull: "full enough", away: "not connected", battFirst: (pct) => `charges first, up to ${pct}%`,
       legOn: "runs", legAvail: "sun for it", legShort: "short",
@@ -239,8 +242,8 @@ const TEXTS = {
     log: { all: "All", today: "Today", yesterday: "Yesterday" },
     holidayStart: "Turn on", holidayStop: "Turn off", holidayNow: "On holiday now", holidayBy: (n) => `because ${n} is on`,
     holidayKeeps: (list) => `On · keeps going: ${list}`, holidayAllAlone: "On · everything left alone",
-    holidayHelp: "On holiday HomeSaldo puts back what it switched on itself, and then leaves your appliances alone. Tick what should keep going, for example an air conditioner, so the empty house does not get too warm.",
-    holidayList: "Keep going on holiday", holidayTo: "to", holidayAlone: "left alone", holidayGoes: "keeps going", holidayGuard: (buffer) => `keeps going, only on sun${buffer ? ", without solar buffer" : ""}`,
+    holidayHelp: "On holiday HomeSaldo puts back what it switched on itself, and then leaves your appliances alone. Tick what should keep going, for example an air conditioner, so the empty house does not get too warm. It then cools to 27 °C unless you change it: enough against the worst heat, on little power. One that heats keeps its own temperature.",
+    holidayList: "Keep going on holiday", holidayTo: { cool: "cool to", heat: "heat to" }, holidayAlone: "left alone", holidayGoes: "keeps going", holidayGuard: (buffer) => `keeps going, only on sun${buffer ? ", without solar buffer" : ""}`,
     yieldLive: "of solar power went into your appliances today", yieldSim: "of solar power would have gone into your appliances today, in simulation",
     yieldNone: "No sun yet today in the appliances HomeSaldo runs.",
     yieldSaved: (m, sim) => (sim ? ` (≈ ${m})` : `, ≈ ${m} saved`), yieldPlusSim: (v, m) => `In simulation another ${v} kWh${m ? ` (≈ ${m})` : ""}.`,
@@ -320,7 +323,7 @@ const TEXTS = {
         c.morning && ["morning", `at ${c.morning} the best time of the day`],
       ],
       ev_load: (c, i) => [
-        { head: `Charging at night (${c.start}–${c.end}), from the grid or the home battery. In the morning ${c.name} has at least:` },
+        { head: `Charging at night (${c.start}–${c.end}), from the grid or the home battery. How far depends on the day that comes after it:` },
         c.forecast && { icon: "sunny", key: "sunnyDay", v: `${i("sunny_night_level")} ${c.unit}`, tag: c.tag("sunny"),
           note: `when more than ${i("sunny_kwh")} kWh of sun is expected, and at least one hour is green` },
         { icon: "min", key: c.forecast || c.grey ? "normalDay" : "everyNight", v: `${i("min_level")} ${c.unit}`, tag: c.tag("normal"),
@@ -463,7 +466,9 @@ const TEXTS = {
     remoteModeHelp: { auto: "Start op de zon zodra je hem klaargezet hebt.", on: "Start zodra het mag, één keer; daarna weer automatisch.",
       off: "HomeSaldo start hem niet en stuurt geen meldingen." },
     simManualNote: "In simulatie schakelt ook een handmatige stand niets: HomeSaldo laat alleen zien wat hij zou doen.",
-    simState: { on: "Zou aan staan", off: "Zou uit staan" }, realState: (on) => `echt ${on ? "aan" : "uit"}`,
+    hpState: { on: "Hoger op de zon", off: "Normaal" },
+    simSays: { on: "Met HomeSaldo live was hij nu aan", off: "Met HomeSaldo live was hij nu uit", up: "Met HomeSaldo live stond hij nu iets hoger" },
+    notByUs: "Niet door HomeSaldo aangezet",
     notifyModes: { auto: "Automatisch", off: "Geen meldingen" },
     remoteModes: { auto: "Automatisch", on: "Nu starten", off: "Uit" },
     remoteType: "Start op afstand",
@@ -543,7 +548,7 @@ const TEXTS = {
     orderHelp: "Niet genoeg zon voor alles? Dan gaat voor wat hoger staat. Sleep ≡ om de volgorde te wijzigen, tik op een verbruiker voor zijn regels. Het oogje toont of verbergt hem op het dashboard.",
     orderHelpView: "Niet genoeg zon voor alles? Dan gaat voor wat hoger staat. Tik op een verbruiker voor zijn regels. Alleen een beheerder kan de volgorde wijzigen.",
     sunChart: {
-      signalSun: "Zon", signalExport: "Overschot", rest: "Rest van het huis", free: "Over", freeTo: "naar de batterij of het net", on: "aan", charging: "laadt", sent: "melding gestuurd",
+      signalSun: "Zon", signalExport: "Overschot", rest: "Rest van het huis", free: "Over", freeTo: "naar de batterij of het net", on: "aan", would: "zou aan staan", charging: "laadt", sent: "melding gestuurd",
       short: (kw) => `${kw} kW tekort`, waits: "wacht", sim: "simulatie", noSignal: "Nu geen meting van de zon.",
       battFull: "vol genoeg", away: "niet aangesloten", battFirst: (pct) => `laadt eerst, tot ${pct}%`,
       legOn: "draait", legAvail: "zon voor hem", legShort: "tekort",
@@ -569,8 +574,8 @@ const TEXTS = {
     log: { all: "Alles", today: "Vandaag", yesterday: "Gisteren" },
     holidayStart: "Aanzetten", holidayStop: "Uitzetten", holidayNow: "Nu op vakantie", holidayBy: (n) => `omdat ${n} aan staat`,
     holidayKeeps: (list) => `Aan · gaat door: ${list}`, holidayAllAlone: "Aan · alles met rust gelaten",
-    holidayHelp: "Op vakantie zet HomeSaldo terug wat hij zelf aanzette, en laat daarna je verbruikers met rust. Vink aan wat moet doorgaan, bijvoorbeeld een airco, zodat het lege huis niet te warm wordt.",
-    holidayList: "Doorgaan op vakantie", holidayTo: "naar", holidayAlone: "met rust gelaten", holidayGoes: "gaat door", holidayGuard: (buffer) => `gaat door, alleen op zon${buffer ? ", zonder zonnebuffer" : ""}`,
+    holidayHelp: "Op vakantie zet HomeSaldo terug wat hij zelf aanzette, en laat daarna je verbruikers met rust. Vink aan wat moet doorgaan, bijvoorbeeld een airco, zodat het lege huis niet te warm wordt. Die koelt dan tot 27 °C, tenzij je dat wijzigt: genoeg tegen de ergste hitte, met weinig stroom. Een airco die verwarmt houdt zijn eigen temperatuur aan.",
+    holidayList: "Doorgaan op vakantie", holidayTo: { cool: "koelen tot", heat: "verwarmen tot" }, holidayAlone: "met rust gelaten", holidayGoes: "gaat door", holidayGuard: (buffer) => `gaat door, alleen op zon${buffer ? ", zonder zonnebuffer" : ""}`,
     yieldLive: "zonnestroom ging vandaag in je verbruikers", yieldSim: "zonnestroom was vandaag in je verbruikers gegaan, in simulatie",
     yieldNone: "Vandaag nog geen zon in de verbruikers die HomeSaldo stuurt.",
     yieldSaved: (m, sim) => (sim ? ` (≈ ${m})` : `, ≈ ${m} bespaard`), yieldPlusSim: (v, m) => `In simulatie nog ${v} kWh erbij${m ? ` (≈ ${m})` : ""}.`,
@@ -650,7 +655,7 @@ const TEXTS = {
         c.morning && ["morning", `om ${c.morning} het beste moment van de dag`],
       ],
       ev_load: (c, i) => [
-        { head: `'s Nachts laden (${c.start}–${c.end}), uit net of thuisbatterij. ${c.name} heeft 's ochtends minstens:` },
+        { head: `'s Nachts laden (${c.start}–${c.end}), uit net of thuisbatterij. Tot hoever, hangt af van de dag die daarna komt:` },
         c.forecast && { icon: "sunny", key: "sunnyDay", v: `${i("sunny_night_level")} ${c.unit}`, tag: c.tag("sunny"),
           note: `als er meer dan ${i("sunny_kwh")} kWh zon verwacht wordt, en minstens één uur groen is` },
         { icon: "min", key: c.forecast || c.grey ? "normalDay" : "everyNight", v: `${i("min_level")} ${c.unit}`, tag: c.tag("normal"),
@@ -1332,19 +1337,29 @@ class HomeSaldoPanel extends HTMLElement {
   }
 
   // The real state of a device: in simulation the panel gets what HomeSaldo pretends as "on", and the real one apart.
+  // An air conditioner can also run without HomeSaldo.
   _realOn(c) {
-    return c.on_simulated && c.on_real !== null && c.on_real !== undefined ? c.on_real : c.on;
+    return c.on_real !== null && c.on_real !== undefined ? c.on_real : c.on_simulated ? null : c.on;
+  }
+
+  // What it really does, in a word, and what HomeSaldo says about it when that differs.
+  _stateNow(c) {
+    const t = this._t;
+    const real = this._realOn(c);
+    const hp = c.type === "heatpump_load";
+    const word = real === null ? t.unavailable : hp ? t.hpState[real ? "on" : "off"] : real ? t.on : t.off;
+    const says = c.on === null || real === c.on ? ""
+      : c.on_simulated ? t.simSays[!c.on ? "off" : hp ? "up" : "on"] : real ? t.notByUs : "";
+    return { real, word, says };
   }
 
   _applianceCard(c) {
     const t = this._t;
     const hub = this._data.hub;
-    let state = c.on === null ? t.unavailable : c.on ? t.on : t.off;
-    // In simulation the tile shows what HomeSaldo would do, and the real state when that differs.
-    if (c.on_simulated && !c.ev && !c.notify) {
-      state = `${esc(c.on ? t.simState.on : t.simState.off)}${c.on_real !== null && c.on_real !== undefined && c.on_real !== c.on
-        ? ` <span class="real">· ${esc(t.realState(c.on_real))}</span>` : ""}`;
-    }
+    // Always what it really does, also in simulation; under it what HomeSaldo would do when that differs.
+    const plain = !c.ev && !c.notify;
+    const { real, word, says } = this._stateNow(c);
+    let state = plain ? word : "";
     const quiet = this._quiet(c);
     if (c.notify) state = this._notifyWord(c);
     if (c.ev) {
@@ -1352,13 +1367,14 @@ class HomeSaldoPanel extends HTMLElement {
         : c.on ? t.ev.charging(c.power_kw ? `${this._fmt(c.power_kw)} kW` : "") : t.ev.notCharging;
     }
     const main = this._mainEntity(c);
-    const reason = this._tileReason(c, String(state).replace(/<[^>]*>.*$/, "").trim()) || (hub.warming_up && !c.reason ? t.warmup : "");
+    const reason = this._tileReason(c, state) || (hub.warming_up && !c.reason ? t.warmup : "");
     // The tile stays calm: the state, a short reason and one mode button. The rest is in the window.
     return `<div class="card comp tile ${c.simulation ? "simulated" : ""} ${c.mode !== "auto" ? "override" : ""}" data-card="${esc(c.id)}" data-goto="${esc(c.id)}">
       <div class="comp-head">${this._typeIcon(c)}<span class="name">${esc(c.name)}</span>
         ${c.simulation ? this._simPill() : ""}
         <button class="cfg" data-goto="${esc(c.id)}" title="${esc(t.configure)}" aria-label="${esc(t.configure)}">${svgIcon("cog")}</button></div>
-      <div class="state ${c.on && !c.on_simulated ? "on" : ""} ${c.on_simulated ? "simstate" : ""} ${main ? "more" : ""}" ${main ? `data-more="${esc(main)}" title="${esc(t.openEntity)}"` : ""}>${state}</div>
+      <div class="state ${(plain ? real : c.on) ? "on" : ""} ${main ? "more" : ""}" ${main ? `data-more="${esc(main)}" title="${esc(t.openEntity)}"` : ""}>${esc(state)}</div>
+      ${plain && says ? `<div class="says">${esc(says)}</div>` : ""}
       ${reason ? `<div class="reason clamp" title="${esc(c.reason || "")}">${esc(reason)}</div>` : ""}
       ${c.notify?.window && !quiet ? `<div class="help">${esc(t.windowToday(c.notify.window))}</div>` : ""}
       ${c.ev ? this._evBar(c, true, this._evDay(c, Number(c.ev.min_kw) || 1.4)?.kind) : ""}
@@ -1692,7 +1708,7 @@ class HomeSaldoPanel extends HTMLElement {
     const rows = this._data.components.map((c) => {
       const keep = !!c.data.holiday_keep;
       const temp = c.type === "climate_load" && keep
-        ? `<label class="htemp">${t.holidayTo}<input type="number" step="0.5" min="10" max="35" data-htemp="${esc(c.id)}"
+        ? `<label class="htemp">${t.holidayTo[c.config?.hvac_mode === "heat" ? "heat" : "cool"]}<input type="number" step="0.5" min="10" max="35" data-htemp="${esc(c.id)}"
             value="${esc(String(c.data.holiday_temp ?? c.holiday_temp ?? ""))}"> °C</label>` : "";
       return `<div class="hrow"><label class="hcheck"><input type="checkbox" data-hkeep="${esc(c.id)}" ${keep ? "checked" : ""}>
         <span><b>${esc(c.name)}</b> <span class="help">${esc(keep ? (c.type === "climate_load" ? t.holidayGuard(Number(c.data.buffer_degrees) > 0) : t.holidayGoes) : t.holidayAlone)}</span></span></label>${temp}</div>`;
@@ -1966,7 +1982,7 @@ class HomeSaldoPanel extends HTMLElement {
       const y = ys[i];
       // The circles show real power, so an appliance in simulation shows its real state; the flask says it is simulated.
       const real = this._realOn(c);
-      const color = real ? COLORS.on : "var(--secondary-text-color)";
+      const color = real || c.power_kw > 0.05 ? COLORS.on : "var(--secondary-text-color)";
       const name = c.name.length > maxChars ? `${c.name.slice(0, maxChars - 1)}…` : c.name;
       const labelY = r + 14;
       // Keep the name inside the picture: a long name on the outer circles leans inwards instead of being cut off.
@@ -2183,7 +2199,9 @@ class HomeSaldoPanel extends HTMLElement {
     // Always the same five boxes in the same order: what happens now, how you steer it, its rules,
     // what it uses and what it is linked to. Green is a result, amber asks for attention.
     const expected = this._expected(c);
-    const now = `${c.reason ? `<p class="box-lead">${esc((c.checks || []).length ? this._reason(c) : c.reason)}</p>` : ""}
+    // In simulation, or when someone else has it running: first what it really does, then what HomeSaldo says.
+    const differs = !c.ev && !c.notify ? this._stateNow(c) : { says: "" };
+    const now = `${differs.says ? `<p class="box-lead"><b>${esc(differs.word)}</b> · ${esc(differs.says)}</p>${c.reason ? `<p class="box-when"><span>${esc(this._tileReason(c, ""))}</span></p>` : ""}` : c.reason ? `<p class="box-lead">${esc((c.checks || []).length ? this._reason(c) : c.reason)}</p>` : ""}
       ${expected ? `<p class="box-when">${svgIcon("clock")}<span>${esc(expected)}</span></p>` : ""}
       ${this._expectStart(c)}
       ${this._checkList(c)}
@@ -2366,8 +2384,8 @@ class HomeSaldoPanel extends HTMLElement {
       if (runs) {
         const wide = (take / max) * 100 > 14;
         bars = `<span class="sc-bar on" style="left:${pct(off)}%;width:${pct(take)}%">${wide ? kw(take) : ""}</span>`;
-        // In simulation it may run by itself while HomeSaldo would have it off: the same words as on the dashboard.
-        status = c.type === "ev_load" ? st.charging : c.on_simulated && !c.on ? t.realState(true) : st.on;
+        // In simulation the sun is set aside for it, but it does not really run.
+        status = c.on_simulated && !this._realOn(c) && !(c.power_kw > 0.01) ? st.would : c.type === "ev_load" ? st.charging : st.on;
         cls = "is-on";
       } else if (c.type === "notify_load" && c.notify?.sent_live) {
         status = st.sent;
@@ -3847,7 +3865,6 @@ const STYLE = `
     border-radius: 6px; padding: 0 6px; font-size: 11px; }
   td .badge { margin-left: 0; }
   .state { font-size: 22px; color: var(--secondary-text-color); }
-  .state.simstate { color: var(--secondary-text-color); }
   .state.on { color: var(--hs-on-text); }
   .reason { color: var(--secondary-text-color); font-size: 14px; min-height: 20px; }
   .modes { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; }
@@ -4165,7 +4182,7 @@ const STYLE = `
   .simpill { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 1; padding: 3px 8px 3px 6px;
     border-radius: 999px; border: 1px solid var(--divider-color); color: var(--secondary-text-color); white-space: nowrap; align-self: center; }
   .simpill svg { width: 13px; height: 13px; fill: currentColor; }
-  .state .real { font-size: 14px; color: var(--secondary-text-color); }
+  .says { font-size: 13px; line-height: 1.35; margin-top: 2px; }
   .nowline { display: flex; gap: 14px; align-items: baseline; padding: 8px 12px; border-radius: 10px;
     background: rgba(127, 127, 127, 0.08); font-size: 14px; }
   .nowline > span { color: var(--secondary-text-color); }

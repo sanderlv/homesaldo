@@ -1023,8 +1023,13 @@ class HomeSaldoRuntime:
         return self._effective_on(component)
 
     def real_on(self, component: ComponentRuntime) -> bool | None:
-        """The real state of the device, also in simulation."""
-        return self._target_is_on(component)
+        """The real state of the device, also in simulation, and also when HomeSaldo has nothing to do with it."""
+        if component.ctype != TYPE_CLIMATE_LOAD:
+            return self._target_is_on(component)
+        # An air conditioner that someone else has running is on, even though HomeSaldo did not start it.
+        states = [self.hass.states.get(entity_id) for entity_id in component.target_entities]
+        known = [s.state for s in states if s is not None and s.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)]
+        return any(state != "off" for state in known) if known else None
 
     def shows_simulated(self, component: ComponentRuntime) -> bool:
         """True when effective_on is what HomeSaldo pretends, not the real state."""
@@ -2256,7 +2261,8 @@ class HomeSaldoRuntime:
             component.reason += (
                 reason_text(
                     self.lang,
-                    "holiday_temp_buffer" if float(component.config.get(CONF_BUFFER_DEGREES) or 0) > 0 else "holiday_temp",
+                    ("holiday_heat" if component.config.get(CONF_HVAC_MODE) == HVAC_HEAT else "holiday_cool")
+                    + ("_buffer" if float(component.config.get(CONF_BUFFER_DEGREES) or 0) > 0 else ""),
                     {"temp": self.holiday_temp(component)},
                 )
                 if component.ctype == TYPE_CLIMATE_LOAD

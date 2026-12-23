@@ -1,9 +1,14 @@
 # Changelog
 
-## Next
+## 0.35.0b4
+
+Beta. Clearer words, and what you see is what really happens.
 
 - The card with the flows and circles is called **Where your power goes now**. It shows power at this moment (kW); the card above it shows today (kWh).
 - Appliances are a *what*, not a *who*: **What has enough sun now?** and **What gets the sun first?**
+- **In simulation a tile shows what the appliance really does**: a boiler that is on says *On*, with *With HomeSaldo live it would be off now* under it, instead of *Would be off · actually on*. An air conditioner that runs without HomeSaldo now says *On* too.
+- **The car**: the rules say that how far it charges at night depends on the day that comes after it.
+- **Holiday**: an air conditioner says *cool to* or *heat to*, instead of *to*, and the explanation says why it is 27 °C.
 
 ## 0.35.0b3
 

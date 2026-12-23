@@ -236,7 +236,7 @@ async def test_climate_cools_and_restores(hass: HomeAssistant) -> None:
     await runtime.async_evaluate()
     assert component.active is True
     assert calls[-1] == ("set_temperature", {"entity_id": "climate.office", "temperature": 27.0})
-    assert "On holiday: to 27.0 °C" in component.reason
+    assert "On holiday: cooling to 27.0 °C" in component.reason
     runtime.holiday_on = False
     await runtime.async_evaluate()
     assert calls[-1] == ("set_temperature", {"entity_id": "climate.office", "temperature": 23.0})
@@ -1067,6 +1067,22 @@ def test_holiday_temperature() -> None:
     own = ComponentRuntime(subentry_id="c", name="C", config={"component_type": "climate_load", "hvac_mode": "cool", "holiday_temp": 26})
     temp = HomeSaldoRuntime.holiday_temp
     assert temp(None, cool) == 27.0 and temp(None, heat) == 20.0 and temp(None, own) == 26.0
+
+
+async def test_an_air_conditioner_on_without_homesaldo_is_really_on(hass: HomeAssistant) -> None:
+    """The panel shows what it really does, also when someone else has it running."""
+    from custom_components.homesaldo.runtime import ComponentRuntime
+
+    entry = await _setup(hass)
+    runtime = entry.runtime_data
+    airco = ComponentRuntime(subentry_id="a", name="A", config={
+        "component_type": "climate_load", "hvac_mode": "cool", "target_entities": ["climate.one", "climate.two"]})
+    assert runtime.real_on(airco) is None  # not known yet
+    hass.states.async_set("climate.one", "off")
+    hass.states.async_set("climate.two", "unavailable")
+    assert runtime.real_on(airco) is False
+    hass.states.async_set("climate.two", "heat")
+    assert runtime.real_on(airco) is True and runtime.effective_on(airco) is False
 
 
 async def test_ev_uses_last_known_level_when_the_car_sleeps(hass: HomeAssistant) -> None:

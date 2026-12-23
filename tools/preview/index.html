@@ -65,7 +65,7 @@ const NL = {
  "Outside 21.5 °C; cooling only above 23 °C.": "Buiten 21,5 °C; koelen pas boven 23 °C.",
  "Inside 22.5 °C; cooling only above 24.0 °C.": "Binnen 22,5 °C; koelen pas boven 24,0 °C.",
  "Simulation, would turn off. Outside the time window 08:00–20:00: off.": "Simulatie, zou uitzetten. Buiten het tijdvenster 08:00–20:00: uit.",
- "Sun at 4.6 kW, above 3.0 kW: on. On holiday: to 27 °C, without solar buffer.": "Zon 4,6 kW, boven 3,0 kW: aan. Vakantie: naar 27 °C, zonder zonnebuffer.",
+ "Sun at 4.6 kW, above 3.0 kW: on. On holiday: cooling to 27 °C, without solar buffer.": "Zon 4,6 kW, boven 3,0 kW: aan. Vakantie: koelen tot 27 °C, zonder zonnebuffer.",
  "On holiday: HomeSaldo leaves it alone.": "Vakantie: HomeSaldo laat hem met rust.",
  "Simulation, would turn off. Sun at 0.6 kW, below 0.8 kW for 15 min: off.": "Simulatie, zou uitzetten. Zon 0,6 kW, al 15 min onder 0,8 kW: uit.",
  "Simulation, would turn on. Sun at 1.9 kW, above 1.5 kW: on.": "Simulatie, zou aanzetten. Zon 1,9 kW, boven 1,5 kW: aan.",
@@ -326,7 +326,8 @@ const state = (scene) => {
   st.components.forEach((c) => {
     c.mode = c.mode || "auto";
     if (c.on_simulated === undefined) c.on_simulated = !!c.simulation && c.mode === "auto";
-    if (c.on_real === undefined) c.on_real = c.on;
+    // In simulation nothing is really switched; a boiler that uses power was put on by someone else.
+    if (c.on_real === undefined) c.on_real = c.on_simulated ? c.type === "switch_load" && c.power_kw > 0.01 : c.on;
     if (c.type === "climate_load") c.holiday_temp = 27;
   });
   // What each appliance takes from the sun, top down, as HomeSaldo counts it for the ones after it.
@@ -345,7 +346,7 @@ const state = (scene) => {
     st.components.forEach((c) => {
       if (c.id === "aircos") {
         c.data = { ...c.data, holiday_keep: true };
-        c.reason = tr("Sun at 4.6 kW, above 3.0 kW: on. On holiday: to 27 °C, without solar buffer.");
+        c.reason = tr("Sun at 4.6 kW, above 3.0 kW: on. On holiday: cooling to 27 °C, without solar buffer.");
         c.on = true;
         c.power_kw = 0.95;
       } else {
