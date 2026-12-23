@@ -14,11 +14,30 @@ import logging
 import math
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 _LOGGER = logging.getLogger(__name__)
 
 Hours = list[tuple[datetime, float]]
+
+
+def day_forecast_sensors(hass: HomeAssistant, tomorrow: bool = False) -> list[str]:
+    """The forecast sensors for the total of today or tomorrow.
+
+    By their entity id, or by what the forecast itself calls them: on a Dutch or German
+    Home Assistant the entity id is Dutch or German too.
+    """
+    key = "energy_production_tomorrow" if tomorrow else "energy_production_today"
+    registry = er.async_get(hass)
+    found = []
+    for state in hass.states.async_all("sensor"):
+        if state.attributes.get("unit_of_measurement") != "kWh":
+            continue
+        entry = registry.async_get(state.entity_id)
+        if state.entity_id.endswith(key) or (entry is not None and entry.translation_key == key):
+            found.append(state.entity_id)
+    return found
 
 
 async def async_hourly_forecast(hass: HomeAssistant) -> Hours | None:

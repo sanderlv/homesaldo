@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.35.0b1
+
+Beta. Everything gone through once more: the steering, the panel, the texts, the demo. It looks the same; most of this is about what happens when something goes wrong.
+
+**Nothing stays on by accident**
+
+- **Solar or grid sensor away while something runs:** HomeSaldo left it on, even past the end of its time window. Now the window always counts, and after 15 minutes without a measurement (or the appliance's own off delay, when that is longer) it goes off. An inverter that switches itself off at night counts as no sun.
+- **HomeSaldo off, back to simulation, removing an appliance or giving it another device:** what HomeSaldo had switched on stayed on. Now it is put back first. A charger that HomeSaldo had stopped may charge again.
+- **Several air conditioners or thermostats in one appliance:** change one by hand and HomeSaldo let go of all of them, so the others stayed on. Now it only leaves alone the one you changed.
+- **A command that gets lost** (a slow or unreachable switch) is noticed, shown in the reason and tried again. A switch, air conditioner or thermostat that takes a while to show its new state is no longer taken for *someone else*, and neither is a plug that comes back off after a power cut.
+- **A device that is away is no longer switched into the void:** HomeSaldo waits until it is back, then puts it back. One slow device no longer holds up the others.
+- **Two rounds at the same moment** (the timer and a tap in the panel) could make an air conditioner forget that it was off before. They now wait for each other.
+
+**Better decisions**
+
+- With **Export to the grid**, running appliances were counted twice, and after a restart HomeSaldo forgot its own ones and switched them off.
+- An appliance that just went on keeps its share of the sun until its meter shows it, so the next one does not go on for the same sun.
+- **Remote start** without a ready sensor no longer presses start again after the program ran, or after a restart. **Start now** always works.
+- **Room for the sun** no longer cools a room that is cool enough.
+- Air conditioners that were off get their own temperature back, and a temperature is never outside what the unit can do.
+- **Full** for the car stays until it is unplugged, also when the plug sensor drops out in between, and not until midnight. When a car is plugged in again, HomeSaldo checks the charger's mode.
+
+**Numbers and texts**
+
+- While a meter is away, that time is left out of today's kWh instead of being counted wrong, and the dashboard says there is no measurement instead of *0.0 kW* and *All good*. After a quarter of an hour it is a point of attention.
+- Today's kWh are saved every 10 minutes: a power cut no longer costs the whole day.
+- Simulation no longer counts an appliance that really runs already. *Solar used today* is the same number as on the dashboard, also with a battery that exports.
+- When others go first, the reason says how much sun is left: *Sun at 3.3 of 7.9 kW*.
+- A battery or other sensor you take out of the settings stays out.
+- The panel: an emptied number field saves as empty, the car's bar on its tile follows the coming day like its window does, a running sensor may be a program state, errors stay readable for a while, more room between the settings, readable numbers on the coloured flows.
+- **Discover** finds a Dutch or German forecast sensor, and no longer takes *Boiler boven* (upstairs) for an oven.
+
 ## 0.34.0
 
 One picture instead of four rings, and betas from now on. Tested as 0.34.0b1.

@@ -390,7 +390,7 @@ def test_remote_start_latest_time_and_once_a_day() -> None:
     memory2 = engine.NotifyMemory()
     first = engine.decide_remote_start(datetime(2027, 6, 2, 12, 0), "auto", False, None, 3.0, 2.0, timedelta(0), nine, four, None, memory2)
     again = engine.decide_remote_start(datetime(2027, 6, 2, 13, 0), "auto", False, None, 3.0, 2.0, timedelta(0), nine, four, None, memory2)
-    assert first[0] and not again[0] and again[1] == "rs_pressed"
+    assert first[0] and not again[0] and again[1] == "rs_pressed_today"
     assert engine.busy_from("BSH.Common.EnumType.OperationState.Run", None) is True
     assert engine.busy_from("ready", None) is False
 

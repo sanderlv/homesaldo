@@ -7,7 +7,7 @@ language and, where possible, an action the panel can do in one click.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant
@@ -41,6 +41,7 @@ from .const import (
     TYPE_SWITCH_LOAD,
 )
 from .engine import reading
+from .forecast import day_forecast_sensors
 from .texts import tip_text
 
 if TYPE_CHECKING:
@@ -53,6 +54,7 @@ ENTITY_DOMAINS = ("sensor", "binary_sensor", "switch", "select", "climate", "but
 TEMPERATURE_UNITS = ("°C", "°F")
 # How long before a sensor counts as stuck: the grid meter reports every few seconds, a home
 # battery at least every few hours, and solar power changes all the time while the sun is up.
+AWAY = timedelta(minutes=15)
 STUCK_GRID = timedelta(minutes=30)
 STUCK_BATTERY = timedelta(hours=6)
 STUCK_SOLAR = timedelta(hours=1)
@@ -88,13 +90,6 @@ def collect_tips(hass: HomeAssistant, runtime: HomeSaldoRuntime, hidden: set[str
             return []
         return [e.entity_id for e in er.async_entries_for_device(registry, entry.device_id)]
 
-    def forecast_sensor(suffix: str) -> str | None:
-        return next(
-            (s.entity_id for s in hass.states.async_all("sensor")
-             if s.entity_id.endswith(suffix) and s.attributes.get("unit_of_measurement") == "kWh"),
-            None,
-        )
-
     def add(tip_id: str, key: str, level: str, args: dict[str, Any], action: dict[str, Any] | None = None) -> None:
         if tip_id in hidden:
             return
@@ -119,23 +114,32 @@ def collect_tips(hass: HomeAssistant, runtime: HomeSaldoRuntime, hidden: set[str
 
     # A sensor that stopped reporting: HomeSaldo would decide on old numbers without anyone noticing.
     now = dt_util.utcnow()
+
+    def since_text(moment: datetime) -> str:
+        return dt_util.as_local(moment).strftime("%H:%M" if now - moment < timedelta(hours=20) else "%d-%m %H:%M")
+
     sun = hass.states.get("sun.sun")
     sun_up = sun is not None and float(sun.attributes.get("elevation") or 0) >= STUCK_SUN_ELEVATION
     watched = [(sources.get(CONF_GRID_SENSOR), STUCK_GRID, False), (sources.get(CONF_BATTERY_SOC), STUCK_BATTERY, False)]
     watched += [(sensor, STUCK_SOLAR, True) for sensor in sources.get(CONF_SOLAR_SENSORS) or []]
     for sensor, after, needs_sun in watched:
         state = hass.states.get(sensor) if sensor else None
-        if state is None or reading(state.state) is None or (needs_sun and not sun_up):
+        if state is None or (needs_sun and not sun_up):
+            continue
+        if reading(state.state) is None:
+            if now - state.last_changed >= AWAY:
+                add(f"away:{sensor}", "sensor_away", "warn",
+                    {"sensor": named(sensor), "since": since_text(state.last_changed)}, {"type": "settings"})
             continue
         # The grid and the battery must keep reporting; the sun must keep changing while it shines.
         since = state.last_changed if needs_sun else getattr(state, "last_reported", state.last_updated)
         if now - since >= after:
             add(f"stuck:{sensor}", "sensor_stuck", "warn",
-                {"sensor": named(sensor), "since": dt_util.as_local(since).strftime("%H:%M" if now - since < timedelta(hours=20) else "%d-%m %H:%M")},
+                {"sensor": named(sensor), "since": since_text(since)},
                 {"type": "settings"})
 
-    today_forecast = forecast_sensor("energy_production_today")
-    tomorrow_forecast = forecast_sensor("energy_production_tomorrow")
+    today_forecast = next(iter(day_forecast_sensors(hass)), None)
+    tomorrow_forecast = next(iter(day_forecast_sensors(hass, tomorrow=True)), None)
 
     for c in runtime.ordered():
         config = c.config

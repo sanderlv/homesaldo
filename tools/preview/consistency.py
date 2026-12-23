@@ -18,6 +18,8 @@ in every appliance window and on Now & next, in English and in Dutch, and checks
 - every percentage marked with data-p="percent|part|total" is the part of the total as shown, so
   you can work it out by hand from the numbers next to it;
 - the system status card has one picture (today's use), and in it every number shows once;
+- every reason, check and attention point on the demo page is a sentence HomeSaldo itself can write (texts.py);
+- with a meter away the dashboard says so, instead of showing zeros or "all good";
 - every colour in every legend means one thing, for swatches and for the icons next to the numbers:
   its label is one of the words declared for that colour below. A new legend, or a colour with a second meaning, fails until it is declared here.
 
@@ -27,6 +29,7 @@ Appliances and Now & next.
 
 from __future__ import annotations
 
+import importlib.util
 import re
 import sys
 from collections import defaultdict
@@ -35,6 +38,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 PAGE = Path(__file__).with_name("index.html")
+TEXTS = Path(__file__).parents[2] / "custom_components" / "homesaldo" / "texts.py"
 
 # (name, scene, changes to the hub, changes to today's energy, put every trial on day 1, later sun windows)
 LATER = {"boiler": [["15:00", "18:00"]], "aircos": [["15:30", "17:00"]]}
@@ -54,6 +58,43 @@ SITUATIONS = [
     ("the next one goes after others", 0, {"signal_kw": 2.4, "next": {"id": "boiler", "name": "Kitchen boiler", "limit": 1.5,
                                                                         "signal": 0.8, "simulation": True}}, {}, False, LATER),
 ]
+
+# Every reason and check on the demo page must be a sentence HomeSaldo itself can write, or the pictures
+# in the README promise something else than people get.
+SPOKEN = """() => document.querySelector('homesaldo-panel')._data.components.flatMap((c) =>
+  [c.reason, ...(c.checks || []).map((k) => k.text), ...(c.history || []).map((h) => h.reason)])
+  .concat((document.querySelector('homesaldo-panel')._data.tips || []).map((t) => t.text)).filter(Boolean)"""
+
+# A solar or grid sensor that is away: the panel says so, and draws no zeros.
+AWAY = """() => {
+  const p = document.querySelector('homesaldo-panel');
+  Object.assign(p._data.hub, { measured: false, solar_kw: null, house_kw: null, signal_kw: null, next: null });
+  p._data.tips = []; p._dialog = null; p._tab = 'dashboard'; p._load = async () => {}; p._render();
+  const root = p.shadowRoot;
+  return [...(root.querySelector('.health.ok') ? ['says all is good'] : []),
+    ...(root.querySelector('.sankey svg, .flowsvg svg') ? ['still draws where the power goes'] : []),
+    ...([...root.querySelectorAll('[data-c^="sun-now"]')].length ? ['still shows a number for the sun'] : [])];
+}"""
+
+
+def sentence_patterns(lang: str) -> re.Pattern[str]:
+    """All sentences of texts.py in one pattern: perhaps a prefix, a sentence, and the parts that may follow."""
+    spec = importlib.util.spec_from_file_location("homesaldo_texts", TEXTS)
+    assert spec and spec.loader
+    texts = importlib.util.module_from_spec(spec)
+    sys.modules["homesaldo_texts"] = texts
+    spec.loader.exec_module(texts)
+
+    def pattern(template: str) -> str:
+        parts = re.split(r"\{(\w+)\}", template)
+        return "".join(".+?" if index % 2 else re.escape(part) for index, part in enumerate(parts))
+
+    reasons = texts.REASONS[lang]
+    whole = "|".join(pattern(t) for t in [*reasons.values(), *texts.NOTIFY[lang].values(), *texts.TIPS[lang].values()] if not t.startswith(" "))
+    after = "|".join(pattern(t) for t in reasons.values() if t.startswith(" "))
+    prefix = "|".join(re.escape(t) for t in [*texts.SIMULATION_PREFIX[lang].values(), reasons["sim_note"]])
+    return re.compile(rf"(?:{prefix})?(?:{whole})(?:{after})*")
+
 
 COLLECT = """() => {
   const p = document.querySelector('homesaldo-panel');
@@ -208,6 +249,16 @@ def main(executable: str | None = None) -> int:
             page = browser.new_page(viewport={"width": 1100, "height": 900})
             page.goto(PAGE.as_uri() + ("?lang=nl" if lang == "nl" else ""))
             page.wait_for_timeout(800)
+            spoken = sentence_patterns(lang)
+            for scene in range(page.evaluate("window.SCENES.length")):
+                page.evaluate(f"window.showScene({scene})")
+                page.wait_for_timeout(150)
+                problems += [f"{lang} · scene {scene}: HomeSaldo never says '{line}'"
+                             for line in page.evaluate(SPOKEN) if not spoken.fullmatch(line)]
+            page.evaluate("window.showScene(0)")
+            page.wait_for_timeout(150)
+            problems += [f"{lang} · a meter is away: the dashboard {what}" for what in page.evaluate(AWAY)]
+            page.evaluate("() => { delete document.querySelector('homesaldo-panel')._load; }")
             for name, scene, hub, today, day_one, later in SITUATIONS:
                 page.evaluate("() => { delete document.querySelector('homesaldo-panel')._load; }")
                 page.evaluate(f"window.showScene({scene})")

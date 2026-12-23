@@ -24,6 +24,7 @@ from .runtime import shared_store
 from .texts import language, localize, notify_text
 from .tips import collect_tips
 from .const import (
+    entry_sources,
     CONF_BATTERY_CHARGE_POSITIVE,
     CONF_BATTERY_FIRST_SOC,
     CONF_BATTERY_CAPACITY,
@@ -498,7 +499,7 @@ async def ws_patch_sources(hass: HomeAssistant, connection: websocket_api.Active
     if entry is None:
         connection.send_error(msg["id"], "not_loaded", "HomeSaldo is not loaded")
         return
-    current = {**entry.data, **entry.options}
+    current = entry_sources(entry)
     try:
         cleaned = _sources_schema({})({**current, **msg["data"]})
     except vol.Invalid as err:
@@ -542,7 +543,7 @@ def ws_export(hass: HomeAssistant, connection: websocket_api.ActiveConnection, m
             "format": EXPORT_FORMAT,
             "version": 1,
             "exported": dt_util.now().isoformat(timespec="seconds"),
-            "sources": {**entry.data, **entry.options},
+            "sources": entry_sources(entry),
             "appliances": appliances,
             "note": "Appliances are listed in priority order. Imported appliances always start in simulation.",
         },

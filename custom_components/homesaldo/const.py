@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
-from typing import Final
+from typing import Any, Final
 
 DOMAIN: Final = "homesaldo"
 NAME: Final = "HomeSaldo"
@@ -220,6 +220,10 @@ TYPE_RANK: Final = {"ev_load": 0, "switch_load": 1, "climate_load": 2, "heatpump
 
 # Timing
 EVALUATE_INTERVAL: Final = timedelta(seconds=30)
+# How long one device may take to answer, before HomeSaldo goes on with the others (seconds).
+DEVICE_TIMEOUT: Final = 20
+# Today's kWh go to disk this often, so a power cut costs minutes and not the day.
+ENERGY_SAVE_EVERY: Final = timedelta(minutes=10)
 # Decisions that mean "off, waiting until the sun has enough": the dashboard names the first one as next.
 WAITING_FOR_SUN: Final = ("off_too_little_sun", "rs_wait_sun", "rs_wait_sun_latest", "notify_not_yet")
 # Prices, optional: only for the indication of what it saves, and for "cheap power counts as sun".
@@ -228,6 +232,19 @@ CONF_PRICE_BUY: Final = "price_buy"
 CONF_PRICE_SELL: Final = "price_sell"
 CONF_PRICE_SELL_SENSOR: Final = "price_sell_sensor"
 CONF_CHEAP_BELOW: Final = "cheap_below"
+
+
+
+def entry_sources(entry: Any) -> dict[str, Any]:
+    """The energy sources and settings of HomeSaldo.
+
+    Saved once under Settings, the options are complete and stand on their own. Mixed with what was filled in
+    when HomeSaldo was added, a sensor you took out (a battery you sold, say) would come back every time.
+    """
+    if CONF_SOLAR_SENSORS in entry.options:
+        return dict(entry.options)
+    return {**entry.data, **entry.options}
+
 
 # The runtime of an unloaded HomeSaldo, so a removal can still put back what it switched.
 DATA_UNLOADED: Final = "homesaldo_unloaded"

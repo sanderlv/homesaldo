@@ -380,11 +380,11 @@ async def test_holiday_puts_back_what_homesaldo_switched_on(hass: HomeAssistant)
     boiler.switched_on = True
     hass.states.async_set("input_boolean.boiler", "on")
     _record(hass, "input_boolean", "turn_off", calls, fail=True)
-    await runtime._async_holiday_release(boiler, dt_util.now())
+    await runtime._async_release(boiler, dt_util.now(), "holiday_put_back")
     assert boiler.failing is True and boiler.reason.startswith("That did not work")
     boiler.mode = "on"
     calls.clear()
-    await runtime._async_holiday_release(boiler, dt_util.now())
+    await runtime._async_release(boiler, dt_util.now(), "holiday_put_back")
     assert calls == []
 
 

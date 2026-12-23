@@ -44,6 +44,7 @@ from .const import (
     TYPE_SWITCH_LOAD,
 )
 from .engine import PowerProfile, combine_series, learn_profile
+from .forecast import day_forecast_sensors
 
 if TYPE_CHECKING:
     from .runtime import HomeSaldoRuntime
@@ -179,16 +180,8 @@ async def async_discover(hass: HomeAssistant, runtime: HomeSaldoRuntime) -> dict
         )
 
     # EV chargers: a select with a solar option.
-    forecast_today = next(
-        (s.entity_id for s in hass.states.async_all("sensor")
-         if s.entity_id.endswith("energy_production_today") and unit(s.entity_id) == "kWh"),
-        None,
-    )
-    forecast_tomorrow = next(
-        (s.entity_id for s in hass.states.async_all("sensor")
-         if s.entity_id.endswith("energy_production_tomorrow") and unit(s.entity_id) == "kWh"),
-        None,
-    )
+    forecast_today = next(iter(day_forecast_sensors(hass)), None)
+    forecast_tomorrow = next(iter(day_forecast_sensors(hass, tomorrow=True)), None)
     car_level = next(
         (s.entity_id for s in hass.states.async_all("sensor")
          if unit(s.entity_id) == "km" and "range" in s.entity_id and "charge_rate" not in s.entity_id),
@@ -255,7 +248,8 @@ async def async_discover(hass: HomeAssistant, runtime: HomeSaldoRuntime) -> dict
         label = f"{state.entity_id} {name(state.entity_id)} {device_name(entry, '')}".lower()
         if _matches(label, NEVER_WORDS):
             continue
-        if any(word in label for word in PROGRAMME_WORDS):
+        # Dutch "boven" (upstairs) is not an oven.
+        if any(word in label.replace("boven", " ") for word in PROGRAMME_WORDS):
             # No phones here: every phone in the house (watches, tablets, the children's) is too many.
             # Empty means the phones under Settings > Notifications.
             candidates.append(

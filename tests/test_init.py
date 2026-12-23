@@ -395,6 +395,8 @@ async def test_heatpump_steps_back_when_someone_changes_it(hass: HomeAssistant) 
     await runtime.async_evaluate()
     await hass.async_block_till_done()
     assert component.active is True
+    await runtime.async_evaluate()  # it shows the raised setpoint
+    component.asked_at -= timedelta(minutes=3)
     # The thermostat's own schedule sets 19 °C: that wins, and HomeSaldo does not put back 20.5.
     hass.states.async_set("climate.living", "heat", {"temperature": 19})
     hass.states.async_set("sensor.solar", "200", {"unit_of_measurement": "W"})

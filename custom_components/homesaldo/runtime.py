@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections import deque
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime, time, timedelta
@@ -10,15 +11,20 @@ import logging
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
-from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
-from homeassistant.helpers.event import async_call_later, async_track_time_change, async_track_time_interval
+from homeassistant.helpers.event import (
+    async_call_later,
+    async_track_state_change_event,
+    async_track_time_change,
+    async_track_time_interval,
+)
 from homeassistant.helpers.storage import Store
-from homeassistant.helpers.sun import get_astral_event_date
+from homeassistant.helpers.sun import get_astral_event_date, is_up
 from homeassistant.util import dt as dt_util
 
 from .const import (
@@ -140,15 +146,20 @@ from .const import (
     RULE_BOOST,
     RULE_HP_MIN,
     TYPE_SWITCH_LOAD,
+    DEVICE_TIMEOUT,
+    ENERGY_SAVE_EVERY,
     MISSING_CHECK_AFTER,
     MISSING_CHECK_EVERY,
     SOLAR_GAP_HOLD,
     WAITING_FOR_SUN,
     WARMUP,
+    entry_sources,
 )
 from .engine import (
+    ANSWER_SOON,
     NotifyMemory,
     busy_from,
+    climate_not_needed,
     kw_factor,
     price_per_kwh,
     reading,
@@ -177,8 +188,9 @@ from .engine import (
     in_window,
     learn_profile,
     suggest_thresholds,
+    unit_answer,
 )
-from .forecast import Hours, async_hourly_forecast, longest, sine_hours, windows_above
+from .forecast import Hours, async_hourly_forecast, day_forecast_sensors, longest, sine_hours, windows_above
 from .texts import (
     Money,
     ev_simulation_prefix,
@@ -198,6 +210,10 @@ _LOGGER = logging.getLogger(__name__)
 def update_signal(entry_id: str) -> str:
     """Dispatcher signal that tells entities to refresh."""
     return f"{DOMAIN}_{entry_id}_update"
+
+
+class NoAnswer(HomeAssistantError):
+    """The device did not answer in time; it may still do what it was asked."""
 
 
 def shared_store(hass: HomeAssistant, key: str) -> Store[dict[str, Any]]:
@@ -271,11 +287,25 @@ class ComponentRuntime:
     snapshot: dict[str, dict[str, Any]] = field(default_factory=dict)
     # The temperature HomeSaldo set the units to (normal or holiday).
     setpoint_now: float | None = None
-    # Switch only: HomeSaldo itself switched it on (so on holiday it can switch it off again).
+    # The one before, for units that take a while to follow.
+    setpoint_before: float | None = None
+    # Units seen as HomeSaldo asked: from then on, a difference is someone else's doing.
+    units_seen: set[str] = field(default_factory=set)
+    # Units (one of several) someone else changed today: HomeSaldo leaves those alone for the rest of the day.
+    units_left: set[str] = field(default_factory=set)
+    # Switch only: HomeSaldo itself switched it on (so on holiday it can switch it off again) ...
     switched_on: bool = False
+    # ... and it was seen on since, so an "off" after that is someone else's doing.
+    seen_on: bool = False
+    # HomeSaldo asked it to go off, but its state still says on.
+    off_pending: bool = False
+    # It came back from "unavailable" as off: the power was cut or it restarted, nobody touched it.
+    came_back_off: bool = False
+    # It did not do what was asked last time; HomeSaldo tries again.
+    no_answer: bool = False
     # Someone else switched it off or changed it while HomeSaldo had it on: hands off for the rest of that day.
     hands_off_day: str | None = None
-    # When HomeSaldo last asked an air conditioner for something (start, temperature): units take a moment.
+    # When HomeSaldo last asked the device for something: devices take a moment to show it.
     asked_at: datetime | None = None
     # A device that keeps failing is logged once, not every round.
     failing: bool = False
@@ -295,6 +325,10 @@ class ComponentRuntime:
     # EV charger only.
     ev_level: float | None = None
     ev_plugged: bool | None = None
+    # The last time the plug sensor said anything: a gap in between does not hide that the car left.
+    ev_plugged_known: bool | None = None
+    # A new car session: check once that the charger still stands as HomeSaldo set it.
+    ev_sync: bool = False
     ev_forecast: float | None = None
     # The coming day probably has (True) or has no (False) sun for the car; None without a forecast.
     ev_car_sun: bool | None = None
@@ -386,6 +420,22 @@ class ComponentRuntime:
         return list(self.config.get(CONF_TARGET_ENTITIES, []))
 
     @property
+    def units(self) -> list[str]:
+        """The thermostats or air conditioners HomeSaldo may use now, without the ones someone else took over today."""
+        return [entity_id for entity_id in self.target_entities if entity_id not in self.units_left]
+
+    def asked_ago(self, now: datetime) -> timedelta | None:
+        return now - self.asked_at if self.asked_at is not None else None
+
+    def waiting_for_switch(self, now: datetime) -> bool | None:
+        """What HomeSaldo just asked of a switch that has not shown it yet; None when nothing is on its way."""
+        if self.asked_at is None or now - self.asked_at >= ANSWER_SOON:
+            return None
+        if self.off_pending:
+            return False
+        return True if self.switched_on and not self.seen_on else None
+
+    @property
     def power_sensors(self) -> list[str]:
         return [entity_id for entity_id in self.config.get(CONF_POWER_SENSORS, []) or [] if entity_id]
 
@@ -416,17 +466,23 @@ class HomeSaldoRuntime:
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass = hass
         self.entry = entry
-        chosen = {**entry.data, **entry.options}.get(CONF_LANGUAGE, LANGUAGE_AUTO)
+        chosen = entry_sources(entry).get(CONF_LANGUAGE, LANGUAGE_AUTO)
         self.lang = language(chosen if chosen != LANGUAGE_AUTO else hass.config.language)
         # A chosen language holds for everyone; on Automatic each panel viewer gets their own.
         self.fixed_lang: str | None = None if chosen == LANGUAGE_AUTO else self.lang
         self.started = dt_util.utcnow()
+        # One round at a time: the timer and a tap in the panel must not work on the same appliance together.
+        self._lock = asyncio.Lock()
+        self.closed = False
+        self._energy_saved_at: datetime | None = None
         self.solar_kw: float | None = None
         self.grid_kw: float | None = None
         self.signal_kw: float | None = None
         self.battery_kw: float | None = None
         self.battery_soc: float | None = None
         self.house_kw: float | None = None
+        # False while a solar or grid sensor is away: then the day's kWh would be counted wrong.
+        self.sources_complete = True
         self.base_kw: float | None = None
         # The most the home battery was seen charging with (kW), learned with the profiles.
         self.battery_max_learned: float | None = None
@@ -488,7 +544,7 @@ class HomeSaldoRuntime:
     @property
     def sources(self) -> dict[str, Any]:
         """Source settings; options win over the original data."""
-        return {**self.entry.data, **self.entry.options}
+        return entry_sources(self.entry)
 
     def ordered(self) -> list[ComponentRuntime]:
         """Appliances in the order in which they get the sun."""
@@ -571,9 +627,31 @@ class HomeSaldoRuntime:
         self.entry.async_on_unload(
             async_track_time_change(self.hass, self._async_learn_job, hour=3, minute=17, second=0)
         )
+        if switches := [c.target_entity for c in self.components.values() if c.ctype == TYPE_SWITCH_LOAD and c.target_entity]:
+            self.entry.async_on_unload(async_track_state_change_event(self.hass, switches, self._switch_changed))
         await self.async_evaluate()
 
+    @callback
+    def _switch_changed(self, event: Event[EventStateChangedData]) -> None:
+        """Follow the switches between the rounds: a quick off and on, or a device that restarts, is not missed."""
+        old, new = event.data["old_state"], event.data["new_state"]
+        if new is None or new.state not in (STATE_ON, STATE_OFF):
+            return
+        for component in self.components.values():
+            if component.ctype != TYPE_SWITCH_LOAD or component.target_entity != event.data["entity_id"]:
+                continue
+            if new.state == STATE_ON:
+                component.came_back_off = False
+                if component.switched_on and not component.off_pending:
+                    component.seen_on = True
+            elif component.off_pending:
+                component.switched_on = component.seen_on = component.off_pending = component.no_answer = False
+            elif old is None or old.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+                component.came_back_off = True
+
     async def _async_tick(self, _now: datetime) -> None:
+        if self._lock.locked():
+            return  # the round before this one still waits for a slow device
         await self.async_evaluate()
         now = dt_util.utcnow()
         # Every 10 minutes (not right after a start, while other integrations still load): entities that are gone.
@@ -614,7 +692,7 @@ class HomeSaldoRuntime:
             if (
                 component.mode != MODE_AUTO
                 and component.mode_until is None
-                and component.config.get(CONF_REVERT, REVERT_MIDNIGHT) == REVERT_MIDNIGHT
+                and self.revert_rule(component) == REVERT_MIDNIGHT
             ):
                 component.mode = MODE_AUTO
                 changed = True
@@ -656,6 +734,9 @@ class HomeSaldoRuntime:
         solar_values = [self._read_kw(entity_id) for entity_id in sources.get(CONF_SOLAR_SENSORS, [])]
         known = [value for value in solar_values if value is not None]
         self.solar_kw = round(sum(known), 3) if known else None
+        # Many inverters switch themselves off at night: then there is no sun, not an unknown amount of it.
+        if not known and solar_values and not is_up(self.hass):
+            self.solar_kw = 0.0
         # One of several inverters briefly gone (a restart, a reconnect): the sum would look like less sun.
         # Hold for a few minutes; one that stays away (switched off, removed) is left out after that.
         if known and len(known) < len(solar_values):
@@ -676,8 +757,11 @@ class HomeSaldoRuntime:
             battery = -battery
         self.battery_kw = battery
         self.battery_soc = self._read_float(sources.get(CONF_BATTERY_SOC))
-        # House use = what comes in (sun, grid) minus what goes into the battery.
-        if self.solar_kw is not None or grid is not None:
+        # House use = what comes in (sun, grid) minus what goes into the battery. With a meter away it is not known.
+        self.sources_complete = not (
+            (solar_values and self.solar_kw is None) or (sources.get(CONF_GRID_SENSOR) and grid is None)
+        )
+        if self.sources_complete and (self.solar_kw is not None or grid is not None):
             self.house_kw = round((self.solar_kw or 0.0) + (grid or 0.0) - (battery or 0.0), 3)
         else:
             self.house_kw = None
@@ -687,15 +771,7 @@ class HomeSaldoRuntime:
 
         # Loads HomeSaldo really switched on itself count as surplus, otherwise
         # a load would see its own consumption and switch itself off again.
-        # A load that is only on in simulation uses nothing, so it adds nothing.
-        own_load_kw = 0.0
-        for component in self.components.values():
-            if (
-                component.simulated_on is None
-                and component.memory.last_change is not None
-                and self._target_is_on(component)
-            ):
-                own_load_kw += component.power_kw or 0.0
+        own_load_kw = sum(c.power_kw or 0.0 for c in self.components.values() if self._own_load(c))
         self.signal_kw = control_signal_kw(
             sources.get(CONF_CONTROL_SIGNAL, SIGNAL_SOLAR_POWER), self.solar_kw, self.grid_kw, own_load_kw
         )
@@ -711,6 +787,16 @@ class HomeSaldoRuntime:
         self.price_sell = self._price(sources.get(CONF_PRICE_SELL_SENSOR), sources.get(CONF_PRICE_SELL))
         below = sources.get(CONF_CHEAP_BELOW)
         self.cheap = below is not None and self.price_buy is not None and self.price_buy < float(below)
+
+    def _own_load(self, component: ComponentRuntime) -> bool:
+        """Does it run because of HomeSaldo? In simulation, or switched on by someone else, it does not."""
+        if component.simulation:
+            return False
+        if component.ctype == TYPE_SWITCH_LOAD:
+            return component.switched_on and bool(self._target_is_on(component))
+        if component.ctype == TYPE_EV_LOAD:
+            return component.ev_applied is not None and bool(self._target_is_on(component))
+        return component.ctype in (TYPE_CLIMATE_LOAD, TYPE_HEATPUMP_LOAD) and component.active
 
     def _price(self, sensor: str | None, fixed: Any) -> float | None:
         """A price per kWh: from its sensor when there is one, else the fixed price, else unknown."""
@@ -815,14 +901,18 @@ class HomeSaldoRuntime:
         state = self.hass.states.get(plug) if plug else None
         plugged = plugged_in(state.state) if state else None
         if (
-            component.ev_plugged is True
+            component.ev_plugged_known is True
             and plugged is False
             and component.mode != MODE_AUTO
-            and component.config.get(CONF_REVERT, REVERT_UNPLUG) == REVERT_UNPLUG
+            and self.revert_rule(component) == REVERT_UNPLUG
         ):
             component.mode = MODE_AUTO
             component.mode_until = None
+        if plugged and component.ev_plugged_known is False:
+            component.ev_sync = True  # some chargers start a new session in a mode of their own
         component.ev_plugged = plugged
+        if plugged is not None:
+            component.ev_plugged_known = plugged
         # Before noon "the coming day" is today; in the evening it is tomorrow.
         key = CONF_FORECAST_TODAY if now.hour < 12 else CONF_FORECAST_TOMORROW
         component.ev_forecast = self._read_float(component.config.get(key))
@@ -914,10 +1004,17 @@ class HomeSaldoRuntime:
         return min(4.2, max(1.4, float(low))) if low else 1.4
 
     def _effective_on(self, component: ComponentRuntime) -> bool | None:
-        """The real state, or in simulation the state HomeSaldo pretends."""
+        """The real state, or in simulation the state HomeSaldo pretends.
+
+        A switch that was asked a moment ago counts as what it was asked: it only has to show it yet.
+        """
         if self.shows_simulated(component):
             return component.simulated_on
-        return self._target_is_on(component)
+        real = self._target_is_on(component)
+        if component.ctype == TYPE_SWITCH_LOAD and real is not None and not component.simulation:
+            asked = component.waiting_for_switch(dt_util.now())
+            return real if asked is None else asked
+        return real
 
     def effective_on(self, component: ComponentRuntime) -> bool | None:
         """Public access for the status sensor and the panel."""
@@ -941,10 +1038,9 @@ class HomeSaldoRuntime:
 
     def _forecast_total(self, tomorrow: bool = False) -> float | None:
         """The day total of a forecast sensor, from the settings or found by its name."""
-        suffix = "energy_production_tomorrow" if tomorrow else "energy_production_today"
         configured = [self.sources.get(CONF_NIGHT_FORECAST)] if not tomorrow else []
         configured += [c.config.get(CONF_FORECAST_TOMORROW if tomorrow else CONF_FORECAST_TODAY) for c in self.components.values()]
-        for entity_id in [*configured, *(s.entity_id for s in self.hass.states.async_all("sensor") if s.entity_id.endswith(suffix))]:
+        for entity_id in [*configured, *day_forecast_sensors(self.hass, tomorrow)]:
             value = self._read_float(entity_id) if entity_id else None
             if value is not None:
                 return value
@@ -956,7 +1052,11 @@ class HomeSaldoRuntime:
         if self._forecast_at is not None and now - self._forecast_at < timedelta(minutes=30) and self._forecast_at.date() == now.date():
             return
         self._forecast_at = now
-        hours = await async_hourly_forecast(self.hass)
+        try:
+            async with asyncio.timeout(DEVICE_TIMEOUT):
+                hours = await async_hourly_forecast(self.hass)
+        except TimeoutError:
+            hours = None
         tomorrow = now.date() + timedelta(days=1)
         self.forecast_tomorrow, self.forecast_tomorrow_source = [], None
         if hours:
@@ -1133,6 +1233,12 @@ class HomeSaldoRuntime:
         ):
             return None
         active, _key, args = self.night
+        if active and is_on is None:
+            return None  # the device is away: the normal rules say so
+        if active and component.ctype == TYPE_CLIMATE_LOAD and not is_on:
+            # Room for the sun is no reason to cool a cool room.
+            if (block := self._climate_not_needed(component)) is not None:
+                return block
         if active:
             component.night_on = True
             return Decision(None if is_on else True, "night_running" if is_on else "night_on", args)
@@ -1264,6 +1370,8 @@ class HomeSaldoRuntime:
     def _decide(
         self, component: ComponentRuntime, now: datetime, is_on: bool | None, signal_kw: float | None
     ) -> Decision:
+        if not is_on and component.ctype == TYPE_CLIMATE_LOAD and component.mode == MODE_AUTO and not self._reachable(component):
+            return Decision(None, "target_unavailable")
         night = self._decide_night(component, is_on)
         if night is not None:
             return night
@@ -1365,6 +1473,22 @@ class HomeSaldoRuntime:
             now, component.mode, is_on, signal_kw, component.switch_rules(), component.memory
         ))
 
+    def _reachable(self, component: ComponentRuntime) -> bool:
+        """Is at least one of its units there?"""
+        states = (self.hass.states.get(entity_id) for entity_id in component.units)
+        return any(state is not None and state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN) for state in states)
+
+    def _climate_not_needed(self, component: ComponentRuntime) -> Decision | None:
+        outside_sensor = component.config.get(CONF_OUTSIDE_SENSOR)
+        return climate_not_needed(
+            component.config.get(CONF_HVAC_MODE, HVAC_COOL),
+            self._read_float(outside_sensor),
+            float(component.rules[RULE_OUTSIDE_LIMIT]),
+            bool(outside_sensor),
+            self._room_temp(component),
+            float(component.rules[RULE_INSIDE_LIMIT]) if RULE_INSIDE_LIMIT in component.rules else None,
+        )
+
     def _room_temp(self, component: ComponentRuntime) -> float | None:
         """The room temperature the air conditioners measure themselves.
 
@@ -1372,7 +1496,7 @@ class HomeSaldoRuntime:
         None when no unit reports it; then only the other conditions count.
         """
         temps = []
-        for entity_id in component.target_entities or [component.target_entity]:
+        for entity_id in component.units or [component.target_entity]:
             state = self.hass.states.get(entity_id) if entity_id else None
             value = state.attributes.get("current_temperature") if state is not None else None
             try:
@@ -1415,60 +1539,136 @@ class HomeSaldoRuntime:
         """Someone else changed what HomeSaldo had on: write it down, and leave it alone for the rest of today."""
         component.memory.last_change = now
         component.hands_off_day = now.date().isoformat()
+        component.units_left = set()  # all of it, not one unit
         text = reason_text(self.lang, key)
         component.reason = text
         component.history.appendleft({"time": now.isoformat(timespec="seconds"), "on": False, "simulated": False, "reason": text})
         await self._async_logbook(component, text)
 
-    def _climate_changed(self, component: ComponentRuntime, now: datetime) -> bool:
-        """Did someone turn the air conditioner off, or change its mode or temperature, while HomeSaldo had it on?"""
-        if not component.active or not component.snapshot or component.simulation:
-            return False
-        # Units take a moment to report what HomeSaldo just asked.
-        last = max((t for t in (component.memory.last_change, component.asked_at) if t is not None), default=None)
-        if last is not None and now - last < timedelta(minutes=2):
-            return False
-        wanted_mode = component.config.get(CONF_HVAC_MODE, HVAC_COOL)
-        for entity_id in component.snapshot:
+    async def _async_device(self, domain: str, service: str, data: dict[str, Any]) -> None:
+        """Ask a device for something and wait for it, but not forever: one slow device must not hold up the rest.
+
+        After the time-out the command itself goes on; HomeSaldo looks again next round.
+        """
+        task = self.hass.async_create_task(self.hass.services.async_call(domain, service, data, blocking=True))
+        done, _waiting = await asyncio.wait({task}, timeout=DEVICE_TIMEOUT)
+        if not done:
+            task.add_done_callback(lambda late: late.cancelled() or late.exception())  # already told; nothing to add
+            raise NoAnswer(f"{data.get('entity_id')}: no answer within {DEVICE_TIMEOUT} s")
+        task.result()
+
+    def _away(self, entity_id: str) -> bool:
+        """There, but not reachable now. An entity that is gone for good is not away."""
+        state = self.hass.states.get(entity_id)
+        if state is None:
+            return er.async_get(self.hass).async_get(entity_id) is not None
+        return state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+
+    def _within_range(self, entity_id: str, temperature: float) -> float:
+        """The wanted temperature, within what this unit can be set to."""
+        state = self.hass.states.get(entity_id)
+        low, high = (state.attributes.get("min_temp"), state.attributes.get("max_temp")) if state is not None else (None, None)
+        if isinstance(low, (int, float)):
+            temperature = max(temperature, float(low))
+        if isinstance(high, (int, float)):
+            temperature = min(temperature, float(high))
+        return temperature
+
+    def _look_at_units(self, component: ComponentRuntime, now: datetime) -> tuple[list[str], list[str]]:
+        """The units HomeSaldo has in hand: which did someone else change, and which never did what was asked?"""
+        changed: list[str] = []
+        lost: list[str] = []
+        climate = component.ctype == TYPE_CLIMATE_LOAD
+        since = component.asked_ago(now)
+        for entity_id, item in component.snapshot.items():
             state = self.hass.states.get(entity_id)
             if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
                 continue
-            if state.state != wanted_mode:
-                return True
-            if component.setpoint_now is not None and state.attributes.get("temperature") is not None:
-                if not self._still_set(state, {"set": component.setpoint_now}):
-                    return True
-        return False
+            shows = state.attributes.get("temperature")
+            if climate:
+                wanted = item.get("kept", component.setpoint_now)
+                modes = component.config.get(CONF_HVAC_MODE, HVAC_COOL), str(item.get("hvac_mode"))
+                before = [item.get("temperature")] + ([component.setpoint_before] if component.setpoint_before is not None else [])
+                if wanted is not None and "kept" not in item:
+                    wanted = self._within_range(entity_id, float(wanted))
+            else:
+                wanted, modes, before = item["set"], (state.state, state.state), [item["before"]]
+                if shows is None:
+                    continue
+            answer = unit_answer(
+                since, entity_id in component.units_seen, state.state, float(shows) if shows is not None else None,
+                modes[0], wanted, modes[1], before, float(state.attributes.get("target_temp_step") or 0),
+            )
+            if answer == "done":
+                component.units_seen.add(entity_id)
+            elif answer == "kept":
+                item["kept"] = float(shows or 0)
+                component.units_seen.add(entity_id)
+            elif answer == "changed":
+                changed.append(entity_id)
+            elif answer == "lost":
+                lost.append(entity_id)
+        return changed, lost
 
-    def _heatpump_changed(self, component: ComponentRuntime) -> bool:
-        """Did someone (or a schedule) change the thermostat while HomeSaldo had raised it?"""
-        for entity_id, item in component.snapshot.items():
+    async def _async_follow_units(self, component: ComponentRuntime, now: datetime) -> None:
+        """Someone changed a thermostat or air conditioner: that wins. The others stay in HomeSaldo's hands."""
+        if not component.active or not component.snapshot or component.simulation:
+            return
+        changed, lost = self._look_at_units(component, now)
+        if not changed and not lost:
+            component.no_answer = component.no_answer and not component.units_seen
+            return
+        for entity_id in (*changed, *lost):
+            component.snapshot.pop(entity_id, None)
+            component.units_seen.discard(entity_id)
+        component.no_answer = bool(lost)
+        component.active = bool(component.snapshot)
+        if not component.active:
+            component.setpoint_now = component.setpoint_before = None
+            component.buffer_on, component.buffer_since = False, None
+        if component.ctype == TYPE_HEATPUMP_LOAD:
+            await self._async_save_boosts()
+        if not changed:
+            return
+        if not component.active:
+            await self._async_hands_off(component, now, "hp_changed" if component.ctype == TYPE_HEATPUMP_LOAD else "climate_changed")
+            return
+        component.units_left.update(changed)
+        component.hands_off_day = now.date().isoformat()
+        for entity_id in changed:
             state = self.hass.states.get(entity_id)
-            if state is not None and state.attributes.get("temperature") is not None and not self._still_set(state, item):
-                return True
-        return False
+            name = str(state.attributes.get("friendly_name") or entity_id) if state is not None else entity_id
+            text = reason_text(self.lang, "unit_changed", {"name": name})
+            component.history.appendleft(
+                {"time": now.isoformat(timespec="seconds"), "on": True, "simulated": False, "reason": text}
+            )
+            await self._async_logbook(component, text)
 
     async def _async_heatpump_start(self, component: ComponentRuntime) -> None:
         """Remember the setpoint, then go a little warmer (or cooler) on the sun. The mode stays."""
         boost = float(component.rules.get(RULE_BOOST, 1.0))
-        component.snapshot = {}
+        component.snapshot, component.units_seen = {}, set()
+        component.asked_at = dt_util.now()
         errors: list[HomeAssistantError] = []
-        for entity_id in component.target_entities:
+        for entity_id in component.units:
             state = self.hass.states.get(entity_id)
             if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
                 continue
             before = state.attributes.get("temperature")
             target = heatpump_boost(state.state, float(before) if before is not None else None, boost)
-            if target is None:
+            if target is None or before is None:
                 continue
+            target = self._within_range(entity_id, target)
+            # Written down before asking: whatever happens in between, HomeSaldo knows what to put back.
+            component.snapshot[entity_id] = {"before": float(before), "set": target}
+            component.active = True
             try:
-                await self.hass.services.async_call(
-                    "climate", "set_temperature", {"entity_id": entity_id, "temperature": target}, blocking=True
-                )
+                await self._async_device("climate", "set_temperature", {"entity_id": entity_id, "temperature": target})
+            except NoAnswer as err:
+                _LOGGER.debug("%s: %s", component.name, err)
             except HomeAssistantError as err:
                 errors.append(err)
-                continue
-            component.snapshot[entity_id] = {"before": float(before), "set": target}  # type: ignore[arg-type]
+                del component.snapshot[entity_id]
         component.active = bool(component.snapshot)
         await self._async_save_boosts()
         if errors and not component.snapshot:
@@ -1476,19 +1676,22 @@ class HomeSaldoRuntime:
 
     async def _async_heatpump_restore(self, component: ComponentRuntime) -> None:
         """Back to the setpoint from before, unless someone changed it meanwhile: then that wins."""
-        left: dict[str, dict[str, Any]] = {}
         errors: list[HomeAssistantError] = []
-        for entity_id, item in component.snapshot.items():
-            if self._still_set(self.hass.states.get(entity_id), item):
+        for entity_id, item in list(component.snapshot.items()):
+            if self._away(entity_id):
+                errors.append(NoAnswer(f"{entity_id}: unavailable"))  # still raised, so remembered
+                continue
+            if self._still_set(self.hass.states.get(entity_id), item) or (
+                entity_id not in component.units_seen and (component.asked_ago(dt_util.now()) or ANSWER_SOON) < ANSWER_SOON
+            ):
                 try:
-                    await self.hass.services.async_call(
-                        "climate", "set_temperature", {"entity_id": entity_id, "temperature": item["before"]}, blocking=True
-                    )
+                    await self._async_device("climate", "set_temperature", {"entity_id": entity_id, "temperature": item["before"]})
                 except HomeAssistantError as err:
-                    left[entity_id] = item
                     errors.append(err)
-        component.snapshot = left
-        component.active = bool(left)
+                    continue
+            del component.snapshot[entity_id]
+            component.units_seen.discard(entity_id)
+        component.active = bool(component.snapshot)
         await self._async_save_boosts()
         if errors:
             raise errors[0]
@@ -1511,11 +1714,9 @@ class HomeSaldoRuntime:
                 continue
             if self._still_set(state, item):
                 try:
-                    await self.hass.services.async_call(
-                        "climate", "set_temperature", {"entity_id": entity_id, "temperature": item["before"]}, blocking=True
-                    )
-                except Exception:  # noqa: BLE001 - try again next round
-                    _LOGGER.exception("Could not put %s back", entity_id)
+                    await self._async_device("climate", "set_temperature", {"entity_id": entity_id, "temperature": item["before"]})
+                except Exception as err:  # noqa: BLE001 - try again next round
+                    _LOGGER.debug("Could not put %s back yet: %s", entity_id, err)
                     continue
             del self._undo_boosts[entity_id]
             changed = True
@@ -1524,27 +1725,33 @@ class HomeSaldoRuntime:
 
     def _claim_kw(self, component: ComponentRuntime, now: datetime) -> float:
         """What this appliance takes from the sun for the ones after it."""
-        if component.power_kw is not None and component.power_kw > 0.01:
-            return float(component.power_kw)
+        power = float(component.power_kw or 0.0)
         if component.simulation and component.mode != MODE_LEAVE and component.simulated_on:
-            return component.expected_kw
-        # HomeSaldo switched it on this very round: its meter does not show it yet. Count what it
+            would = component.expected_kw
+        else:
+            would = 0.0
+        # HomeSaldo switched it on a moment ago: its meter does not show it yet. Count what it
         # usually uses, or the ones after it would think the same sun is still free and go on too.
         # (A charger is left out: in solar mode it follows the sun by itself.)
-        decision = component.last_decision
+        last = component.memory.last_change
         if (
-            component.ctype in (TYPE_SWITCH_LOAD, TYPE_CLIMATE_LOAD, TYPE_HEATPUMP_LOAD)
-            and decision is not None
-            and decision.target_on is True
-            and component.memory.last_change == now
+            not component.simulation
+            and component.ctype in (TYPE_SWITCH_LOAD, TYPE_CLIMATE_LOAD, TYPE_HEATPUMP_LOAD)
+            and (component.active or component.switched_on) and not component.off_pending
+            and last is not None and now - last < ANSWER_SOON
         ):
-            return component.expected_kw
-        return 0.0
+            would = component.expected_kw
+        if self.sources.get(CONF_CONTROL_SIGNAL) == "grid_export" and not self._own_load(component):
+            # What goes to the grid is what is left after everything that already runs: do not subtract that again.
+            return max(0.0, would - power)
+        return max(power, would)
 
     async def async_set_mode(self, component: ComponentRuntime, mode: str, minutes: int | None = None) -> None:
         """Set a mode; with minutes it goes back to automatic by itself after that time."""
         component.mode = mode if mode in component.modes else MODE_AUTO
         component.hands_off_day = None  # a choice in the panel takes over again
+        component.units_left = set()
+        component.no_answer = False
         if component.mode != MODE_AUTO:
             component.checks = []  # its rules do not apply now
         component.mode_until = (
@@ -1574,6 +1781,20 @@ class HomeSaldoRuntime:
 
     async def async_evaluate(self) -> None:
         """One round: read the sources and decide for every component."""
+        async with self._lock:
+            if not self.closed:
+                await self._async_round()
+
+    async def async_close(self) -> None:
+        """Before a reload or removal: let the round of now finish, start no new one, and save."""
+        async with self._lock:
+            self.closed = True
+        if any(c.ctype == TYPE_HEATPUMP_LOAD and c.active for c in self.components.values()):
+            await self._async_save_boosts()
+        await self._async_save_running()
+        await self.async_save_energy()
+
+    async def _async_round(self) -> None:
         self._read_sources()
         now = dt_util.now()
         await self._async_expire_modes(now)
@@ -1643,11 +1864,19 @@ class HomeSaldoRuntime:
                     "snapshot": {entity_id: dict(before) for entity_id, before in component.snapshot.items()},
                     "setpoint_now": component.setpoint_now,
                     "buffer_on": component.buffer_on,
+                    "hvac_mode": component.config.get(CONF_HVAC_MODE, HVAC_COOL),
                 }
-            if component.ctype == TYPE_SWITCH_LOAD and component.switched_on:
-                item["switched_on"] = True
+            if component.ctype == TYPE_SWITCH_LOAD and (component.switched_on or component.off_pending):
+                item["switched_on"] = component.switched_on
+                item["target"] = component.target_entity
+                item["seen_on"] = component.seen_on
+                item["off_pending"] = component.off_pending
+            if component.ctype == TYPE_EV_LOAD and component.ev_plugged_known is not None:
+                item["ev_plugged"] = component.ev_plugged_known
             if component.hands_off_day:
                 item["hands_off_day"] = component.hands_off_day
+            if component.units_left:
+                item["units_left"] = sorted(component.units_left)
             if component.simulation and component.sim_since:
                 item["trial"] = {"since": component.sim_since, "decisions": component.sim_decisions, "v": 2}
             memory = component.notify_memory
@@ -1657,6 +1886,7 @@ class HomeSaldoRuntime:
                     "ran_today": memory.ran_today,
                     "sent_live": memory.sent_live,
                     "sent_morning": memory.sent_morning,
+                    "pressed_at": memory.pressed_at.isoformat() if memory.pressed_at is not None else None,
                 }
             if item:
                 state[subentry_id] = item
@@ -1670,16 +1900,30 @@ class HomeSaldoRuntime:
             if component is None or not isinstance(item, dict):
                 continue
             climate = item.get("climate")
-            if component.ctype == TYPE_CLIMATE_LOAD and isinstance(climate, dict) and isinstance(climate.get("snapshot"), dict):
-                component.snapshot = {str(e): dict(before) for e, before in climate["snapshot"].items() if isinstance(before, dict)}
+            mode = component.config.get(CONF_HVAC_MODE, HVAC_COOL)
+            if (
+                component.ctype == TYPE_CLIMATE_LOAD and isinstance(climate, dict) and isinstance(climate.get("snapshot"), dict)
+                and climate.get("hvac_mode", mode) == mode
+            ):
+                # A unit that no longer belongs to this appliance was put back when the settings changed.
+                component.snapshot = {
+                    str(e): dict(before) for e, before in climate["snapshot"].items()
+                    if isinstance(before, dict) and e in component.target_entities
+                }
+                component.units_seen = set(component.snapshot)
                 component.active = bool(component.snapshot)
                 setpoint = climate.get("setpoint_now")
                 component.setpoint_now = float(setpoint) if isinstance(setpoint, (int, float)) else None
                 component.buffer_on = bool(climate.get("buffer_on")) and component.active
-            if component.ctype == TYPE_SWITCH_LOAD and item.get("switched_on"):
-                component.switched_on = True
+            if component.ctype == TYPE_SWITCH_LOAD and item.get("target", component.target_entity) == component.target_entity:
+                component.switched_on = bool(item.get("switched_on"))
+                component.seen_on = component.switched_on and bool(item.get("seen_on", True))
+                component.off_pending = bool(item.get("off_pending"))
+            if isinstance(item.get("ev_plugged"), bool):
+                component.ev_plugged_known = item["ev_plugged"]
             if item.get("hands_off_day") == today:
                 component.hands_off_day = today
+                component.units_left = {str(e) for e in item.get("units_left") or [] if e in component.target_entities}
             if isinstance(item.get("profile"), dict) and component.profile is None:
                 try:
                     component.profile = PowerProfile(**item["profile"])
@@ -1705,6 +1949,7 @@ class HomeSaldoRuntime:
                 memory.ran_today = bool(notify.get("ran_today"))
                 memory.sent_live = bool(notify.get("sent_live"))
                 memory.sent_morning = bool(notify.get("sent_morning"))
+                memory.pressed_at = dt_util.parse_datetime(str(notify.get("pressed_at") or ""))
         self._running_saved = None  # the first round writes it, with today as the day
 
     async def _async_save_running(self) -> None:
@@ -1719,27 +1964,34 @@ class HomeSaldoRuntime:
     def _account(self, now: datetime) -> None:
         """Add the time since the last round to today's kWh."""
         last, self._last_account = self._last_account, now
-        if last is None or (self.solar_kw is None and self.grid_kw is None):
-            return
-        hours = min((now - last).total_seconds(), 300) / 3600
-        if hours <= 0:
-            return
         day = now.date().isoformat()
         if day != self.today.day:
             self.days = [self.today, *self.days][:14]
             self.today = DayLedger(day)
             self.samples = []
+        # A meter that is away would make the sum wrong (sun without export looks like use): leave that time out.
+        if last is None or not self.sources_complete or (self.solar_kw is None and self.grid_kw is None):
+            return
+        hours = min((now - last).total_seconds(), 300) / 3600
+        if hours <= 0:
+            return
         self._sample(now)
         flows = split_flows(self.solar_kw or 0.0, self.grid_kw or 0.0, self.battery_kw or 0.0)
         appliances = [(c.subentry_id, c.power_kw) for c in self.components.values() if c.power_kw is not None and c.power_kw > 0.01]
+        # In simulation: what it would have taken extra, so without what it really used already.
         simulated = [
-            (c.subentry_id, c.expected_kw or 0.0)
+            (c.subentry_id, extra)
             for c in self.ordered()
             if c.simulation and c.mode == MODE_AUTO and c.simulated_on
+            and (extra := (c.expected_kw or 0.0) - (c.power_kw or 0.0)) > 0.01
         ]
         spread = self.price_buy - (self.price_sell or 0.0) if self.price_buy is not None else None
         self.today.add(hours, flows, appliances, simulated, spread)
-        self._energy_store.async_delay_save(self._energy_data, 120)
+        if self._energy_saved_at is None or now - self._energy_saved_at >= ENERGY_SAVE_EVERY:
+            # Written shortly before the next time, or when Home Assistant stops. Asking for it every round would
+            # push it forward every time, and then it is never written while Home Assistant runs.
+            self._energy_saved_at = now
+            self._energy_store.async_delay_save(self._energy_data, ENERGY_SAVE_EVERY.total_seconds() - 60)
 
     def _sample(self, now: datetime) -> None:
         """Every 5 minutes: sun, house and what each appliance used (or would use)."""
@@ -1771,6 +2023,17 @@ class HomeSaldoRuntime:
         """Today and the days before, for the panel."""
         return {"today": self.today.summary(), "days": [day.summary() for day in self.days[:13]]}
 
+    def rename(self, old: str, new: str) -> None:
+        """An entity got another id: what HomeSaldo has in hand goes on under the new one."""
+        for component in self.components.values():
+            component.config = {
+                key: new if value == old else [new if item == old else item for item in value] if isinstance(value, list) else value
+                for key, value in component.config.items()
+            }
+            component.snapshot = {new if e == old else e: item for e, item in component.snapshot.items()}
+            component.units_left = {new if e == old else e for e in component.units_left}
+        self._undo_boosts = {new if e == old else e: item for e, item in self._undo_boosts.items()}
+
     @property
     def paused_by(self) -> str | None:
         """"switch" when HomeSaldo is off (it touches nothing), else None."""
@@ -1799,52 +2062,84 @@ class HomeSaldoRuntime:
     def _climate_setpoint(self, component: ComponentRuntime) -> float:
         return self.holiday_temp(component) if component.holiday else float(component.rules[RULE_SETPOINT])
 
-    async def async_put_back_all(self) -> None:
-        """HomeSaldo is removed: put back everything it switched itself, so nothing stays on because of it."""
-        for component in self.components.values():
-            if component.simulation or component.mode == MODE_LEAVE:
-                continue  # it switched nothing here
-            try:
-                if component.ctype == TYPE_EV_LOAD:
-                    # The charger back to its own solar mode, with charging allowed: as it works without HomeSaldo.
-                    if component.ev_applied in (EV_STOP, EV_FULL):
-                        await self._async_ev_set(component, EV_SOLAR)
-                elif component.ctype in (TYPE_CLIMATE_LOAD, TYPE_HEATPUMP_LOAD):
-                    if component.active:
-                        await self._async_switch(component, False)
-                elif component.ctype == TYPE_SWITCH_LOAD and component.switched_on:
-                    await self._async_switch(component, False)
-            except Exception as err:  # noqa: BLE001 - one failing device must not stop the others
-                _LOGGER.warning("Removing HomeSaldo: could not put back %s: %s", component.name, err)
-
-    async def _async_holiday_release(self, component: ComponentRuntime, now: datetime) -> None:
-        """Going on holiday: put back what HomeSaldo itself switched on, once; after that, hands off.
-
-        A manual mode is the user's own choice, so that stays as it is.
-        """
-        if component.simulation:
-            component.simulated_on = None
-            return
-        if component.mode != MODE_AUTO:
-            return
+    def _in_hand(self, component: ComponentRuntime) -> bool:
+        """Is something on, changed or stopped now because of HomeSaldo?"""
         if component.ctype in (TYPE_CLIMATE_LOAD, TYPE_HEATPUMP_LOAD):
-            mine = component.active
-        elif component.ctype == TYPE_SWITCH_LOAD:
-            mine = component.switched_on
+            return component.active
+        if component.ctype == TYPE_SWITCH_LOAD:
+            return component.switched_on or component.off_pending
+        return component.ctype == TYPE_EV_LOAD and component.ev_applied in (EV_STOP, EV_FULL)
+
+    async def _async_put_back(self, component: ComponentRuntime) -> None:
+        """One appliance back to how it was without HomeSaldo; a charger to its own solar mode, charging allowed."""
+        if component.ctype == TYPE_EV_LOAD:
+            await self._async_ev_set(component, EV_SOLAR)
+            component.ev_applied = component.ev_action = None
         else:
-            mine = False
-        if not mine:
-            return
-        try:
             await self._async_switch(component, False)
+
+    async def async_put_back_all(self, entry: ConfigEntry | None = None) -> None:
+        """Nothing stays on because of HomeSaldo when it, or an appliance, is removed.
+
+        With the entry as it is now: only the appliances that are gone from it, or that got another device.
+        """
+        now_there = {
+            subentry_id: subentry.data for subentry_id, subentry in (entry.subentries.items() if entry is not None else ())
+        }
+        for component in self.components.values():
+            new = now_there.get(component.subentry_id)
+            if new is not None:
+                same = all(
+                    component.config.get(key) == new.get(key)
+                    for key in (CONF_TARGET_ENTITY, CONF_HVAC_MODE, CONF_MODE_SELECT, CONF_CHARGE_SWITCH)
+                )
+                stays = set(new.get(CONF_TARGET_ENTITIES) or []) if same else set()
+                if same and set(component.snapshot) <= stays:
+                    continue
+                if component.ctype == TYPE_CLIMATE_LOAD:
+                    component.snapshot = {e: item for e, item in component.snapshot.items() if e not in stays}
+            elif component.simulation or component.mode == MODE_LEAVE:
+                continue  # it switched nothing here
+            if not self._in_hand(component):
+                continue
+            try:
+                await self._async_put_back(component)
+            except Exception as err:  # noqa: BLE001 - one failing device must not stop the others
+                _LOGGER.warning("Could not put back %s: %s", component.name, err)
+
+    async def _async_release(self, component: ComponentRuntime, now: datetime, key: str) -> bool:
+        """HomeSaldo steps back (off, on holiday, to simulation): put back what it switched on itself, once.
+
+        A manual mode is the user's own choice, so that stays as it is (in simulation nothing stays on).
+        False when a device did not cooperate.
+        """
+        if not self._in_hand(component) or (component.mode != MODE_AUTO and key != "sim_put_back"):
+            return True
+        if key == "holiday_put_back" and component.ctype == TYPE_EV_LOAD and component.ev_applied != EV_STOP:
+            return True  # a car that charges for the trip goes on
+        if component.ctype == TYPE_SWITCH_LOAD:
+            real = self._target_is_on(component)
+            if real is None and self._away(component.target_entity):
+                return True  # not reachable: as soon as it is back
+            if real is False and component.waiting_for_switch(now) is not True:
+                component.switched_on = component.seen_on = component.off_pending = False
+                return True
+            if component.waiting_for_switch(now) is False:
+                return True  # asked a moment ago
+        again = component.off_pending
+        try:
+            await self._async_put_back(component)
         except Exception as err:  # noqa: BLE001 - one failing device must not stop the loop
             self._failed(component, "put back", err)
-            return
+            return False
         component.failing = False
         component.memory.last_change = now
-        text = reason_text(self.lang, "holiday_put_back")
+        if again:
+            return True  # it did not listen the first time; that is already in the logbook
+        text = reason_text(self.lang, key)
         component.history.appendleft({"time": now.isoformat(timespec="seconds"), "on": False, "simulated": False, "reason": text})
         await self._async_logbook(component, text)
+        return True
 
     async def _async_climate_target(self, component: ComponentRuntime) -> None:
         """Running for HomeSaldo: keep the units at the temperature of now (holiday or normal)."""
@@ -1853,15 +2148,21 @@ class HomeSaldoRuntime:
         want = self._climate_setpoint(component)
         if component.setpoint_now is not None and abs(component.setpoint_now - want) < 0.05:
             return
-        for entity_id in component.target_entities:
-            try:
-                await self.hass.services.async_call(
-                    "climate", "set_temperature", {"entity_id": entity_id, "temperature": want}, blocking=True
-                )
-            except Exception:  # noqa: BLE001 - one unit failing must not stop the others
-                _LOGGER.exception("Could not set %s", entity_id)
-        component.setpoint_now = want
+        await self._async_all_to(component, want)
+
+    async def _async_all_to(self, component: ComponentRuntime, temperature: float) -> None:
+        """All units HomeSaldo has running to another temperature."""
+        component.setpoint_before, component.setpoint_now = component.setpoint_now, temperature
         component.asked_at = dt_util.now()
+        component.units_seen = set()
+        for entity_id, item in component.snapshot.items():
+            item.pop("kept", None)
+            try:
+                await self._async_device(
+                    "climate", "set_temperature", {"entity_id": entity_id, "temperature": self._within_range(entity_id, temperature)}
+                )
+            except Exception as err:  # noqa: BLE001 - one unit failing must not stop the others
+                _LOGGER.warning("Could not set %s: %s", entity_id, err)
 
     async def _async_evaluate_one(self, component: ComponentRuntime, now: datetime, warming_up: bool) -> None:
         """Decide for one appliance, with what the ones before it left over."""
@@ -1874,10 +2175,13 @@ class HomeSaldoRuntime:
             since, decisions = _trial_from_history(component)
             component.sim_since = since or now.date().isoformat()
             component.sim_decisions = decisions
+        if component.simulation:
+            await self._async_release(component, now, "sim_put_back")
         if paused is not None or (holiday is not None and component.holiday is None):
             key = "paused" if paused is not None else "holiday_left"
-            if paused is None:
-                await self._async_holiday_release(component, now)
+            component.simulated_on = None
+            if not await self._async_release(component, now, "off_put_back" if paused is not None else "holiday_put_back"):
+                return  # the card says what went wrong; next round again
             component.last_decision = Decision(None, key, {"name": paused or holiday})
             component.reason = reason_text(self.lang, key, {"name": paused or holiday})
             if component.ctype == TYPE_NOTIFY_LOAD:
@@ -1904,35 +2208,16 @@ class HomeSaldoRuntime:
             await self._async_apply_ev(component, ev_decision, now)
             self._set_ev_checks(component, signal)
             return
-        if component.ctype == TYPE_HEATPUMP_LOAD and component.active and self._heatpump_changed(component):
-            # A schedule or a person changed the thermostat: that wins, HomeSaldo steps back for today.
-            component.snapshot = {}
-            component.active = False
-            await self._async_save_boosts()
-            await self._async_hands_off(component, now, "hp_changed")
-        if component.ctype == TYPE_CLIMATE_LOAD and self._climate_changed(component, now):
-            # Someone turned it off or changed it: that wins. Nothing is put back, and not again today.
-            component.snapshot = {}
-            component.active = False
-            component.setpoint_now = None
-            component.buffer_on, component.buffer_since = False, None
-            await self._async_hands_off(component, now, "climate_changed")
-        if component.ctype == TYPE_SWITCH_LOAD:
-            real = self._target_is_on(component)
-            if real is False and component.switched_on and not component.simulation and component.mode == MODE_AUTO:
-                # HomeSaldo had it on and someone switched it off: not on again today.
-                component.switched_on = False
-                await self._async_hands_off(component, now, "you_off")
-            if real is False:
-                component.switched_on = False  # off again: from now on HomeSaldo decides again
-            elif real and not component.switched_on and not component.simulation and component.mode == MODE_AUTO:
-                # Someone else turned it on (you, a schedule, another automation): HomeSaldo leaves it alone
-                # until it is off again. It only switches off what it switched on itself.
-                component.last_decision = Decision(None, "someone_else_on")
-                component.reason = reason_text(self.lang, "someone_else_on")
+        if component.hands_off_day is not None and component.hands_off_day != now.date().isoformat():
+            component.hands_off_day, component.units_left = None, set()
+        if not warming_up:
+            if component.ctype in (TYPE_CLIMATE_LOAD, TYPE_HEATPUMP_LOAD):
+                await self._async_follow_units(component, now)
+            if component.ctype == TYPE_SWITCH_LOAD and not await self._async_follow_switch(component, now):
                 return
         if (
-            component.hands_off_day == now.date().isoformat()
+            component.hands_off_day is not None
+            and not component.units_left
             and component.mode == MODE_AUTO
             and not component.simulation
             and component.ctype in (TYPE_SWITCH_LOAD, TYPE_CLIMATE_LOAD, TYPE_HEATPUMP_LOAD)
@@ -1946,6 +2231,9 @@ class HomeSaldoRuntime:
         # remembers what it would be and decides from there.
         is_on = self._effective_on(component)
         decision = self._decide(component, now, is_on, signal)
+        if component.off_pending and is_on and decision.target_on is not False:
+            # It never went off, and by now it may stay on: HomeSaldo has it on, as before.
+            component.switched_on, component.seen_on, component.off_pending, component.no_answer = True, True, False, False
         if warming_up and not decision.manual:
             component.reason = reason_text(self.lang, "warmup")
             component.last_decision = Decision(None, "warmup")
@@ -1954,6 +2242,8 @@ class HomeSaldoRuntime:
         self._set_checks(component, now, is_on, signal)
         if component.extra_reason and decision.target_on is True:
             component.reason += " " + component.extra_reason
+        if component.no_answer and not component.failing:
+            component.reason += reason_text(self.lang, "no_answer")
         if component.ctype == TYPE_CLIMATE_LOAD:
             await self._async_buffer(component, signal, now)
             await self._async_climate_target(component)
@@ -1971,6 +2261,34 @@ class HomeSaldoRuntime:
             state = next((self.hass.states.get(e) for e in component.target_entities if self.hass.states.get(e)), None)
             sign = "−" if state is not None and state.state == "cool" else "+"
             component.reason += reason_text(self.lang, "hp_boosted", {"sign": sign, "boost": float(component.rules.get(RULE_BOOST, 1.0))})
+
+    async def _async_follow_switch(self, component: ComponentRuntime, now: datetime) -> bool:
+        """What the switch shows against what HomeSaldo asked of it. False: someone else has it on, leave it alone."""
+        real = self._target_is_on(component)
+        mine = not component.simulation and component.mode == MODE_AUTO
+        if real:
+            if component.switched_on and not component.off_pending:
+                component.seen_on, component.no_answer = True, False
+            elif component.off_pending and component.waiting_for_switch(now) is None:
+                # Still on after a while: when the rules still say off, they ask again now.
+                component.no_answer = True
+                component.memory.below_since = now - component.switch_rules().off_delay
+                component.memory.last_change = None
+            elif not component.switched_on and not component.off_pending and mine:
+                # Someone else turned it on (you, a schedule, another automation): HomeSaldo leaves it alone
+                # until it is off again. It only switches off what it switched on itself.
+                component.last_decision = Decision(None, "someone_else_on")
+                component.reason = reason_text(self.lang, "someone_else_on")
+                return False
+            return True
+        if real is False and component.waiting_for_switch(now) is not True:
+            touched = component.switched_on and component.seen_on and not component.off_pending and not component.came_back_off
+            component.no_answer = (component.switched_on and not component.seen_on) or (component.no_answer and not component.off_pending)
+            component.switched_on = component.seen_on = component.off_pending = component.came_back_off = False
+            if touched and mine:
+                # HomeSaldo had it on and someone switched it off: not on again today.
+                await self._async_hands_off(component, now, "you_off")
+        return True
 
     async def _async_buffer(self, component: ComponentRuntime, signal: float | None, now: datetime) -> None:
         """With a lot of sun, heat or cool a little further; back when the sun drops.
@@ -2005,17 +2323,9 @@ class HomeSaldoRuntime:
         self, component: ComponentRuntime, on: bool, temperature: float, signal: float, now: datetime
     ) -> None:
         component.buffer_on = on
-        component.setpoint_now = temperature
-        component.asked_at = now
         simulated = component.simulation
         if not simulated:
-            for entity_id in component.target_entities:
-                try:
-                    await self.hass.services.async_call(
-                        "climate", "set_temperature", {"entity_id": entity_id, "temperature": temperature}, blocking=True
-                    )
-                except Exception:  # noqa: BLE001 - one unit failing must not stop the others
-                    _LOGGER.exception("Could not set %s", entity_id)
+            await self._async_all_to(component, temperature)
         key = "buffer_start" if on else "buffer_stop"
         text = reason_text(self.lang, key, {"signal": signal, "temp": temperature})
         if simulated:
@@ -2061,7 +2371,7 @@ class HomeSaldoRuntime:
                 component.last_decision = block
                 component.reason = reason_text(self.lang, block.reason, block.args)
                 return
-        component.reason = reason_text(self.lang, key, args) + self._priority_note(component, component.last_decision)
+        component.reason = self._sentence(component, component.last_decision)
         if send:
             await self._async_send(component, notify_text(self.lang, "live", name=component.name, signal=signal or 0.0), now)
 
@@ -2121,7 +2431,7 @@ class HomeSaldoRuntime:
                 component.last_decision = block
                 component.reason = reason_text(self.lang, block.reason, block.args)
                 return
-        component.reason = reason_text(self.lang, key, args) + (self._priority_note(component, component.last_decision) if not press else "")
+        component.reason = reason_text(self.lang, key, args) if press else self._sentence(component, component.last_decision)
         if not press:
             return
         simulated = component.simulation
@@ -2130,7 +2440,9 @@ class HomeSaldoRuntime:
             domain = entity_id.split(".", 1)[0]
             service = {"button": "press", "input_button": "press"}.get(domain, "turn_on")
             try:
-                await self.hass.services.async_call(domain, service, {"entity_id": entity_id}, blocking=True)
+                await self._async_device(domain, service, {"entity_id": entity_id})
+            except NoAnswer as err:
+                _LOGGER.debug("%s: %s", component.name, err)  # pressed; whether it runs shows by itself
             except HomeAssistantError as err:
                 # Not started after all: try again next round, instead of waiting for a program that never began.
                 memory.pressed_at = pressed_before
@@ -2258,16 +2570,21 @@ class HomeSaldoRuntime:
         )
         await self._async_logbook(component, text)
 
-    def _priority_note(self, component: ComponentRuntime, decision: Decision) -> str:
-        if decision.manual or component.claimed_before_kw < 0.05 or "signal" not in decision.args:
-            return ""
+    def _sentence(self, component: ComponentRuntime, decision: Decision) -> str:
+        """The reason. When others go first: how much of the sun is left for it, and who has the rest."""
+        signal = decision.args.get("signal")
+        if decision.manual or component.claimed_before_kw < 0.05 or signal is None or self.signal_kw is None:
+            return reason_text(self.lang, decision.reason, decision.args)
+        left = reason_text(self.lang, "left_of", {"signal": float(signal), "total": float(self.signal_kw)})
         key = "after_higher" if len(component.claimed_by) > 1 else "after_higher_one"
-        return reason_text(self.lang, key, {"names": ", ".join(component.claimed_by), "used": component.claimed_before_kw})
+        return reason_text(self.lang, decision.reason, {**decision.args, "signal": left}) + reason_text(
+            self.lang, key, {"names": ", ".join(component.claimed_by), "used": component.claimed_before_kw}
+        )
 
     async def _async_apply(
         self, component: ComponentRuntime, decision: Decision, is_on: bool | None, now: datetime
     ) -> None:
-        text = reason_text(self.lang, decision.reason, decision.args) + self._priority_note(component, decision)
+        text = self._sentence(component, decision)
         component.last_decision = decision
 
         if decision.target_on is None or decision.target_on == is_on:
@@ -2278,6 +2595,13 @@ class HomeSaldoRuntime:
 
         # In simulation nothing is switched, also not by a manual mode.
         simulated = component.simulation
+        if not simulated and component.ctype == TYPE_SWITCH_LOAD and is_on is None:
+            # A command to a device that is away goes nowhere: wait until it is back.
+            component.last_decision = Decision(None, "target_unavailable", manual=decision.manual)
+            component.reason = reason_text(self.lang, "target_unavailable")
+            return
+        # The same command once more, because the device did not respond: one line in the logbook, not one per try.
+        repeat = component.no_answer and bool(component.history) and component.history[0].get("on") == decision.target_on
         if simulated:
             component.simulated_on = decision.target_on
             text = simulation_prefix(self.lang, decision.target_on) + text
@@ -2293,6 +2617,9 @@ class HomeSaldoRuntime:
         component.memory.last_change = now
         component.memory.below_since = None
         component.reason = text
+        if repeat:
+            component.history[0]["time"] = now.isoformat(timespec="seconds")
+            return
         component.history.appendleft(
             {"time": now.isoformat(timespec="seconds"), "on": decision.target_on, "simulated": simulated, "reason": text}
         )
@@ -2306,6 +2633,22 @@ class HomeSaldoRuntime:
         component.last_decision = Decision(None, decision.reason, decision.args, decision.manual)
         action = decision.action
         simulated = component.simulation
+        if decision.reason == "ev_leave" and not simulated and component.ev_applied == EV_STOP:
+            # Left alone from now on, so not left behind with charging blocked by HomeSaldo.
+            try:
+                await self._async_put_back(component)
+            except Exception as err:  # noqa: BLE001 - next round again
+                self._failed(component, "put back", err)
+                return
+            component.failing = False
+        if component.ev_sync and not simulated and action is not None and action == component.ev_applied:
+            try:
+                await self._async_ev_set(component, action)
+            except Exception as err:  # noqa: BLE001 - next round again
+                self._failed(component, "set the charger of", err)
+                return
+            component.failing = False
+        component.ev_sync = False
         if action is None or action == (component.ev_action if simulated else component.ev_applied):
             if action is not None:
                 component.ev_action = action
@@ -2348,16 +2691,12 @@ class HomeSaldoRuntime:
         async def choose(option: str) -> None:
             state = self.hass.states.get(select) if select else None
             if select and (state is None or state.state != option):
-                await self.hass.services.async_call(
-                    "select", "select_option", {"entity_id": select, "option": option}, blocking=True
-                )
+                await self._async_device("select", "select_option", {"entity_id": select, "option": option})
 
         async def charge(turn_on: bool) -> None:
             state = self.hass.states.get(switch) if switch else None
             if switch and (state is None or (state.state == STATE_ON) != turn_on):
-                await self.hass.services.async_call(
-                    "switch", "turn_on" if turn_on else "turn_off", {"entity_id": switch}, blocking=True
-                )
+                await self._async_device("switch", "turn_on" if turn_on else "turn_off", {"entity_id": switch})
 
         solar = component.config.get(CONF_SOLAR_OPTION) or DEFAULT_SOLAR_OPTION
         if action == EV_STOP:
@@ -2385,84 +2724,94 @@ class HomeSaldoRuntime:
                 await self._async_climate_restore(component)
             return
         domain = component.target_entity.split(".", 1)[0]
-        await self.hass.services.async_call(
-            domain, "turn_on" if turn_on else "turn_off", {"entity_id": component.target_entity}, blocking=True
-        )
-        component.switched_on = turn_on
+        # Written down before asking, because the answer may come before the call is done. When the call
+        # fails it stays written down: a switch that does react after all is HomeSaldo's, not someone else's.
+        component.came_back_off = False
+        component.asked_at = dt_util.now()
+        if turn_on:
+            component.switched_on, component.seen_on, component.off_pending = True, False, False
+        else:
+            component.off_pending = self._target_is_on(component) is not False
+            component.switched_on = component.seen_on = False
+        try:
+            await self._async_device(domain, "turn_on" if turn_on else "turn_off", {"entity_id": component.target_entity})
+        except Exception:
+            component.asked_at = None  # nothing to wait for: again next round
+            raise
 
     async def _async_climate_start(self, component: ComponentRuntime) -> None:
         """Remember how each unit was, then cool or heat at the setpoint."""
         hvac_mode = component.config.get(CONF_HVAC_MODE, HVAC_COOL)
         setpoint = self._climate_setpoint(component)
-        component.setpoint_now = setpoint
-        component.snapshot = {}
+        component.setpoint_now, component.setpoint_before = setpoint, None
+        component.snapshot, component.units_seen = {}, set()
+        component.asked_at = dt_util.now()
         errors: list[HomeAssistantError] = []
-        for entity_id in component.target_entities:
+        for entity_id in component.units:
             state = self.hass.states.get(entity_id)
             if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
                 continue
-            before = {"hvac_mode": state.state, "temperature": state.attributes.get("temperature")}
+            # Written down before asking: whatever happens in between, HomeSaldo knows what to put back.
+            component.snapshot[entity_id] = {"hvac_mode": state.state, "temperature": state.attributes.get("temperature")}
+            component.active = True
             changed = False
             try:
                 if state.state != hvac_mode:
                     # Not every integration switches the mode from set_temperature (generic_thermostat
                     # ignores the hvac_mode there), so the mode goes first, on its own.
-                    await self.hass.services.async_call(
-                        "climate", "set_hvac_mode", {"entity_id": entity_id, "hvac_mode": hvac_mode}, blocking=True
-                    )
+                    await self._async_device("climate", "set_hvac_mode", {"entity_id": entity_id, "hvac_mode": hvac_mode})
                     changed = True
-                await self.hass.services.async_call(
+                await self._async_device(
                     "climate",
                     "set_temperature",
-                    {"entity_id": entity_id, "temperature": setpoint, "hvac_mode": hvac_mode},
-                    blocking=True,
+                    {"entity_id": entity_id, "temperature": self._within_range(entity_id, setpoint), "hvac_mode": hvac_mode},
                 )
             except HomeAssistantError as err:
-                # The others go on. Only units really changed are put back later.
+                # The others go on. Only units that did or may have changed are put back later.
                 errors.append(err)
-                if not changed:
-                    continue
-            component.snapshot[entity_id] = before
+                if not changed and not isinstance(err, NoAnswer):
+                    del component.snapshot[entity_id]
+        component.active = bool(component.snapshot)
         if errors and not component.snapshot:
             raise errors[0]
-        component.active = True
-        component.asked_at = dt_util.now()
 
     async def _async_climate_restore(self, component: ComponentRuntime) -> None:
         """Put each unit back the way it was before HomeSaldo started."""
-        left: dict[str, dict[str, Any]] = {}
         errors: list[HomeAssistantError] = []
-        for entity_id, before in component.snapshot.items():
+        for entity_id, before in list(component.snapshot.items()):
+            if self._away(entity_id):
+                errors.append(NoAnswer(f"{entity_id}: unavailable"))
+                continue
+            mode = before.get("hvac_mode") or "off"
+            temperature = before.get("temperature")
+            now_state = self.hass.states.get(entity_id)
             try:
-                if before.get("temperature") is not None and before.get("hvac_mode") not in (None, "off"):
-                    now_state = self.hass.states.get(entity_id)
-                    if now_state is not None and now_state.state != before["hvac_mode"]:
-                        # Same as at the start: the mode on its own first, for units that ignore it below.
-                        await self.hass.services.async_call(
-                            "climate", "set_hvac_mode", {"entity_id": entity_id, "hvac_mode": before["hvac_mode"]},
-                            blocking=True,
-                        )
-                    await self.hass.services.async_call(
-                        "climate",
-                        "set_temperature",
-                        {"entity_id": entity_id, "temperature": before["temperature"], "hvac_mode": before["hvac_mode"]},
-                        blocking=True,
-                    )
+                if mode == "off":
+                    if temperature is not None:
+                        # Its own temperature first, for when you switch it on yourself. Off matters most, so that always follows.
+                        try:
+                            await self._async_device("climate", "set_temperature", {"entity_id": entity_id, "temperature": temperature})
+                        except HomeAssistantError as err:
+                            _LOGGER.debug("%s kept its temperature: %s", entity_id, err)
+                    await self._async_device("climate", "set_hvac_mode", {"entity_id": entity_id, "hvac_mode": "off"})
                 else:
-                    await self.hass.services.async_call(
-                        "climate", "set_hvac_mode", {"entity_id": entity_id, "hvac_mode": before.get("hvac_mode") or "off"},
-                        blocking=True,
-                    )
+                    if temperature is None or (now_state is not None and now_state.state != mode):
+                        # Same as at the start: the mode on its own first, for units that ignore it below.
+                        await self._async_device("climate", "set_hvac_mode", {"entity_id": entity_id, "hvac_mode": mode})
+                    if temperature is not None:
+                        await self._async_device(
+                            "climate", "set_temperature", {"entity_id": entity_id, "temperature": temperature, "hvac_mode": mode}
+                        )
             except HomeAssistantError as err:
-                left[entity_id] = before
                 errors.append(err)
+                continue
+            del component.snapshot[entity_id]
+            component.units_seen.discard(entity_id)
         if errors:
             # The ones that failed stay remembered, so the next round puts them back too.
-            component.snapshot = left
             raise errors[0]
-        component.snapshot = {}
         component.active = False
-        component.setpoint_now = None
+        component.setpoint_now = component.setpoint_before = None
         component.buffer_on, component.buffer_since = False, None
 
     async def _async_learn_job(self, _now: datetime | None = None) -> None:
@@ -2657,6 +3006,8 @@ class HomeSaldoRuntime:
             "battery_kw": self.battery_kw,
             "battery_soc": self.battery_soc,
             "house_kw": self.house_kw,
+            # False while a solar or grid sensor gives no value: then the panel says so, instead of drawing zeros.
+            "measured": self.sources_complete,
             "base_kw": self.base_kw,
             "learned": self.learned_at.isoformat() if self.learned_at else None,
             "has_battery": bool(self.sources.get(CONF_BATTERY_POWER) or self.sources.get(CONF_BATTERY_SOC)),

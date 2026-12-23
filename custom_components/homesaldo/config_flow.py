@@ -34,6 +34,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
+    entry_sources,
     CONF_HOLIDAY_KEEP,
     CONF_HOLIDAY_TEMP,
     COMPONENT_TYPES,
@@ -228,9 +229,9 @@ class HomeSaldoConfigFlow(ConfigFlow, domain=DOMAIN):
         entry = self._get_reconfigure_entry()
         if user_input is not None:
             return self.async_update_and_abort(
-                entry, options={**entry.options, **user_input}, reason="reconfigure_successful"
+                entry, options=user_input, reason="reconfigure_successful"
             )
-        current = {**entry.data, **entry.options}
+        current = entry_sources(entry)
         return self.async_show_form(step_id="reconfigure", data_schema=_sources_schema(current))
 
     @staticmethod
@@ -250,7 +251,7 @@ class HomeSaldoOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             return self.async_create_entry(data=user_input)
-        current = {**self.config_entry.data, **self.config_entry.options}
+        current = entry_sources(self.config_entry)
         return self.async_show_form(step_id="init", data_schema=_sources_schema(current))
 
 

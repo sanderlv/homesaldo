@@ -7,6 +7,7 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 
 from . import HomeSaldoConfigEntry
+from .const import entry_sources
 from .tips import collect_tips
 
 
@@ -15,7 +16,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: HomeSal
     runtime = entry.runtime_data
     return {
         "version": entry.version,
-        "sources": {**entry.data, **entry.options},
+        "sources": entry_sources(entry),
         "hub": runtime.as_dict(),
         "order": runtime.order,
         "energy_today": runtime.today.summary(),

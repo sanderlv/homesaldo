@@ -75,6 +75,10 @@ def _minutes(delta: timedelta) -> int:
     return int(delta.total_seconds() // 60)
 
 
+# Without any sun or grid reading a load that runs goes off after this long (or its own off delay, if longer).
+SIGNAL_LOST_OFF = timedelta(minutes=15)
+
+
 def decide_switch_load(
     now: datetime,
     mode: str,
@@ -91,9 +95,8 @@ def decide_switch_load(
 
     if is_on is None:
         return Decision(None, "target_unavailable")
-    if signal_kw is None:
-        return Decision(None, "signal_unavailable")
 
+    # The time window comes first: its end counts too when the sun cannot be measured.
     window = {"start": rules.window_start, "end": rules.window_end}
     if not in_window(now.time(), rules.window_start, rules.window_end):
         memory.below_since = None
@@ -102,6 +105,16 @@ def decide_switch_load(
         return Decision(None, "outside_window", window)
 
     since_change = now - memory.last_change if memory.last_change else None
+
+    if signal_kw is None:
+        if not is_on:
+            return Decision(None, "signal_unavailable")
+        # On, and no idea whether the sun still shines: wait a moment, then off. It must not run on the grid unseen.
+        memory.below_since = memory.below_since or now
+        gone_for, wait = now - memory.below_since, max(rules.off_delay, SIGNAL_LOST_OFF)
+        if gone_for >= wait and (since_change is None or since_change >= rules.min_on):
+            return Decision(False, "signal_lost_off", {"minutes": _minutes(gone_for)})
+        return Decision(None, "signal_lost", {"minutes": max(1, _minutes(wait - gone_for))})
 
     if is_on:
         if signal_kw < rules.off_below_kw:
@@ -144,6 +157,75 @@ def decide_switch_load(
     return Decision(None, "off_too_little_sun", {"signal": signal_kw, "limit": rules.on_above_kw})
 
 
+def climate_not_needed(
+    hvac_mode: str,
+    outside_c: float | None,
+    outside_limit_c: float,
+    has_outside_sensor: bool,
+    inside_c: float | None = None,
+    inside_limit_c: float | None = None,
+) -> Decision | None:
+    """Why the air conditioners need not start: the room or the day is already cool (or warm) enough."""
+    cooling = hvac_mode == HVAC_COOL
+    if inside_c is not None and inside_limit_c is not None:
+        needed = inside_c > inside_limit_c if cooling else inside_c < inside_limit_c
+        if not needed:
+            return Decision(
+                None,
+                "inside_cool_enough" if cooling else "inside_warm_enough",
+                {"inside": inside_c, "limit": inside_limit_c},
+            )
+    if has_outside_sensor:
+        if outside_c is None:
+            return Decision(None, "outside_unavailable")
+        warm_enough = outside_c > outside_limit_c if cooling else outside_c < outside_limit_c
+        if not warm_enough:
+            return Decision(
+                None,
+                "outside_too_cold" if cooling else "outside_too_warm",
+                {"outside": outside_c, "limit": outside_limit_c},
+            )
+    return None
+
+
+# Units take a moment to report what they were asked, and some only ask their cloud every few minutes.
+ANSWER_SOON = timedelta(minutes=2)
+ANSWER_LATEST = timedelta(minutes=10)
+
+
+def unit_answer(
+    since: timedelta | None,
+    seen: bool,
+    mode: str,
+    temperature: float | None,
+    asked_mode: str,
+    asked: float | None,
+    before_mode: str,
+    before: list[float | None],
+    step: float = 0.0,
+) -> str:
+    """What a thermostat or air conditioner did with what HomeSaldo asked.
+
+    done: it stands as asked. waiting: it still stands as it was, give it time. lost: it never did it.
+    kept: it runs, but holds on to a temperature of its own. changed: someone else changed it.
+    """
+    close = max(0.05, step * 0.99)
+
+    def near(value: float | None) -> bool:
+        return value is None or temperature is None or abs(temperature - value) < close
+
+    if mode == asked_mode and near(asked):
+        return "done"
+    if seen:
+        return "changed" if since is None or since >= ANSWER_SOON else "waiting"
+    as_it_was = mode in (asked_mode, before_mode) and (near(asked) or any(near(value) for value in before))
+    if since is not None and since < (ANSWER_LATEST if as_it_was else ANSWER_SOON):
+        return "waiting"
+    if not as_it_was:
+        return "changed"
+    return "kept" if mode == asked_mode and before_mode != asked_mode else "lost"
+
+
 def decide_climate_load(
     now: datetime,
     mode: str,
@@ -170,26 +252,10 @@ def decide_climate_load(
             return Decision(False, "leave_restore", manual=True)
         return Decision(None, "leave_alone", manual=True)
 
-    cooling = hvac_mode == HVAC_COOL
-    if not active and inside_c is not None and inside_limit_c is not None:
-        needed = inside_c > inside_limit_c if cooling else inside_c < inside_limit_c
-        if not needed:
-            return Decision(
-                None,
-                "inside_cool_enough" if cooling else "inside_warm_enough",
-                {"inside": inside_c, "limit": inside_limit_c},
-            )
-
-    if not active and has_outside_sensor:
-        if outside_c is None:
-            return Decision(None, "outside_unavailable")
-        warm_enough = outside_c > outside_limit_c if cooling else outside_c < outside_limit_c
-        if not warm_enough:
-            return Decision(
-                None,
-                "outside_too_cold" if cooling else "outside_too_warm",
-                {"outside": outside_c, "limit": outside_limit_c},
-            )
+    if not active:
+        block = climate_not_needed(hvac_mode, outside_c, outside_limit_c, has_outside_sensor, inside_c, inside_limit_c)
+        if block is not None:
+            return block
 
     return decide_switch_load(now, MODE_AUTO, active, signal_kw, rules, memory)
 
@@ -269,11 +335,8 @@ def busy_from(state: str | None, unit: str | None) -> bool | None:
         return True
     if word in ("off", "false", "idle", "standby", "finished", "done", "ready", "inactive", "error"):
         return False
-    try:
-        value = float(state)
-    except ValueError:
-        return None
-    return value / (1000 if unit == "W" else 1) > 0.05
+    value, factor = reading(state), kw_factor(unit)
+    return value * factor > 0.05 if value is not None and factor is not None else None
 
 
 def solar_window(
@@ -392,17 +455,20 @@ def decide_remote_start(
         return False, "rs_running", {}
     if mode == MODE_OFF:
         return False, "rs_off", {}
-    if memory.pressed_at is not None:
-        if ready is None and memory.pressed_at.date() == now.date():
-            return False, "rs_pressed", {}
-        if now - memory.pressed_at < timedelta(minutes=10):
-            return False, "rs_pressed", {}
+    if memory.pressed_at is not None and now - memory.pressed_at < timedelta(minutes=10):
+        return False, "rs_pressed", {}
     if ready is False:
         # The sun timer keeps running: not made ready, a message may say it is a good moment.
         return False, "rs_done_today" if memory.ran_today else "rs_not_ready", {}
     if mode == MODE_ON:
         memory.pressed_at = now
         return True, "rs_start_now", {}
+    if ready is None:
+        # It does not say whether it is ready, so by itself HomeSaldo presses at most once a day.
+        if memory.ran_today:
+            return False, "rs_ran_today", {}
+        if memory.pressed_at is not None and memory.pressed_at.date() == now.date():
+            return False, "rs_pressed_today", {}
     if not in_window(now.time(), window_start, window_end):
         memory.above_since = None
         return False, "rs_wait_window_latest" if latest is not None else "rs_wait_window", {"start": window_start, "latest": latest}
@@ -807,13 +873,13 @@ class DayLedger:
         """Rounded totals and the shares that matter."""
         t = self.totals
         solar, exported, imported, house = (t.get(k, 0.0) for k in ("solar", "exported", "imported", "house"))
-        used = max(0.0, solar - exported)
         sun_house, sun_battery, battery_house, grid_house = (
             t.get(k, 0.0) for k in ("sun_house", "sun_battery", "battery_house", "grid_house")
         )
         # The rest follows from the same totals, so every bar adds up: the sun went to the house, the battery
         # or the grid; the grid's share went to the house or the battery; the battery's to the house or the grid.
         sun_grid = max(0.0, solar - sun_house - sun_battery)
+        used = solar - sun_grid
         return {
             "day": self.day,
             "solar": round(solar, 2),
@@ -832,7 +898,6 @@ class DayLedger:
             "grid_house": round(grid_house, 2),
             "grid_battery": round(max(0.0, imported - grid_house), 2),
             "self_consumption": round(100 * used / solar) if solar > 0.05 else None,
-            "self_sufficiency": round(100 * (1 - imported / house)) if house > 0.05 else None,
             "appliances": {
                 key: {name: round(value, 2) for name, value in entry.items()} for key, entry in self.appliances.items()
             },

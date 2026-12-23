@@ -40,7 +40,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: HomeSaldoConfigEntry) -> bool:
     """Set up HomeSaldo from a config entry."""
-    hass.data.pop(DATA_UNLOADED, None)
+    before: HomeSaldoRuntime | None = hass.data.pop(DATA_UNLOADED, None)
+    if before is not None:
+        # The settings changed: an appliance that is gone, or that got another device, is put back first.
+        await before.async_put_back_all(entry)
     runtime = HomeSaldoRuntime(hass, entry)
     entry.runtime_data = runtime
     # The HomeSaldo device first: each appliance's device links to it by its device id.
@@ -86,6 +89,7 @@ def _follow_renames(
         old, new = data.get("old_entity_id"), data.get("entity_id")
         if data.get("action") != "update" or not old or not new or old == new:
             return
+        entry.runtime_data.rename(old, new)
         if (options := _renamed(entry.options, old, new)) is not None:
             hass.config_entries.async_update_entry(entry, options=options)
         if (entry_data := _renamed(entry.data, old, new)) is not None:
@@ -132,8 +136,8 @@ async def _async_reload(hass: HomeAssistant, entry: HomeSaldoConfigEntry) -> Non
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: HomeSaldoConfigEntry) -> bool:
-    """Unload a config entry; keep today's kWh."""
-    await entry.runtime_data.async_save_energy()
+    """Unload a config entry; keep today's kWh and what is running."""
+    await entry.runtime_data.async_close()
     # Kept until the next start: if this unload is a removal, async_remove_entry still knows what to put back.
     hass.data[DATA_UNLOADED] = entry.runtime_data
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

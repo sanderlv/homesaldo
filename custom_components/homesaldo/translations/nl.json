@@ -8,7 +8,7 @@
           "solar_sensors": "Sensoren zonnevermogen",
           "grid_sensor": "Sensor netvermogen",
           "grid_import_positive": "Afnemen van het net is positief",
-          "control_signal": "Waar de spelregels naar kijken",
+          "control_signal": "Waar de regels naar kijken",
           "battery_soc_sensor": "Batterijlading (%)",
           "battery_power_sensor": "Batterijvermogen",
           "battery_charge_positive": "Laden van de batterij is positief",
@@ -57,7 +57,7 @@
           "solar_sensors": "Sensoren zonnevermogen",
           "grid_sensor": "Sensor netvermogen",
           "grid_import_positive": "Afnemen van het net is positief",
-          "control_signal": "Waar de spelregels naar kijken",
+          "control_signal": "Waar de regels naar kijken",
           "battery_soc_sensor": "Batterijlading (%)",
           "battery_power_sensor": "Batterijvermogen",
           "battery_charge_positive": "Laden van de batterij is positief",
@@ -114,7 +114,7 @@
           "solar_sensors": "Sensoren zonnevermogen",
           "grid_sensor": "Sensor netvermogen",
           "grid_import_positive": "Afnemen van het net is positief",
-          "control_signal": "Waar de spelregels naar kijken",
+          "control_signal": "Waar de regels naar kijken",
           "battery_soc_sensor": "Batterijlading (%)",
           "battery_power_sensor": "Batterijvermogen",
           "battery_charge_positive": "Laden van de batterij is positief",
@@ -325,7 +325,7 @@
       "options": {
         "switch_load": "Schakelaar: aan en uit op zon",
         "climate_load": "Klimaat: koelen of verwarmen op zon",
-        "ev_load": "Laadpunt: laden op zon, met een minimum in de nacht",
+        "ev_load": "Laadpaal: laden op zon, met een minimum in de nacht",
         "notify_load": "Melding: laat weten als de zon er is (wasmachine, droger)",
         "heatpump_load": "Warmtepomp: iets warmer (of koeler) op zonnestroom"
       }
