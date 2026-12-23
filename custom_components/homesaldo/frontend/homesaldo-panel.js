@@ -6,7 +6,7 @@ const TEXTS = {
     subtitle: "Net metering, settled at home",
     sect: {
       status: "System status", attention: "Attention points", tips: "Tips", flow: "Where your power goes now", appliances: "Appliances",
-      order: "Who gets the sun first?", sunNow: "Who has enough sun now?", today: "Today", tomorrow: "Tomorrow", report: "In simulation", ownSun: "What your appliances used today",
+      order: "What gets the sun first?", sunNow: "What has enough sun now?", today: "Today", tomorrow: "Tomorrow", report: "In simulation", ownSun: "What your appliances used today",
       sources: "Energy sources", battery: "Home battery", notifications: "Notifications", night: "Room for the sun",
       behaviour: "Language", holiday: "Holiday", backup: "Backup", explain: "Explained", price: "Power price",
     },
@@ -337,7 +337,7 @@ const TEXTS = {
     subtitle: "Salderen doen we voortaan zelf",
     sect: {
       status: "Systeemstatus", attention: "Aandachtspunten", tips: "Tips", flow: "Waar je stroom nu heen gaat", appliances: "Verbruikers",
-      order: "Wie krijgt de zon eerst?", sunNow: "Wie heeft er nu genoeg zon?", today: "Vandaag", tomorrow: "Morgen", report: "In simulatie", ownSun: "Wat je verbruikers vandaag gebruikten",
+      order: "Wat krijgt de zon eerst?", sunNow: "Wat heeft nu genoeg zon?", today: "Vandaag", tomorrow: "Morgen", report: "In simulatie", ownSun: "Wat je verbruikers vandaag gebruikten",
       sources: "Energiebronnen", battery: "Thuisbatterij", notifications: "Meldingen", night: "Ruimte voor de zon",
       behaviour: "Taal", holiday: "Vakantie", backup: "Back-up", explain: "Uitleg", price: "Stroomprijs",
     },
@@ -540,8 +540,8 @@ const TEXTS = {
       forecast_today: "Zonverwachting vandaag, kWh (optioneel)", forecast_tomorrow: "Zonverwachting morgen, kWh (optioneel)",
       night_start: "Nachtladen vanaf", night_end: "Nachtladen tot", unplug: "Als de kabel eruit gaat",
     },
-    orderHelp: "Niet genoeg zon voor alles? Dan gaat wie hoger staat voor. Sleep ≡ om de volgorde te wijzigen, tik op een verbruiker voor zijn regels. Het oogje toont of verbergt hem op het dashboard.",
-    orderHelpView: "Niet genoeg zon voor alles? Dan gaat wie hoger staat voor. Tik op een verbruiker voor zijn regels. Alleen een beheerder kan de volgorde wijzigen.",
+    orderHelp: "Niet genoeg zon voor alles? Dan gaat voor wat hoger staat. Sleep ≡ om de volgorde te wijzigen, tik op een verbruiker voor zijn regels. Het oogje toont of verbergt hem op het dashboard.",
+    orderHelpView: "Niet genoeg zon voor alles? Dan gaat voor wat hoger staat. Tik op een verbruiker voor zijn regels. Alleen een beheerder kan de volgorde wijzigen.",
     sunChart: {
       signalSun: "Zon", signalExport: "Overschot", rest: "Rest van het huis", free: "Over", freeTo: "naar de batterij of het net", on: "aan", charging: "laadt", sent: "melding gestuurd",
       short: (kw) => `${kw} kW tekort`, waits: "wacht", sim: "simulatie", noSignal: "Nu geen meting van de zon.",

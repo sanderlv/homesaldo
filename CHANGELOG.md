@@ -3,6 +3,7 @@
 ## Next
 
 - The card with the flows and circles is called **Where your power goes now**. It shows power at this moment (kW); the card above it shows today (kWh).
+- Appliances are a *what*, not a *who*: **What has enough sun now?** and **What gets the sun first?**
 
 ## 0.35.0b3
 
