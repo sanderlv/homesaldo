@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.35.1b1
+## 0.35.1
 
-A last check of everything before 1 January.
+A last check of everything before 1 January. Tested as 0.35.1b1. Your settings and numbers stay as they are.
 
 - **Error messages are visible** when saving fails with a window open, and say which field is still empty.
 - **An air conditioner or heat pump without a device** can no longer be saved.
