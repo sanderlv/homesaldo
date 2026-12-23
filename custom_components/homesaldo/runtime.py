@@ -1789,10 +1789,13 @@ class HomeSaldoRuntime:
         """Before a reload or removal: let the round of now finish, start no new one, and save."""
         async with self._lock:
             self.closed = True
-        if any(c.ctype == TYPE_HEATPUMP_LOAD and c.active for c in self.components.values()):
-            await self._async_save_boosts()
-        await self._async_save_running()
-        await self.async_save_energy()
+        try:
+            if any(c.ctype == TYPE_HEATPUMP_LOAD and c.active for c in self.components.values()):
+                await self._async_save_boosts()
+            await self._async_save_running()
+            await self.async_save_energy()
+        except Exception:  # noqa: BLE001 - not being able to save must not keep HomeSaldo from stopping
+            _LOGGER.exception("Could not save everything before stopping")
 
     async def _async_round(self) -> None:
         self._read_sources()

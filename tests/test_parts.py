@@ -340,6 +340,7 @@ async def test_putting_back_covers_every_kind_and_survives_a_failure(hass: HomeA
         await runtime.async_put_back_all()
     ev_set.assert_awaited_once_with(car, "solar")
     assert switched == [(airco, False)]
+    runtime.components = {}  # the stand-ins cannot be saved when HomeSaldo stops
 
 
 async def test_the_dashboard_names_who_goes_next(hass: HomeAssistant) -> None:
