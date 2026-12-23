@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.35.0
+
+The same HomeSaldo, easier to read and safer. Tested as 0.35.0b1 to 0.35.0b4. Your settings and numbers stay as they are.
+
+- **Nothing stays on by accident**: when a sensor disappears, you turn HomeSaldo off, you remove an appliance or a command gets lost, what HomeSaldo switched on is put back.
+- **Better decisions** with export to the grid, after a restart, with remote start, air conditioners and the car.
+- **A simpler dashboard**: one sentence says what happens now, today has its own card, and everything is said once.
+- **Plain words**: *simulation* instead of trial period, *Air conditioner* instead of Climate, *the sun* instead of your sun.
+- **In simulation a tile shows what the appliance really does**, with what HomeSaldo would have done under it.
+- **Points of attention** are only there when something is wrong. Tips stand calmly at the bottom, and *Ready to go live* shows with the appliance.
+
 ## 0.35.0b4
 
 Beta. Clearer words, and what you see is what really happens.
