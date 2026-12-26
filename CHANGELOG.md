@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.35.2b1
+
+- **A coffee cup at the top right** of the panel, for who wants to support HomeSaldo on Ko-fi.
+
 ## 0.35.1
 
 A last check of everything before 1 January. Tested as 0.35.1b1. Your settings and numbers stay as they are.

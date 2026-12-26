@@ -169,6 +169,7 @@ const TEXTS = {
     },
     simulation: "Simulation", simulationHelp: { on: "HomeSaldo shows what it would do, but does not do it.", off: "HomeSaldo does it for real." },
     pickFirst: (what) => `Choose first: ${what}.`,
+    coffee: "Buy me a coffee (Ko-fi)",
     offAboveOn: (kw) => `The number for Off is higher than the one for On. HomeSaldo uses ${kw} kW for Off too.`,
     add: "Add appliance", edit: "Change", remove: "Remove", save: "Save", cancel: "Cancel",
     confirmRemove: (n) => `Remove ${n}? Its settings are deleted. If HomeSaldo has it on now, it first goes back to how it was.`,
@@ -503,6 +504,7 @@ const TEXTS = {
     },
     simulation: "Simulatie", simulationHelp: { on: "HomeSaldo laat zien wat hij zou doen, maar doet het niet.", off: "HomeSaldo doet het echt." },
     pickFirst: (what) => `Kies eerst: ${what}.`,
+    coffee: "Trakteer op een koffie (Ko-fi)",
     offAboveOn: (kw) => `Het getal bij Uit is hoger dan dat bij Aan. HomeSaldo rekent daarom ook voor Uit met ${kw} kW.`,
     add: "Verbruiker toevoegen", edit: "Wijzigen", remove: "Verwijderen", save: "Opslaan", cancel: "Annuleren",
     confirmRemove: (n) => `${n} verwijderen? De instellingen gaan weg. Heeft HomeSaldo hem nu aan staan, dan gaat hij eerst terug naar hoe hij stond.`,
@@ -682,6 +684,8 @@ const UI2 = {"dashboard": "M19,5V7H15V5H19M9,5V11H5V5H9M19,13V19H15V13H19M9,17V1
 Object.assign(UI2, {"cash": "M5,6H23V18H5V6M14,9A3,3 0 0,1 17,12A3,3 0 0,1 14,15A3,3 0 0,1 11,12A3,3 0 0,1 14,9M9,8A2,2 0 0,1 7,10V14A2,2 0 0,1 9,16H19A2,2 0 0,1 21,14V10A2,2 0 0,1 19,8H9M1,10H3V20H19V22H1V10Z", "beach": "M15,18.54C17.13,18.21 19.5,18 22,18V22H5C5,21.35 8.2,19.86 13,18.9V12.4C12.16,12.65 11.45,13.21 11,13.95C10.39,12.93 9.27,12.25 8,12.25C6.73,12.25 5.61,12.93 5,13.95C5.03,10.37 8.5,7.43 13,7.04V7A1,1 0 0,1 14,6A1,1 0 0,1 15,7V7.04C19.5,7.43 22.96,10.37 23,13.95C22.39,12.93 21.27,12.25 20,12.25C18.73,12.25 17.61,12.93 17,13.95C16.55,13.21 15.84,12.65 15,12.39V18.54M7,2A5,5 0 0,1 2,7V2H7Z", "translate": "M12.87,15.07L10.33,12.56L10.36,12.53C12.1,10.59 13.34,8.36 14.07,6H17V4H10V2H8V4H1V6H12.17C11.5,7.92 10.44,9.75 9,11.35C8.07,10.32 7.3,9.19 6.69,8H4.69C5.42,9.63 6.42,11.17 7.67,12.56L2.58,17.58L4,19L9,14L12.11,17.11L12.87,15.07M18.5,10H16.5L12,22H14L15.12,19H19.87L21,22H23L18.5,10M15.88,17L17.5,12.67L19.12,17H15.88Z"});
 Object.assign(UI2, {"clock": "M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z", "leaf": "M17,8C8,10 5.9,16.17 3.82,21.34L5.71,22L6.66,19.7C7.14,19.87 7.64,20 8,20C19,20 22,3 22,3C21,5 14,5.25 9,6.25C4,7.25 2,11.5 2,13.5C2,15.5 3.75,17.25 3.75,17.25C7,8 17,8 17,8Z", "cal": "M7,10H12V15H7M19,19H5V8H19M19,3H18V1H16V3H8V1H6V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3Z"});
 Object.assign(UI2, {"flask": "M5,19A1,1 0 0,0 6,20H18A1,1 0 0,0 19,19C19,18.79 18.93,18.59 18.82,18.43L13,8.35V4H11V8.35L5.18,18.43C5.07,18.59 5,18.79 5,19M6,22A3,3 0 0,1 3,19C3,18.4 3.18,17.84 3.5,17.37L9,7.81V6A1,1 0 0,1 8,5V4A2,2 0 0,1 10,2H14A2,2 0 0,1 16,4V5A1,1 0 0,1 15,6V7.81L20.5,17.37C20.82,17.84 21,18.4 21,19A3,3 0 0,1 18,22H6M13,16L14.34,14.66L16.27,18H7.73L10.39,13.39L13,16M12.5,12A0.5,0.5 0 0,1 13,12.5A0.5,0.5 0 0,1 12.5,13A0.5,0.5 0 0,1 12,12.5A0.5,0.5 0 0,1 12.5,12Z", "chevron": "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z", "rocket": "M13.13 22.19L11.5 18.36C13.07 17.78 14.54 17 15.9 16.09L13.13 22.19M5.64 12.5L1.81 10.87L7.91 8.1C7 9.46 6.22 10.93 5.64 12.5M19.22 4C19.5 4 19.75 4 19.96 4.05C20.13 5.44 19.94 8.3 16.66 11.58C14.96 13.29 12.93 14.6 10.65 15.47L8.5 13.37C9.42 11.06 10.73 9.03 12.42 7.34C15.18 4.58 17.64 4 19.22 4M19.22 2C17.24 2 14.24 2.69 11 5.93C8.81 8.12 7.5 10.53 6.65 12.64C6.37 13.39 6.56 14.21 7.11 14.77L9.24 16.89C9.62 17.27 10.13 17.5 10.66 17.5C10.89 17.5 11.13 17.44 11.36 17.35C13.5 16.53 15.88 15.19 18.07 13C23.73 7.34 21.61 2.39 21.61 2.39S20.7 2 19.22 2M14.54 9.46C13.76 8.68 13.76 7.41 14.54 6.63S16.59 5.85 17.37 6.63C18.14 7.41 18.15 8.68 17.37 9.46C16.59 10.24 15.32 10.24 14.54 9.46M8.88 16.53L7.47 15.12L8.88 16.53M6.24 22L9.88 18.36C9.54 18.27 9.21 18.12 8.91 17.91L4.83 22H6.24M2 22H3.41L8.18 17.24L6.76 15.83L2 20.59V22M2 19.17L6.09 15.09C5.88 14.79 5.73 14.47 5.64 14.12L2 17.76V19.17Z", "send": "M4 6.03L11.5 9.25L4 8.25L4 6.03M11.5 14.75L4 17.97V15.75L11.5 14.75M2 3L2 10L17 12L2 14L2 21L23 12L2 3Z", "step": "M10,7H14V17H12V9H10V7M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4Z", "checkc": "M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M10 17L5 12L6.41 10.59L10 14.17L17.59 6.58L19 8L10 17Z", "circleo": "M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"});
+// Material Design Icons: coffee.
+UI2.coffee = "M2,21H20V19H2M20,8H18V5H20M20,3H4V13A4,4 0 0,0 8,17H14A4,4 0 0,0 18,13V10H20A2,2 0 0,0 22,8V5C22,3.89 21.1,3 20,3Z";
 Object.assign(UI2, {"phone": "M17,19H7V5H17M17,1H7C5.89,1 5,1.89 5,3V21A2,2 0 0,0 7,23H17A2,2 0 0,0 19,21V3C19,1.89 18.1,1 17,1Z", "check": "M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z"});
 Object.assign(UI2, {"eye": "M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z", "eyeOff": "M11.83,9L15,12.16C15,12.11 15,12.05 15,12A3,3 0 0,0 12,9C11.94,9 11.89,9 11.83,9M7.53,9.8L9.08,11.35C9.03,11.56 9,11.77 9,12A3,3 0 0,0 12,15C12.22,15 12.44,14.97 12.65,14.92L14.2,16.47C13.53,16.8 12.79,17 12,17A5,5 0 0,1 7,12C7,11.21 7.2,10.47 7.53,9.8M2,4.27L4.28,6.55L4.73,7C3.08,8.3 1.78,10 1,12C2.73,16.39 7,19.5 12,19.5C13.55,19.5 15.03,19.2 16.38,18.66L16.81,19.08L19.73,22L21,20.73L3.27,3M12,7A5,5 0 0,1 17,12C17,12.64 16.87,13.26 16.64,13.82L19.57,16.75C21.07,15.5 22.27,13.86 23,12C21.27,7.61 17,4.5 12,4.5C10.6,4.5 9.26,4.75 8,5.2L10.17,7.35C10.74,7.13 11.35,7 12,7Z", "drag": "M21 11H3V9H21V11M21 13H3V15H21V13Z", "cog": "M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8M12,10A2,2 0 0,0 10,12A2,2 0 0,0 12,14A2,2 0 0,0 14,12A2,2 0 0,0 12,10M10,22C9.75,22 9.54,21.82 9.5,21.58L9.13,18.93C8.5,18.68 7.96,18.34 7.44,17.94L4.95,18.95C4.73,19.03 4.46,18.95 4.34,18.73L2.34,15.27C2.21,15.05 2.27,14.78 2.46,14.63L4.57,12.97L4.5,12L4.57,11L2.46,9.37C2.27,9.22 2.21,8.95 2.34,8.73L4.34,5.27C4.46,5.05 4.73,4.96 4.95,5.05L7.44,6.05C7.96,5.66 8.5,5.32 9.13,5.07L9.5,2.42C9.54,2.18 9.75,2 10,2H14C14.25,2 14.46,2.18 14.5,2.42L14.87,5.07C15.5,5.32 16.04,5.66 16.56,6.05L19.05,5.05C19.27,4.96 19.54,5.05 19.66,5.27L21.66,8.73C21.79,8.95 21.73,9.22 21.54,9.37L19.43,11L19.5,12L19.43,13L21.54,14.63C21.73,14.78 21.79,15.05 21.66,15.27L19.66,18.73C19.54,18.95 19.27,19.04 19.05,18.95L16.56,17.95C16.04,18.34 15.5,18.68 14.87,18.93L14.5,21.58C14.46,21.82 14.25,22 14,22H10M11.25,4L10.88,6.61C9.68,6.86 8.62,7.5 7.85,8.39L5.44,7.35L4.69,8.65L6.8,10.2C6.4,11.37 6.4,12.64 6.8,13.8L4.68,15.36L5.43,16.66L7.86,15.62C8.63,16.5 9.68,17.14 10.87,17.38L11.24,20H12.76L13.13,17.39C14.32,17.14 15.37,16.5 16.14,15.62L18.57,16.66L19.32,15.36L17.2,13.81C17.6,12.64 17.6,11.37 17.2,10.2L19.31,8.65L18.56,7.35L16.15,8.39C15.38,7.5 14.32,6.86 13.12,6.62L12.75,4H11.25Z", "open": "M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z"});
 const svgIcon = (name, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${UI2[name] || ""}"/></svg>`;
@@ -977,10 +981,11 @@ class HomeSaldoPanel extends HTMLElement {
     // changed are replaced, so an open window or the menu button does not flicker every refresh.
     if (!this._frame) {
       this.shadowRoot.innerHTML = `<style>${STYLE}</style>
-        <div class="toolbar"><ha-menu-button></ha-menu-button><div class="brandbox"></div><nav class="tabs"></nav></div>
+        <div class="toolbar"><ha-menu-button></ha-menu-button><div class="brandbox"></div>
+          <a class="coffee" href="https://ko-fi.com/sanderlv" target="_blank" rel="noopener noreferrer"></a><nav class="tabs"></nav></div>
         <div class="content"></div><div class="overlaybox"></div>`;
       const q = (selector) => this.shadowRoot.querySelector(selector);
-      this._frame = { brand: q(".brandbox"), tabs: q(".tabs"), content: q(".content"), overlay: q(".overlaybox") };
+      this._frame = { brand: q(".brandbox"), coffee: q(".coffee"), tabs: q(".tabs"), content: q(".content"), overlay: q(".overlaybox") };
     }
     const put = (el, html) => {
       if (fromPoll && el._html === html) return false;
@@ -994,6 +999,9 @@ class HomeSaldoPanel extends HTMLElement {
     put(this._frame.brand, `<div class="brand"><div class="logo">${svgIcon("logo")}</div>
       <div><div class="title">HomeSaldo</div><div class="subtitle">${t.subtitle}</div></div></div>`);
     put(this._frame.tabs, tabs);
+    put(this._frame.coffee, svgIcon("coffee"));
+    this._frame.coffee.title = t.coffee;
+    this._frame.coffee.setAttribute("aria-label", t.coffee);
     put(this._frame.content, `${notice}${body}`);
     if (put(this._frame.overlay, this._data && this._data.configured ? this._overlay() : "")) {
       const dlgBody = this.shadowRoot.querySelector(".dlg-body");
@@ -4004,6 +4012,10 @@ const STYLE = `
   .stack .help { margin: 0; }
   .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; padding: 6px 12px 0;
     background: var(--app-header-background-color, var(--primary-color)); color: var(--app-header-text-color, #fff); }
+  .coffee { margin-left: auto; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+    border-radius: 50%; color: inherit; }
+  .coffee:hover, .coffee:focus-visible { background: rgba(127, 127, 127, 0.25); }
+  .coffee .ic { width: 22px; height: 22px; }
   .brand { display: flex; align-items: center; gap: 10px; min-height: 48px; }
   .logo { width: 36px; height: 36px; border-radius: 11px; display: flex; align-items: center; justify-content: center;
     background: linear-gradient(135deg, var(--hs-sun), var(--hs-on)); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18); }

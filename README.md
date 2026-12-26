@@ -361,7 +361,7 @@ Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Id
 
 ## Support HomeSaldo
 
-HomeSaldo is free and stays free. If it saves you money, you can [buy me a coffee on Ko-fi](https://ko-fi.com/sanderlv).
+HomeSaldo is free and stays free. If it saves you money, you can [buy me a coffee on Ko-fi](https://ko-fi.com/sanderlv); the coffee cup at the top right of the panel goes there too.
 
 ## License
 
