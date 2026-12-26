@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.35.2b1
+## 0.35.2
 
 - **A coffee cup at the top right** of the panel, for who wants to support HomeSaldo on Ko-fi.
 
