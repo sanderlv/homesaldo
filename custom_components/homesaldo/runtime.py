@@ -50,7 +50,11 @@ from .const import (
     CONF_CHEAP_BELOW,
     CONF_HOLIDAY_KEEP,
     CONF_HOLIDAY_TEMP,
+    CLIMATE_AUTO_RULES,
+    CLIMATE_FIXED_RULES,
+    CONF_HOLIDAY_HEAT_TEMP,
     DEFAULT_HOLIDAY_COOL,
+    DEFAULT_HOLIDAY_HEAT,
     CONF_NOTIFY_DEFAULT,
     CONF_CONTROL_SIGNAL,
     CONF_NIGHT_ENABLED,
@@ -117,6 +121,7 @@ from .const import (
     DOMAIN,
     EVALUATE_INTERVAL,
     HISTORY_LENGTH,
+    HVAC_AUTO,
     HVAC_COOL,
     HVAC_HEAT,
     LANGUAGE_AUTO,
@@ -138,6 +143,10 @@ from .const import (
     RULE_INSIDE_LIMIT,
     RULE_OUTSIDE_LIMIT,
     RULE_SETPOINT,
+    RULE_COOL_LIMIT,
+    RULE_COOL_SETPOINT,
+    RULE_HEAT_LIMIT,
+    RULE_HEAT_SETPOINT,
     RUNNING_KW,
     SIGNAL_SOLAR_POWER,
     SUBENTRY_COMPONENT,
@@ -159,6 +168,7 @@ from .engine import (
     ANSWER_SOON,
     NotifyMemory,
     busy_from,
+    climate_auto_not_needed,
     climate_not_needed,
     kw_factor,
     price_per_kwh,
@@ -361,11 +371,26 @@ class ComponentRuntime:
     claimed_by: list[str] = field(default_factory=list)
     # What it takes from the sun itself, for the ones after it (the panel draws it).
     claim_kw: float = 0.0
+    # Air conditioners: heating or cooling now. Fixed by the setting, or with Automatic by the room.
+    auto_direction: str = HVAC_COOL
+
+    @property
+    def direction(self) -> str:
+        if self.auto:
+            return self.auto_direction
+        return HVAC_HEAT if self.config.get(CONF_HVAC_MODE) == HVAC_HEAT else HVAC_COOL
+
+    @property
+    def auto(self) -> bool:
+        return self.ctype == TYPE_CLIMATE_LOAD and self.config.get(CONF_HVAC_MODE) == HVAC_AUTO
 
     def __post_init__(self) -> None:
         defaults = dict(DEFAULT_RULES.get(self.ctype, DEFAULT_RULES[TYPE_SWITCH_LOAD]))
         if self.ctype == TYPE_CLIMATE_LOAD and self.config.get(CONF_HVAC_MODE) == HVAC_HEAT:
             defaults.update(CLIMATE_HEAT_RULES)
+        if self.auto:
+            defaults = {key: value for key, value in defaults.items() if key not in CLIMATE_FIXED_RULES}
+            defaults.update(CLIMATE_AUTO_RULES)
         if self.ctype == TYPE_EV_LOAD:
             for key in LEVEL_RULES:
                 defaults[key] = round(defaults[key] * self.level_max)
@@ -1285,10 +1310,14 @@ class HomeSaldoRuntime:
                 power = component.power_kw or 0.0
                 self._check(component, power >= minimum, "chk_hp_running", {"kw": round(power, 2), "min": minimum})
         if component.ctype == TYPE_CLIMATE_LOAD:
-            heat = component.config.get(CONF_HVAC_MODE) == "heat"
+            heat = component.direction == HVAC_HEAT
             room = self._room_temp(component)
-            if RULE_INSIDE_LIMIT in component.rules and room is not None:
-                limit = float(component.rules[RULE_INSIDE_LIMIT])
+            if component.auto and not is_on:
+                coldest, warmest, low, high = self._auto_range(component)
+                if coldest is not None and warmest is not None:
+                    self._check(component, coldest < low or warmest > high, "chk_inside_auto",
+                                {"temp": round(warmest if warmest > high else coldest, 1), "heat": low, "cool": high})
+            elif (limit := self._inside_limit(component)) is not None and room is not None:
                 self._check(component, room < limit if heat else room > limit,
                             "chk_inside_cold" if heat else "chk_inside_warm", {"temp": round(room, 1), "limit": limit})
             outside = self._read_float(component.config.get(CONF_OUTSIDE_SENSOR))
@@ -1381,6 +1410,8 @@ class HomeSaldoRuntime:
     ) -> Decision:
         if not is_on and component.ctype == TYPE_CLIMATE_LOAD and component.mode == MODE_AUTO and not self._reachable(component):
             return Decision(None, "target_unavailable")
+        if component.auto and not is_on and not component.active:
+            self._pick_direction(component)
         night = self._decide_night(component, is_on)
         if night is not None:
             return night
@@ -1452,7 +1483,7 @@ class HomeSaldoRuntime:
         self, component: ComponentRuntime, now: datetime, is_on: bool | None, signal_kw: float | None
     ) -> Decision:
         if component.ctype == TYPE_CLIMATE_LOAD:
-            outside_sensor = component.config.get(CONF_OUTSIDE_SENSOR)
+            outside_sensor = None if component.auto else component.config.get(CONF_OUTSIDE_SENSOR)
             return self._cheap_rule(component, now, decide_climate_load(
                 now,
                 component.mode,
@@ -1460,12 +1491,13 @@ class HomeSaldoRuntime:
                 signal_kw,
                 component.switch_rules(),
                 component.memory,
-                component.config.get(CONF_HVAC_MODE, HVAC_COOL),
+                component.direction,
                 self._read_float(outside_sensor),
-                float(component.rules[RULE_OUTSIDE_LIMIT]),
+                float(component.rules.get(RULE_OUTSIDE_LIMIT, 0.0)),
                 bool(outside_sensor),
                 self._room_temp(component),
-                float(component.rules[RULE_INSIDE_LIMIT]) if RULE_INSIDE_LIMIT in component.rules else None,
+                self._inside_limit(component),
+                self._auto_range(component) if component.auto else None,
             ))
         if component.ctype == TYPE_HEATPUMP_LOAD:
             if component.mode == MODE_LEAVE:
@@ -1488,22 +1520,20 @@ class HomeSaldoRuntime:
         return any(state is not None and state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN) for state in states)
 
     def _climate_not_needed(self, component: ComponentRuntime) -> Decision | None:
+        if component.auto:
+            return climate_auto_not_needed(*self._auto_range(component))
         outside_sensor = component.config.get(CONF_OUTSIDE_SENSOR)
         return climate_not_needed(
-            component.config.get(CONF_HVAC_MODE, HVAC_COOL),
+            component.direction,
             self._read_float(outside_sensor),
             float(component.rules[RULE_OUTSIDE_LIMIT]),
             bool(outside_sensor),
             self._room_temp(component),
-            float(component.rules[RULE_INSIDE_LIMIT]) if RULE_INSIDE_LIMIT in component.rules else None,
+            self._inside_limit(component),
         )
 
-    def _room_temp(self, component: ComponentRuntime) -> float | None:
-        """The room temperature the air conditioners measure themselves.
-
-        With several units: the warmest room when cooling, the coldest when heating.
-        None when no unit reports it; then only the other conditions count.
-        """
+    def _room_temps(self, component: ComponentRuntime) -> list[float]:
+        """The room temperatures the air conditioners measure themselves."""
         temps = []
         for entity_id in component.units or [component.target_entity]:
             state = self.hass.states.get(entity_id) if entity_id else None
@@ -1512,9 +1542,47 @@ class HomeSaldoRuntime:
                 temps.append(float(value))  # type: ignore[arg-type]  # None or text is caught below
             except (TypeError, ValueError):
                 continue
+        return temps
+
+    def _room_temp(self, component: ComponentRuntime) -> float | None:
+        """With several units: the warmest room when cooling, the coldest when heating.
+
+        None when no unit reports it; then only the other conditions count.
+        """
+        temps = self._room_temps(component)
         if not temps:
             return None
-        return min(temps) if component.config.get(CONF_HVAC_MODE) == HVAC_HEAT else max(temps)
+        return min(temps) if component.direction == HVAC_HEAT else max(temps)
+
+    def _auto_range(self, component: ComponentRuntime) -> tuple[float | None, float | None, float, float]:
+        """Automatic: coldest and warmest room, and below and above what it starts.
+
+        On holiday the holiday temperatures are the limits. Heating always starts
+        at least a degree below cooling, so the two never fight.
+        """
+        temps = self._room_temps(component)
+        if component.holiday:
+            high = self.holiday_temp(component, HVAC_COOL)
+            low = self.holiday_temp(component, HVAC_HEAT)
+        else:
+            high = float(component.rules[RULE_COOL_LIMIT])
+            low = float(component.rules[RULE_HEAT_LIMIT])
+        return (min(temps) if temps else None, max(temps) if temps else None, min(low, high - 1.0), high)
+
+    def _inside_limit(self, component: ComponentRuntime) -> float | None:
+        if component.auto:
+            _coldest, _warmest, low, high = self._auto_range(component)
+            return low if component.direction == HVAC_HEAT else high
+        value = component.rules.get(RULE_INSIDE_LIMIT)
+        return float(value) if value is not None else None
+
+    def _pick_direction(self, component: ComponentRuntime) -> None:
+        """Automatic, while nothing runs: cool a warm room, heat a cold one."""
+        coldest, warmest, low, high = self._auto_range(component)
+        if warmest is not None and warmest > high:
+            component.auto_direction = HVAC_COOL
+        elif coldest is not None and coldest < low:
+            component.auto_direction = HVAC_HEAT
 
     def _heatpump_block(self, component: ComponentRuntime) -> Decision | None:
         """Reasons not to raise the thermostat, even with enough sun."""
@@ -1596,7 +1664,7 @@ class HomeSaldoRuntime:
             shows = state.attributes.get("temperature")
             if climate:
                 wanted = item.get("kept", component.setpoint_now)
-                modes = component.config.get(CONF_HVAC_MODE, HVAC_COOL), str(item.get("hvac_mode"))
+                modes = component.direction, str(item.get("hvac_mode"))
                 before = [item.get("temperature")] + ([component.setpoint_before] if component.setpoint_before is not None else [])
                 if wanted is not None and "kept" not in item:
                     wanted = self._within_range(entity_id, float(wanted))
@@ -1877,7 +1945,10 @@ class HomeSaldoRuntime:
                     "setpoint_now": component.setpoint_now,
                     "buffer_on": component.buffer_on,
                     "hvac_mode": component.config.get(CONF_HVAC_MODE, HVAC_COOL),
+                    "direction": component.direction,
                 }
+            if component.ctype == TYPE_CLIMATE_LOAD:
+                item["hvac"] = component.config.get(CONF_HVAC_MODE, HVAC_COOL)
             if component.ctype == TYPE_SWITCH_LOAD and (component.switched_on or component.off_pending):
                 item["switched_on"] = component.switched_on
                 item["target"] = component.target_entity
@@ -1924,9 +1995,15 @@ class HomeSaldoRuntime:
                 }
                 component.units_seen = set(component.snapshot)
                 component.active = bool(component.snapshot)
+                if component.auto and climate.get("direction") in (HVAC_COOL, HVAC_HEAT):
+                    component.auto_direction = climate["direction"]
                 setpoint = climate.get("setpoint_now")
                 component.setpoint_now = float(setpoint) if isinstance(setpoint, (int, float)) else None
                 component.buffer_on = bool(climate.get("buffer_on")) and component.active
+            if component.ctype == TYPE_CLIMATE_LOAD and item.get("hvac", mode) != mode and not component.auto:
+                # Changed over between cooling and heating: a limit of 24 °C must not stay behind for heating.
+                defaults = {**DEFAULT_RULES[TYPE_CLIMATE_LOAD], **(CLIMATE_HEAT_RULES if mode == HVAC_HEAT else {})}
+                component.rules.update({key: defaults[key] for key in CLIMATE_FIXED_RULES})
             if component.ctype == TYPE_SWITCH_LOAD and item.get("target", component.target_entity) == component.target_entity:
                 component.switched_on = bool(item.get("switched_on"))
                 component.seen_on = component.switched_on and bool(item.get("seen_on", True))
@@ -2062,17 +2139,31 @@ class HomeSaldoRuntime:
             return str(state.attributes.get("friendly_name") or entity_id)
         return None
 
-    def holiday_temp(self, component: ComponentRuntime) -> float:
-        """The holiday temperature of an air conditioner: set, or 27 °C when cooling, or its own when heating."""
-        value = component.config.get(CONF_HOLIDAY_TEMP)
-        if value not in (None, ""):
-            return float(value)
-        if component.config.get(CONF_HVAC_MODE, HVAC_COOL) == HVAC_COOL:
-            return DEFAULT_HOLIDAY_COOL
+    def holiday_temp(self, component: ComponentRuntime, direction: str | None = None) -> float:
+        """The holiday temperature of an air conditioner, cooling or heating: set, or a safe default."""
+        direction = direction or component.direction
+        cool = component.config.get(CONF_HOLIDAY_TEMP)
+        if direction == HVAC_COOL:
+            return float(cool) if cool not in (None, "") else DEFAULT_HOLIDAY_COOL
+        heat = component.config.get(CONF_HOLIDAY_HEAT_TEMP)
+        if heat not in (None, ""):
+            return float(heat)
+        if component.auto:
+            return DEFAULT_HOLIDAY_HEAT
+        # Before 0.36 one field held both; a low number there was meant for heating.
+        if cool not in (None, "") and float(cool) <= 23:
+            return float(cool)
         return float(component.rules[RULE_SETPOINT])
 
     def _climate_setpoint(self, component: ComponentRuntime) -> float:
-        return self.holiday_temp(component) if component.holiday else float(component.rules[RULE_SETPOINT])
+        if component.holiday:
+            return self.holiday_temp(component)
+        if not component.auto:
+            return float(component.rules[RULE_SETPOINT])
+        # Never past where the other side starts, or it would heat and cool in turns.
+        if component.direction == HVAC_HEAT:
+            return min(float(component.rules[RULE_HEAT_SETPOINT]), float(component.rules[RULE_COOL_LIMIT]))
+        return max(float(component.rules[RULE_COOL_SETPOINT]), float(component.rules[RULE_HEAT_LIMIT]))
 
     def _in_hand(self, component: ComponentRuntime) -> bool:
         """Is something on, changed or stopped now because of HomeSaldo?"""
@@ -2259,21 +2350,39 @@ class HomeSaldoRuntime:
         if component.ctype == TYPE_CLIMATE_LOAD:
             await self._async_buffer(component, signal, now)
             await self._async_climate_target(component)
-        if component.holiday:
-            component.reason += (
-                reason_text(
-                    self.lang,
-                    ("holiday_heat" if component.config.get(CONF_HVAC_MODE) == HVAC_HEAT else "holiday_cool")
-                    + ("_buffer" if float(component.config.get(CONF_BUFFER_DEGREES) or 0) > 0 else ""),
-                    {"temp": self.holiday_temp(component)},
-                )
-                if component.ctype == TYPE_CLIMATE_LOAD
-                else reason_text(self.lang, "holiday_keep")
+        if component.auto and self._effective_on(component):
+            component.reason += reason_text(
+                self.lang, f"auto_{component.direction}", {"temp": self._climate_setpoint(component)}
             )
+        if component.holiday:
+            if component.ctype != TYPE_CLIMATE_LOAD:
+                component.reason += reason_text(self.lang, "holiday_keep")
+            else:
+                buffer = "_buffer" if float(component.config.get(CONF_BUFFER_DEGREES) or 0) > 0 else ""
+                if component.auto:
+                    _coldest, _warmest, low, high = self._auto_range(component)
+                    component.reason += reason_text(self.lang, "holiday_auto" + buffer, {"heat": low, "cool": high})
+                else:
+                    key = "holiday_heat" if component.direction == HVAC_HEAT else "holiday_cool"
+                    component.reason += reason_text(self.lang, key + buffer, {"temp": self.holiday_temp(component)})
         if component.ctype == TYPE_HEATPUMP_LOAD and self._effective_on(component):
             state = next((self.hass.states.get(e) for e in component.target_entities if self.hass.states.get(e)), None)
             sign = "−" if state is not None and state.state == "cool" else "+"
             component.reason += reason_text(self.lang, "hp_boosted", {"sign": sign, "boost": float(component.rules.get(RULE_BOOST, 1.0))})
+
+    def take_over(self, component: ComponentRuntime) -> None:
+        """Going live: a switch that is on already is HomeSaldo's from here, or nobody would ever switch it off.
+
+        Only at that moment. Switching it on yourself afterwards wins, as always.
+        """
+        if (
+            component.ctype != TYPE_SWITCH_LOAD or component.mode != MODE_AUTO or self._target_is_on(component) is not True
+            or self.paused_by is not None or self.holiday_by is not None
+        ):
+            return
+        component.switched_on, component.seen_on, component.off_pending = True, True, False
+        component.hands_off_day = None
+        component.memory.last_change = component.memory.below_since = None
 
     async def _async_follow_switch(self, component: ComponentRuntime, now: datetime) -> bool:
         """What the switch shows against what HomeSaldo asked of it. False: someone else has it on, leave it alone."""
@@ -2316,8 +2425,8 @@ class HomeSaldoRuntime:
             component.buffer_on, component.buffer_since = False, None
             return
         above = float(component.rules.get(RULE_BUFFER_ABOVE, 5.0))
-        heat = component.config.get(CONF_HVAC_MODE) == "heat"
-        base = float(component.rules[RULE_SETPOINT])
+        heat = component.direction == HVAC_HEAT
+        base = self._climate_setpoint(component)
         target = base + degrees if heat else base - degrees
         if signal >= above:
             component.buffer_since = component.buffer_since or now
@@ -2752,7 +2861,7 @@ class HomeSaldoRuntime:
 
     async def _async_climate_start(self, component: ComponentRuntime) -> None:
         """Remember how each unit was, then cool or heat at the setpoint."""
-        hvac_mode = component.config.get(CONF_HVAC_MODE, HVAC_COOL)
+        hvac_mode = component.direction
         setpoint = self._climate_setpoint(component)
         component.setpoint_now, component.setpoint_before = setpoint, None
         component.snapshot, component.units_seen = {}, set()

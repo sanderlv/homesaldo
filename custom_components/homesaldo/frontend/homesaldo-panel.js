@@ -179,7 +179,7 @@ const TEXTS = {
     logEmpty: "Nothing switched yet, real or simulated.", warmup: "Just started: watching for two minutes.",
     f: {
       name: "Name", type: "Type", target_entity: "Device to switch", target_entities: "Air conditioners",
-      hvac_mode: "What they do on solar power", cool: "Cool", heat: "Heat", outside_sensor: "Outside temperature sensor (optional)",
+      hvac_mode: "What they do on solar power", cool: "Cool", heat: "Heat", auto: "Automatic (heats and cools)", outside_sensor: "Outside temperature sensor (optional)",
       window_start: "Allowed from", window_end: "Allowed until", min_on_minutes: "Minimum on time (min)",
       min_off_minutes: "Minimum off time (min)", nominal_power_kw: "No meter? Fill in what it uses (kW)",
       power_sensors: "Power meter (optional)", power_sensors_climate: "Power meter (optional; one per outdoor unit)",
@@ -229,7 +229,7 @@ const TEXTS = {
       surplus: "Solar surplus", sun: (kw) => `sun the house does not use itself (sun now ${kw} kW)`,
       batteryFirst: (upto) => `charges first, ${upto}`, batteryBefore: "charges first: the appliances get what would go to the grid",
       batteryAfter: "charges with what is left after the appliances", grid: "what is still left goes to the grid",
-      switch: (kw, h) => `on from ${kw} kW · ${h}`, climate: (heat, sp, kw, h) => `${heat ? "heat" : "cool"} to ${sp} °C from ${kw} kW · ${h}`,
+      switch: (kw, h) => `on from ${kw} kW · ${h}`, climate: (heat, sp, kw, h) => `${heat ? "heat" : "cool"} to ${sp} °C from ${kw} kW · ${h}`, climateAuto: (hsp, csp, kw, h) => `heat to ${hsp} or cool to ${csp} °C from ${kw} kW · ${h}`,
       heatpump: (b, kw, h) => `thermostat ${b} °C further from ${kw} kW · ${h}`, notify: (kw, h) => `notification from ${kw} kW · ${h}`,
       remote: (kw, h) => `starts itself from ${kw} kW · ${h}`,
       ev: (night, sun) => `at night up to ${night} · on sun up to ${sun}`, full: "full",
@@ -296,7 +296,13 @@ const TEXTS = {
         ["off", `when ${s.below(i("off_below"), i("off_delay"))}`],
         c.night && ["night", "before sunrise already on, on what is left in the home battery, to make room for the sun"],
       ],
-      climate_load: (c, i, s) => [
+      climate_load: (c, i, s) => c.auto ? [
+        ["when", `between ${c.start} and ${c.end}, when it is colder than ${i("heat_limit")} °C or warmer than ${i("cool_limit")} °C inside`],
+        ["on", `heat to ${i("heat_setpoint")} °C or cool to ${i("cool_setpoint")} °C when ${s.above(i("on_above"))}`],
+        c.buffer && ["extra", `${c.buffer} °C further when ${s.above(i("buffer_above"))}`],
+        ["off", `back to how ${c.units > 1 ? "they were" : "it was"} when ${s.below(i("off_below"), i("off_delay"))}`],
+        c.night && ["night", "before sunrise already on, on what is left in the home battery, to make room for the sun"],
+      ] : [
         ["when", `between ${c.start} and ${c.end}` +
           (c.inside ? `, when it is ${c.heat ? "colder" : "warmer"} than ${i("inside_limit")} °C inside` : "") +
           (c.outside ? `${c.inside ? " and" : ", when it is"} ${c.heat ? "colder" : "warmer"} than ${i("outside_limit")} °C outside` : "")],
@@ -514,7 +520,7 @@ const TEXTS = {
     logEmpty: "Er is nog niets geschakeld, echt of gesimuleerd.", warmup: "Net opgestart: eerst twee minuten kijken.",
     f: {
       name: "Naam", type: "Soort", target_entity: "Apparaat om te schakelen", target_entities: "Airco's",
-      hvac_mode: "Wat ze doen op zon", cool: "Koelen", heat: "Verwarmen", outside_sensor: "Sensor buitentemperatuur (optioneel)",
+      hvac_mode: "Wat ze doen op zon", cool: "Koelen", heat: "Verwarmen", auto: "Automatisch (verwarmt en koelt)", outside_sensor: "Sensor buitentemperatuur (optioneel)",
       window_start: "Toegestaan vanaf", window_end: "Toegestaan tot", min_on_minutes: "Minimale aan-tijd (min)",
       min_off_minutes: "Minimale uit-tijd (min)", nominal_power_kw: "Geen meter? Vul in wat hij gebruikt (kW)",
       power_sensors: "Vermogensmeter (optioneel)", power_sensors_climate: "Vermogensmeter (optioneel; één per buitenunit)",
@@ -564,7 +570,7 @@ const TEXTS = {
       surplus: "Zonoverschot", sun: (kw) => `zon die het huis niet zelf gebruikt (zon nu ${kw} kW)`,
       batteryFirst: (upto) => `laadt eerst, ${upto}`, batteryBefore: "laadt eerst: de verbruikers krijgen wat anders naar het net zou gaan",
       batteryAfter: "laadt met wat er na de verbruikers over is", grid: "wat er dan nog over is, gaat naar het net",
-      switch: (kw, h) => `aan vanaf ${kw} kW · ${h}`, climate: (heat, sp, kw, h) => `${heat ? "verwarmen" : "koelen"} op ${sp} °C vanaf ${kw} kW · ${h}`,
+      switch: (kw, h) => `aan vanaf ${kw} kW · ${h}`, climate: (heat, sp, kw, h) => `${heat ? "verwarmen" : "koelen"} op ${sp} °C vanaf ${kw} kW · ${h}`, climateAuto: (hsp, csp, kw, h) => `verwarmen op ${hsp} of koelen op ${csp} °C vanaf ${kw} kW · ${h}`,
       heatpump: (b, kw, h) => `thermostaat ${b} °C verder vanaf ${kw} kW · ${h}`, notify: (kw, h) => `melding vanaf ${kw} kW · ${h}`,
       remote: (kw, h) => `start zelf vanaf ${kw} kW · ${h}`,
       ev: (night, sun) => `'s nachts tot ${night} · op zon tot ${sun}`, full: "vol",
@@ -630,7 +636,13 @@ const TEXTS = {
         ["off", `als ${s.below(i("off_below"), i("off_delay"))}`],
         c.night && ["night", "voor zonsopkomst alvast aan op wat er nog in de thuisbatterij zit, om ruimte te maken voor de zon"],
       ],
-      climate_load: (c, i, s) => [
+      climate_load: (c, i, s) => c.auto ? [
+        ["when", `tussen ${c.start} en ${c.end}, als het binnen kouder is dan ${i("heat_limit")} °C of warmer dan ${i("cool_limit")} °C`],
+        ["on", `verwarmen op ${i("heat_setpoint")} °C of koelen op ${i("cool_setpoint")} °C als ${s.above(i("on_above"))}`],
+        c.buffer && ["extra", `${c.buffer} °C verder als ${s.above(i("buffer_above"))}`],
+        ["off", `terug naar hoe ${c.units > 1 ? "ze stonden" : "hij stond"} als ${s.below(i("off_below"), i("off_delay"))}`],
+        c.night && ["night", "voor zonsopkomst alvast aan op wat er nog in de thuisbatterij zit, om ruimte te maken voor de zon"],
+      ] : [
         ["when", `tussen ${c.start} en ${c.end}` +
           (c.inside ? `, als het binnen ${c.heat ? "kouder" : "warmer"} is dan ${i("inside_limit")} °C` : "") +
           (c.outside ? (c.inside ? ` en buiten ${c.heat ? "kouder" : "warmer"} dan ${i("outside_limit")} °C`
@@ -1707,7 +1719,11 @@ class HomeSaldoPanel extends HTMLElement {
       !hub.holiday_entity || own, own ? t.holidayBy(hub.holiday) : "");
     if (!hub.holiday) return toggle;
     const keep = this._data.components.filter((c) => c.data.holiday_keep)
-      .map((c) => (c.holiday_temp !== null && c.holiday_temp !== undefined ? `${c.name} (${this._fmt(c.holiday_temp, 0)} °C)` : c.name));
+      .map((c) => {
+        if (c.type !== "climate_load") return c.name;
+        const temps = { cool: [c.holiday_temp], heat: [c.holiday_heat_temp], auto: [c.holiday_heat_temp, c.holiday_temp] }[c.config?.hvac_mode || "cool"] || [];
+        return temps.some((x) => x !== null && x !== undefined) ? `${c.name} (${temps.map((x) => this._fmt(x, 0)).join("–")} °C)` : c.name;
+      });
     return `<span class="swnote">${esc(keep.length ? t.holidayKeeps(keep.join(", ")) : t.holidayAllAlone)}${own ? esc(` · ${t.holidayBy(hub.holiday)}`) : ""}</span>${toggle}`;
   }
 
@@ -1724,9 +1740,12 @@ class HomeSaldoPanel extends HTMLElement {
     const hub = this._data.hub;
     const rows = this._data.components.map((c) => {
       const keep = !!c.data.holiday_keep;
+      const mode = c.config?.hvac_mode === "heat" ? "heat" : c.config?.hvac_mode === "auto" ? "auto" : "cool";
+      const field = (side, key, value) => `<label class="htemp">${t.holidayTo[side]}<input type="number" step="0.5" min="10" max="35" data-htemp="${esc(c.id)}" data-hkey="${key}"
+            value="${esc(String(value ?? ""))}"> °C</label>`;
       const temp = c.type === "climate_load" && keep
-        ? `<label class="htemp">${t.holidayTo[c.config?.hvac_mode === "heat" ? "heat" : "cool"]}<input type="number" step="0.5" min="10" max="35" data-htemp="${esc(c.id)}"
-            value="${esc(String(c.data.holiday_temp ?? c.holiday_temp ?? ""))}"> °C</label>` : "";
+        ? (mode !== "heat" ? field("cool", "holiday_temp", c.data.holiday_temp ?? c.holiday_temp) : "")
+          + (mode !== "cool" ? field("heat", "holiday_heat_temp", c.data.holiday_heat_temp ?? c.holiday_heat_temp) : "") : "";
       return `<div class="hrow"><label class="hcheck"><input type="checkbox" data-hkeep="${esc(c.id)}" ${keep ? "checked" : ""}>
         <span><b>${esc(c.name)}</b> <span class="help">${esc(keep ? (c.type === "climate_load" ? t.holidayGuard(Number(c.data.buffer_degrees) > 0) : t.holidayGoes) : t.holidayAlone)}</span></span></label>${temp}</div>`;
     }).join("");
@@ -2192,6 +2211,7 @@ class HomeSaldoPanel extends HTMLElement {
       // The room temperature the unit measures itself: no extra sensor needed.
       inside: c.type === "climate_load" && !!c.entities.rules.inside_limit,
       heat: c.config.hvac_mode === "heat",
+      auto: c.config.hvac_mode === "auto",
       units: (c.data.target_entities || []).length,
       unit: esc(c.ev?.unit || "%"),
       // An admin sees the phones as buttons under the lines, so the line is left out.
@@ -2509,7 +2529,9 @@ class HomeSaldoPanel extends HTMLElement {
       const full = Number(r.solar_max) >= Number(c.ev?.max || 100);
       return t.chain.ev(`${Math.round(Number(r.min_level))} ${unit}`, full ? t.chain.full : `${Math.round(Number(r.solar_max))} ${unit}`);
     }
-    if (c.type === "climate_load") return t.chain.climate(c.config.hvac_mode === "heat", deg("setpoint"), kw("on_above"), hours);
+    if (c.type === "climate_load") return c.config.hvac_mode === "auto"
+      ? t.chain.climateAuto(deg("heat_setpoint"), deg("cool_setpoint"), kw("on_above"), hours)
+      : t.chain.climate(c.config.hvac_mode === "heat", deg("setpoint"), kw("on_above"), hours);
     if (c.type === "heatpump_load") return t.chain.heatpump(deg("boost"), kw("on_above"), hours);
     if (c.type === "notify_load") return (c.notify?.remote ? t.chain.remote : t.chain.notify)(kw("on_above"), hours);
     return t.chain.switch(kw("on_above"), hours);
@@ -3076,7 +3098,7 @@ class HomeSaldoPanel extends HTMLElement {
           `<p class="help">${t.heatpumpHelp}</p>`
       : d.component_type === "climate_load"
         ? this._entityField("target_entities", f.target_entities, d.target_entities, (id) => id.startsWith("climate."), true) +
-          this._selectField("hvac_mode", f.hvac_mode, d.hvac_mode, [["cool", f.cool], ["heat", f.heat]])
+          this._selectField("hvac_mode", f.hvac_mode, d.hvac_mode, [["auto", f.auto], ["cool", f.cool], ["heat", f.heat]])
         : this._entityField("target_entity", f.target_entity, d.target_entity,
             (id) => ["switch.", "input_boolean.", "light."].some((p) => id.startsWith(p)), false);
     // Everything else is under Advanced, closed unless you open it; the summary says what is in it.
@@ -3311,7 +3333,7 @@ class HomeSaldoPanel extends HTMLElement {
     on("[data-hkeep]", "change", (el) => this._patchAppliance(el.dataset.hkeep, { holiday_keep: el.checked }));
     on("[data-htemp]", "change", (el) => {
       const value = parseFloat(el.value);
-      if (Number.isFinite(value)) this._patchAppliance(el.dataset.htemp, { holiday_temp: value });
+      if (Number.isFinite(value)) this._patchAppliance(el.dataset.htemp, { [el.dataset.hkey]: value });
     });
     on("[data-active]", "click", (el) => {
       const entity = this._data.hub.active_entity;
@@ -3740,7 +3762,7 @@ class HomeSaldoPanel extends HTMLElement {
 
   _cleanAppliance(d) {
     const keep = ["component_type", "window_start", "window_end", "min_on_minutes", "min_off_minutes", "nominal_power_kw", "revert",
-      "power_sensors", "initial_rules", "holiday_keep", "holiday_temp"];
+      "power_sensors", "initial_rules", "holiday_keep", "holiday_temp", "holiday_heat_temp"];
     if (["switch_load", "climate_load"].includes(d.component_type)) keep.push("use_night_remainder");
     const typeKeys = {
       climate_load: ["target_entities", "hvac_mode", "outside_sensor", "buffer_degrees"],

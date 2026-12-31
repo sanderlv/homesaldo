@@ -381,7 +381,8 @@
     "hvac_mode": {
       "options": {
         "cool": "Cool",
-        "heat": "Heat"
+        "heat": "Heat",
+        "auto": "Automatic (heats and cools)"
       }
     },
     "language": {
@@ -518,6 +519,18 @@
       },
       "grey_night_level": {
         "name": "Night level before a grey day"
+      },
+      "cool_limit": {
+        "name": "Cool when warmer than"
+      },
+      "cool_setpoint": {
+        "name": "Cool to"
+      },
+      "heat_limit": {
+        "name": "Heat when colder than"
+      },
+      "heat_setpoint": {
+        "name": "Heat to"
       }
     }
   },

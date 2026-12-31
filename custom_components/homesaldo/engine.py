@@ -190,6 +190,18 @@ def climate_not_needed(
     return None
 
 
+def climate_auto_not_needed(
+    coldest_c: float | None, warmest_c: float | None, heat_limit_c: float, cool_limit_c: float
+) -> Decision | None:
+    """Automatic: why the air conditioners need not start. Without a room temperature there is nothing to choose by."""
+    if coldest_c is None or warmest_c is None:
+        return Decision(None, "room_unknown")
+    if warmest_c > cool_limit_c or coldest_c < heat_limit_c:
+        return None
+    inside = warmest_c if warmest_c - heat_limit_c > cool_limit_c - coldest_c else coldest_c
+    return Decision(None, "inside_between", {"inside": inside, "heat": heat_limit_c, "cool": cool_limit_c})
+
+
 # Units take a moment to report what they were asked, and some only ask their cloud every few minutes.
 ANSWER_SOON = timedelta(minutes=2)
 ANSWER_LATEST = timedelta(minutes=10)
@@ -241,6 +253,7 @@ def decide_climate_load(
     has_outside_sensor: bool,
     inside_c: float | None = None,
     inside_limit_c: float | None = None,
+    auto: tuple[float | None, float | None, float, float] | None = None,
 ) -> Decision:
     """Decide whether air conditioners should run on solar power.
 
@@ -255,7 +268,10 @@ def decide_climate_load(
         return Decision(None, "leave_alone", manual=True)
 
     if not active:
-        block = climate_not_needed(hvac_mode, outside_c, outside_limit_c, has_outside_sensor, inside_c, inside_limit_c)
+        block = (
+            climate_auto_not_needed(*auto) if auto is not None
+            else climate_not_needed(hvac_mode, outside_c, outside_limit_c, has_outside_sensor, inside_c, inside_limit_c)
+        )
         if block is not None:
             return block
 

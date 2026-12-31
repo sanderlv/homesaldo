@@ -58,6 +58,8 @@ class SimulationSwitch(HomeSaldoComponentEntity, SwitchEntity, RestoreEntity):
             self.component.sim_since = dt_util.now().date().isoformat()
             self.component.sim_decisions = 0
         elif not simulation:
+            if self.component.simulation:
+                self.runtime.take_over(self.component)
             self.component.sim_since = None
             self.component.sim_decisions = 0
         self.component.simulation = simulation

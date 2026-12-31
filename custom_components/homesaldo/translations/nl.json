@@ -381,7 +381,8 @@
     "hvac_mode": {
       "options": {
         "cool": "Koelen",
-        "heat": "Verwarmen"
+        "heat": "Verwarmen",
+        "auto": "Automatisch (verwarmt en koelt)"
       }
     },
     "language": {
@@ -518,6 +519,18 @@
       },
       "grey_night_level": {
         "name": "Nachtniveau voor een grijze dag"
+      },
+      "cool_limit": {
+        "name": "Koelen als het warmer is dan"
+      },
+      "cool_setpoint": {
+        "name": "Koelen op"
+      },
+      "heat_limit": {
+        "name": "Verwarmen als het kouder is dan"
+      },
+      "heat_setpoint": {
+        "name": "Verwarmen op"
       }
     }
   },

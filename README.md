@@ -162,11 +162,13 @@ Anything on a switch that may run when the sun shines, such as a kitchen boiler 
 
 *"Between 08:00 and 20:00 the boiler turns on when the panels deliver more than **1.5 kW**. When they deliver less than **0.8 kW** for **15 minutes**, it turns off again."*
 
-HomeSaldo only switches off what it switched on itself. Did you, a schedule or another automation turn it on, then it stays on until it is off again; the reason says so.
+HomeSaldo only switches off what it switched on itself. Did you, a schedule or another automation turn it on, then it stays on until it is off again; the reason says so. One exception: a switch that is on already when you go from simulation to live is taken over from that moment, so it does not stay on for ever.
 
 ### Air conditioner
 
 Air conditioners or air-to-air heat pumps that cool (or heat) on solar power, and then go back to how they were. They only start when the room is warm (or cold) enough, as the unit measures it itself, so no extra sensor is needed; with an outside sensor, also only on a warm (or cold) day. Once on, the unit's own thermostat keeps the room at the target. Air conditioners on one outdoor unit are one appliance (the warmest room counts when cooling, the coldest when heating). Modes: Automatic, or Leave alone. A new one starts at: cooling when the room is above 24 °C, to 23 °C; heating when the room is below 19 °C, to 20 °C. Change the numbers in its lines.
+
+**Automatic (heats and cools).** Set *What they do on solar power* to Automatic and you never have to change over: on the sun a room below 19 °C is heated to 20 °C, a room above 24 °C is cooled to 23 °C, and in between nothing happens. It goes by the room temperature of the units, so no outside sensor is used.
 
 **Solar buffer.** With a lot of sun left over, the units go one or two degrees further (cooler in summer, warmer in winter), and back when the sun drops. The house itself stores the sun.
 
@@ -222,7 +224,7 @@ A washer, dryer or dishwasher that can be started from Home Assistant (for examp
 - **Solar forecast.** Taken from the forecast in your Home Assistant energy dashboard (hour by hour), or estimated from a day total such as Forecast.Solar.
 - **Discover.** Air conditioners, EV chargers with a solar mode and switches with a power meter, biggest users first. Washing machines and dryers become notifications, so they never lose power halfway. Pumps, fridges, servers, network gear and thermostats without a real cooling mode are left out. Say **Never** to a suggestion and it stays away.
 - **On/Off.** One switch. Off: HomeSaldo first puts back what it switched on itself (what you set by hand stays), and then touches nothing at all. The same happens to an appliance that you put back in simulation, remove, or give another device.
-- **Holiday.** On holiday HomeSaldo puts back what it switched on itself and leaves your appliances alone, except the ones you tick on the Holiday card. An air conditioner that keeps going only cools on the sun, to 27 °C unless you change it (one that heats keeps its own temperature), so the empty house does not get too warm. The holiday starts with HomeSaldo's own Holiday switch, or with your own holiday mode.
+- **Holiday.** On holiday HomeSaldo puts back what it switched on itself and leaves your appliances alone, except the ones you tick on the Holiday card. An air conditioner that keeps going only cools on the sun, to 27 °C unless you change it (one that heats keeps its own temperature), so the empty house does not get too warm. With Automatic it heats below 16 °C and cools above 27 °C on holiday. The holiday starts with HomeSaldo's own Holiday switch, or with your own holiday mode.
 
 ![Discover](images/stills/discover.png)
 
@@ -484,7 +486,7 @@ Een nieuwe installatie begint met een korte kaart **Aan de slag** op het dashboa
 ### Soorten verbruikers
 
 - **Schakelaar**: alles op een schakelaar dat op zon mag draaien, zoals een keukenboiler op een slimme stekker. HomeSaldo zet alleen uit wat hij zelf aanzette: zette jij, een schema of een andere automatisering hem aan, dan blijft hij aan tot hij weer uit is.
-- **Airco**: airco's die op zon koelen of verwarmen en daarna teruggaan naar hoe ze stonden. Met de **zonnebuffer** gaan ze bij veel zon een of twee graden verder, en terug als de zon zakt: het huis slaat de zon op.
+- **Airco**: airco's die op zon koelen of verwarmen en daarna teruggaan naar hoe ze stonden. Met de **zonnebuffer** gaan ze bij veel zon een of twee graden verder, en terug als de zon zakt: het huis slaat de zon op. Met **Automatisch (verwarmt en koelt)** hoef je nooit om te zetten: onder 19 °C verwarmt hij naar 20 °C, boven 24 °C koelt hij naar 23 °C.
 - **Warmtepomp**: de thermostaat gaat bij zon iets verder, meestal 0,5 tot 1,5 °C (tot 5 °C kan), en daarna terug: het huis slaat de zon op als warmte. HomeSaldo verandert nooit de stand. Met de vermogenssensor van de warmtepomp hoogt hij alleen op als de warmtepomp zelf draait, zodat bij een hybride de ketel niet aanslaat. Verandert iemand de thermostaat, dan gaat dat voor; na een herstart zet HomeSaldo hem terug.
 - **Laadpaal**: één balk met vier schuifjes. Hoe ver hij 's nachts laadt, hangt af van de dag die daarna komt; op die dag staat een label *morgen*. **Zonnige dag** (een lager nachtniveau als de zon de rest doet), **Gewone dag** (daaronder laadt de auto 's nachts uit net of batterij), **Dag zonder zon** (een hoger nachtniveau als er de komende dag waarschijnlijk geen uur genoeg zon voor de auto komt) en **Laden tot** (overdag op zon; daar stopt hij; helemaal naar rechts is **vol**: dan stopt alleen de auto zelf, op zijn eigen laadlimiet). In % of in km. Hoeveel zon de auto minstens nodig heeft, leert HomeSaldo uit het laden, of je zet het zelf bij **Wijzigen > Geavanceerd > Laadt op zon vanaf**, bijvoorbeeld 1,4 kW als de laadpaal op zon naar één fase wisselt. Slaapt de auto, dan gebruikt HomeSaldo het laatst bekende niveau en zegt hoe oud dat is. Gaat de stekker er opnieuw in, dan controleert HomeSaldo of de laadpaal nog in de gekozen stand staat; kies je tijdens het laden zelf een andere stand op de laadpaal, dan blijft die tot HomeSaldo iets nieuws beslist.
 - **Melding**: voor apparaten die je zelf start, zoals wasmachine en droger. 's Ochtends het beste moment van de dag met de uitleg erbij (meerdere verbruikers tegelijk in één bericht), en live *"nu is een goed moment"*, één keer per dag. De telefoons stel je één keer in bij **Instellingen > Meldingen**.
@@ -500,7 +502,7 @@ Een nieuwe installatie begint met een korte kaart **Aan de slag** op het dashboa
 - **Ruimte voor de zon**: je thuisbatterij houdt het net zelf op nul, dus wat er 's nachts aan staat komt toch al uit de batterij. HomeSaldo beslist alleen welke *extra* verbruikers in de laatste uren voor zonsopkomst mogen draaien: alleen boven de lading die je wilt houden, en alleen als de zon de batterij die dag weer vult.
 - **Ontdekken**: airco's, laadpalen en schakelaars met een vermogensmeting, de grootste eerst. Pompen, koelkasten, servers, netwerkspullen en thermostaten zonder echte koelstand blijven erbuiten.
 - **Aan/Uit**: één schakelaar. Uit: HomeSaldo zet eerst terug wat hij zelf aanzette (wat jij met de hand koos blijft), en raakt daarna niets meer aan. Hetzelfde gebeurt met een verbruiker die je terugzet in simulatie, verwijdert of een ander apparaat geeft.
-- **Vakantie**: op vakantie zet HomeSaldo terug wat hij zelf aanzette en laat hij je verbruikers met rust, behalve wat je aanvinkt op de kaart Vakantie. Een airco die doorgaat koelt alleen op zon, tot 27 °C tenzij je het aanpast (verwarmt hij, dan houdt hij zijn eigen temperatuur), zodat het lege huis niet te warm wordt. De vakantie begint met de Vakantie-schakelaar van HomeSaldo, of met je eigen vakantiestand.
+- **Vakantie**: op vakantie zet HomeSaldo terug wat hij zelf aanzette en laat hij je verbruikers met rust, behalve wat je aanvinkt op de kaart Vakantie. Een airco die doorgaat koelt alleen op zon, tot 27 °C tenzij je het aanpast (verwarmt hij, dan houdt hij zijn eigen temperatuur), zodat het lege huis niet te warm wordt. Met Automatisch verwarmt hij op vakantie onder 16 °C en koelt hij boven 27 °C. De vakantie begint met de Vakantie-schakelaar van HomeSaldo, of met je eigen vakantiestand.
 
 ### Back-up en delen
 

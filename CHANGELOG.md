@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.36.0
+
+- **Automatic (heats and cools)**: a new choice for air conditioners. On the sun a cold room is heated and a warm one cooled, so you never have to change over. Your present setting stays as it is until you change it.
+- **Going live takes over** a switch that is on already, so a boiler does not stay on for ever. A switch you turn on afterwards is left alone, as before.
+- **Holiday**: heating and cooling each have their own temperature, so 27 °C never carries over into heating.
+- **Changing between cooling and heating** puts the temperatures back to the ones that fit.
+
 ## 0.35.2
 
 - **A coffee cup at the top right** of the panel, for who wants to support HomeSaldo on Ko-fi.

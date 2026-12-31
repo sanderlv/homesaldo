@@ -36,6 +36,7 @@ from homeassistant.helpers.selector import (
 from .const import (
     entry_sources,
     CONF_HOLIDAY_KEEP,
+    CONF_HOLIDAY_HEAT_TEMP,
     CONF_HOLIDAY_TEMP,
     COMPONENT_TYPES,
     CONF_BATTERY_FIRST_SOC,
@@ -397,11 +398,12 @@ SCHEMAS = {
 }
 
 # Set on the Holiday card of the panel, not in these forms: checked on their own, and kept when an appliance is changed.
-HOLIDAY_KEYS = (CONF_HOLIDAY_KEEP, CONF_HOLIDAY_TEMP)
+HOLIDAY_KEYS = (CONF_HOLIDAY_KEEP, CONF_HOLIDAY_TEMP, CONF_HOLIDAY_HEAT_TEMP)
 HOLIDAY_SCHEMA = vol.Schema(
     {
         vol.Optional(CONF_HOLIDAY_KEEP): vol.Coerce(bool),
         vol.Optional(CONF_HOLIDAY_TEMP): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=5, max=35))),
+        vol.Optional(CONF_HOLIDAY_HEAT_TEMP): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=5, max=35))),
     }
 )
 

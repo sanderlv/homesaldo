@@ -29,8 +29,12 @@ CONF_PAUSE_ENTITY: Final = "pause_entity"
 # Per appliance: keep going on holiday, and for air conditioners the holiday temperature.
 CONF_HOLIDAY_KEEP: Final = "holiday_keep"
 CONF_HOLIDAY_TEMP: Final = "holiday_temp"
+# Heating on holiday, apart from cooling, so that changing over never carries 27 °C into heating.
+CONF_HOLIDAY_HEAT_TEMP: Final = "holiday_heat_temp"
 # Cooling on holiday: only so the empty house does not get too warm.
 DEFAULT_HOLIDAY_COOL: Final = 27.0
+# Automatic heating and cooling on holiday: only against a cold house.
+DEFAULT_HOLIDAY_HEAT: Final = 16.0
 CONF_NOTIFY_DEFAULT: Final = "notify_default"
 # Room for the sun (internally "night remainder"): before sunrise, chosen appliances run on what is left in the battery.
 CONF_NIGHT_ENABLED: Final = "night_remainder"
@@ -66,7 +70,8 @@ CONF_HVAC_MODE: Final = "hvac_mode"
 CONF_OUTSIDE_SENSOR: Final = "outside_sensor"
 HVAC_COOL: Final = "cool"
 HVAC_HEAT: Final = "heat"
-HVAC_OPTIONS: Final = [HVAC_COOL, HVAC_HEAT]
+HVAC_AUTO: Final = "auto"  # heat or cool, by what the room needs
+HVAC_OPTIONS: Final = [HVAC_COOL, HVAC_HEAT, HVAC_AUTO]
 CONF_WINDOW_START: Final = "window_start"
 CONF_WINDOW_END: Final = "window_end"
 CONF_MIN_ON_MINUTES: Final = "min_on_minutes"
@@ -127,6 +132,11 @@ RULE_OUTSIDE_LIMIT: Final = "outside_limit"
 # Air conditioner: only start when the room itself is warm (or cold) enough, as the unit measures it.
 RULE_INSIDE_LIMIT: Final = "inside_limit"
 RULE_SETPOINT: Final = "setpoint"
+# Automatic: its own numbers for both sides, so nothing carries over from cooling to heating.
+RULE_COOL_LIMIT: Final = "cool_limit"
+RULE_COOL_SETPOINT: Final = "cool_setpoint"
+RULE_HEAT_LIMIT: Final = "heat_limit"
+RULE_HEAT_SETPOINT: Final = "heat_setpoint"
 RULE_MIN_LEVEL: Final = "min_level"
 RULE_SUNNY_LEVEL: Final = "sunny_night_level"
 # Higher at night when the coming day probably has no sun for the car.
@@ -183,6 +193,15 @@ CLIMATE_HEAT_RULES: Final = {
     RULE_OUTSIDE_LIMIT: 15.0,
     RULE_SETPOINT: 20.0,
 }
+
+CLIMATE_AUTO_RULES: Final = {
+    RULE_COOL_LIMIT: 24.0,
+    RULE_COOL_SETPOINT: 23.0,
+    RULE_HEAT_LIMIT: 19.0,
+    RULE_HEAT_SETPOINT: 20.0,
+}
+# Used by one fixed direction only.
+CLIMATE_FIXED_RULES: Final = (RULE_INSIDE_LIMIT, RULE_OUTSIDE_LIMIT, RULE_SETPOINT)
 
 # Modes (select entity)
 MODE_AUTO: Final = "auto"

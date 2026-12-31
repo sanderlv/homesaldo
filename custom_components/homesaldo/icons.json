@@ -119,6 +119,18 @@
       },
       "grey_night_level": {
         "default": "mdi:weather-cloudy"
+      },
+      "cool_limit": {
+        "default": "mdi:thermometer-chevron-up"
+      },
+      "cool_setpoint": {
+        "default": "mdi:snowflake-thermometer"
+      },
+      "heat_limit": {
+        "default": "mdi:thermometer-chevron-down"
+      },
+      "heat_setpoint": {
+        "default": "mdi:sun-thermometer"
       }
     }
   }

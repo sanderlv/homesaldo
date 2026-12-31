@@ -173,7 +173,7 @@ def collect_tips(hass: HomeAssistant, runtime: HomeSaldoRuntime, hidden: set[str
                     {"name": c.name, "sensor": ", ".join(named(f) for f in found[:2])},
                     {"type": "patch_appliance", "id": c.subentry_id, "data": {CONF_POWER_SENSORS: found[:1] if c.ctype != TYPE_CLIMATE_LOAD else found}})
         # An outside temperature on the air conditioner itself.
-        if c.ctype == TYPE_CLIMATE_LOAD and not config.get(CONF_OUTSIDE_SENSOR):
+        if c.ctype == TYPE_CLIMATE_LOAD and not c.auto and not config.get(CONF_OUTSIDE_SENSOR):
             outside = next(
                 (s for t in config.get(CONF_TARGET_ENTITIES, []) for s in siblings(t)
                  if s.startswith("sensor.") and "outdoor_temperature" in s and unit(s) in TEMPERATURE_UNITS),

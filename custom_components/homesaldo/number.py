@@ -7,10 +7,13 @@ from dataclasses import dataclass
 from homeassistant.components.number import NumberEntityDescription, NumberMode, RestoreNumber
 from homeassistant.const import EntityCategory, UnitOfEnergy, UnitOfPower, UnitOfTemperature, UnitOfTime
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import HomeSaldoConfigEntry
 from .const import (
+    DOMAIN,
+    TYPE_CLIMATE_LOAD,
     LEVEL_RULES,
     RULE_MIN_LEVEL,
     RULE_OFF_BELOW,
@@ -19,6 +22,10 @@ from .const import (
     RULE_INSIDE_LIMIT,
     RULE_OUTSIDE_LIMIT,
     RULE_SETPOINT,
+    RULE_COOL_LIMIT,
+    RULE_COOL_SETPOINT,
+    RULE_HEAT_LIMIT,
+    RULE_HEAT_SETPOINT,
     RULE_SOLAR_MAX,
     RULE_STEADY,
     RULE_BUFFER_ABOVE,
@@ -90,6 +97,38 @@ RULES: tuple[RuleDescription, ...] = (
         mode=NumberMode.BOX,
     ),
     RuleDescription(
+        key=RULE_COOL_LIMIT,
+        native_min_value=10,
+        native_max_value=35,
+        native_step=0.5,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        mode=NumberMode.BOX,
+    ),
+    RuleDescription(
+        key=RULE_COOL_SETPOINT,
+        native_min_value=16,
+        native_max_value=30,
+        native_step=0.5,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        mode=NumberMode.BOX,
+    ),
+    RuleDescription(
+        key=RULE_HEAT_LIMIT,
+        native_min_value=10,
+        native_max_value=35,
+        native_step=0.5,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        mode=NumberMode.BOX,
+    ),
+    RuleDescription(
+        key=RULE_HEAT_SETPOINT,
+        native_min_value=16,
+        native_max_value=30,
+        native_step=0.5,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        mode=NumberMode.BOX,
+    ),
+    RuleDescription(
         key=RULE_BUFFER_ABOVE,
         native_min_value=0,
         native_max_value=50,
@@ -145,7 +184,15 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     runtime = entry.runtime_data
+    registry = er.async_get(hass)
     for component in runtime.components.values():
+        # Changed between a fixed direction and Automatic: the other one's numbers go away.
+        if component.ctype == TYPE_CLIMATE_LOAD:
+            for description in RULES:
+                if description.key not in component.rules and (
+                    entity_id := registry.async_get_entity_id("number", DOMAIN, f"{component.subentry_id}_{description.key}")
+                ):
+                    registry.async_remove(entity_id)
         async_add_entities(
             [RuleNumber(runtime, component, description) for description in RULES if description.key in component.rules],
             config_subentry_id=component.subentry_id,
