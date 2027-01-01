@@ -127,7 +127,7 @@ MEANINGS = {
     (76, 175, 80): ("runs, or may run", {"draait", "runs", "draaide", "ran", "waarschijnlijk", "probably", "zon voor hem",
                                          "sun for it", "uur waarin de auto op zon kan laden", "hour the car can charge on sun"}),
 }
-NEUTRAL = {"rest van het huis", "rest of the house", "boven deze lijn laadt de auto op zon", "the car charges on sun above this line"}
+NEUTRAL = {"ruimte voor de zon", "room for the sun", "rest van het huis", "rest of the house", "boven deze lijn laadt de auto op zon", "the car charges on sun above this line"}
 
 SWATCHES = """() => {
   const p = document.querySelector('homesaldo-panel');

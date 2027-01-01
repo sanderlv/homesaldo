@@ -1172,8 +1172,8 @@ class HomeSaldoPanel extends HTMLElement {
 
   _dialogHtml(title, body, kind, foot = "") {
     const enter = this._dlgKey !== this._dlgShown ? "enter" : "";
-    return `<div class="backdrop ${enter}" data-backdrop="${kind}"><div class="dlg" role="dialog" aria-modal="true">
-      <div class="dlg-head"><div class="dlg-title">${title}</div><span class="grow"></span>
+    return `<div class="backdrop ${enter}" data-backdrop="${kind}"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="hs-dlg-title">
+      <div class="dlg-head"><div class="dlg-title" id="hs-dlg-title">${title}</div><span class="grow"></span>
         <button class="dlg-x" data-close aria-label="${esc(this._t.close)}" title="${esc(this._t.close)}">${svgIcon("close")}</button></div>
       <div class="dlg-body">${body}</div>${foot ? `<div class="dlg-foot">${foot}</div>` : ""}</div></div>`;
   }
@@ -1513,7 +1513,7 @@ class HomeSaldoPanel extends HTMLElement {
       if (i % (phone ? 3 : 2) === 0) o += `<text class="ev-ax" x="${X0 + i * w + w / 2}" y="${Y0 + H + 15}" text-anchor="middle">${esc(hm)}</text>`;
     });
     o += `<polyline class="ev-line" points="${line.join(" ")}"/>`;
-    return `<svg class="ev-sun-svg" viewBox="0 0 ${W} ${Y0 + H + 20}" role="img">${o}</svg>`;
+    return `<svg class="ev-sun-svg" viewBox="0 0 ${W} ${Y0 + H + 20}" aria-hidden="true">${o}</svg>`;
   }
 
   // Under the bar: the coming day, the slider for "charges on sun from", and what that means tonight.
@@ -2207,7 +2207,7 @@ class HomeSaldoPanel extends HTMLElement {
 
     const digits = (key) => (["off_delay", "steady_minutes"].includes(key) || LEVEL_RULES.includes(key) ? 0 : 1);
     const input = (key) =>
-      `<input data-rule="${key}" data-entity="${esc(c.entities.rules[key])}" value="${this._fmt(c.rules[key], digits(key))}" inputmode="decimal">`;
+      `<input data-rule="${key}" data-entity="${esc(c.entities.rules[key])}" aria-label="${esc(this._hass?.states?.[c.entities.rules[key]]?.attributes?.friendly_name || `${c.name} ${key.replace(/_/g, " ")}`)}" value="${this._fmt(c.rules[key], digits(key))}" inputmode="decimal">`;
     const evDay = c.type === "ev_load" ? this._evDay(c, Number(c.ev?.min_kw) || 1.4) : null;
     const ctx = {
       name: esc(c.name),
@@ -2713,7 +2713,10 @@ class HomeSaldoPanel extends HTMLElement {
     const lg = (cls, label) => `<span class="lgi"><span class="sw ${cls}"></span>${label}</span>`;
     // The main swatches only; the rest is in the explanation behind the (i).
     const measured = isTomorrow ? "" : lg("sun", t.leg.sun) + lg("surplus", t.leg.surplus) + lg("house", t.leg.house);
-    const legend = `<div class="legend3">${lg("fc", t.leg.forecast)}${measured}${lg("expected", t.leg.expected)}${isTomorrow ? "" : lg("ran", t.leg.ran)}</div>`;
+    // The grey block in the graph and the dashed bars are only explained when they are there.
+    const room = plan.night && plan.night[0] ? lg("night", t.leg.night) : "";
+    const probably = lines.some((l) => l.expected.length) ? lg("expected", t.leg.expected) : "";
+    const legend = `<div class="legend3">${lg("fc", t.leg.forecast)}${measured}${room}${probably}${isTomorrow ? "" : lg("ran", t.leg.ran)}</div>`;
     const source = t.forecastSource[plan.forecast_source || "none"];
     const bat = plan.battery;
     const batteryText = bat ? `${bat.expected.length && bat.left_kwh > 0.05

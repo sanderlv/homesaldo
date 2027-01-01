@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.36.3
+
+- **Now & next**: the legend now names the grey block (room for the sun), and shows **probably** only when there is something to show.
+- Screen readers: number fields and pop-up windows now have a name.
+
 ## 0.36.2
 
 - Phone: long names no longer push the page sideways. This was visible under **Now & next** when several appliances get no sun, and on the dashboard with long appliance names.
