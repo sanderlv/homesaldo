@@ -48,16 +48,7 @@ HomeSaldo never sets battery power or charge current. If HomeSaldo or Home Assis
 3. Go to **Settings > Devices & services > Add Integration > HomeSaldo** and choose your energy sources.
 4. Open **HomeSaldo** in the sidebar.
 
-<details>
-<summary>Not in the Marketplace? Add it from its link</summary>
-
-1. In **Settings > Marketplace**, choose **Add from link** at the top right. The Marketplace may ask you to connect a GitHub account first.
-2. Paste `https://github.com/sanderlv/homesaldo`.
-3. Install **HomeSaldo** and continue with step 2 above.
-
-Home Assistant older than 2026.11 has HACS instead of the Marketplace: search for **HomeSaldo** there, or add the address under **⋮ > Custom repositories** with type **Integration**.
-
-</details>
+Home Assistant older than 2026.11 has HACS instead of the Marketplace: search for **HomeSaldo** there.
 
 <details>
 <summary>Manual installation</summary>
@@ -414,16 +405,7 @@ HomeSaldo stuurt nooit het vermogen van een batterij of de laadstroom. Stopt Hom
 3. Ga naar **Settings > Devices & services > Add Integration > HomeSaldo** en kies je energiebronnen.
 4. Open **HomeSaldo** in de zijbalk.
 
-<details>
-<summary>Niet in de Marketplace? Voeg hem toe met de link</summary>
-
-1. Kies in **Settings > Marketplace** rechtsboven **Add from link**. De Marketplace kan eerst vragen om een GitHub-account te koppelen.
-2. Plak `https://github.com/sanderlv/homesaldo`.
-3. Installeer **HomeSaldo** en ga verder bij stap 2 hierboven.
-
-Home Assistant ouder dan 2026.11 heeft HACS in plaats van de Marketplace: zoek daar **HomeSaldo**, of voeg het adres toe onder **⋮ > Custom repositories** met type **Integration**.
-
-</details>
+Home Assistant ouder dan 2026.11 heeft HACS in plaats van de Marketplace: zoek daar **HomeSaldo**.
 
 <details>
 <summary>Handmatig installeren</summary>
