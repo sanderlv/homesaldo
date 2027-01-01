@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.36.8
+
+- Start page: the same links in Dutch as in English, with the live demo.
+
 ## 0.36.7
 
 - Texts: the short description names all appliance types. No change in how HomeSaldo works.

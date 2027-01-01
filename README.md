@@ -22,7 +22,7 @@
 2. Restart Home Assistant.
 3. **Settings > Devices & services > Add Integration > HomeSaldo**.
 
-[Live demo](https://demo.homesaldo.com/homesaldo) · [Manual](docs/MANUAL.md) · [Help and bugs](https://github.com/sanderlv/homesaldo/issues) · [Changes](CHANGELOG.md)
+[Live demo](https://demo.homesaldo.com/homesaldo) · [Manual](docs/MANUAL.md) · [Help and bugs](https://github.com/sanderlv/homesaldo/issues) · [Changes](CHANGELOG.md) · [homesaldo.com](https://homesaldo.com)
 
 ## Nederlands
 
@@ -36,4 +36,4 @@
 
 **Installeren:** zoek **HomeSaldo** in **Settings > Marketplace**, herstart Home Assistant en voeg de integratie toe.
 
-[Handleiding](docs/HANDLEIDING.md) · [homesaldo.com](https://homesaldo.com)
+[Live demo](https://demo.homesaldo.com/homesaldo) · [Handleiding](docs/HANDLEIDING.md) · [Hulp en bugs](https://github.com/sanderlv/homesaldo/issues) · [Wijzigingen](CHANGELOG.md) · [homesaldo.com](https://homesaldo.com)
