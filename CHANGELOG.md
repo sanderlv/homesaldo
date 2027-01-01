@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.36.4
+
+- Texts: net metering has ended (README and website). No change in how HomeSaldo works.
+
 ## 0.36.3
 
 - **Now & next**: the legend now names the grey block (room for the sun), and shows **probably** only when there is something to show.
