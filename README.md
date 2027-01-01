@@ -6,7 +6,7 @@
 
 **Net metering, settled at home.** *Salderen doen we voortaan zelf.*
 
-**Net metering is over.** HomeSaldo runs your boiler, air conditioners and car on your own sun. You notice less of it in winter, more from spring to autumn.
+**Net metering is over.** HomeSaldo runs your appliances on your own solar power: boiler, air conditioners, heat pump, car, washing machine and dryer. You notice less of it in winter, more from spring to autumn.
 
 ![The HomeSaldo panel](images/preview.gif)
 
@@ -26,7 +26,7 @@
 
 ## Nederlands
 
-**Salderen is voorbij.** HomeSaldo laat je boiler, airco's en auto draaien op je eigen zon. In de winter merk je daar minder van, van lente tot herfst meer.
+**Salderen is voorbij.** HomeSaldo laat je apparaten op je eigen zonnestroom draaien: boiler, airco's, warmtepomp, auto, wasmachine en droger. In de winter merk je daar minder van, van lente tot herfst meer.
 
 - Zet apparaten aan als er zonnestroom over is, en weer uit.
 - Laadt je auto op de zon, met een minimum dat jij kiest.

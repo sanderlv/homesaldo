@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.36.7
+
+- Texts: the short description names all appliance types. No change in how HomeSaldo works.
+
 ## 0.36.6
 
 - A much shorter page in the Marketplace and on GitHub. The full manual is in [docs](https://github.com/sanderlv/homesaldo/tree/main/docs).
