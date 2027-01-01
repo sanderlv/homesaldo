@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.36.5
+
+- Shorter description; installing is simply through the Marketplace. No change in how HomeSaldo works.
+
 ## 0.36.4
 
 - Texts: net metering has ended (README and website). No change in how HomeSaldo works.
