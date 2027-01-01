@@ -6,7 +6,7 @@
 
 **Net metering, settled at home.** *Salderen doen we voortaan zelf.*
 
-When net metering ends, every kWh you export is worth little and every kWh you import costs full price. HomeSaldo is a Home Assistant integration that makes your appliances run on the sun: it switches the boiler on, lets the air conditioners cool, chooses how the car charges and tells you when to start the dryer. Every decision comes with a reason in plain language.
+Net metering has ended in the Netherlands (1 January 2027): every kWh you export is worth little and every kWh you import costs full price. HomeSaldo is a Home Assistant integration that makes your appliances run on the sun: it switches the boiler on, lets the air conditioners cool, chooses how the car charges and tells you when to start the dryer. Every decision comes with a reason in plain language.
 
 ![The HomeSaldo panel](images/preview.gif)
 
@@ -376,7 +376,7 @@ GPL-3.0. See [LICENSE](LICENSE).
 
 **Salderen doen we voortaan zelf.**
 
-Als de salderingsregeling stopt, levert elke teruggeleverde kWh weinig op en kost elke kWh uit het net de volle prijs. HomeSaldo is een integratie voor Home Assistant die je apparaten op de zon laat draaien: het zet de boiler aan, laat de airco's koelen, kiest hoe de auto laadt en meldt wanneer je de droger kunt starten. Bij elke beslissing staat een uitleg in gewone taal.
+Sinds 1 januari 2027 is salderen voorbij: elke teruggeleverde kWh levert weinig op en elke kWh uit het net kost de volle prijs. HomeSaldo is een integratie voor Home Assistant die je apparaten op de zon laat draaien: het zet de boiler aan, laat de airco's koelen, kiest hoe de auto laadt en meldt wanneer je de droger kunt starten. Bij elke beslissing staat een uitleg in gewone taal.
 
 ![Het HomeSaldo-paneel](images/preview-nl.gif)
 
