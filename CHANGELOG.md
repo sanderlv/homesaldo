@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.36.6
+
+- A much shorter page in the Marketplace and on GitHub. The full manual is in [docs](https://github.com/sanderlv/homesaldo/tree/main/docs).
+
 ## 0.36.5
 
 - Shorter description; installing is simply through the Marketplace. No change in how HomeSaldo works.
