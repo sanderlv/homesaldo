@@ -2181,7 +2181,7 @@ class HomeSaldoPanel extends HTMLElement {
       const lx = n.x + nodeW + 6;
       const icon = n.icon && FLOW_ICONS[n.icon]
         ? `<path d="${FLOW_ICONS[n.icon]}" transform="translate(${f(lx)},${f(n.cy - 16)}) scale(0.6)" style="fill:${n.col === 0 ? "var(--primary-text-color)" : n.color}"/>` : "";
-      const room = n.col === 1 ? x2 - lx - 4 : 24 * 7.2;
+      const room = n.col === 1 ? x2 - lx - 4 : Math.min(24 * 7.2, W - lx - 2);
       const name = cut(n.label, room - (icon ? 18 : 0), 7.2);
       const sub = cut(n.sub, room, 6.2);
       const more = !n.jump && n.icon ? this._sourceEntity(n.icon) : "";
@@ -2735,8 +2735,12 @@ class HomeSaldoPanel extends HTMLElement {
       else planRows.push({ comps: [c], text, none: !w, kind });
     }
     // A tidy table: who, and when it probably gets sun.
-    const next = `<h4 class="tblh">${esc(t.planTable)}</h4><table class="nexttbl">${batteryRow}${planRows.map((r) => `<tr><th>${r.comps.map((c) =>
-      `<b class="openable" data-open="${esc(c.id)}">${esc(c.name)}</b>`).join(", ")}</th><td colspan="2" class="${r.none ? "help" : ""}">${esc(r.none ? r.text : (plan.appliances[r.comps[0].id]?.expected || []).map(([s0, e0]) => `${s0}–${e0}`).join(", "))}</td></tr>`).join("")}</table>`;
+    // A shared "no sun" line lists many names: names and text then go under each other, so nothing
+    // runs off a phone screen.
+    const names = (r) => r.comps.map((c) => `<b class="openable" data-open="${esc(c.id)}">${esc(c.name)}</b>`).join(", ");
+    const next = `<h4 class="tblh">${esc(t.planTable)}</h4><table class="nexttbl">${batteryRow}${planRows.map((r) => r.none
+      ? `<tr><td colspan="3">${names(r)}<div class="help">${esc(r.text)}</div></td></tr>`
+      : `<tr><th>${names(r)}</th><td colspan="2">${esc((plan.appliances[r.comps[0].id]?.expected || []).map(([s0, e0]) => `${s0}–${e0}`).join(", "))}</td></tr>`).join("")}</table>`;
     const daySeg = this._data.plan_tomorrow ? `<span class="segs">${["today", "tomorrow"].map((d) => `<button class="seg ${(isTomorrow ? "tomorrow" : "today") === d ? "active" : ""}" data-planday="${d}">
       ${svgIcon(d === "today" ? "cal" : "clock")}${d === "today" ? t.sect.today : t.sect.tomorrow}</button>`).join("")}</span>` : "";
     const help = isTomorrow ? (plan.forecast.length ? t.planHelpTomorrow : t.planNoTomorrow) : t.planHelp;
@@ -4319,7 +4323,7 @@ const STYLE = `
   .tblh { margin: 16px 0 6px; font-size: 14px; font-weight: 500; }
   .nexttbl { width: 100%; border-collapse: collapse; font-size: 14px; }
   .nexttbl th, .nexttbl td { text-align: left; padding: 7px 8px 7px 0; border-top: 1px solid var(--divider-color); vertical-align: top; }
-  .nexttbl th { font-weight: 500; width: 1%; white-space: nowrap; padding-right: 28px; }
+  .nexttbl th { font-weight: 500; width: 45%; overflow-wrap: anywhere; padding-right: 12px; }
   .nexttbl td { border-bottom: none; }
   .nexttbl .nn-i { width: 1%; text-align: right; padding-right: 0; }
   .nexttbl .nn-help td { border-top: none; padding-top: 0; }

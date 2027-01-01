@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.36.2
+
+- Phone: long names no longer push the page sideways. This was visible under **Now & next** when several appliances get no sun, and on the dashboard with long appliance names.
+
 ## 0.36.1
 
 - Car: a new choice in its settings, **Charging from the grid: Only at night / The whole day**. With the whole day it charges from the grid as soon as it drops below the level.
