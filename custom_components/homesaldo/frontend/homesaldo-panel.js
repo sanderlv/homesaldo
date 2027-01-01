@@ -130,6 +130,7 @@ const TEXTS = {
       leave: "HomeSaldo keeps its hands off the charger.",
     },
     notifyModeHelp: { auto: "A notification when there is enough sun.", off: "No notifications." },
+    evAnyHelp: { auto: "HomeSaldo decides: below the level from the grid at any time, above it on the sun.", solar: "Only charge on the sun, never from the grid." },
     remoteModeHelp: { auto: "Starts on the sun once you made it ready.", on: "Starts as soon as it may, once; then automatic again.",
       off: "HomeSaldo does not start it and sends no messages." },
     simManualNote: "In simulation a manual mode switches nothing either: HomeSaldo only shows what it would do.",
@@ -163,8 +164,8 @@ const TEXTS = {
       battery: (soc, need, first, day) =>
         `The home battery is about ${soc}% ${day === "tomorrow" ? "tomorrow morning" : "now"} and first takes ${need} kWh of sun, up to ${first}%.`,
       green: (n) => (n === 0 ? "no green hour" : n === 1 ? "1 green hour" : `${n} green hours`),
-      verdict: (name, green, kwh, level, unit) => `${name}: ${green}, ${kwh} kWh of sun expected. At night it charges up to ${level} ${unit}.`,
-      hasEnough: (level, unit) => ` The car already has ${level} ${unit}, so it does not charge at night.`,
+      verdict: (name, green, kwh, level, unit, anyTime) => `${name}: ${green}, ${kwh} kWh of sun expected. ${anyTime ? "From the grid" : "At night"} it charges up to ${level} ${unit}.`,
+      hasEnough: (level, unit, anyTime) => ` The car already has ${level} ${unit}, so it does not charge from the grid${anyTime ? "" : " tonight"}.`,
       noHours: "No forecast per hour, so HomeSaldo cannot see which hours have sun.",
     },
     simulation: "Simulation", simulationHelp: { on: "HomeSaldo shows what it would do, but does not do it.", off: "HomeSaldo does it for real." },
@@ -215,6 +216,7 @@ const TEXTS = {
       charge_switch: "Charge switch (optional; to stop at the solar limit)", plug_sensor: "Car connected (optional)",
       forecast_today: "Solar forecast today, kWh (optional)", forecast_tomorrow: "Solar forecast tomorrow, kWh (optional)",
       night_start: "Night charging from", night_end: "Night charging until", unplug: "When the car is unplugged",
+      ev_when: "Charging from the grid", ev_when_night: "Only at night", ev_when_day: "The whole day",
     },
     orderHelp: "Not enough sun for everything? Then the one higher up goes first. Drag ≡ to change the order, tap an appliance for its rules. The eye shows or hides it on the dashboard.",
     orderHelpView: "Not enough sun for everything? Then the one higher up goes first. Tap an appliance for its rules. Only an administrator can change the order.",
@@ -232,7 +234,7 @@ const TEXTS = {
       switch: (kw, h) => `on from ${kw} kW · ${h}`, climate: (heat, sp, kw, h) => `${heat ? "heat" : "cool"} to ${sp} °C from ${kw} kW · ${h}`, climateAuto: (hsp, csp, kw, h) => `heat to ${hsp} or cool to ${csp} °C from ${kw} kW · ${h}`,
       heatpump: (b, kw, h) => `thermostat ${b} °C further from ${kw} kW · ${h}`, notify: (kw, h) => `notification from ${kw} kW · ${h}`,
       remote: (kw, h) => `starts itself from ${kw} kW · ${h}`,
-      ev: (night, sun) => `at night up to ${night} · on sun up to ${sun}`, full: "full",
+      ev: (night, sun, anyTime) => `${anyTime ? "always" : "at night up"} to ${night} · on sun up to ${sun}`, full: "full",
     },
     dragHint: "Drag to change the order (or use the arrow keys)", showOnDash: "Shown on the dashboard", hiddenOnDash: "Hidden on the dashboard",
     configure: "Settings of this appliance", openEntity: "Open in Home Assistant", close: "Close",
@@ -288,7 +290,7 @@ const TEXTS = {
     // The rule of an appliance as short lines: a word on the left, the numbers in the line.
     rl: { when: "When", on: "On", off: "Off", extra: "Extra", night: "Night", notify: "Notification", to: "To", morning: "Morning",
       start: "Start", latest: "At the latest", manual: "Yourself",
-      sunnyDay: "Sunny day", normalDay: "Normal day", everyNight: "Every night", greyDay: "Day without sun", sunUpTo: "Charge up to" },
+      sunnyDay: "Sunny day", normalDay: "Normal day", everyNight: "Every night", always: "Always", greyDay: "Day without sun", sunUpTo: "Charge up to" },
     rules: {
       switch_load: (c, i, s) => [
         ["when", `between ${c.start} and ${c.end}`],
@@ -332,10 +334,10 @@ const TEXTS = {
         c.morning && ["morning", `at ${c.morning} the best time of the day`],
       ],
       ev_load: (c, i) => [
-        { head: `Charging at night (${c.start}–${c.end}), from the grid or the home battery. How far depends on the day that comes after it:` },
+        { head: `Charging ${c.anyTime ? "at any time of day" : `at night (${c.start}–${c.end})`}, from the grid or the home battery. How far depends on the day that ${c.anyTime ? "is coming" : "comes after it"}:` },
         c.forecast && { icon: "sunny", key: "sunnyDay", v: `${i("sunny_night_level")} ${c.unit}`, tag: c.tag("sunny"),
           note: `when more than ${i("sunny_kwh")} kWh of sun is expected, and at least one hour is green` },
-        { icon: "min", key: c.forecast || c.grey ? "normalDay" : "everyNight", v: `${i("min_level")} ${c.unit}`, tag: c.tag("normal"),
+        { icon: "min", key: c.forecast || c.grey ? "normalDay" : c.anyTime ? "always" : "everyNight", v: `${i("min_level")} ${c.unit}`, tag: c.tag("normal"),
           note: c.grey ? "when at least one hour is green" : c.forecast ? "on other days" : undefined },
         c.grey && { icon: "grey", key: "greyDay", v: `${i("grey_night_level")} ${c.unit}`, tag: c.tag("grey"),
           note: "when no hour is green: the car gets no sun that day" },
@@ -472,6 +474,7 @@ const TEXTS = {
       leave: "HomeSaldo blijft van de laadpaal af.",
     },
     notifyModeHelp: { auto: "Een melding als er genoeg zon is.", off: "Geen meldingen." },
+    evAnyHelp: { auto: "HomeSaldo kiest: onder het niveau meteen van het net, daarboven op de zon.", solar: "Alleen laden op zon, nooit van het net." },
     remoteModeHelp: { auto: "Start op de zon zodra je hem klaargezet hebt.", on: "Start zodra het mag, één keer; daarna weer automatisch.",
       off: "HomeSaldo start hem niet en stuurt geen meldingen." },
     simManualNote: "In simulatie schakelt ook een handmatige stand niets: HomeSaldo laat alleen zien wat hij zou doen.",
@@ -504,8 +507,8 @@ const TEXTS = {
       battery: (soc, need, first, day) =>
         `De thuisbatterij is ${day === "tomorrow" ? "morgenochtend" : "nu"} ongeveer ${soc}% en krijgt eerst ${need} kWh zon, tot ${first}%.`,
       green: (n) => (n === 0 ? "geen groen uur" : n === 1 ? "1 groen uur" : `${n} groene uren`),
-      verdict: (name, green, kwh, level, unit) => `${name}: ${green}, ${kwh} kWh zon verwacht. 's Nachts laden tot ${level} ${unit}.`,
-      hasEnough: (level, unit) => ` De auto heeft al ${level} ${unit}, dus 's nachts laadt hij niet.`,
+      verdict: (name, green, kwh, level, unit, anyTime) => `${name}: ${green}, ${kwh} kWh zon verwacht. ${anyTime ? "Van het net" : "'s Nachts"} laden tot ${level} ${unit}.`,
+      hasEnough: (level, unit, anyTime) => ` De auto heeft al ${level} ${unit}, dus hij laadt ${anyTime ? "niet" : "'s nachts niet"} van het net.`,
       noHours: "Geen zonverwachting per uur: HomeSaldo ziet niet welke uren zon hebben.",
     },
     simulation: "Simulatie", simulationHelp: { on: "HomeSaldo laat zien wat hij zou doen, maar doet het niet.", off: "HomeSaldo doet het echt." },
@@ -556,6 +559,7 @@ const TEXTS = {
       charge_switch: "Laadschakelaar (optioneel; om te stoppen bij de zongrens)", plug_sensor: "Auto aangesloten (optioneel)",
       forecast_today: "Zonverwachting vandaag, kWh (optioneel)", forecast_tomorrow: "Zonverwachting morgen, kWh (optioneel)",
       night_start: "Nachtladen vanaf", night_end: "Nachtladen tot", unplug: "Als de kabel eruit gaat",
+      ev_when: "Laden van het net", ev_when_night: "Alleen 's nachts", ev_when_day: "De hele dag",
     },
     orderHelp: "Niet genoeg zon voor alles? Dan gaat voor wat hoger staat. Sleep ≡ om de volgorde te wijzigen, tik op een verbruiker voor zijn regels. Het oogje toont of verbergt hem op het dashboard.",
     orderHelpView: "Niet genoeg zon voor alles? Dan gaat voor wat hoger staat. Tik op een verbruiker voor zijn regels. Alleen een beheerder kan de volgorde wijzigen.",
@@ -573,7 +577,7 @@ const TEXTS = {
       switch: (kw, h) => `aan vanaf ${kw} kW · ${h}`, climate: (heat, sp, kw, h) => `${heat ? "verwarmen" : "koelen"} op ${sp} °C vanaf ${kw} kW · ${h}`, climateAuto: (hsp, csp, kw, h) => `verwarmen op ${hsp} of koelen op ${csp} °C vanaf ${kw} kW · ${h}`,
       heatpump: (b, kw, h) => `thermostaat ${b} °C verder vanaf ${kw} kW · ${h}`, notify: (kw, h) => `melding vanaf ${kw} kW · ${h}`,
       remote: (kw, h) => `start zelf vanaf ${kw} kW · ${h}`,
-      ev: (night, sun) => `'s nachts tot ${night} · op zon tot ${sun}`, full: "vol",
+      ev: (night, sun, anyTime) => `${anyTime ? "altijd" : "'s nachts"} tot ${night} · op zon tot ${sun}`, full: "vol",
     },
     dragHint: "Sleep om de volgorde te wijzigen (of gebruik de pijltjestoetsen)", showOnDash: "Zichtbaar op het dashboard", hiddenOnDash: "Verborgen op het dashboard",
     configure: "Instellingen van deze verbruiker", openEntity: "Openen in Home Assistant", close: "Sluiten",
@@ -628,7 +632,7 @@ const TEXTS = {
     },
     rl: { when: "Wanneer", on: "Aan", off: "Uit", extra: "Extra", night: "Nacht", notify: "Melding", to: "Naar", morning: "Ochtend",
       start: "Start", latest: "Uiterlijk", manual: "Zelf",
-      sunnyDay: "Zonnige dag", normalDay: "Gewone dag", everyNight: "Elke nacht", greyDay: "Dag zonder zon", sunUpTo: "Laden tot" },
+      sunnyDay: "Zonnige dag", normalDay: "Gewone dag", everyNight: "Elke nacht", always: "Altijd", greyDay: "Dag zonder zon", sunUpTo: "Laden tot" },
     rules: {
       switch_load: (c, i, s) => [
         ["when", `tussen ${c.start} en ${c.end}`],
@@ -673,10 +677,10 @@ const TEXTS = {
         c.morning && ["morning", `om ${c.morning} het beste moment van de dag`],
       ],
       ev_load: (c, i) => [
-        { head: `'s Nachts laden (${c.start}–${c.end}), uit net of thuisbatterij. Tot hoever, hangt af van de dag die daarna komt:` },
+        { head: `${c.anyTime ? "De hele dag laden" : `'s Nachts laden (${c.start}–${c.end})`}, uit net of thuisbatterij. Tot hoever, hangt af van de ${c.anyTime ? "komende dag" : "dag die daarna komt"}:` },
         c.forecast && { icon: "sunny", key: "sunnyDay", v: `${i("sunny_night_level")} ${c.unit}`, tag: c.tag("sunny"),
           note: `als er meer dan ${i("sunny_kwh")} kWh zon verwacht wordt, en minstens één uur groen is` },
-        { icon: "min", key: c.forecast || c.grey ? "normalDay" : "everyNight", v: `${i("min_level")} ${c.unit}`, tag: c.tag("normal"),
+        { icon: "min", key: c.forecast || c.grey ? "normalDay" : c.anyTime ? "always" : "everyNight", v: `${i("min_level")} ${c.unit}`, tag: c.tag("normal"),
           note: c.grey ? "als minstens één uur groen is" : c.forecast ? "op andere dagen" : undefined },
         c.grey && { icon: "grey", key: "greyDay", v: `${i("grey_night_level")} ${c.unit}`, tag: c.tag("grey"),
           note: "als geen enkel uur groen is: de auto komt die dag niet aan zon toe" },
@@ -728,6 +732,8 @@ const NOTIFY_DEFAULTS = {
   notify_services: [],
 };
 
+// A car whose begin and end time are the same may charge from the grid at any time.
+const wholeDay = (d) => !!d?.window_start && String(d.window_start).slice(0, 5) === String(d.window_end).slice(0, 5);
 const EV_DEFAULTS = {
   window_start: "23:00:00", window_end: "07:00:00", revert: "unplug", nominal_power_kw: 11, level_unit: "%", level_max: 100,
 };
@@ -1336,7 +1342,7 @@ class HomeSaldoPanel extends HTMLElement {
 
   _modeHelp(c, mode) {
     const t = this._t;
-    const help = c.type === "ev_load" ? t.evModeHelp : c.notify?.remote ? t.remoteModeHelp : c.type === "notify_load" ? t.notifyModeHelp : t.modeHelp;
+    const help = c.type === "ev_load" ? (wholeDay(c.config) ? { ...t.evModeHelp, ...t.evAnyHelp } : t.evModeHelp) : c.notify?.remote ? t.remoteModeHelp : c.type === "notify_load" ? t.notifyModeHelp : t.modeHelp;
     return help[mode] || "";
   }
 
@@ -1525,7 +1531,7 @@ class HomeSaldoPanel extends HTMLElement {
     const admin = this._isAdmin;
     return `<div class="evsun" data-evsun="${esc(c.id)}">
       <div class="evsun-head"><b>${esc(e.day[sd.day])}</b></div>
-      <p class="evsun-verdict">${esc(e.verdict(name, e.green(evDay.green), kwh, this._fmt(level, 0), unit))}${has ? esc(e.hasEnough(this._fmt(Number(c.ev.level), 0), unit)) : ""}</p>
+      <p class="evsun-verdict">${esc(e.verdict(name, e.green(evDay.green), kwh, this._fmt(level, 0), unit, wholeDay(c.config)))}${has ? esc(e.hasEnough(this._fmt(Number(c.ev.level), 0), unit, wholeDay(c.config))) : ""}</p>
       ${this._evSunSvg(sd, start)}
       <div class="evsun-leg">
         <span><i class="sw ev-sun"></i>${esc(e.legSun)}</span><span><i class="sw ev-green"></i>${esc(e.legGreen)}</span>
@@ -1596,7 +1602,7 @@ class HomeSaldoPanel extends HTMLElement {
     // Under the bar the name of each dot, in two rows so close dots stay readable.
     const keys = [hasForecast && "sunny_night_level", "min_level", c.entities.rules.grey_night_level && "grey_night_level", "solar_max"]
       .filter((k) => k && c.entities.rules[k]);
-    const names = { sunny_night_level: "sunnyDay", min_level: hasForecast || keys.includes("grey_night_level") ? "normalDay" : "everyNight",
+    const names = { sunny_night_level: "sunnyDay", min_level: hasForecast || keys.includes("grey_night_level") ? "normalDay" : wholeDay(c.config) ? "always" : "everyNight",
       grey_night_level: "greyDay", solar_max: "sunUpTo" };
     const tags = compact ? "" : `<div class="tags">${[...keys].sort((a, b) => Number(r[a]) - Number(r[b])).map((k, i) =>
       `<span class="tag ${i % 2 ? "r2" : ""} ${k === active ? "on" : ""}" data-evbartag="${k}" data-name="${esc(t.rl[names[k]])}"
@@ -2208,6 +2214,7 @@ class HomeSaldoPanel extends HTMLElement {
       start: esc((c.config.window_start || "08:00").slice(0, 5)),
       end: esc((c.config.window_end || "20:00").slice(0, 5)),
       outside: !!c.config.outside_sensor,
+      anyTime: wholeDay(c.config),
       // The room temperature the unit measures itself: no extra sensor needed.
       inside: c.type === "climate_load" && !!c.entities.rules.inside_limit,
       heat: c.config.hvac_mode === "heat",
@@ -2527,7 +2534,7 @@ class HomeSaldoPanel extends HTMLElement {
     if (c.type === "ev_load") {
       const unit = c.ev?.unit || "%";
       const full = Number(r.solar_max) >= Number(c.ev?.max || 100);
-      return t.chain.ev(`${Math.round(Number(r.min_level))} ${unit}`, full ? t.chain.full : `${Math.round(Number(r.solar_max))} ${unit}`);
+      return t.chain.ev(`${Math.round(Number(r.min_level))} ${unit}`, full ? t.chain.full : `${Math.round(Number(r.solar_max))} ${unit}`, wholeDay(c.config));
     }
     if (c.type === "climate_load") return c.config.hvac_mode === "auto"
       ? t.chain.climateAuto(deg("heat_setpoint"), deg("cool_setpoint"), kw("on_above"), hours)
@@ -3130,8 +3137,9 @@ class HomeSaldoPanel extends HTMLElement {
       ${typeFields}
       ${this._form.subentry_id ? "" : name}
       ${power}
-      <div class="two">${this._textField("window_start", isEv ? f.night_start : f.window_start, (d.window_start || "").slice(0, 5), "time")}
-        ${this._textField("window_end", isEv ? f.night_end : f.window_end, (d.window_end || "").slice(0, 5), "time")}</div>
+      ${isEv ? this._selectField("ev_when", f.ev_when, wholeDay(d) ? "day" : "night", [["night", f.ev_when_night], ["day", f.ev_when_day]]) : ""}
+      ${isEv && wholeDay(d) ? "" : `<div class="two">${this._textField("window_start", isEv ? f.night_start : f.window_start, (d.window_start || "").slice(0, 5), "time")}
+        ${this._textField("window_end", isEv ? f.night_end : f.window_end, (d.window_end || "").slice(0, 5), "time")}</div>`}
       <details class="adv" ${this._form.adv ? "open" : ""}><summary>${t.advanced}<span class="help">${esc(hint)}</span></summary>
         <div class="advbody">${advanced}</div></details>
       <div class="actions"><button class="primary" data-save-appliance>${t.save}</button><button class="link" data-cancel>${t.cancel}</button></div>
@@ -3226,6 +3234,13 @@ class HomeSaldoPanel extends HTMLElement {
 
   _setField(field, value) {
     const data = this._formData();
+    if (field === "ev_when") {
+      // The whole day is stored as the same begin and end time.
+      Object.assign(data, value === "day" ? { window_start: "00:00:00", window_end: "00:00:00" }
+        : { window_start: EV_DEFAULTS.window_start, window_end: EV_DEFAULTS.window_end });
+      this._render();
+      return;
+    }
     data[field] = value;
     if (this._form?.kind === "appliance" && !this._form.title && value && ["target_entity", "mode_select", "start_entity"].includes(field)) {
       this._form.title = this._label(value);

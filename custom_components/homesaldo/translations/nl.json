@@ -242,7 +242,7 @@
           },
           "data_description": {
             "target_entity": "Een switch, input_boolean of lamp.",
-            "window_start": "Buiten dit tijdvenster houdt HomeSaldo hem uit.",
+            "window_start": "Buiten dit tijdvenster houdt HomeSaldo hem uit. Bij een auto: wanneer hij van het net mag laden; zelfde begin en eind is de hele dag.",
             "nominal_power_kw": "Alleen gebruikt als er geen vermogenssensor is gekozen.",
             "revert": "Wanneer een handmatige stand teruggaat naar Automatisch.",
             "target_entities": "Een of meer climate-entiteiten. HomeSaldo onthoudt hoe elke unit stond en zet hem daarna terug.",
@@ -313,7 +313,7 @@
           },
           "data_description": {
             "target_entity": "Een switch, input_boolean of lamp.",
-            "window_start": "Buiten dit tijdvenster houdt HomeSaldo hem uit.",
+            "window_start": "Buiten dit tijdvenster houdt HomeSaldo hem uit. Bij een auto: wanneer hij van het net mag laden; zelfde begin en eind is de hele dag.",
             "nominal_power_kw": "Alleen gebruikt als er geen vermogenssensor is gekozen.",
             "revert": "Wanneer een handmatige stand teruggaat naar Automatisch.",
             "target_entities": "Een of meer climate-entiteiten. HomeSaldo onthoudt hoe elke unit stond en zet hem daarna terug.",
@@ -497,7 +497,7 @@
         "name": "Altijd laden tot"
       },
       "sunny_night_level": {
-        "name": "'s Nachts voor een zonnige dag"
+        "name": "Vóór een zonnige dag"
       },
       "solar_max": {
         "name": "Op zon door tot"
@@ -518,7 +518,7 @@
         "name": "Warmtepomp draait vanaf"
       },
       "grey_night_level": {
-        "name": "Nachtniveau voor een grijze dag"
+        "name": "Vóór een donkere dag"
       },
       "cool_limit": {
         "name": "Koelen als het warmer is dan"

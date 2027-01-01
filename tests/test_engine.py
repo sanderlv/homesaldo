@@ -482,3 +482,19 @@ def test_off_above_on_does_not_flap() -> None:
     decision = engine.decide_switch_load(NOON, "auto", True, 1.0, rules, engine.SwitchLoadMemory())
     assert decision.target_on is None
     assert decision.reason == "on_enough_sun"
+
+
+def test_car_may_charge_from_the_grid_all_day():
+    """The same begin and end time: below the level it charges at once, and the texts do not speak of the night."""
+    from dataclasses import replace
+
+    anytime = replace(EV_RULES, night_start=time(0, 0), night_end=time(0, 0))
+    noon = NIGHT.replace(hour=13)
+    for level, forecast, car_sun, reason in (
+        (100, 5, True, "ev_any_min"),
+        (100, 25, True, "ev_any_sunny"),
+        (280, 3, False, "ev_any_grey"),
+        (300, 3, True, "ev_any_enough"),
+    ):
+        rules = replace(anytime, grey_night_level=340)
+        assert engine.decide_ev(noon, "auto", True, level, forecast, rules, car_sun=car_sun).reason == reason

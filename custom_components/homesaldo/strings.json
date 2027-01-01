@@ -242,7 +242,7 @@
           },
           "data_description": {
             "target_entity": "A switch, input boolean or light.",
-            "window_start": "Outside this window HomeSaldo keeps it off.",
+            "window_start": "Outside this window HomeSaldo keeps it off. For a car: when it may charge from the grid; the same begin and end means the whole day.",
             "nominal_power_kw": "Only used when no power sensor is chosen.",
             "revert": "When a manual mode goes back to automatic.",
             "target_entities": "One or more climate entities. HomeSaldo remembers how each was set and puts it back afterwards.",
@@ -313,7 +313,7 @@
           },
           "data_description": {
             "target_entity": "A switch, input boolean or light.",
-            "window_start": "Outside this window HomeSaldo keeps it off.",
+            "window_start": "Outside this window HomeSaldo keeps it off. For a car: when it may charge from the grid; the same begin and end means the whole day.",
             "nominal_power_kw": "Only used when no power sensor is chosen.",
             "revert": "When a manual mode goes back to automatic.",
             "target_entities": "One or more climate entities. HomeSaldo remembers how each was set and puts it back afterwards.",
@@ -497,7 +497,7 @@
         "name": "Always charge to"
       },
       "sunny_night_level": {
-        "name": "At night before a sunny day"
+        "name": "Before a sunny day"
       },
       "solar_max": {
         "name": "Keep charging on sun up to"
@@ -518,7 +518,7 @@
         "name": "Heat pump runs from"
       },
       "grey_night_level": {
-        "name": "Night level before a grey day"
+        "name": "Before a grey day"
       },
       "cool_limit": {
         "name": "Cool when warmer than"

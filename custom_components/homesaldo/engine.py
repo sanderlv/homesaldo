@@ -618,6 +618,8 @@ def decide_ev(
         return EvDecision(None, "ev_level_unavailable")
 
     night = in_window(now.time(), rules.night_start, rules.night_end)
+    # Same begin and end: the car may charge from the grid at any time, so the texts do not speak of the night.
+    prefix = "ev_any" if rules.night_start == rules.night_end else "ev_night"
     # A sunny day only counts when the sun is also strong enough for the car to charge on.
     sunny = forecast_kwh is not None and forecast_kwh >= rules.sunny_kwh and car_sun is not False
     grey = (
@@ -637,14 +639,14 @@ def decide_ev(
 
     if night and level < target_value:
         if sunny:
-            return EvDecision(EV_FULL, "ev_night_sunny", {**whole, "forecast": float(forecast_kwh or 0.0)})
+            return EvDecision(EV_FULL, f"{prefix}_sunny", {**whole, "forecast": float(forecast_kwh or 0.0)})
         if grey:
-            return EvDecision(EV_FULL, "ev_night_grey", whole)
-        return EvDecision(EV_FULL, "ev_night_min", whole)
+            return EvDecision(EV_FULL, f"{prefix}_grey", whole)
+        return EvDecision(EV_FULL, f"{prefix}_min", whole)
     if level >= rules.solar_max and not rules.until_full:
         return EvDecision(EV_STOP, "ev_solar_max", whole)
     if night:
-        return EvDecision(EV_SOLAR, "ev_night_enough", whole)
+        return EvDecision(EV_SOLAR, f"{prefix}_enough", whole)
     if level < rules.min_level:
         return EvDecision(EV_SOLAR, "ev_below_min_day", {**whole, **window})
     return EvDecision(EV_SOLAR, "ev_solar_full" if rules.until_full else "ev_solar", whole)

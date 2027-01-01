@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.36.1
+
+- Car: a new choice in its settings, **Charging from the grid: Only at night / The whole day**. With the whole day it charges from the grid as soon as it drops below the level.
+- With the whole day, the texts no longer speak of "tonight".
+- Shorter names for the levels before a sunny or grey day. Their entity IDs stay as they are.
+
 ## 0.36.0
 
 - **Automatic (heats and cools)**: a new choice for air conditioners. On the sun a cold room is heated and a warm one cooled, so you never have to change over. Your present setting stays as it is until you change it.
